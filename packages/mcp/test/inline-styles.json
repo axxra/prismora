@@ -1,12 +1,4 @@
 {
-  "chat": {
-    "raw": 1,
-    "all": 4
-  },
-  "assistant": {
-    "raw": 2,
-    "all": 2
-  },
   "article": {
     "raw": 3,
     "all": 7

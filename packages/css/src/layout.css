@@ -124,6 +124,12 @@
   }
   /* The detail side's "back to the list" control is only shown where one side shows at a time. */
   @media (width >= 48rem) { .pm-master-detail .pm-detail-back { display: none; } }
+  /* A column as tall as the screen allows; its .pm-pane-body takes what is left and scrolls (chat thread, log, map).
+     --pm-pane-offset: the height of what is above and below it. data-width="prose": a centred reading column. */
+  .pm-pane { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-3)); block-size: clamp(22rem, 100dvh - var(--pm-pane-offset, var(--_pane, 11rem)), 64rem); min-block-size: 0; }
+  .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; }
+  .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
+  @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
   .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, 26rem)); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
   /* Loading, empty and error states: set data-state on a region; inside it, data-show="ready | loading | empty | error"

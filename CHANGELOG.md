@@ -84,6 +84,11 @@ release.
 - **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
   changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
   by year, opened, paid and downloaded.
+- **Chat and assistant, rebuilt.** Chat: search, unread counts, messages that go from Sent to Read, answers that
+  arrive (and count as unread on a conversation that is not open), mute, one pane at a time on phones.
+  Assistant: suggested prompts, an answer that streams and can be stopped, copy, feedback and "try again", a new chat.
+- `.pm-pane` (layout): a column as tall as the screen allows whose `.pm-pane-body` takes what is left and scrolls
+  (a chat thread, a log, a map); `data-width="prose"` for a centred reading column.
 - **Profile and notifications, rebuilt.** Profile: follow, message and edit dialogs, a status that changes the
   avatar, activity to filter and extend. Notifications: grouped by day, filter by read state and topic, mark read
   or unread, dismiss and "mark all read" with undo, pause, loading and empty states.

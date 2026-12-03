@@ -10,6 +10,8 @@ import { landing } from './landing';
 import { article, notFound } from './marketing';
 import { booking, onboarding } from './flows';
 import { profile } from './profile';
+import { chat } from './chat';
+import { assistant } from './assistant';
 import { notifications } from './notifications';
 import { settings } from './settings';
 import { inbox } from './inbox';
@@ -24,7 +26,7 @@ import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
 import { billing } from './billing';
-import { assistant, changelog, chat, comingSoon, contact, help, serverError, survey } from './more';
+import { changelog, comingSoon, contact, help, serverError, survey } from './more';
 import { team } from './team';
 import type { Pattern } from './types';
 

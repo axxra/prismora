@@ -936,6 +936,84 @@ describe('profile and notifications: every control works', () => {
   });
 });
 
+describe('chat and assistant: every control works', () => {
+  test('chat: search, open a conversation, send and get an answer, unread on another conversation, mute', async () => {
+    const page = await open('chat', 1280);
+    const messages = () => page.locator('[data-ref="thread"] pm-chat-message').count();
+    const unread = (id: string) => page.locator(`[data-id="${id}"] pm-indicator`).evaluate((el) => (el as HTMLElement & { count: number }).count);
+    await page.waitForFunction(() => (document.querySelector('[data-id="grace"]') as HTMLElement & { selected: boolean }).selected === true);
+    expect(await messages()).toBe(4);
+    await page.locator('[data-ref="search"] input').fill('cohort');
+    expect(await page.locator('[data-ref="list"] [data-id]:not([hidden])').count()).toBe(1);
+    await page.locator('[data-ref="search"] input').fill('zzz');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-ref="search"] input').fill('');
+    expect(await unread('design')).toBe(3);
+    await page.locator('[data-id="design"]').click();
+    expect(await page.locator('[data-ref="name"]').innerText()).toBe('Design team');
+    expect(await unread('design')).toBe(0);
+    expect(await messages()).toBe(4);
+
+    await page.locator('[data-ref="composer"] textarea').fill('I will review them at eleven.');
+    await page.locator('[data-ref="composer"] textarea').press('Enter');
+    expect(await messages()).toBe(5);
+    expect(await page.locator('[data-ref="list"] [data-id]').first().getAttribute('data-id')).toBe('design');
+    expect(await page.locator('[data-id="design"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toBe('You: I will review them at eleven.');
+    // Leave before the answer arrives: it counts as unread on the conversation that is not open.
+    await page.locator('[data-id="grace"]').click();
+    await page.waitForFunction(() => (document.querySelector('[data-id="design"] pm-indicator') as HTMLElement & { count: number }).count === 1, undefined, { timeout: 6000 });
+    await page.locator('[data-id="design"]').click();
+    expect(await messages()).toBe(6);
+    expect(await page.locator('[data-ref="thread"] pm-chat-message').nth(4).evaluate((el) => (el as HTMLElement & { status: string }).status)).toBe('Read');
+
+    await page.locator('[data-ref="mute"]').click();
+    await page.locator('.pm-toast', { hasText: 'Design team is muted' }).waitFor();
+    await done(page);
+
+    const phone = await open('chat', 390, 'mobile=native');
+    expect(await phone.locator('[data-ref="thread"]').isVisible()).toBe(false);
+    await phone.locator('[data-id="katherine"]').click();
+    expect(await phone.locator('[data-ref="thread"]').isVisible()).toBe(true);
+    await phone.locator('[data-action="back"]').click();
+    expect(await phone.locator('[data-ref="list"]').isVisible()).toBe(true);
+    await done(phone);
+  });
+
+  test('assistant: suggestions, a streamed answer that can be stopped, feedback, try again, new chat', async () => {
+    const page = await open('assistant', 1280);
+    const messages = () => page.locator('[data-ref="thread"] pm-chat-message').count();
+    const idle = () => page.waitForFunction(() => !(document.querySelector('[data-ref="composer"]') as HTMLElement & { busy: boolean }).busy, undefined, { timeout: 8000 });
+    const last = () => page.locator('[data-ref="thread"] pm-chat-message').last();
+    expect(await messages()).toBe(2);
+    await page.locator('[data-ref="chips"] [data-action="suggest"]', { hasText: 'Growth by country' }).click();
+    expect(await messages()).toBe(4);
+    await idle();
+    expect(await last().locator('span').first().innerText()).toContain('Germany and Brazil');
+    await last().locator('[data-feedback="up"]').click();
+    await last().locator('[data-feedback="down"]').click();
+    expect(await last().locator('[data-feedback="up"]').evaluate((el) => (el as HTMLElement & { pressed: boolean }).pressed)).toBe(false);
+    await last().locator('[data-action="retry"]').click();
+    await idle();
+    expect(await messages()).toBe(4);
+    expect(await last().locator('span').first().innerText()).toMatch(/^Looking at it again/);
+
+    await page.locator('[data-ref="composer"] textarea').fill('Show the top products this month.');
+    await page.locator('[data-ref="composer"] textarea').press('Enter');
+    await page.locator('[data-ref="composer"]').getByRole('button', { name: 'Stop' }).click();
+    await idle();
+    expect((await last().locator('span').first().innerText()).length).toBeLessThan(120);
+
+    await page.locator('[data-action="new"]').click();
+    expect(await messages()).toBe(0);
+    expect(await page.locator('[data-ref="ideas"]').isVisible()).toBe(true);
+    await page.locator('[data-ref="ideas"] pm-list-item').nth(3).click();
+    expect(await messages()).toBe(2);
+    await idle();
+    expect(await last().locator('span').first().innerText()).toContain('Here is a draft');
+    await done(page);
+  });
+});
+
 describe('store pages: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
