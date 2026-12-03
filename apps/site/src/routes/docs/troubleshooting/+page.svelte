@@ -60,7 +60,7 @@ registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 <p>Svelte 5 does not forward <code>slot</code> attributes through components. Pass named slots as snippets: <code>{'{#snippet footer()}…{/snippet}'}</code>.</p>
 
 <h3>Angular: "'pm-input' is not a known element" or "No value accessor for form control"</h3>
-<p>Add <code>schemas: PRISMORA_SCHEMAS</code> to each standalone component that uses <code>&lt;pm-*&gt;</code>, and <code>imports: [FormsModule, ...PRISMORA_FORMS]</code> for <code>ngModel</code>, <code>formControl</code> or <code>formControlName</code>. Bind non-input attributes with <code>[attr.icon-start]</code>.</p>
+<p>Add <code>schemas: [CUSTOM_ELEMENTS_SCHEMA]</code> (from <code>@angular/core</code>) to each standalone component that uses <code>&lt;pm-*&gt;</code>, and <code>imports: [FormsModule, ...PRISMORA_FORMS]</code> for <code>ngModel</code>, <code>formControl</code> or <code>formControlName</code>. Bind non-input attributes with <code>[attr.icon-start]</code>.</p>
 
 <h3>Solid: the value does not update</h3>
 <p>Attributes set only the initial value. Bind the live property with <code>prop:value</code> or <code>prop:checked</code>, and listen with <code>on:pm-input</code> or <code>on:pm-change</code>.</p>

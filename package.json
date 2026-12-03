@@ -26,7 +26,9 @@
     "dev": "cd apps/site && bun run dev",
     "build:thumbs": "bun tools/build-thumbs.ts",
     "build:cli": "cd packages/cli && bun run build",
-    "build:theme": "cd packages/theme && bun run build"
+    "build:theme": "cd packages/theme && bun run build",
+    "pack": "bun tools/pack.ts",
+    "version:set": "bun tools/version.ts"
   },
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",

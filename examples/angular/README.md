@@ -22,7 +22,7 @@ bun run dev
 | `prismora.json` | Project settings for the CLI (framework, theme file, CSS output, pages folder). |
 | `src/styles.css` | `@import`s the CSS: foundation, font pairing, generated theme. |
 | `src/main.ts` | Registers the elements and icons it uses, then bootstraps the app. |
-| `src/app/app.ts` | `PRISMORA_SCHEMAS` for `<pm-*>`, `PRISMORA_FORMS` for `[(ngModel)]`, signals and the light/dark toggle. |
+| `src/app/app.ts` | `CUSTOM_ELEMENTS_SCHEMA` for `<pm-*>`, `PRISMORA_FORMS` for `[(ngModel)]`, signals and the light/dark toggle. |
 | `src/index.html` | `<html mobile>` and the inline no-flash script. |
 | `tsconfig.json` | `paths` maps `@prismora/angular` to its source, which is needed only inside this monorepo. |
 
@@ -31,7 +31,7 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 
 ## Angular notes
 
-- Add `schemas: PRISMORA_SCHEMAS` to every standalone component that uses `<pm-*>` tags.
+- Add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from `@angular/core`) to every standalone component that uses `<pm-*>` tags.
 - `PRISMORA_FORMS` provides `ControlValueAccessor`s, so `ngModel`, `formControl` and `formControlName` work on inputs, selects, switches and the rest.
 - Bind attributes that are not inputs with `[attr.icon-start]`.
 

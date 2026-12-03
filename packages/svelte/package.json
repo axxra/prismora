@@ -1,6 +1,6 @@
 {
   "name": "@prismora/svelte",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Svelte 5 wrappers for Prismora web components (generated). bind:value / bind:checked.",
   "type": "module",
   "sideEffects": false,
@@ -19,6 +19,7 @@
     "@prismora/elements": "workspace:*"
   },
   "devDependencies": {
+    "@sveltejs/package": "^2",
     "svelte": "^5",
     "svelte-check": "^4",
     "typescript": "^5.9"

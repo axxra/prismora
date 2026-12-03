@@ -3,6 +3,7 @@
  * Prismora MCP server (stdio).
  *   claude mcp add prismora -- bunx @prismora/mcp
  */
+import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -17,7 +18,7 @@ const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const
 
 export function createServer() {
   const server = new McpServer(
-    { name: 'prismora', version: '0.0.0' },
+    { name: 'prismora', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
     {
       instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for React/Vue/Svelte/Solid).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.

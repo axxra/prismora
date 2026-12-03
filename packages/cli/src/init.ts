@@ -390,7 +390,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       if (main && !read(main).includes('@prismora/elements')) edit(main, addImports(read(main), [`import '@prismora/elements/define';`]), 'register the elements');
       const index = first(p.cwd, ['src/index.html']);
       if (index) edit(index, patchHtml(read(index), o), 'no-flash theme script in <head>');
-      manual('In standalone components add `schemas: PRISMORA_SCHEMAS` and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/angular.');
+      manual('In standalone components add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/angular.');
       break;
     }
     case 'html': {

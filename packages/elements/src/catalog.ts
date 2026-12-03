@@ -794,10 +794,10 @@ export function snippet(html: string, fw: Framework, name = 'Demo'): string {
     case 'svelte':
       return `<script lang="ts">\n  import { ${names} } from '@prismora/svelte';\n</script>\n\n${body}`;
     case 'angular': {
-      // Raw <pm-*> tags in a standalone component; PRISMORA_SCHEMAS lets the compiler accept them.
+      // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
       const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
       const template = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').split('\n').map((l) => `    ${l}`).join('\n');
-      return `import { Component } from '@angular/core';\nimport { PRISMORA_SCHEMAS } from '@prismora/angular';\n${imports.join('\n')}\n\n@Component({\n  selector: 'app-${selector}',\n  schemas: PRISMORA_SCHEMAS,\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
+      return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
     }
     case 'solid':
       return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;

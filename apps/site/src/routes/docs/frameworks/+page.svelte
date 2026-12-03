@@ -105,12 +105,14 @@ import '@prismora/elements/input';      // register only what you use
 <h2>Angular</h2>
 <Code code={`import '@prismora/css/foundation.css';
 import '@prismora/elements/input';   // register the elements you use
-import { PRISMORA_FORMS, PRISMORA_SCHEMAS } from '@prismora/angular';
+import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { PRISMORA_FORMS } from '@prismora/angular';
 
 @Component({
   standalone: true,
   imports: [FormsModule, ...PRISMORA_FORMS],
-  schemas: PRISMORA_SCHEMAS,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: \`<pm-input label="Name" [(ngModel)]="name"></pm-input>\`,
 })`} />
 
