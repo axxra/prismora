@@ -19,6 +19,7 @@ const page = `<div class="pm-auth">
     </ul>
   </aside>
   <main class="pm-auth-main">
+    <a href="/" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
     <div class="pm-stack pm-gap-2" data-ref="intro">
       <h1 class="pm-text-3xl pm-heading">Welcome back</h1>
       <p class="pm-muted">Sign in to your workspace. New here? <a href="/sign-up">Create an account</a></p>

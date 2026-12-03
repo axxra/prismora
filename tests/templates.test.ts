@@ -852,6 +852,98 @@ describe('billing: every control works', () => {
   });
 });
 
+describe('account pages: every control works', () => {
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+  const described = (page: Page) => page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description);
+  const shown = (page: Page, ref: string) => page.waitForFunction((r) => !document.querySelector<HTMLElement>(`[data-ref="${r}"]`)!.hidden, ref);
+
+  test('sign-up: fields are checked, a taken address is refused, a new one is confirmed', async () => {
+    const page = await open('sign-up', 1280, '', 1000);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'name')).toBe('Enter your name.');
+    expect(await error(page, 'terms')).toBe('Agree to the terms to continue.');
+    await page.locator('[data-ref="name"] input').fill('Ada Lovelace');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="password"] input').fill('short');
+    await page.locator('[data-ref="terms"]').getByRole('checkbox').click();
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'password')).toBe('Use at least 12 characters (5 so far).');
+    await page.locator('[data-ref="password"] input').fill('correct horse battery');
+    await page.locator('[data-ref="submit"]').click();
+    await shown(page, 'taken');
+    await page.locator('[data-ref="email"] input').fill('new@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    await shown(page, 'done');
+    expect(await described(page)).toContain('new@lumen.example');
+    await page.locator('[data-action="again"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    expect(await page.locator('[data-ref="email"] input').inputValue()).toBe('');
+    await done(page);
+  });
+
+  test('verify: wrong codes count down and lock, a new code unlocks with a wait, the right code passes', async () => {
+    const page = await open('verify', 1280);
+    const type = async (code: string) => { await page.locator('[data-ref="code"] input').first().click(); await page.keyboard.type(code); };
+    await type('111111');
+    await page.waitForFunction(() => /2 tries left/.test((document.querySelector('[data-ref="code"]') as HTMLElement & { error: string }).error));
+    await type('222222');
+    await page.waitForFunction(() => /1 try left/.test((document.querySelector('[data-ref="code"]') as HTMLElement & { error: string }).error));
+    await type('333333');
+    await shown(page, 'locked');
+    expect(await page.locator('[data-ref="code"]').evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    await page.locator('[data-ref="locked"] [data-action="resend"]').click();
+    await page.waitForFunction(() => /in \d+ s/.test(document.querySelector('[data-ref="resend"]')!.textContent ?? ''));
+    expect(await page.locator('[data-ref="locked"]').isVisible()).toBe(false);
+    await page.locator('[data-action="method"]').click();
+    expect(await page.locator('[data-ref="title"]').innerText()).toBe('Open your authenticator app');
+    expect(await page.locator('[data-ref="resend"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="trust"]').getByRole('checkbox').click();
+    await type('123456');
+    await shown(page, 'done');
+    expect(await described(page)).toBe('This device is trusted for 30 days.');
+    await done(page);
+  });
+
+  test('forgot password: the address is checked, the answer names it, sending again has a wait', async () => {
+    const page = await open('forgot-password', 1280);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'email')).toBe('Enter your email.');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    await shown(page, 'done');
+    expect(await described(page)).toContain('If ada@lumen.example has an account');
+    expect(await page.locator('[data-ref="again"]').evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    expect(await page.locator('[data-ref="again"]').innerText()).toMatch(/in \d+ s/);
+    await page.locator('[data-action="other"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    await done(page);
+  });
+
+  test('new password: rules turn green, the repeat must match, the expired state shows', async () => {
+    const page = await open('reset-password', 1280);
+    const met = () => page.locator('[data-rule].pm-text-success').count();
+    await page.locator('[data-ref="password"] input').fill('ada12');
+    expect(await met()).toBe(1);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'password')).toBe('The password does not meet every rule yet.');
+    await page.locator('[data-ref="password"] input').fill('correct horse battery');
+    expect(await met()).toBe(3);
+    await page.locator('[data-ref="repeat"] input').fill('correct horse');
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'repeat')).toBe('The two passwords are not the same.');
+    await page.locator('[data-ref="repeat"] input').fill('correct horse battery');
+    await page.locator('[data-ref="repeat"] input').press('Enter');
+    await shown(page, 'done');
+    expect(await described(page)).toContain('Every other device is signed out');
+    await done(page);
+
+    const expired = await open('reset-password', 1280, 'state=error');
+    expect(await expired.getByRole('heading', { name: 'This link has expired' }).isVisible()).toBe(true);
+    expect(await expired.locator('[data-ref="form"]').isVisible()).toBe(false);
+    await done(expired);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();

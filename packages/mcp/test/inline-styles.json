@@ -11,22 +11,6 @@
     "raw": 0,
     "all": 4
   },
-  "sign-up": {
-    "raw": 3,
-    "all": 5
-  },
-  "verify": {
-    "raw": 5,
-    "all": 6
-  },
-  "forgot-password": {
-    "raw": 3,
-    "all": 5
-  },
-  "reset-password": {
-    "raw": 3,
-    "all": 5
-  },
   "product": {
     "raw": 10,
     "all": 14

@@ -77,6 +77,11 @@ release.
 - **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
   changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
   by year, opened, paid and downloaded.
+- **Create account, verification, forgot password and new password, rebuilt** in the same frame as sign-in (the
+  form beside a brand panel). Create account: checked fields, a password meter, an address that is already taken,
+  a confirmation. Verification: the code is checked when complete, wrong codes count down and lock the form, a new
+  code has a wait, an authenticator app can be used instead. Forgot password: one answer for every address, and a
+  wait before sending again. New password: rules that turn green as you type, and the state for an expired link.
 - **Site blocks** (in `prismora.css`, file `components/site.css`) for public pages: `.pm-site-header` (sticky, with
   the links moving into a menu on narrow screens), `.pm-hero`, `.pm-hero-media` with `.pm-window-bar`, `.pm-logo`,
   `.pm-feature`, `.pm-quote`, `.pm-cta`, `.pm-site-section`, `.pm-site-footer`, and `.pm-auth` for a form beside a

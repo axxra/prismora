@@ -97,6 +97,8 @@
   @media (width >= 60rem) {
     :where(.pm-auth) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
     :where(.pm-auth-aside) { display: flex; }
+    /* The brand above the form stands in for the panel on narrow screens only. */
+    .pm-auth-main > .pm-brand { display: none !important; }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
