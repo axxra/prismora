@@ -91,6 +91,30 @@
     <pm-image id="im" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%237c5cff'/%3E%3C/svg%3E" alt="Purple block" ratio="4/3" loading="eager" zoomable style="inline-size: 12rem"></pm-image>
     <pm-image id="im-bad" src="data:image/png;base64,AAAA" alt="Missing photo" ratio="1/1" loading="eager" style="inline-size: 6rem"></pm-image>
   </section>
+  <section id="new-b">
+    <pm-marquee id="mq" label="Customers" speed="60" style="inline-size: 30rem"><span class="mq-item">Northwind</span><span class="mq-item">Contoso</span><span class="mq-item">Fabrikam</span></pm-marquee>
+    <pm-marquee id="mq-still" label="Partners" motion="none" style="inline-size: 30rem"><span>Tailspin</span><span>Adatum</span></pm-marquee>
+    <div style="display: grid; inline-size: 20rem"><pm-marquee id="mq-grid" label="Tools"><span>Northwind Traders</span><span>Contoso Limited</span><span>Fabrikam Incorporated</span><span>Tailspin Toys</span></pm-marquee></div>
+    <pm-compare id="cmp" label="Before and after" before-label="Before" after-label="After" style="inline-size: 20rem">
+      <img slot="before" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%237c5cff'/%3E%3C/svg%3E" alt="Old version" /><img slot="after" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%237c5cff'/%3E%3C/svg%3E" alt="New version" />
+    </pm-compare>
+    <p>Apps that are <pm-typewriter id="tw" words="fast|fair|yours" speed="10" delete-speed="5" hold="60"></pm-typewriter></p>
+    <p><pm-typewriter id="tw-still" words="calm|quiet" motion="none"></pm-typewriter></p>
+    <pm-status id="st" tone="success" pulse>Operational</pm-status>
+    <pm-status id="st-label" tone="danger" label="Outage"></pm-status>
+    <pm-result id="res" status="error" code="Error 500" heading="The import failed" description="Row 214 has no email address."><pm-button id="res-retry">Try again</pm-button></pm-result>
+    <pm-result id="res-ok" status="success" heading="Payment received"></pm-result>
+    <pm-collapsible id="col" heading="Advanced options" style="inline-size: 20rem"><pm-button id="col-btn">Inside</pm-button></pm-collapsible>
+    <pm-collapsible id="col-more" preview-size="2rem" style="inline-size: 12rem"><p style="margin: 0">Orders ship within two working days from our warehouse. You get a tracking link by email as soon as the parcel leaves. Returns are free for 30 days.</p></pm-collapsible>
+    <pm-collapsible id="col-short" preview-size="6rem" style="inline-size: 12rem"><p style="margin: 0">Short text.</p></pm-collapsible>
+    <form id="ph-form"><pm-phone-input id="ph" label="Mobile" name="phone" country="GB" required></pm-phone-input><pm-phone-input id="ph-us" label="Office" name="office" value="+14155550123" countries="US,CA,MX"></pm-phone-input></form>
+    <pm-cookie-consent id="cc" inline storage-key="fixture" version="2" heading="Cookies here"></pm-cookie-consent>
+    <pm-kanban id="kb" label="Tasks" addable style="inline-size: 56rem" columns='[{"id":"todo","title":"To do"},{"id":"doing","title":"Doing","limit":1},{"id":"done","title":"Done","tone":"success"}]' items='[{"id":"a","column":"todo","title":"Alpha","assignee":"Ada Lovelace","tags":["Bug"]},{"id":"b","column":"todo","title":"Beta"},{"id":"c","column":"todo","title":"Gamma"},{"id":"d","column":"doing","title":"Delta","meta":"$40"}]'></pm-kanban>
+    <div style="display: flex; gap: 2rem; align-items: end; min-block-size: 12rem">
+      <pm-fab id="fab" inline label="Create"><pm-button id="fab-a">Document</pm-button><pm-button id="fab-b">Folder</pm-button></pm-fab>
+      <pm-fab id="fab-one" inline extended label="New order"></pm-fab>
+    </div>
+  </section>
   <form id="f">
     <pm-segmented id="seg" name="view" label="View" value="grid"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment><pm-segment value="board" disabled>Board</pm-segment><pm-segment value="cal">Calendar</pm-segment></pm-segmented>
     <pm-input id="inp" label="Search" name="q" clearable show-count maxlength="10"></pm-input>

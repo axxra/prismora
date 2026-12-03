@@ -1,0 +1,40 @@
+/* Collapsible: content that opens and closes under a button, or a long text cut short with "Show more". */
+@layer pm.components {
+  :where(.pm-collapsible) {
+    display: grid;
+    & :where(.pm-collapsible-trigger) {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
+      inline-size: 100%; min-block-size: 2.75rem; padding: var(--pm-space-2) 0;
+      border: 0; border-radius: var(--pm-radius-sm); background: none; color: inherit;
+      font: inherit; font-weight: var(--pm-font-weight-medium); text-align: start; cursor: pointer;
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+      &:disabled { opacity: 0.55; cursor: not-allowed; }
+    }
+    & :where(.pm-collapsible-chevron) {
+      flex: none; inline-size: 1em; block-size: 1em;
+      transition: rotate var(--pm-duration-fast) var(--pm-ease-standard);
+    }
+    &:where([data-open]) :where(.pm-collapsible-chevron) { rotate: 180deg; }
+    /* Closed is a grid row of no height, so the content animates to its own height without measuring. */
+    & :where(.pm-collapsible-body) {
+      display: grid; grid-template-rows: 0fr;
+      @media (prefers-reduced-motion: no-preference) { transition: grid-template-rows var(--pm-duration-moderate) var(--pm-ease-standard); }
+    }
+    &:where([data-open]) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
+    & :where(.pm-collapsible-inner) { min-block-size: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--pm-duration-moderate); }
+    &:where([data-open]) :where(.pm-collapsible-inner) { visibility: visible; transition-delay: 0s; }
+  }
+  /* Preview: the start of the content stays visible and fades out; the button comes after it. */
+  :where(.pm-collapsible[data-preview]) {
+    justify-items: start; gap: var(--pm-space-2);
+    & :where(.pm-collapsible-body) { display: block; inline-size: 100%; }
+    & :where(.pm-collapsible-inner) { visibility: visible; max-block-size: var(--_preview, 6rem); }
+    &:where(:not([data-open], [data-fits])) :where(.pm-collapsible-inner) { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent); }
+    &:where([data-open], [data-fits]) :where(.pm-collapsible-inner) { max-block-size: none; }
+    & :where(.pm-collapsible-trigger) {
+      inline-size: auto; min-block-size: 1.5rem; padding: 0; gap: var(--pm-space-1);
+      color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold);
+    }
+    &:where([data-fits]) :where(.pm-collapsible-trigger) { display: none; }
+  }
+}

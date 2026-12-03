@@ -27,6 +27,8 @@
     "./native": "./src/native.ts",
     "./app-transition": "./src/app-transition.ts",
     "./layout": "./src/app/layout.ts",
+    "./utils": "./src/utils/index.ts",
+    "./utils/*": "./src/utils/*.ts",
     "./*": "./src/components/*.ts",
     "./toast": "./src/toast.ts",
     "./confirm": "./src/confirm.ts",

@@ -75,6 +75,17 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - `toast.ts`, `id.ts`, `register.ts`, `floating.ts` must stay free of Lit and of side effects (the toast budget test checks it).
 - New elements: add to `registry.ts` (`TAGS`) and `index.ts`, add a catalog entry (the MCP test fails if one is missing),
   and cover behaviour in `tests/components.test.ts` (fixture: `tests/fixtures/components.html`).
+  First run `bun tools/inventory.ts <name>`: a class, utility or helper for it may exist already.
+- CSS of markup that only the element's script builds goes in `ELEMENT_ONLY` in `tools/build-css.ts`: it ships with
+  the element and as `components/<name>.css`, not in `prismora.css`. Keep a file in the bundle only when its classes
+  are useful on plain HTML (`.pm-status`, `.pm-result`).
+- An element that draws many items in a row (marquee, kanban) must not let them set its width: `contain: inline-size`
+  with `inline-size: 100%` on the host, or it widens any grid or flex parent.
+- Helpers live in `packages/elements/src/utils/<file>.ts` (`@prismora/elements/utils/<file>`): no imports from Lit or
+  the elements, nothing at import time, a no-op without a document, and anything that listens returns its own undo
+  function. Tests: `packages/elements/test/utils.test.ts` (pure) and `tests/utils.test.ts` (browser).
+- Opt-in utility classes are generated from the list in `tools/utilities-css.ts` (also the source of the table on
+  the site); the build fails if one repeats a class of the core CSS.
 - Icons: one named export each in `packages/icons/src/icons.ts`; never import `@prismora/icons/all` from library code.
 - Typography: families are roles (`--pm-font-sans` UI, `-display` headings, `-serif`, `-mono`, `-body` long-form text). Use tokens and `.pm-*` text utilities; never hard-code font names in components. A new pairing goes in `FONT_PAIRINGS` and its `packages/fonts/css/pairing-<id>.css` (the fonts test checks they match).
 - `tests/treeshake.test.ts` builds real Vite bundles per import and enforces per-import budgets.

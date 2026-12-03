@@ -80,6 +80,51 @@ release.
   data and behaviour files, strictly.
 - Inline styles in templates may only go down (`packages/mcp/test/inline-styles.json`).
 
+### Components
+
+#### Added
+- **`<pm-kanban>`**: a board of columns and cards drawn from data (`columns`, `items`), so it works the same in
+  every framework. Drag with the mouse, press and hold on a touch screen, or use the keyboard (Space picks up, arrows
+  move within and between columns, Space drops, Escape puts back); every step is announced. Limits per column, an
+  add button, `pm-move` (cancelable, with the new list), `pm-select` and `pm-add`.
+- **`<pm-marquee>`**: logos, testimonials or a ticker that scroll by without end. It copies your items as often as
+  the width needs, pauses under the pointer and on focus, has a pause button for keyboards, runs sideways or
+  upwards, and stays still with reduced motion. It never widens a grid or flex parent.
+- **`<pm-compare>`**: a before and after slider for two pictures; a real slider for keyboards and screen readers.
+- **`<pm-typewriter>`**: types and deletes a list of phrases inside a headline. Screen readers get the phrases as
+  plain text, it waits while off screen, and with reduced motion it shows the first phrase.
+- **`<pm-phone-input>`**: a country picker (names in the page's language) joined to a telephone field. The value is
+  one international number (`+14155550123`); a pasted `+…` number sets the country; the length is validated.
+- **`<pm-cookie-consent>`**: asks which optional cookies are allowed, with "Accept all" and "Reject all" of equal
+  weight and nothing optional switched on beforehand. Stores the choice (`readConsent()`), asks again when your
+  `version` changes, fires `pm-consent`, and `show()` reopens it from a footer link.
+- **`<pm-fab>`**: a floating action button that becomes a speed dial when you put actions in it (arrows, Escape,
+  outside press). Clear of the home indicator, and above the tab bar of a native phone layout.
+- **`<pm-collapsible>`**: one disclosure under a heading, or with `preview-size` a long text cut short with "Show
+  more" (no button when nothing is cut).
+- **`<pm-status>`** (a coloured dot with a label, optional pulse) and **`<pm-result>`** (the outcome of an action
+  as a whole block: success, error, warning or info, with a code, actions and details).
+
+### Utilities
+
+#### Added
+- **`@prismora/css/utilities.css`** (opt-in, 3.4 KB gzip): 273 classes for padding and margin, display and
+  show/hide per screen size, flex and grid, size, backgrounds and borders, corners and shadows, position and
+  overflow, safe areas, interaction (`pm-pressable`, `pm-hover-lift`) and effects (`pm-glow`, `pm-gradient-border`,
+  `pm-shimmer`, `pm-glass`, `pm-spotlight`, faded edges, dot and grid backdrops). Every value is a theme token.
+- **`@prismora/elements/utils`**: 39 helpers with no dependencies, importable one file at a time. Browser
+  (`hotkey` with `mod+k` and sequences, `copyText`, `watchMedia`, `watchBreakpoint`, `inView`, `lockScroll`,
+  `trapFocus`, `longPress`, `swipe`), stored state shared between tabs (`persisted`), formatters (`formatCurrency`,
+  `formatBytes`, `formatDuration`, `formatRelative`, `formatList`…), lists (`sortBy`, `groupBy`, `fuzzyFilter`…),
+  files (`toCsv` safe against spreadsheet formulas, `downloadCsv`, `downloadJson`) and timing (`debounce`,
+  `throttle`, `sleep`).
+- `bun tools/inventory.ts [name]`: what exists (elements, classes, utilities, helpers) and which templates use it.
+
+#### Changed
+- Styles of markup that only an element's script builds are no longer in `prismora.css` and `core.css` (the element
+  carries them); they are still published as `@prismora/css/components/<name>.css`. This keeps the bundle from
+  growing with every element: ten new elements added 0.3 KB to it.
+
 ### App shell and native mode
 
 #### Added

@@ -161,6 +161,38 @@ export const CATALOG: CatalogEntry[] = [
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid" icon="alert-triangle">Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" tone="neutral">Details</pm-button></pm-banner>` },
+  { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
+    demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
+<pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },
+  { tag: 'pm-compare', category: 'Display', playground: ['value'],
+    demo: `<pm-compare label="Light and dark theme" before-label="Light" after-label="Dark" style="inline-size: min(100%, 32rem)">
+  <img slot="before" src="${IMG}" alt="The dashboard in the light theme">
+  <img slot="after" src="${IMG}" alt="The dashboard in the dark theme" style="filter: invert(1) hue-rotate(180deg)">
+</pm-compare>` },
+  { tag: 'pm-typewriter', category: 'Display', playground: ['speed', 'once', 'paused'],
+    demo: `<p class="pm-text-2xl">Build apps that are <pm-typewriter words="fast|accessible|themeable|yours"></pm-typewriter></p>` },
+  { tag: 'pm-status', category: 'Display', playground: ['tone', 'size', 'pulse'],
+    demo: `<pm-status tone="success" pulse>Operational</pm-status>
+<pm-status tone="warning">Degraded</pm-status>
+<pm-status tone="danger">Outage</pm-status>
+<pm-status tone="neutral">Offline</pm-status>` },
+  { tag: 'pm-result', category: 'Display', playground: ['status'],
+    demo: `<pm-result status="success" heading="Payment received" description="We emailed your receipt. Your order ships within two working days.">
+  <pm-button>View order</pm-button>
+  <pm-button variant="outline" tone="neutral">Back to the shop</pm-button>
+</pm-result>
+<pm-result status="error" code="Error 500" heading="The import failed" description="Row 214 has no email address. Nothing was imported.">
+  <pm-button>Try again</pm-button>
+</pm-result>` },
+  { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled'],
+    demo: `<pm-collapsible heading="Advanced options" style="inline-size: min(100%, 28rem)">
+  <div class="pm-stack"><pm-switch label="Use a proxy"></pm-switch><pm-switch label="Send usage data" checked></pm-switch></div>
+</pm-collapsible>
+<pm-collapsible preview-size="4.5rem" style="inline-size: min(100%, 28rem)">
+  <p>Orders ship within two working days from our warehouse in Rotterdam. You get a tracking link by email as soon as the parcel leaves. Delivery inside the EU takes two to four days, and five to nine days elsewhere. Returns are free for 30 days: print the label from your account and hand the parcel to any pickup point. Refunds reach your card within five working days after we receive the parcel.</p>
+</pm-collapsible>` },
+  { tag: 'pm-cookie-consent', category: 'Display',
+    demo: `<pm-cookie-consent inline storage-key="docs-demo" heading="We use cookies">We use cookies to keep you signed in and, if you agree, to see which pages help. <a href="/docs">Read the privacy policy</a>.</pm-cookie-consent>` },
   { tag: 'pm-image', category: 'Display', playground: ['ratio', 'fit', 'zoomable'],
     choices: { ratio: ['16/9', '4/3', '1/1', '3/4'] },
     demo: `<pm-image src="IMG" alt="Abstract mountains at sunset" ratio="16/9" zoomable></pm-image>
@@ -337,6 +369,9 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button size="sm">Publish</pm-button>
 </pm-toolbar>` },
   // ---- Forms ----
+  { tag: 'pm-phone-input', category: 'Forms', playground: ['size', 'disabled', 'required'],
+    demo: `<pm-phone-input label="Mobile number" name="phone" country="GB" hint="We only use it to confirm deliveries." style="inline-size: min(100%, 22rem)"></pm-phone-input>
+<pm-phone-input label="Office line" value="+14155550123" countries="US,CA,MX" style="inline-size: min(100%, 22rem)"></pm-phone-input>` },
   { tag: 'pm-number-input', category: 'Forms', playground: ['size', 'hide-buttons', 'disabled'],
     demo: `<pm-number-input label="Seats" value="3" min="1" max="50" hint="Up to 50 per team."></pm-number-input>` },
   { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled'],
@@ -590,6 +625,8 @@ export default defineTheme({
   </pm-list-item>
 </pm-list>` },
   { tag: 'pm-list-item', category: 'Data', childOf: 'pm-list', demo: `<pm-list-item heading="Notifications" description="Email and push"></pm-list-item>` },
+  { tag: 'pm-kanban', category: 'Data', playground: ['addable', 'disabled'],
+    demo: `<pm-kanban label="Sales pipeline" addable columns='[{"id":"lead","title":"Lead"},{"id":"qualified","title":"Qualified","tone":"info"},{"id":"proposal","title":"Proposal","tone":"warning","limit":2},{"id":"won","title":"Won","tone":"success"}]' items='[{"id":"1","column":"lead","title":"Northwind Traders","text":"Asked for a demo of the reporting add-on.","tags":["Inbound"],"meta":"$4,800","assignee":"Ada Lovelace"},{"id":"2","column":"lead","title":"Tailspin Toys","tags":[{"label":"Referral","tone":"accent"}],"meta":"$12,000","assignee":"Grace Hopper"},{"id":"3","column":"qualified","title":"Contoso","text":"Security review booked for Thursday.","tags":["Enterprise"],"meta":"$38,500","assignee":"Linus Torvalds"},{"id":"4","column":"proposal","title":"Fabrikam","text":"Waiting for legal to sign the order form.","tags":[{"label":"Blocked","tone":"danger"}],"meta":"$21,000","assignee":"Ada Lovelace","tone":"danger"},{"id":"5","column":"proposal","title":"Adatum","meta":"$9,200","assignee":"Mina Park"},{"id":"6","column":"won","title":"Litware","tags":[{"label":"Annual","tone":"success"}],"meta":"$16,400","assignee":"Grace Hopper"}]'></pm-kanban>` },
   { tag: 'pm-sortable', category: 'Data',
     demo: `<pm-sortable label="Priorities">
   <div data-value="design"><pm-icon name="grip-vertical" data-handle></pm-icon>Design review</div>
@@ -682,6 +719,15 @@ export default defineTheme({
   { tag: 'pm-theme-switch', category: 'Actions', playground: ['variant', 'size', 'show-labels'],
     demo: `<pm-theme-switch></pm-theme-switch>
 <pm-theme-switch variant="toggle"></pm-theme-switch>` },
+  { tag: 'pm-fab', category: 'Actions', playground: ['extended', 'size', 'variant'],
+    demo: `<div class="pm-cluster" style="--pm-gap: var(--pm-space-8); align-items: end; min-block-size: 12rem">
+  <pm-fab inline label="Create" icon="plus">
+    <pm-button icon-start="file-text">Document</pm-button>
+    <pm-button icon-start="folder">Folder</pm-button>
+    <pm-button icon-start="upload">Upload</pm-button>
+  </pm-fab>
+  <pm-fab inline extended label="New order" icon="plus"></pm-fab>
+</div>` },
   { tag: 'pm-back-to-top', category: 'Navigation', playground: ['position'],
     demo: `<div class="pm-scroll-area pm-card" id="btt-demo" tabindex="0" role="region" aria-label="Release notes" style="--pm-scroll-height: 15rem; inline-size: min(100%, 28rem); padding: var(--pm-space-4)">
   <h3 class="pm-text-lg">Release notes</h3>

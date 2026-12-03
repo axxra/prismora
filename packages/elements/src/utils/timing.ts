@@ -1,0 +1,46 @@
+/** Rate limiters for handlers that fire often: typing, scrolling, resizing. */
+
+export interface Limited<A extends unknown[]> {
+  (...args: A): void;
+  /** Drop a call that is waiting. */
+  cancel(): void;
+  /** Run a waiting call now. */
+  flush(): void;
+}
+
+/** Run `fn` once the calls have stopped for `wait` ms (search as you type, autosave). */
+export function debounce<A extends unknown[]>(fn: (...args: A) => void, wait = 250): Limited<A> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: A | undefined;
+  const run = () => { const args = pending; timer = undefined; pending = undefined; if (args) fn(...args); };
+  const out = ((...args: A) => { pending = args; clearTimeout(timer); timer = setTimeout(run, wait); }) as Limited<A>;
+  out.cancel = () => { clearTimeout(timer); timer = undefined; pending = undefined; };
+  out.flush = () => { if (timer !== undefined) { clearTimeout(timer); run(); } };
+  return out;
+}
+
+/** Run `fn` at most once every `wait` ms: at once on the first call, and once more at the end with the last arguments. */
+export function throttle<A extends unknown[]>(fn: (...args: A) => void, wait = 100): Limited<A> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: A | undefined;
+  let last = -Infinity;
+  const run = () => { timer = undefined; if (pending) { const args = pending; pending = undefined; last = Date.now(); fn(...args); } };
+  const out = ((...args: A) => {
+    const left = wait - (Date.now() - last);
+    if (left <= 0 && timer === undefined) { last = Date.now(); fn(...args); return; }
+    pending = args;
+    timer ??= setTimeout(run, Math.max(0, left));
+  }) as Limited<A>;
+  out.cancel = () => { clearTimeout(timer); timer = undefined; pending = undefined; };
+  out.flush = () => { if (timer !== undefined) { clearTimeout(timer); run(); } };
+  return out;
+}
+
+/** A promise that resolves after `ms` (rejects with the signal's reason when aborted). */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason); return; }
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+  });
+}

@@ -1,0 +1,136 @@
+/** The helpers that need no browser: formatters, list helpers, rate limiters and CSV. */
+import { describe, expect, test } from 'bun:test';
+import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
+import { toCsv } from '../src/utils/download';
+import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
+import { persisted } from '../src/utils/storage';
+import { debounce, sleep, throttle } from '../src/utils/timing';
+import * as all from '../src/utils';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('format', () => {
+  test('numbers, money, percent and compact follow the locale', () => {
+    expect(formatNumber(1234.5, {}, 'en-US')).toBe('1,234.5');
+    expect(formatNumber(1234.5, {}, 'de-DE')).toBe('1.234,5');
+    expect(formatCurrency(1234.5, 'USD', 'en-US')).toBe('$1,234.50');
+    expect(formatCurrency(1234.5, 'EUR', 'de-DE').replace(/\s/g, ' ')).toBe('1.234,50 €');
+    expect(formatPercent(0.256, 1, 'en-US')).toBe('25.6%');
+    expect(formatCompact(12400, 'en-US')).toBe('12.4K');
+  });
+  test('bytes and durations', () => {
+    expect(formatBytes(0, 'en-US')).toBe('0 bytes');
+    expect(formatBytes(1536, 'en-US')).toBe('1.5 kB');
+    expect(formatBytes(52_000_000, 'en-US')).toBe('52 MB');
+    expect([0, 45, 150, 3900, 90000].map(formatDuration)).toEqual(['0s', '45s', '2m 30s', '1h 5m', '1d 1h']);
+  });
+  test('dates, relative time and lists; a bad date is empty text, not "Invalid Date"', () => {
+    expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US')).toBe('Dec 4, 2026');
+    expect(formatDate('nope')).toBe('');
+    const now = new Date('2026-12-04T12:00:00Z');
+    expect(formatRelative('2026-12-04T11:57:00Z', now, 'en-US')).toBe('3 minutes ago');
+    expect(formatRelative('2026-12-06T12:00:00Z', now, 'en-US')).toBe('in 2 days');
+    expect(formatRelative('2026-12-03T12:00:00Z', now, 'en-US')).toBe('yesterday');
+    expect(formatRelative('nope', now)).toBe('');
+    expect(formatList(['Ada', 'Grace', 'Linus'], 'conjunction', 'en-US')).toBe('Ada, Grace, and Linus');
+    expect(formatList(['card', 'bank'], 'disjunction', 'en-US')).toBe('card or bank');
+  });
+  test('initials and plurals', () => {
+    expect(initials('Ada Lovelace')).toBe('AL');
+    expect(initials('  émile   zola  jr ')).toBe('ÉZ');
+    expect(initials('')).toBe('');
+    expect([pluralize(1, 'order', undefined, 'en-US'), pluralize(1200, 'order', undefined, 'en-US'), pluralize(2, 'person', 'people', 'en-US')]).toEqual(['1 order', '1,200 orders', '2 people']);
+  });
+});
+
+describe('collection', () => {
+  const rows = [{ name: 'item 10', n: 3, team: 'b' }, { name: 'Item 2', n: 1, team: 'a' }, { name: '', n: 2, team: 'b' }, { name: 'item 1', n: 3, team: 'a' }];
+  test('sortBy reads text like people do, keeps empty values last, takes several keys and leaves the input alone', () => {
+    expect(sortBy(rows, 'name').map((r) => r.name)).toEqual(['item 1', 'Item 2', 'item 10', '']);
+    expect(sortBy(rows, 'name', 'desc').map((r) => r.name)).toEqual(['item 10', 'Item 2', 'item 1', '']);
+    expect(sortBy(rows, ['n', 'name'], ['desc', 'asc']).map((r) => r.name)).toEqual(['item 1', 'item 10', '', 'Item 2']);
+    expect(sortBy(rows, (r) => r.n * -1).map((r) => r.n)).toEqual([3, 3, 2, 1]);
+    expect(rows[0]!.name).toBe('item 10');
+  });
+  test('groupBy, uniqueBy, sumBy, chunk', () => {
+    expect(Object.fromEntries(Object.entries(groupBy(rows, 'team')).map(([k, v]) => [k, v.length]))).toEqual({ b: 2, a: 2 });
+    expect(uniqueBy(rows, 'team').map((r) => r.name)).toEqual(['item 10', 'Item 2']);
+    expect(uniqueBy([1, 2, 2, 3, 1])).toEqual([1, 2, 3]);
+    expect(sumBy(rows, 'n')).toBe(9);
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+  test('fuzzy search: letters in order, best first, accents and case ignored', () => {
+    expect(fuzzyScore('Order table', 'ordt')).toBeGreaterThan(0);
+    expect(fuzzyScore('Order table', 'xyz')).toBe(0);
+    expect(fuzzyScore('Orders', 'ord')).toBeGreaterThan(fuzzyScore('Reorder', 'ord'));
+    const people = [{ name: 'Renée Dubois', city: 'Lyon' }, { name: 'Ada Lovelace', city: 'London' }, { name: 'Linus', city: 'Reno' }];
+    expect(fuzzyFilter(people, 'rene', ['name']).map((p) => p.name)).toEqual(['Renée Dubois']);
+    // "lo" starts London and is spread over Lyon: both match, the closer one first.
+    expect(fuzzyFilter(people, 'lo', ['name', 'city']).map((p) => p.name)).toEqual(['Ada Lovelace', 'Renée Dubois']);
+    expect(fuzzyFilter(people, '  ', ['name'])).toHaveLength(3);
+    expect(fuzzyFilter(['beta', 'alphabet', 'gamma'], 'bet')).toEqual(['beta', 'alphabet']);
+  });
+});
+
+describe('timing', () => {
+  test('debounce runs once, with the last arguments; cancel and flush', async () => {
+    const calls: number[] = [];
+    const d = debounce((n: number) => calls.push(n), 20);
+    d(1); d(2); d(3);
+    expect(calls).toEqual([]);
+    await wait(40);
+    expect(calls).toEqual([3]);
+    d(4); d.cancel(); await wait(40);
+    expect(calls).toEqual([3]);
+    d(5); d.flush();
+    expect(calls).toEqual([3, 5]);
+  });
+  test('throttle runs at once, then at most once per interval, ending with the last call', async () => {
+    const calls: number[] = [];
+    const t = throttle((n: number) => calls.push(n), 30);
+    t(1); t(2); t(3);
+    expect(calls).toEqual([1]);
+    await wait(50);
+    expect(calls).toEqual([1, 3]);
+  });
+  test('sleep resolves, and rejects when aborted', async () => {
+    const start = Date.now();
+    await sleep(20);
+    expect(Date.now() - start).toBeGreaterThanOrEqual(18);
+    const ac = new AbortController();
+    const p = sleep(1000, ac.signal);
+    ac.abort(new Error('stop'));
+    await expect(p).rejects.toThrow('stop');
+  });
+});
+
+describe('csv and storage', () => {
+  test('toCsv quotes what needs it and disarms spreadsheet formulas', () => {
+    const csv = toCsv([{ id: 1, name: 'Ada "the first"', note: 'a,b', amount: -40 }, { id: 2, name: '=HYPERLINK("x")', note: 'line\nbreak', amount: 5 }]);
+    expect(csv.split('\r\n')).toEqual(['id,name,note,amount', '1,"Ada ""the first""","a,b",-40', '2,"\'=HYPERLINK(""x"")","line\nbreak",5']);
+    expect(toCsv([{ a: 1, b: 2 }], [{ key: 'b', label: 'Total' }, { key: (r) => r.a + r.b, label: 'Sum' }])).toBe('Total,Sum\r\n2,3');
+    expect(toCsv([])).toBe('');
+  });
+  test('persisted works without storage (a server, private mode): the value lives in memory', () => {
+    const p = persisted('k', { n: 1 });
+    const seen: number[] = [];
+    const off = p.subscribe((v) => seen.push(v.n));
+    p.set({ n: 2 });
+    p.set((old) => ({ n: old.n + 1 }));
+    off();
+    p.set({ n: 9 });
+    p.clear();
+    expect(seen).toEqual([1, 2, 3]);
+    expect(p.get()).toEqual({ n: 1 });
+  });
+  test('the index exports every helper once', () => {
+    for (const name of ['hotkey', 'copyText', 'watchMedia', 'breakpoint', 'inView', 'lockScroll', 'trapFocus', 'longPress', 'swipe', 'downloadCsv', 'formatCurrency', 'sortBy', 'fuzzyFilter', 'persisted', 'debounce', 'throttle']) {
+      expect(typeof (all as Record<string, unknown>)[name]).toBe('function');
+    }
+    // No document here: the browser helpers do nothing instead of throwing.
+    expect(all.hotkey('mod+k', () => {})()).toBeUndefined();
+    expect(all.lockScroll()()).toBeUndefined();
+    expect(all.breakpoint()).toBe('desktop');
+    expect(all.downloadFile('a.txt', 'x')).toBe(false);
+  });
+});

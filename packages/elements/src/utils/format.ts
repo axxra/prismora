@@ -1,0 +1,67 @@
+/**
+ * Formatters on top of `Intl`: numbers, money, sizes, durations, dates and lists in the reader's language.
+ * Each takes an optional locale (default: the page's `lang`, else the browser's). No dependencies, safe on a server.
+ */
+const pageLocale = (): string | undefined =>
+  (typeof document !== 'undefined' && document.documentElement.lang) || undefined;
+const loc = (locale?: string) => locale ?? pageLocale();
+
+/** `1234.5` → "1,234.5". */
+export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}, locale?: string): string {
+  return new Intl.NumberFormat(loc(locale), options).format(value);
+}
+/** `1234.5, 'EUR'` → "€1,234.50". */
+export function formatCurrency(value: number, currency = 'USD', locale?: string, options: Intl.NumberFormatOptions = {}): string {
+  return new Intl.NumberFormat(loc(locale), { style: 'currency', currency, ...options }).format(value);
+}
+/** `0.256` → "25.6%". */
+export function formatPercent(value: number, digits = 1, locale?: string): string {
+  return new Intl.NumberFormat(loc(locale), { style: 'percent', maximumFractionDigits: digits }).format(value);
+}
+/** `12400` → "12.4K". */
+export function formatCompact(value: number, locale?: string): string {
+  return new Intl.NumberFormat(loc(locale), { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+}
+/** `1536` → "1.5 kB" (decimal units, as file managers show them). */
+export function formatBytes(bytes: number, locale?: string): string {
+  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
+  let i = 0; let n = Math.abs(bytes);
+  while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+  return new Intl.NumberFormat(loc(locale), { style: 'unit', unit: units[i], unitDisplay: i === 0 ? 'long' : 'short', maximumFractionDigits: n < 10 && i > 0 ? 1 : 0 }).format(Math.sign(bytes) * n);
+}
+/** Seconds → "1h 5m", "2m 30s", "45s". At most two parts. */
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const parts: [number, string][] = [[Math.floor(s / 86400), 'd'], [Math.floor((s % 86400) / 3600), 'h'], [Math.floor((s % 3600) / 60), 'm'], [s % 60, 's']];
+  const first = parts.findIndex(([n]) => n > 0);
+  if (first < 0) return '0s';
+  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => `${n}${u}`).join(' ');
+}
+/** A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). */
+export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false): string {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat(loc(locale), time ? { dateStyle: style, timeStyle: 'short' } : { dateStyle: style }).format(d);
+}
+/** A moment as "3 minutes ago", "in 2 days", "yesterday". */
+export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string): string {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const diff = (d.getTime() - (now instanceof Date ? now.getTime() : now)) / 1000;
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric: 'auto' });
+  for (const [unit, size] of steps) if (Math.abs(diff) >= size || unit === 'second') return rtf.format(Math.round(diff / size), unit);
+  return '';
+}
+/** `['Ada', 'Grace', 'Linus']` → "Ada, Grace, and Linus" (`type: 'disjunction'` gives "or"). */
+export function formatList(items: string[], type: 'conjunction' | 'disjunction' = 'conjunction', locale?: string): string {
+  return new Intl.ListFormat(loc(locale), { style: 'long', type }).format(items);
+}
+/** "Ada Lovelace" → "AL". */
+export function initials(name: string, max = 2): string {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, max).map((w) => Array.from(w)[0]!.toUpperCase()).join('');
+}
+/** `1, 'item'` → "1 item"; `3, 'item'` → "3 items"; give `plural` for irregular words. */
+export function pluralize(count: number, one: string, plural = `${one}s`, locale?: string): string {
+  return `${formatNumber(count, {}, locale)} ${new Intl.PluralRules(loc(locale)).select(count) === 'one' ? one : plural}`;
+}

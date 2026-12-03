@@ -1,6 +1,49 @@
 <script lang="ts">
   import Code from '$lib/components/Code.svelte';
   import ComponentNav from '$lib/components/ComponentNav.svelte';
+  import '@prismora/css/utilities.css';
+  import { UTILITY_GROUPS } from '../../../../../../tools/utilities-css';
+
+  /** Class names of a group, without the helper selectors (`.pm-snap-x > *`). */
+  const classes = (g: (typeof UTILITY_GROUPS)[number]) => [...new Set([...g.rules.map(([sel]) => sel), g.extra ?? ''].join(' ').match(/\.pm-[a-z0-9-]+/g) ?? [])].map((c) => c.slice(1));
+  const HELPERS: { file: string; title: string; note: string; names: string[] }[] = [
+    { file: 'dom', title: 'Browser', note: 'Keyboard shortcuts (`mod+k`, sequences like `g o`), copying, media queries and breakpoints, visibility, scroll lock, focus trap, long press and swipe. Each returns the function that undoes it, for your framework\'s cleanup hook.',
+      names: ['hotkey', 'hotkeyLabel', 'copyText', 'watchMedia', 'breakpoint', 'watchBreakpoint', 'prefersReducedMotion', 'inView', 'lockScroll', 'focusable', 'trapFocus', 'longPress', 'swipe'] },
+    { file: 'storage', title: 'Stored state', note: 'A value that survives a reload, follows other tabs and can be subscribed to: table density, a dismissed tip, the last filter.',
+      names: ['persisted'] },
+    { file: 'format', title: 'Formatters', note: 'Numbers, money, sizes, durations, dates, relative time and lists in the reader\'s language, on top of `Intl`.',
+      names: ['formatNumber', 'formatCurrency', 'formatPercent', 'formatCompact', 'formatBytes', 'formatDuration', 'formatDate', 'formatRelative', 'formatList', 'initials', 'pluralize'] },
+    { file: 'collection', title: 'Lists', note: 'Sort the way people read ("item 2" before "item 10"), group, total, split into pages and search with typos forgiven.',
+      names: ['sortBy', 'groupBy', 'uniqueBy', 'sumBy', 'chunk', 'fuzzyScore', 'fuzzyFilter'] },
+    { file: 'download', title: 'Files', note: 'Save rows as CSV (quoted properly, and safe against spreadsheet formulas in user input), JSON or any text.',
+      names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
+    { file: 'timing', title: 'Timing', note: 'Rate limiters for search fields, autosave, scroll and resize handlers.',
+      names: ['debounce', 'throttle', 'sleep'] },
+  ];
+  const HELPER_CODE = `import { hotkey, persisted, formatCurrency, fuzzyFilter, downloadCsv, debounce } from '@prismora/elements/utils';
+
+// Open search with Cmd+K or Ctrl+K. Call the returned function to remove the shortcut.
+const off = hotkey('mod+k', () => palette.show());
+
+// Remember a choice across reloads and tabs.
+const density = persisted('orders:density', 'comfortable');
+density.subscribe((value) => table.density = value);
+
+// Search as the reader types, without a request per key.
+search.addEventListener('pm-input', debounce((e) => {
+  table.rows = fuzzyFilter(orders, e.detail.value, ['customer', 'email']);
+}, 200));
+
+formatCurrency(1234.5, 'EUR');      // "€1,234.50"
+downloadCsv('orders', table.rows);  // orders.csv`;
+  const EFFECTS = `<div class="pm-cols-3 pm-gap-4">
+  <div class="pm-glow pm-rounded-lg pm-p-5 pm-bg-surface">pm-glow</div>
+  <div class="pm-gradient-border pm-rounded-lg pm-p-5">pm-gradient-border</div>
+  <div class="pm-shimmer pm-rounded-lg pm-p-5 pm-bg-accent">pm-shimmer</div>
+  <div class="pm-dots pm-border pm-rounded-lg pm-p-5">pm-dots</div>
+  <div class="pm-grid-lines pm-border pm-rounded-lg pm-p-5">pm-grid-lines</div>
+  <div class="pm-spotlight pm-border pm-rounded-lg pm-p-5 pm-hover-lift">pm-spotlight</div>
+</div>`;
 
   const box = (t: string) => `<div class="u-box">${t}</div>`;
   const SECTIONS: { id: string; title: string; note: string; code: string; group: 'Layout' | 'Helpers' }[] = [
@@ -56,6 +99,26 @@
       <div class="demo-box u-demo">{@html s.code}</div>
       <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} />
     {/each}
+    <p class="eyebrow group">Utility classes</p>
+    <h2 id="utility-classes">Utility classes (opt-in)</h2>
+    <p class="pm-muted">One more stylesheet with {UTILITY_GROUPS.reduce((n, g) => n + classes(g).length, 0)} small classes for spacing, size, colour, corners, position and effects. It is not part of <code>@prismora/css</code>: import it when you want it. Every value is a theme token, so the classes follow your theme, dark mode and surface. They sit in the last cascade layer and win over component styles without <code>!important</code>.</p>
+    <Code code={`import '@prismora/css';\nimport '@prismora/css/utilities.css';`} lang="js" label="Import" />
+    <div class="demo-box u-demo">{@html EFFECTS}</div>
+    <Code code={EFFECTS} lang="markup" label="Effects" />
+    {#each UTILITY_GROUPS as g}
+      <h3 id="u-{g.id}">{g.title}</h3>
+      <p class="pm-muted">{@html md(g.note)}</p>
+      <p class="u-classes">{#each classes(g) as c}<code>{c}</code> {/each}</p>
+    {/each}
+    <p class="eyebrow group">JavaScript</p>
+    <h2 id="helpers">Helpers</h2>
+    <p class="pm-muted">Small functions that every app ends up writing, tested and ready: {HELPERS.reduce((n, h) => n + h.names.length, 0)} of them, with no dependencies. Import from <code>@prismora/elements/utils</code>, or one file at a time (<code>@prismora/elements/utils/format</code>); a bundler keeps only what you call. They do nothing on a server, so they are safe in code that also renders there.</p>
+    <Code code={HELPER_CODE} lang="js" label="Helpers" />
+    {#each HELPERS as h}
+      <h3 id="h-{h.file}">{h.title} <code class="pm-text-sm">utils/{h.file}</code></h3>
+      <p class="pm-muted">{@html md(h.note)}</p>
+      <p class="u-classes">{#each h.names as n}<code>{n}</code> {/each}</p>
+    {/each}
     <h2 id="more">Related</h2>
     <p>Text utilities are on the <a href="/components/typography">Typography</a> page. The app shell (<code>pm-app</code> with a sidebar that becomes a tab bar or drawer on phones) is covered in <a href="/docs/mobile">Mobile</a>, and tokens for spacing, radius and elevation in <a href="/docs/tokens">Tokens</a>.</p>
   </article>
@@ -63,6 +126,8 @@
 
 <style>
   .jump a { text-decoration: none; }
+  .u-classes { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); max-block-size: 9.5rem; overflow: auto; }
+  .u-classes code { font-size: var(--pm-font-size-xs); }
   .group { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
   .u-demo { display: block; }
   .u-demo :global(.u-box) { padding: var(--pm-space-2) var(--pm-space-4); border: 1px solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: 600; white-space: nowrap; }

@@ -11,6 +11,7 @@
     "./foundation.css": "./dist/foundation.css",
     "./theme.css": "./dist/theme.css",
     "./typography.css": "./dist/typography.css",
+    "./utilities.css": "./dist/utilities.css",
     "./components/*": "./dist/components/*",
     "./src/*": "./src/*"
   },

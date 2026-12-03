@@ -12735,6 +12735,482 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/collapsible.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Collapsible: content that opens and closes under a heading, or a long text cut short with \"Show more\".\n\nWith `heading` (or the `trigger` slot) it is one disclosure: a button that shows and hides the content. With\n`preview-size` the start of the content stays visible, fades out at that height, and a \"Show more\" button under it\nopens the rest; when the content is shorter than that, there is no button. For a group where one section closes\nthe others, use `<pm-accordion>`.",
+          "name": "PmCollapsible",
+          "cssParts": [
+            {
+              "description": "The button.",
+              "name": "trigger"
+            },
+            {
+              "description": "The part that opens.",
+              "name": "content"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content.",
+              "name": ""
+            },
+            {
+              "description": "What the button shows, instead of `heading`.",
+              "name": "trigger"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'collapsible'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Open.",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button.",
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The button does nothing.",
+              "default": "false",
+              "attribute": "disabled",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "previewSize",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Height of the part that stays visible while closed, e.g. `6rem`. Turns on the \"Show more\" layout.",
+              "attribute": "preview-size"
+            },
+            {
+              "kind": "field",
+              "name": "moreLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Button text while closed, with `preview-size` (default \"Show more\").",
+              "attribute": "more-label"
+            },
+            {
+              "kind": "field",
+              "name": "lessLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Button text while open, with `preview-size` (default \"Show less\").",
+              "attribute": "less-label"
+            },
+            {
+              "kind": "field",
+              "name": "_fits",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_fits"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Open it."
+            },
+            {
+              "kind": "method",
+              "name": "hide",
+              "description": "Close it."
+            },
+            {
+              "kind": "method",
+              "name": "toggle",
+              "description": "Open it when closed, close it when open."
+            },
+            {
+              "kind": "method",
+              "name": "#set",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#focusIn",
+              "privacy": "private",
+              "description": "Focus moved into the part that is cut off (Tab, or find in page): open, so it is not hidden."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
+              "name": "pm-toggle"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Open.",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button.",
+              "fieldName": "heading"
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The button does nothing.",
+              "default": "false",
+              "fieldName": "disabled"
+            },
+            {
+              "name": "preview-size",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Height of the part that stays visible while closed, e.g. `6rem`. Turns on the \"Show more\" layout.",
+              "fieldName": "previewSize"
+            },
+            {
+              "name": "more-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Button text while closed, with `preview-size` (default \"Show more\").",
+              "fieldName": "moreLabel"
+            },
+            {
+              "name": "less-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Button text while open, with `preview-size` (default \"Show less\").",
+              "fieldName": "lessLabel"
+            },
+            {
+              "name": "_fits",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_fits"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-collapsible",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmCollapsible",
+          "declaration": {
+            "name": "PmCollapsible",
+            "module": "src/components/collapsible.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/color-picker.ts",
       "declarations": [
         {
@@ -16247,6 +16723,432 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/compare.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Compare: two pictures in one frame with a handle to drag between them, for before and after, old and new.\n\nPut the first picture in the `before` slot and the second in `after`; give both the same size. Drag anywhere on\nthe picture, or use the arrow keys (the handle is a slider: Home and End jump to either side).",
+          "name": "PmCompare",
+          "cssProperties": [
+            {
+              "description": "Corner radius of the frame.",
+              "name": "--pm-compare-radius"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame.",
+              "name": "base"
+            },
+            {
+              "description": "The round handle.",
+              "name": "handle"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The first picture (shown from the start edge to the handle).",
+              "name": "before"
+            },
+            {
+              "description": "The second picture.",
+              "name": "after"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'compare'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much of the first picture is shown, 0 to 100 (default 50).",
+              "default": "50",
+              "attribute": "value",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the slider, e.g. \"Before and after\".",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How far an arrow key moves the handle (default 5).",
+              "default": "5",
+              "attribute": "step"
+            },
+            {
+              "kind": "field",
+              "name": "beforeLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text shown on the first picture.",
+              "attribute": "before-label"
+            },
+            {
+              "kind": "field",
+              "name": "afterLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text shown on the second picture.",
+              "attribute": "after-label"
+            },
+            {
+              "kind": "method",
+              "name": "#set",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                },
+                {
+                  "name": "done",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "While the handle moves. `detail.value` is 0 to 100.",
+              "name": "pm-input"
+            },
+            {
+              "description": "The handle was released. `detail.value` is 0 to 100.",
+              "name": "pm-change"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "value",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much of the first picture is shown, 0 to 100 (default 50).",
+              "default": "50",
+              "fieldName": "value"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the slider, e.g. \"Before and after\".",
+              "fieldName": "label"
+            },
+            {
+              "name": "step",
+              "type": {
+                "text": "number"
+              },
+              "description": "How far an arrow key moves the handle (default 5).",
+              "default": "5",
+              "fieldName": "step"
+            },
+            {
+              "name": "before-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text shown on the first picture.",
+              "fieldName": "beforeLabel"
+            },
+            {
+              "name": "after-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text shown on the second picture.",
+              "fieldName": "afterLabel"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-compare",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmCompare",
+          "declaration": {
+            "name": "PmCompare",
+            "module": "src/components/compare.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/context-menu.ts",
       "declarations": [
         {
@@ -16374,6 +17276,633 @@
           "declaration": {
             "name": "PmContextMenu",
             "module": "src/components/context-menu.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/cookie-consent.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "readConsent",
+          "return": {
+            "type": {
+              "text": "Consent | null"
+            }
+          },
+          "parameters": [
+            {
+              "name": "storageKey",
+              "default": "'consent'"
+            },
+            {
+              "name": "version",
+              "default": "'1'"
+            }
+          ],
+          "description": "The choice stored by `<pm-cookie-consent storage-key=\"…\">`, or `null` when the visitor has not chosen yet."
+        },
+        {
+          "kind": "class",
+          "description": "Cookie consent: asks the visitor which optional cookies they allow, remembers the answer and tells your code.\n\nIt shows until the visitor chooses, then stays away (the choice is kept in `localStorage`; change `version` to\nask everyone again after your cookies change). \"Accept all\" and \"Reject all\" look the same and sit side by side,\nnothing optional is switched on beforehand, and the page stays usable while it is shown. Load analytics or\nmarketing scripts only after `pm-consent` says so, or read the choice with `readConsent()` on later visits.\n`show()` opens it again, for a \"Cookie settings\" link in the footer.",
+          "name": "PmCookieConsent",
+          "cssParts": [
+            {
+              "description": "The notice.",
+              "name": "base"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The explanation, instead of `description`. Link to your privacy policy here.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'cookie-consent'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shown. Set by the element: open until a choice is stored.",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title of the notice (default \"Cookies\").",
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "description",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One or two sentences on what the cookies are for.",
+              "attribute": "description"
+            },
+            {
+              "kind": "field",
+              "name": "categories",
+              "privacy": "public",
+              "type": {
+                "text": "ConsentCategory[] | undefined"
+              },
+              "description": "The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing.",
+              "attribute": "categories"
+            },
+            {
+              "kind": "field",
+              "name": "storageKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Name of the stored choice (default `consent`). Use the same key on every page of a site.",
+              "attribute": "storage-key"
+            },
+            {
+              "kind": "field",
+              "name": "version",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Version of your cookie list (default `1`). A stored choice of another version is asked again.",
+              "attribute": "version"
+            },
+            {
+              "kind": "field",
+              "name": "position",
+              "privacy": "public",
+              "type": {
+                "text": "'start' | 'center' | 'end' | undefined"
+              },
+              "description": "Corner of the screen: `start` (default), `center` or `end`.",
+              "attribute": "position",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "inline",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay in the flow of the page instead of floating (for a settings page).",
+              "default": "false",
+              "attribute": "inline",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "acceptLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the accept button (default \"Accept all\").",
+              "attribute": "accept-label"
+            },
+            {
+              "kind": "field",
+              "name": "rejectLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the reject button (default \"Reject all\").",
+              "attribute": "reject-label"
+            },
+            {
+              "kind": "field",
+              "name": "customizeLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button that shows the choices (default \"Customize\").",
+              "attribute": "customize-label"
+            },
+            {
+              "kind": "field",
+              "name": "saveLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button that stores the chosen switches (default \"Save choices\").",
+              "attribute": "save-label"
+            },
+            {
+              "kind": "field",
+              "name": "_custom",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_custom"
+            },
+            {
+              "kind": "field",
+              "name": "_draft",
+              "privacy": "public",
+              "type": {
+                "text": "Consent"
+              },
+              "default": "{}",
+              "attribute": "_draft"
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "type": {
+                "text": "ConsentCategory[]"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "consent",
+              "type": {
+                "text": "Consent | null"
+              },
+              "description": "The stored choice, or `null` when the visitor has not chosen.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Show the notice again, with the stored choice in the switches."
+            },
+            {
+              "kind": "method",
+              "name": "reset",
+              "description": "Forget the stored choice and ask again."
+            },
+            {
+              "kind": "method",
+              "name": "#fill",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#store",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "action",
+                  "type": {
+                    "text": "'accept' | 'reject' | 'save'"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`.",
+              "name": "pm-consent"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shown. Set by the element: open until a choice is stored.",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title of the notice (default \"Cookies\").",
+              "fieldName": "heading"
+            },
+            {
+              "name": "description",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One or two sentences on what the cookies are for.",
+              "fieldName": "description"
+            },
+            {
+              "name": "categories",
+              "type": {
+                "text": "ConsentCategory[] | undefined"
+              },
+              "description": "The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing.",
+              "fieldName": "categories"
+            },
+            {
+              "name": "storage-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Name of the stored choice (default `consent`). Use the same key on every page of a site.",
+              "fieldName": "storageKey"
+            },
+            {
+              "name": "version",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Version of your cookie list (default `1`). A stored choice of another version is asked again.",
+              "fieldName": "version"
+            },
+            {
+              "name": "position",
+              "type": {
+                "text": "'start' | 'center' | 'end' | undefined"
+              },
+              "description": "Corner of the screen: `start` (default), `center` or `end`.",
+              "fieldName": "position"
+            },
+            {
+              "name": "inline",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay in the flow of the page instead of floating (for a settings page).",
+              "default": "false",
+              "fieldName": "inline"
+            },
+            {
+              "name": "accept-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the accept button (default \"Accept all\").",
+              "fieldName": "acceptLabel"
+            },
+            {
+              "name": "reject-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the reject button (default \"Reject all\").",
+              "fieldName": "rejectLabel"
+            },
+            {
+              "name": "customize-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button that shows the choices (default \"Customize\").",
+              "fieldName": "customizeLabel"
+            },
+            {
+              "name": "save-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button that stores the chosen switches (default \"Save choices\").",
+              "fieldName": "saveLabel"
+            },
+            {
+              "name": "_custom",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_custom"
+            },
+            {
+              "name": "_draft",
+              "type": {
+                "text": "Consent"
+              },
+              "default": "{}",
+              "fieldName": "_draft"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-cookie-consent",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "readConsent",
+          "declaration": {
+            "name": "readConsent",
+            "module": "src/components/cookie-consent.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmCookieConsent",
+          "declaration": {
+            "name": "PmCookieConsent",
+            "module": "src/components/cookie-consent.ts"
           }
         }
       ]
@@ -23671,6 +25200,546 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/fab.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Floating action button: the main action of a screen, fixed in a corner, with an optional menu of actions.\n\nOn its own it is one button (`href` makes it a link). Put buttons or links in it and it becomes a speed dial:\npressing it opens them above it, the arrow keys move between them, and Escape, choosing one or pressing outside\ncloses it. It stays clear of the home indicator and sits above the tab bar of a native phone layout. `inline`\nkeeps it in the flow of the page.",
+          "name": "PmFab",
+          "cssParts": [
+            {
+              "description": "The main button.",
+              "name": "button"
+            },
+            {
+              "description": "The list of actions.",
+              "name": "actions"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Actions of the speed dial: `<pm-button>` elements, buttons or links.",
+              "name": ""
+            },
+            {
+              "description": "Your own icon for the main button.",
+              "name": "icon"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'fab'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "What the button does, e.g. \"Create\". It is the accessible name, and the visible text with `extended`.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "icon",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Registered icon name (see `registerIcons`). Without one, a plus.",
+              "attribute": "icon"
+            },
+            {
+              "kind": "field",
+              "name": "extended",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the label next to the icon.",
+              "default": "false",
+              "attribute": "extended",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "href",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Make the button a link (when it has no actions).",
+              "attribute": "href"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The speed dial is open.",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "position",
+              "privacy": "public",
+              "type": {
+                "text": "'end' | 'start' | 'center' | undefined"
+              },
+              "description": "Corner of the screen: `end` (default), `start` or `center`.",
+              "attribute": "position",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "inline",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay in the flow of the page instead of floating.",
+              "default": "false",
+              "attribute": "inline",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "privacy": "public",
+              "type": {
+                "text": "'sm' | 'md' | undefined"
+              },
+              "attribute": "size",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "variant",
+              "privacy": "public",
+              "type": {
+                "text": "'solid' | 'soft' | 'outline' | undefined"
+              },
+              "description": "Look of the main button (default `solid`).",
+              "attribute": "variant"
+            },
+            {
+              "kind": "field",
+              "name": "_dial",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_dial"
+            },
+            {
+              "kind": "method",
+              "name": "#actions",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "close",
+              "description": "Close the speed dial."
+            },
+            {
+              "kind": "method",
+              "name": "#set",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#outside",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#main",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#click",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#keydown",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "description": "An action was chosen: close, and leave the click to the action itself."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The speed dial opened or closed. `detail.open`.",
+              "name": "pm-toggle"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "What the button does, e.g. \"Create\". It is the accessible name, and the visible text with `extended`.",
+              "fieldName": "label"
+            },
+            {
+              "name": "icon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Registered icon name (see `registerIcons`). Without one, a plus.",
+              "fieldName": "icon"
+            },
+            {
+              "name": "extended",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the label next to the icon.",
+              "default": "false",
+              "fieldName": "extended"
+            },
+            {
+              "name": "href",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Make the button a link (when it has no actions).",
+              "fieldName": "href"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The speed dial is open.",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "position",
+              "type": {
+                "text": "'end' | 'start' | 'center' | undefined"
+              },
+              "description": "Corner of the screen: `end` (default), `start` or `center`.",
+              "fieldName": "position"
+            },
+            {
+              "name": "inline",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay in the flow of the page instead of floating.",
+              "default": "false",
+              "fieldName": "inline"
+            },
+            {
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md' | undefined"
+              },
+              "fieldName": "size"
+            },
+            {
+              "name": "variant",
+              "type": {
+                "text": "'solid' | 'soft' | 'outline' | undefined"
+              },
+              "description": "Look of the main button (default `solid`).",
+              "fieldName": "variant"
+            },
+            {
+              "name": "_dial",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_dial"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-fab",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmFab",
+          "declaration": {
+            "name": "PmFab",
+            "module": "src/components/fab.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/file-upload.ts",
       "declarations": [
         {
@@ -28945,6 +31014,813 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/kanban.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.\n\nGive it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the\nmouse, or press and hold it on a touch screen. With the keyboard: Space picks a card up, the arrow keys move it\nwithin and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click\nopens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing\nchanges), otherwise the board reorders itself and `detail.items` is the new list to save.",
+          "name": "PmKanban",
+          "cssProperties": [
+            {
+              "description": "Smallest width of a column (default 17rem).",
+              "name": "--pm-kanban-column"
+            },
+            {
+              "description": "Greatest height of a column's list; longer lists scroll.",
+              "name": "--pm-kanban-height"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The scrolling row of columns.",
+              "name": "base"
+            },
+            {
+              "description": "A column.",
+              "name": "column"
+            },
+            {
+              "description": "A card.",
+              "name": "card"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'kanban'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "columns",
+              "privacy": "public",
+              "type": {
+                "text": "KanbanColumn[]"
+              },
+              "description": "The stages, in order: `[{ id, title, tone?, limit? }]`.",
+              "default": "[]",
+              "attribute": "columns"
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "privacy": "public",
+              "type": {
+                "text": "KanbanItem[]"
+              },
+              "description": "The cards: `[{ id, column, title, text?, tags?, assignee?, meta?, tone? }]`. Their order is the order in each column.",
+              "default": "[]",
+              "attribute": "items"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the board, e.g. \"Sales pipeline\".",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "addable",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show an add button in each column header.",
+              "default": "false",
+              "attribute": "addable"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Cards cannot be moved (they can still be opened).",
+              "default": "false",
+              "attribute": "disabled",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "emptyText",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of a column without cards (default \"No cards\").",
+              "attribute": "empty-text"
+            },
+            {
+              "kind": "field",
+              "name": "headingLevel",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of the column titles, 1 to 6 (default 3).",
+              "attribute": "heading-level"
+            },
+            {
+              "kind": "field",
+              "name": "_drop",
+              "privacy": "public",
+              "type": {
+                "text": "{ id: string; column: string; index: number; size: number } | null"
+              },
+              "default": "null",
+              "attribute": "_drop"
+            },
+            {
+              "kind": "field",
+              "name": "_grabbed",
+              "privacy": "public",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "attribute": "_grabbed"
+            },
+            {
+              "kind": "field",
+              "name": "_say",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_say"
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "type": {
+                "text": "{ id: string; x: number; y: number; dx: number; dy: number; el: HTMLElement; timer?: ReturnType<typeof setTimeout>; touch: boolean } | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#ghost",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#before",
+              "privacy": "private",
+              "type": {
+                "text": "KanbanItem[] | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#skipClick",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#of",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "column",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "items",
+                  "default": "this.items"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#where",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "items",
+                  "default": "this.items"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#title",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "column",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#placed",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "KanbanItem[]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "column",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "items",
+                  "default": "this.items"
+                }
+              ],
+              "description": "The list with one card put at `index` of `column`."
+            },
+            {
+              "kind": "method",
+              "name": "#commit",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "column",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "before",
+                  "type": {
+                    "text": "KanbanItem[]"
+                  }
+                }
+              ],
+              "description": "Ask, then apply. `from` is where the card was before the gesture began."
+            },
+            {
+              "kind": "method",
+              "name": "move",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "column",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "index",
+                  "default": "Number.MAX_SAFE_INTEGER"
+                }
+              ],
+              "description": "Move a card from your own code; fires `pm-move` like a drag. Returns false when a listener refused it."
+            },
+            {
+              "kind": "field",
+              "name": "#down",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#noScroll",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#lift",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#moveTo",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#up",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#cancel",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#end",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#refocus",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#key",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#dropKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#focusOut",
+              "privacy": "private",
+              "description": "Focus left a card that was picked up: drop it where it is."
+            },
+            {
+              "kind": "field",
+              "name": "#click",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#card",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "KanbanItem"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "A card was dropped in a new place (cancelable). `detail`: `{ id, item, from, to, items }`.",
+              "name": "pm-move"
+            },
+            {
+              "description": "A card was opened. `detail`: `{ id, item }`.",
+              "name": "pm-select"
+            },
+            {
+              "description": "The add button of a column was pressed (with `addable`). `detail.column`.",
+              "name": "pm-add"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "columns",
+              "type": {
+                "text": "KanbanColumn[]"
+              },
+              "description": "The stages, in order: `[{ id, title, tone?, limit? }]`.",
+              "default": "[]",
+              "fieldName": "columns"
+            },
+            {
+              "name": "items",
+              "type": {
+                "text": "KanbanItem[]"
+              },
+              "description": "The cards: `[{ id, column, title, text?, tags?, assignee?, meta?, tone? }]`. Their order is the order in each column.",
+              "default": "[]",
+              "fieldName": "items"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the board, e.g. \"Sales pipeline\".",
+              "fieldName": "label"
+            },
+            {
+              "name": "addable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show an add button in each column header.",
+              "default": "false",
+              "fieldName": "addable"
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Cards cannot be moved (they can still be opened).",
+              "default": "false",
+              "fieldName": "disabled"
+            },
+            {
+              "name": "empty-text",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of a column without cards (default \"No cards\").",
+              "fieldName": "emptyText"
+            },
+            {
+              "name": "heading-level",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of the column titles, 1 to 6 (default 3).",
+              "fieldName": "headingLevel"
+            },
+            {
+              "name": "_drop",
+              "type": {
+                "text": "{ id: string; column: string; index: number; size: number } | null"
+              },
+              "default": "null",
+              "fieldName": "_drop"
+            },
+            {
+              "name": "_grabbed",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "fieldName": "_grabbed"
+            },
+            {
+              "name": "_say",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_say"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-kanban",
+          "customElement": true
+        },
+        {
+          "kind": "variable",
+          "name": "column",
+          "default": "best.dataset.column!"
+        },
+        {
+          "kind": "variable",
+          "name": "id"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmKanban",
+          "declaration": {
+            "name": "PmKanban",
+            "module": "src/components/kanban.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/kbd.ts",
       "declarations": [
         {
@@ -30168,6 +33044,596 @@
           "declaration": {
             "name": "PmListItem",
             "module": "src/components/list.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/marquee.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt pauses while the pointer is over it or focus is inside it, and a \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
+          "name": "PmMarquee",
+          "cssProperties": [
+            {
+              "description": "Space between items.",
+              "name": "--pm-marquee-gap"
+            },
+            {
+              "description": "Height of a vertical marquee.",
+              "name": "--pm-marquee-size"
+            },
+            {
+              "description": "Width of the faded edges with `fade` (default 10%).",
+              "name": "--pm-marquee-fade"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The clipping container.",
+              "name": "base"
+            },
+            {
+              "description": "One run of the items.",
+              "name": "track"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The items (logos, cards, text).",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'marquee'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the group, e.g. \"Customers\".",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "speed",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Speed in pixels per second (default 40).",
+              "default": "40",
+              "attribute": "speed"
+            },
+            {
+              "kind": "field",
+              "name": "vertical",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Scroll upwards instead of sideways.",
+              "default": "false",
+              "attribute": "vertical",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "reverse",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Scroll the other way.",
+              "default": "false",
+              "attribute": "reverse",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "pause",
+              "privacy": "public",
+              "type": {
+                "text": "'hover' | 'never' | undefined"
+              },
+              "description": "`hover` (default) pauses under the pointer and while focus is inside; `never` keeps moving.",
+              "attribute": "pause",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "paused",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stopped. Set it, or call `stop()` and `play()`.",
+              "default": "false",
+              "attribute": "paused",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "fade",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Fade the two edges out.",
+              "default": "false",
+              "attribute": "fade",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "pauseLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the pause button (default \"Pause\").",
+              "attribute": "pause-label"
+            },
+            {
+              "kind": "field",
+              "name": "playLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button while paused (default \"Play\").",
+              "attribute": "play-label"
+            },
+            {
+              "kind": "field",
+              "name": "_shift",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_shift"
+            },
+            {
+              "kind": "field",
+              "name": "_calm",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_calm"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#mq",
+              "privacy": "private",
+              "type": {
+                "text": "MediaQueryList | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#onMotion",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#busy",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Stop the movement."
+            },
+            {
+              "kind": "method",
+              "name": "play",
+              "description": "Start it again."
+            },
+            {
+              "kind": "method",
+              "name": "refresh",
+              "description": "Copy the items again. Call it after changing something inside an item; added and removed items are seen without it."
+            },
+            {
+              "kind": "field",
+              "name": "#still",
+              "privacy": "private",
+              "description": "No movement: asked for by the page (`motion`) or by the reader's system setting.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#items",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#measure",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "rebuild",
+                  "default": "false"
+                }
+              ],
+              "description": "Width of one run, and as many copies as it takes to fill the box plus one run."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the group, e.g. \"Customers\".",
+              "fieldName": "label"
+            },
+            {
+              "name": "speed",
+              "type": {
+                "text": "number"
+              },
+              "description": "Speed in pixels per second (default 40).",
+              "default": "40",
+              "fieldName": "speed"
+            },
+            {
+              "name": "vertical",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Scroll upwards instead of sideways.",
+              "default": "false",
+              "fieldName": "vertical"
+            },
+            {
+              "name": "reverse",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Scroll the other way.",
+              "default": "false",
+              "fieldName": "reverse"
+            },
+            {
+              "name": "pause",
+              "type": {
+                "text": "'hover' | 'never' | undefined"
+              },
+              "description": "`hover` (default) pauses under the pointer and while focus is inside; `never` keeps moving.",
+              "fieldName": "pause"
+            },
+            {
+              "name": "paused",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stopped. Set it, or call `stop()` and `play()`.",
+              "default": "false",
+              "fieldName": "paused"
+            },
+            {
+              "name": "fade",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Fade the two edges out.",
+              "default": "false",
+              "fieldName": "fade"
+            },
+            {
+              "name": "pause-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the pause button (default \"Pause\").",
+              "fieldName": "pauseLabel"
+            },
+            {
+              "name": "play-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the button while paused (default \"Play\").",
+              "fieldName": "playLabel"
+            },
+            {
+              "name": "_shift",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_shift"
+            },
+            {
+              "name": "_calm",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_calm"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-marquee",
+          "customElement": true,
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmMarquee",
+          "declaration": {
+            "name": "PmMarquee",
+            "module": "src/components/marquee.ts"
           }
         }
       ]
@@ -33905,6 +37371,1121 @@
           "declaration": {
             "name": "PmPagination",
             "module": "src/components/pagination.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/phone-input.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "countryOf",
+          "return": {
+            "type": {
+              "text": "string | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "e164",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Country of an international number: the longest calling code that starts it."
+        },
+        {
+          "kind": "class",
+          "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
+          "name": "PmPhoneInput",
+          "cssParts": [
+            {
+              "description": "The native telephone input.",
+              "name": "control"
+            },
+            {
+              "description": "The country picker.",
+              "name": "country"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'phone-input'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "country",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`.",
+              "attribute": "country",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "countries",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Offer only these countries, in this order: `countries=\"US,CA,MX\"`.",
+              "attribute": "countries"
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "kind": "field",
+              "name": "countryLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the country picker (default \"Country\").",
+              "attribute": "country-label"
+            },
+            {
+              "kind": "field",
+              "name": "autocomplete",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Autofill hint of the number field (default `tel-national`).",
+              "attribute": "autocomplete"
+            },
+            {
+              "kind": "field",
+              "name": "_national",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_national"
+            },
+            {
+              "kind": "field",
+              "name": "#written",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''"
+            },
+            {
+              "kind": "method",
+              "name": "#default",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#list",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string[]"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#iso",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#significant",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "iso",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "national",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "National digits as written in the international form."
+            },
+            {
+              "kind": "method",
+              "name": "#compose",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "'pm-input' | 'pm-change'"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onNumber",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onCountry",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onCommit",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#cache",
+              "privacy": "private",
+              "type": {
+                "text": "{ key: string; options: [string, string][] } | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#options",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "[string, string][]"
+                }
+              },
+              "description": "Countries with their names in the page's language, sorted by name (or in the order of `countries`)."
+            },
+            {
+              "kind": "method",
+              "name": "syncValidity",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "formAssociated",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ ...PmElement.shadowRootOptions, delegatesFocus: true }",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Form field name: the value is submitted under it.",
+              "attribute": "name",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "description": "Current value (submitted with the form).",
+              "default": "''",
+              "attribute": "value",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Visible label (required for accessibility; use `hide-label` to visually hide it).",
+              "attribute": "label",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hint",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Help text under the field, linked to it for screen readers.",
+              "attribute": "hint",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Custom error message. Setting it marks the control invalid.",
+              "attribute": "error",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "privacy": "public",
+              "type": {
+                "text": "Size | undefined"
+              },
+              "description": "Control size.",
+              "attribute": "size",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The form cannot be submitted until this has a value.",
+              "default": "false",
+              "attribute": "required",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Not interactive and not submitted.",
+              "default": "false",
+              "attribute": "disabled",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "readonly",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Focusable and submitted, but not editable.",
+              "default": "false",
+              "attribute": "readonly",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hideLabel",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the label visually; it stays the accessible name.",
+              "default": "false",
+              "attribute": "hide-label",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "internals",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "controlId",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaultValue",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touched",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "control",
+              "type": {
+                "text": "NativeControl | null"
+              },
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "form",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "validity",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "validationMessage",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "checkValidity",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "reportValidity",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "validate",
+              "description": "Check the value and show the error state now (as after leaving the field), without the browser's popup.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formStateRestoreCallback",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "syncFormValue",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "showInvalid",
+              "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onInput",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onChange",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "onBlur",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "field",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "control",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ],
+              "description": "Field chrome around a control template.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "describedBy",
+              "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "While typing. `detail.value` (international), `detail.country` and `detail.national`.",
+              "name": "pm-input",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "description": "The number or the country was committed. Same detail.",
+              "name": "pm-change",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "country",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`.",
+              "fieldName": "country"
+            },
+            {
+              "name": "countries",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Offer only these countries, in this order: `countries=\"US,CA,MX\"`.",
+              "fieldName": "countries"
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string | undefined"
+              },
+              "fieldName": "placeholder"
+            },
+            {
+              "name": "country-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the country picker (default \"Country\").",
+              "fieldName": "countryLabel"
+            },
+            {
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Autofill hint of the number field (default `tel-national`).",
+              "fieldName": "autocomplete"
+            },
+            {
+              "name": "_national",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_national"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Form field name: the value is submitted under it.",
+              "fieldName": "name",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "Current value (submitted with the form).",
+              "default": "''",
+              "fieldName": "value",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Visible label (required for accessibility; use `hide-label` to visually hide it).",
+              "fieldName": "label",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "hint",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Help text under the field, linked to it for screen readers.",
+              "fieldName": "hint",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "error",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Custom error message. Setting it marks the control invalid.",
+              "fieldName": "error",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "size",
+              "type": {
+                "text": "Size | undefined"
+              },
+              "description": "Control size.",
+              "fieldName": "size",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The form cannot be submitted until this has a value.",
+              "default": "false",
+              "fieldName": "required",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Not interactive and not submitted.",
+              "default": "false",
+              "fieldName": "disabled",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "readonly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Focusable and submitted, but not editable.",
+              "default": "false",
+              "fieldName": "readonly",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "hide-label",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the label visually; it stays the accessible name.",
+              "default": "false",
+              "fieldName": "hideLabel",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmFormControl",
+            "module": "/src/components/form-control"
+          },
+          "tagName": "pm-phone-input",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "countryOf",
+          "declaration": {
+            "name": "countryOf",
+            "module": "src/components/phone-input.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmPhoneInput",
+          "declaration": {
+            "name": "PmPhoneInput",
+            "module": "src/components/phone-input.ts"
           }
         }
       ]
@@ -38995,6 +43576,417 @@
           "declaration": {
             "name": "PmRelativeTime",
             "module": "src/components/relative-time.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/result.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Result: what happened after an action, as a whole block. Payment went through, the import failed, the page\nis missing, access is denied.\n\n`status` picks the icon and colour. Put the next steps (buttons, links) in it. An error is announced at once\n(`role=\"alert\"`), the others politely. For a list with nothing in it yet, use `<pm-empty-state>`.",
+          "name": "PmResult",
+          "cssParts": [
+            {
+              "description": "The block.",
+              "name": "base"
+            },
+            {
+              "description": "The icon circle.",
+              "name": "icon"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Actions: what the person can do next.",
+              "name": ""
+            },
+            {
+              "description": "Your own icon or illustration.",
+              "name": "icon"
+            },
+            {
+              "description": "Details under the actions (an order summary, an error log).",
+              "name": "extra"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'result'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "status",
+              "privacy": "public",
+              "type": {
+                "text": "'success' | 'error' | 'warning' | 'info' | undefined"
+              },
+              "description": "Outcome: sets the icon and the colour (default `info`).",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The headline, e.g. \"Payment received\".",
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "description",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One or two sentences under the headline.",
+              "attribute": "description"
+            },
+            {
+              "kind": "field",
+              "name": "code",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A short code above the headline, e.g. \"404\" or \"Error 500\".",
+              "attribute": "code"
+            },
+            {
+              "kind": "field",
+              "name": "icon",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Registered icon name instead of the status icon (see `registerIcons`).",
+              "attribute": "icon"
+            },
+            {
+              "kind": "field",
+              "name": "headingLevel",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of the headline, 1 to 6 (default 2). Use 1 when the result is the whole page.",
+              "attribute": "heading-level"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "'success' | 'error' | 'warning' | 'info' | undefined"
+              },
+              "description": "Outcome: sets the icon and the colour (default `info`).",
+              "fieldName": "status"
+            },
+            {
+              "name": "heading",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The headline, e.g. \"Payment received\".",
+              "fieldName": "heading"
+            },
+            {
+              "name": "description",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One or two sentences under the headline.",
+              "fieldName": "description"
+            },
+            {
+              "name": "code",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A short code above the headline, e.g. \"404\" or \"Error 500\".",
+              "fieldName": "code"
+            },
+            {
+              "name": "icon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Registered icon name instead of the status icon (see `registerIcons`).",
+              "fieldName": "icon"
+            },
+            {
+              "name": "heading-level",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of the headline, 1 to 6 (default 2). Use 1 when the result is the whole page.",
+              "fieldName": "headingLevel"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-result",
+          "customElement": true,
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmResult",
+          "declaration": {
+            "name": "PmResult",
+            "module": "src/components/result.ts"
           }
         }
       ]
@@ -46000,6 +50992,352 @@
           "declaration": {
             "name": "PmStat",
             "module": "src/components/stat.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/status.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Status: a coloured dot with a label, for the state of a service, a person or a job (\"Operational\", \"Away\").\n\nThe colour comes from `tone`; the text says what it means, so the state never depends on colour alone.\n`pulse` adds a ring that grows from the dot for things that are live right now.",
+          "name": "PmStatus",
+          "cssParts": [
+            {
+              "description": "The dot.",
+              "name": "dot"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The label. Without it, give `label` for screen readers.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'status'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "pulse",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A ring grows from the dot: the thing is live. Not shown with reduced motion.",
+              "default": "false",
+              "attribute": "pulse",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "privacy": "public",
+              "type": {
+                "text": "'sm' | 'md' | 'lg' | undefined"
+              },
+              "attribute": "size",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name when there is no visible label.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "pulse",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A ring grows from the dot: the thing is live. Not shown with reduced motion.",
+              "default": "false",
+              "fieldName": "pulse"
+            },
+            {
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg' | undefined"
+              },
+              "fieldName": "size"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name when there is no visible label.",
+              "fieldName": "label"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-status",
+          "customElement": true,
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmStatus",
+          "declaration": {
+            "name": "PmStatus",
+            "module": "src/components/status.ts"
           }
         }
       ]
@@ -56906,6 +62244,571 @@
           "declaration": {
             "name": "PmTreeItem",
             "module": "src/components/tree.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/typewriter.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits while it is off screen, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
+          "name": "PmTypewriter",
+          "cssParts": [
+            {
+              "description": "The blinking cursor.",
+              "name": "cursor"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'typewriter'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "words",
+              "privacy": "public",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "The phrases: `words=\"fast|accessible|yours\"`, a JSON array, or an array as a property.",
+              "default": "[]",
+              "attribute": "words"
+            },
+            {
+              "kind": "field",
+              "name": "speed",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds per typed letter (default 70).",
+              "default": "70",
+              "attribute": "speed"
+            },
+            {
+              "kind": "field",
+              "name": "deleteSpeed",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds per deleted letter (default 35).",
+              "default": "35",
+              "attribute": "delete-speed"
+            },
+            {
+              "kind": "field",
+              "name": "hold",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How long a finished phrase stays, in milliseconds (default 1800).",
+              "default": "1800",
+              "attribute": "hold"
+            },
+            {
+              "kind": "field",
+              "name": "once",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stop at the last phrase instead of starting over.",
+              "default": "false",
+              "attribute": "once"
+            },
+            {
+              "kind": "field",
+              "name": "paused",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stopped. Set it, or call `stop()` and `play()`.",
+              "default": "false",
+              "attribute": "paused",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "noCursor",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the cursor.",
+              "default": "false",
+              "attribute": "no-cursor"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text for screen readers instead of the list of phrases.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "_text",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_text"
+            },
+            {
+              "kind": "field",
+              "name": "_busy",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_busy"
+            },
+            {
+              "kind": "field",
+              "name": "#index",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#count",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#phase",
+              "privacy": "private",
+              "type": {
+                "text": "'hold' | 'delete' | 'type' | 'done'"
+              },
+              "default": "'hold'"
+            },
+            {
+              "kind": "field",
+              "name": "#timer",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#io",
+              "privacy": "private",
+              "type": {
+                "text": "IntersectionObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#seen",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true"
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Stop typing."
+            },
+            {
+              "kind": "method",
+              "name": "play",
+              "description": "Go on typing."
+            },
+            {
+              "kind": "field",
+              "name": "#still",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#run",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#step",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "A phrase was typed in full. `detail.index` and `detail.word`.",
+              "name": "pm-change"
+            },
+            {
+              "description": "With `once`: the last phrase was typed.",
+              "name": "pm-finish"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "words",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "The phrases: `words=\"fast|accessible|yours\"`, a JSON array, or an array as a property.",
+              "default": "[]",
+              "fieldName": "words"
+            },
+            {
+              "name": "speed",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds per typed letter (default 70).",
+              "default": "70",
+              "fieldName": "speed"
+            },
+            {
+              "name": "delete-speed",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds per deleted letter (default 35).",
+              "default": "35",
+              "fieldName": "deleteSpeed"
+            },
+            {
+              "name": "hold",
+              "type": {
+                "text": "number"
+              },
+              "description": "How long a finished phrase stays, in milliseconds (default 1800).",
+              "default": "1800",
+              "fieldName": "hold"
+            },
+            {
+              "name": "once",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stop at the last phrase instead of starting over.",
+              "default": "false",
+              "fieldName": "once"
+            },
+            {
+              "name": "paused",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stopped. Set it, or call `stop()` and `play()`.",
+              "default": "false",
+              "fieldName": "paused"
+            },
+            {
+              "name": "no-cursor",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the cursor.",
+              "default": "false",
+              "fieldName": "noCursor"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text for screen readers instead of the list of phrases.",
+              "fieldName": "label"
+            },
+            {
+              "name": "_text",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_text"
+            },
+            {
+              "name": "_busy",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_busy"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-typewriter",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmTypewriter",
+          "declaration": {
+            "name": "PmTypewriter",
+            "module": "src/components/typewriter.ts"
           }
         }
       ]

@@ -1,0 +1,53 @@
+/** Save data as a file from the browser: CSV for spreadsheets, JSON, or any text or Blob. */
+
+export interface CsvColumn<T> {
+  /** Key of the row, or a function that returns the cell. */
+  key: keyof T | ((row: T) => unknown);
+  /** Header text (default: the key). */
+  label?: string;
+}
+
+/**
+ * Rows as CSV text (RFC 4180: quotes doubled, CRLF line ends). Cells that a spreadsheet would run as a formula
+ * (starting with `=`, `+`, `-`, `@`, tab or return) get a leading apostrophe, so exported user input cannot
+ * execute in Excel or Sheets. Numbers are left alone.
+ */
+export function toCsv<T extends object>(rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): string {
+  const cols: CsvColumn<T>[] = (columns ?? (Object.keys(rows[0] ?? {}) as (keyof T)[])).map((c) => (typeof c === 'object' && c !== null ? c as CsvColumn<T> : { key: c as keyof T }));
+  const cell = (v: unknown): string => {
+    if (v === null || v === undefined) return '';
+    let s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const head = cols.map((c) => cell(c.label ?? (typeof c.key === 'function' ? '' : String(c.key))));
+  const body = rows.map((row) => cols.map((c) => cell(typeof c.key === 'function' ? c.key(row) : row[c.key])).join(','));
+  return [head.join(','), ...body].join('\r\n');
+}
+
+/** Save text or a Blob under `name`. Returns false where there is no document (on a server). */
+export function downloadFile(name: string, content: string | Blob, type = 'text/plain;charset=utf-8'): boolean {
+  if (typeof document === 'undefined') return false;
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.style.display = 'none';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+/** Byte-order mark, written as a code so no editor can strip it from this file. */
+const BOM = String.fromCharCode(0xfeff);
+
+/** Save rows as a CSV file. A byte-order mark is added so Excel reads accents and non-Latin text correctly. */
+export function downloadCsv<T extends object>(name: string, rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): boolean {
+  return downloadFile(name.endsWith('.csv') ? name : `${name}.csv`, `${BOM}${toCsv(rows, columns)}`, 'text/csv;charset=utf-8');
+}
+
+/** Save a value as an indented JSON file. */
+export function downloadJson(name: string, value: unknown): boolean {
+  return downloadFile(name.endsWith('.json') ? name : `${name}.json`, JSON.stringify(value, null, 2), 'application/json');
+}

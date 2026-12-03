@@ -1712,6 +1712,335 @@ describe('components', () => {
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('bttx-box');
   });
 
+  test('marquee: fills the box with hidden copies, moves, pauses, and stays still without motion', async () => {
+    const m = await page.evaluate(() => {
+      const el = document.getElementById('mq')!;
+      const inner = el.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement;
+      const copies = [...el.querySelectorAll('[data-pm-copy]')] as HTMLElement[];
+      return {
+        own: el.querySelectorAll('.mq-item:not([data-pm-copy])').length, copies: copies.length,
+        hidden: copies.every((c) => c.getAttribute('aria-hidden') === 'true' && c.inert),
+        // Enough copies that the box is still full when one run has scrolled out.
+        filled: inner.scrollWidth >= el.clientWidth + (inner.firstElementChild as HTMLElement).offsetWidth - 1, anim: getComputedStyle(inner).animationName,
+        group: el.shadowRoot!.querySelector('[role="group"]')!.getAttribute('aria-label'),
+      };
+    });
+    expect(m.own).toBe(3);
+    expect(m.copies).toBeGreaterThanOrEqual(3);
+    expect(m.copies % 3).toBe(0);
+    expect(m).toMatchObject({ hidden: true, filled: true, anim: 'pm-marquee-x', group: 'Customers' });
+    const x = () => page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement).getBoundingClientRect().x);
+    const x1 = await x();
+    await page.waitForTimeout(150);
+    expect(await x()).toBeLessThan(x1);
+    // The pause button is reachable by keyboard and stops the movement.
+    await page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-toggle') as HTMLElement).click());
+    expect(await prop('mq', 'paused')).toBe(true);
+    await page.waitForTimeout(60);
+    const x2 = await x();
+    await page.waitForTimeout(120);
+    expect(await x()).toBe(x2);
+    await page.evaluate(() => (document.getElementById('mq') as unknown as { play(): void }).play());
+    // A new item is copied too.
+    await page.evaluate(() => { const s = document.createElement('span'); s.className = 'mq-item'; s.textContent = 'Litware'; document.getElementById('mq')!.append(s); });
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#mq [data-pm-copy]')].some((c) => c.textContent === 'Litware'))).toBe(true);
+    // Its copies never widen a grid or flex parent.
+    expect(await page.evaluate(() => document.getElementById('mq-grid')!.getBoundingClientRect().width)).toBe(320);
+    // motion="none": no copies, no animation, a row the reader scrolls.
+    const still = await page.evaluate(() => {
+      const el = document.getElementById('mq-still')!;
+      const view = el.shadowRoot!.querySelector('.pm-marquee-view') as HTMLElement;
+      return [el.querySelectorAll('[data-pm-copy]').length, getComputedStyle(view.querySelector('.pm-marquee-inner')!).animationName, getComputedStyle(view).overflowX];
+    });
+    expect(still).toEqual([0, 'none', 'auto']);
+    // Standing still it scrolls, so the keyboard must reach it; moving, it is not a tab stop.
+    expect(await page.evaluate(() => ['mq-still', 'mq'].map((id) => document.getElementById(id)!.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')))).toEqual(['0', null]);
+    // The reader's system setting does the same as motion="none".
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(80);
+    expect(await page.evaluate(() => { const el = document.getElementById('mq')!; return [el.querySelectorAll('[data-pm-copy]').length, el.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')]; })).toEqual([0, '0']);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForTimeout(80);
+    expect(await page.evaluate(() => document.querySelectorAll('#mq [data-pm-copy]').length)).toBeGreaterThanOrEqual(4);
+  });
+
+  test('compare: the slider uncovers the second picture by keyboard and pointer', async () => {
+    const range = page.locator('#cmp .pm-compare-range');
+    expect(await range.getAttribute('aria-label')).toBe('Before and after');
+    await listen('cmp', 'pm-input');
+    await range.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await prop('cmp', 'value')).toBe(55);
+    expect(await got('pm-input')).toEqual({ value: 55 });
+    await page.keyboard.press('Home');
+    expect(await prop('cmp', 'value')).toBe(0);
+    await page.keyboard.press('End');
+    expect(await prop('cmp', 'value')).toBe(100);
+    const box = (await page.locator('#cmp').boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
+    const v = await prop<number>('cmp', 'value');
+    expect(v).toBeGreaterThan(15);
+    expect(v).toBeLessThan(35);
+    const clip = await page.evaluate(() => getComputedStyle(document.getElementById('cmp')!.shadowRoot!.querySelector('.pm-compare-before')!).clipPath);
+    expect(clip).toContain('inset(');
+    expect(await range.getAttribute('aria-valuetext')).toBe(`${Math.round(v)}% Before`);
+  });
+
+  test('typewriter: starts with the first phrase, types the others, and screen readers get plain text', async () => {
+    const shown = (id: string) => page.evaluate((i) => document.getElementById(i)!.shadowRoot!.querySelector('[aria-hidden="true"]')!.textContent, id);
+    expect(await page.evaluate(() => document.getElementById('tw')!.shadowRoot!.querySelector('.sr')!.textContent)).toBe('fast, fair, yours');
+    const seen = new Set<string>();
+    await page.locator('#tw').scrollIntoViewIfNeeded();
+    for (let i = 0; i < 60 && !(seen.has('fair') && seen.has('yours')); i++) { seen.add((await shown('tw')) ?? ''); await page.waitForTimeout(15); }
+    expect(seen.has('fair')).toBe(true);
+    expect(seen.has('yours')).toBe(true);
+    // "fast" to "fair" keeps the letters they share.
+    expect([...seen].every((t) => ['fast', 'fair', 'yours'].some((w) => w.startsWith(t)))).toBe(true);
+    await page.evaluate(() => (document.getElementById('tw') as unknown as { stop(): void }).stop());
+    const at = await shown('tw');
+    await page.waitForTimeout(150);
+    expect(await shown('tw')).toBe(at);
+    // Without motion it shows the first phrase and does not change.
+    expect(await shown('tw-still')).toBe('calm');
+    await page.waitForTimeout(100);
+    expect(await shown('tw-still')).toBe('calm');
+  });
+
+  test('status and result: named for assistive technology, errors are announced, actions work', async () => {
+    const st = await page.evaluate(() => {
+      const base = document.getElementById('st-label')!.shadowRoot!.querySelector('.pm-status')!;
+      const dot = document.getElementById('st')!.shadowRoot!.querySelector('.pm-status-dot')!;
+      return [base.getAttribute('role'), base.getAttribute('aria-label'), getComputedStyle(dot, '::after').animationName, document.getElementById('st')!.shadowRoot!.querySelector('.pm-status')!.hasAttribute('role')];
+    });
+    expect(st).toEqual(['img', 'Outage', 'pm-status-pulse', false]);
+    const rs = await page.evaluate(() => {
+      const r = (id: string) => document.getElementById(id)!.shadowRoot!.querySelector('.pm-result')!;
+      return [r('res').getAttribute('role'), r('res').getAttribute('data-tone'), r('res').querySelector('[role="heading"]')!.textContent, r('res').querySelector('.pm-result-code')!.textContent,
+        r('res-ok').getAttribute('role'), r('res-ok').getAttribute('data-tone'), r('res').querySelector('svg path') instanceof SVGPathElement];
+    });
+    expect(rs).toEqual(['alert', 'danger', 'The import failed', 'Error 500', 'status', 'success', true]);
+    await page.locator('#res-retry').click();
+  });
+
+  test('collapsible: opens and closes, hides closed content from the keyboard, and "Show more" only when text is cut', async () => {
+    const trigger = page.locator('#col .pm-collapsible-trigger');
+    expect(await trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(await page.evaluate(() => (document.getElementById('col')!.shadowRoot!.querySelector('.pm-collapsible-inner') as HTMLElement).inert)).toBe(true);
+    await listen('col', 'pm-toggle');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    expect(await prop('col', 'open')).toBe(true);
+    expect(await got('pm-toggle')).toEqual({ open: true });
+    expect(await trigger.getAttribute('aria-expanded')).toBe('true');
+    await page.waitForTimeout(400);
+    expect((await page.locator('#col-btn').boundingBox())!.height).toBeGreaterThan(20);
+    // A listener can keep it open.
+    await page.evaluate(() => document.getElementById('col')!.addEventListener('pm-toggle', (e) => e.preventDefault(), { once: true }));
+    await trigger.click();
+    expect(await prop('col', 'open')).toBe(true);
+    await trigger.click();
+    expect(await prop('col', 'open')).toBe(false);
+    // Preview: cut text gets a button, short text does not.
+    const more = page.locator('#col-more .pm-collapsible-trigger');
+    expect(await more.textContent()).toContain('Show more');
+    const h1 = (await page.locator('#col-more').boundingBox())!.height;
+    await more.click();
+    expect(await more.textContent()).toContain('Show less');
+    await page.waitForTimeout(100);
+    expect((await page.locator('#col-more').boundingBox())!.height).toBeGreaterThan(h1 + 20);
+    expect(await page.locator('#col-short .pm-collapsible-trigger').isVisible()).toBe(false);
+  });
+
+  test('fab: one button alone; with actions a speed dial with arrows, Escape and outside press', async () => {
+    const main = page.locator('#fab .pm-fab-main');
+    expect(await main.getAttribute('aria-expanded')).toBe('false');
+    expect(await main.getAttribute('aria-label')).toBe('Create');
+    expect(await page.locator('#fab-a').isVisible()).toBe(false);
+    await main.click();
+    expect(await prop('fab', 'open')).toBe(true);
+    await page.waitForTimeout(250);
+    expect(await page.locator('#fab-a').isVisible()).toBe(true);
+    // Focus goes to the action nearest the button; arrows move through the list.
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab-b');
+    await page.keyboard.press('ArrowUp');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab-a');
+    await page.keyboard.press('Escape');
+    expect(await prop('fab', 'open')).toBe(false);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab');
+    await main.click();
+    await page.mouse.click(5, 5);
+    expect(await prop('fab', 'open')).toBe(false);
+    // Choosing an action closes it and the action gets its click.
+    await main.click();
+    await page.waitForTimeout(250);
+    await page.evaluate(() => { (window as unknown as { __fab?: boolean }).__fab = false; document.getElementById('fab-a')!.addEventListener('click', () => { (window as unknown as { __fab?: boolean }).__fab = true; }, { once: true }); });
+    await page.locator('#fab-a').click();
+    expect(await page.evaluate(() => (window as unknown as { __fab?: boolean }).__fab)).toBe(true);
+    expect(await prop('fab', 'open')).toBe(false);
+    // Without actions: a plain button with its label shown, no menu semantics.
+    const one = page.locator('#fab-one .pm-fab-main');
+    expect(await one.getAttribute('aria-expanded')).toBeNull();
+    expect(await one.textContent()).toContain('New order');
+  });
+
+  test('phone input: one international value from country and national number; paste sets the country; length is checked', async () => {
+    const form = () => page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('ph-form') as HTMLFormElement)) as Record<string, string>);
+    expect((await form()).office).toBe('+14155550123');
+    expect(await prop('ph-us', 'country')).toBe('US');
+    expect(await page.locator('#ph-us input').inputValue()).toBe('4155550123');
+    expect(await page.locator('#ph-us select option').count()).toBe(3);
+    expect(await page.locator('#ph select option').count()).toBeGreaterThan(200);
+    expect(await page.locator('#ph select').getAttribute('aria-label')).toBe('Country');
+    // Required and empty: invalid.
+    expect(await page.evaluate(() => (document.getElementById('ph') as unknown as HTMLInputElement).checkValidity())).toBe(false);
+    const input = page.locator('#ph input');
+    await listen('ph', 'pm-input');
+    await input.fill('07911 123456');
+    expect(await prop('ph', 'value')).toBe('+447911123456');
+    expect(await got('pm-input')).toEqual({ value: '+447911123456', country: 'GB', national: '07911 123456' });
+    expect((await form()).phone).toBe('+447911123456');
+    expect(await page.evaluate(() => (document.getElementById('ph') as unknown as HTMLInputElement).checkValidity())).toBe(true);
+    // Too short.
+    await input.fill('0791');
+    expect(await page.evaluate(() => [(document.getElementById('ph') as unknown as HTMLInputElement).checkValidity(), (document.getElementById('ph') as unknown as HTMLInputElement).validationMessage])).toEqual([false, 'Enter the full phone number.']);
+    // A pasted international number picks its country.
+    await input.fill('+49 30 901820');
+    expect(await prop('ph', 'country')).toBe('DE');
+    expect(await prop('ph', 'value')).toBe('+4930901820');
+    expect(await input.inputValue()).toBe('30901820');
+    expect(await page.locator('#ph select').inputValue()).toBe('DE');
+    expect(await page.locator('#ph .pm-phone-country').textContent()).toContain('+49');
+    // Choosing a country keeps the number.
+    await listen('ph', 'pm-change');
+    await page.locator('#ph select').selectOption('FR');
+    expect(await prop('ph', 'value')).toBe('+3330901820');
+    expect(await got('pm-change')).toMatchObject({ country: 'FR' });
+    // Italy keeps the leading zero; a value set from outside is split.
+    await page.evaluate(() => { (document.getElementById('ph') as unknown as { value: string }).value = '+390612345678'; });
+    await page.waitForTimeout(50);
+    expect([await prop('ph', 'country'), await input.inputValue(), await prop('ph', 'value')]).toEqual(['IT', '0612345678', '+390612345678']);
+    await page.evaluate(() => (document.getElementById('ph-form') as HTMLFormElement).reset());
+    await page.waitForTimeout(50);
+    expect((await form()).office).toBe('+14155550123');
+    expect(await prop('ph', 'value')).toBe('');
+    // Leave the field, so its error message does not appear (and move the page) in the middle of a later click.
+    await page.evaluate(() => (document.getElementById('ph')!.shadowRoot!.activeElement as HTMLElement | null)?.blur());
+  });
+
+  test('cookie consent: nothing optional is on, both answers weigh the same, the choice is stored and reported', async () => {
+    await page.evaluate(() => localStorage.removeItem('pm-consent:fixture'));
+    const names = await page.locator('#cc .pm-consent-actions button').allTextContents();
+    // Inline (a settings page) shows the choices at once; the floating notice has "Customize" in that place.
+    expect(names.map((n) => n.trim())).toEqual(['Reject all', 'Accept all', 'Save choices']);
+    const [w1, w2, v1, v2] = await page.evaluate(() => {
+      const [reject, accept] = [...document.getElementById('cc')!.shadowRoot!.querySelectorAll<HTMLElement>('.pm-consent-actions button')];
+      return [reject!.offsetWidth, accept!.offsetWidth, reject!.dataset.variant, accept!.dataset.variant];
+    });
+    expect(Math.abs(w1 - w2)).toBeLessThan(12);
+    expect(v1).toBe(v2);
+    expect(await page.locator('#cc .pm-consent').getAttribute('aria-labelledby')).toBe('title');
+    // Inline: the choices are shown; only the necessary one is on, and it cannot be switched off.
+    const switches = await page.evaluate(() => [...document.getElementById('cc')!.shadowRoot!.querySelectorAll<HTMLInputElement>('.pm-switch')].map((i) => [i.id, i.checked, i.disabled]));
+    expect(switches).toEqual([['c-necessary', true, true], ['c-analytics', false, false], ['c-marketing', false, false]]);
+    await listen('cc', 'pm-consent');
+    await page.locator('#cc #c-analytics').click();
+    await page.locator('#cc button[data-action="save"]').click();
+    expect(await got('pm-consent')).toEqual({ choice: { necessary: true, analytics: true, marketing: false }, action: 'save' });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pm-consent:fixture')!) as { v: string; choice: Record<string, boolean> });
+    expect([stored.v, stored.choice]).toEqual(['2', { necessary: true, analytics: true, marketing: false }]);
+    expect(await prop('cc', 'consent')).toEqual({ necessary: true, analytics: true, marketing: false });
+    await listen('cc', 'pm-consent');
+    await page.locator('#cc button[data-action="reject"]').click();
+    expect(await got('pm-consent')).toEqual({ choice: { necessary: true, analytics: false, marketing: false }, action: 'reject' });
+    // A floating notice stays away once answered, and comes back for another version of the cookie list.
+    const floating = await page.evaluate(async () => {
+      const el = document.createElement('pm-cookie-consent') as HTMLElement & { open: boolean; updateComplete: Promise<unknown>; version: string };
+      el.setAttribute('storage-key', 'fixture'); el.setAttribute('version', '2');
+      document.body.append(el); await el.updateComplete;
+      const first = [el.open, getComputedStyle(el).display];
+      el.version = '3'; await el.updateComplete;
+      const second = [el.open, getComputedStyle(el).position];
+      el.remove();
+      return [first, second];
+    });
+    expect(floating).toEqual([[false, 'none'], [true, 'fixed']]);
+  });
+
+  test('kanban: cards from data, keyboard and pointer moves, refusal, limits and events', async () => {
+    const order = () => page.evaluate(() => {
+      const el = document.getElementById('kb') as unknown as { items: { id: string; column: string }[]; columns: { id: string }[] };
+      return el.columns.map((c) => `${c.id}:${el.items.filter((i) => i.column === c.id).map((i) => i.id).join('')}`).join(' ');
+    });
+    const card = (id: string) => page.locator(`#kb .pm-kanban-card[data-id="${id}"]`);
+    const say = () => page.evaluate(() => document.getElementById('kb')!.shadowRoot!.querySelector('[aria-live]')!.textContent);
+    expect(await order()).toBe('todo:abc doing:d done:');
+    expect(await page.locator('#kb .pm-kanban-count').allTextContents()).toEqual(['3', '1 / 1', '0']);
+    expect(await page.locator('#kb .pm-kanban-empty').count()).toBe(1);
+    expect(await card('a').locator('.pm-kanban-avatar').textContent()).toBe('AL');
+    // Enter opens; Space picks up, arrows move, Space drops.
+    await listen('kb', 'pm-select');
+    await card('a').focus();
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toMatchObject({ id: 'a' });
+    await listen('kb', 'pm-move');
+    await page.keyboard.press(' ');
+    expect(await say()).toContain('Picked up Alpha. To do, position 1 of 3.');
+    await page.keyboard.press('ArrowDown');
+    expect(await order()).toBe('todo:bac doing:d done:');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(30);
+    expect(await order()).toBe('todo:bc doing:da done:');
+    expect(await say()).toBe('Doing, position 2 of 2.');
+    expect(await page.evaluate(() => (document.getElementById('kb')!.shadowRoot!.activeElement as HTMLElement | null)?.dataset.id)).toBe('a');
+    expect(await got('pm-move')).toBeUndefined();
+    await page.keyboard.press(' ');
+    expect(await got('pm-move')).toMatchObject({ id: 'a', from: { column: 'todo', index: 0 }, to: { column: 'doing', index: 1 } });
+    // Over the limit: shown, not blocked.
+    expect(await page.locator('#kb .pm-kanban-count[data-over]').textContent()).toBe('2 / 1');
+    // Escape puts a card back.
+    await card('b').focus();
+    await page.keyboard.press(' ');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(30);
+    expect(await order()).toBe('todo:c doing:da done:b');
+    await page.keyboard.press('Escape');
+    expect(await order()).toBe('todo:bc doing:da done:');
+    // A listener can refuse a move.
+    await page.evaluate(() => document.getElementById('kb')!.addEventListener('pm-move', (e) => e.preventDefault(), { once: true }));
+    expect(await page.evaluate(() => (document.getElementById('kb') as unknown as { move(id: string, c: string): boolean }).move('c', 'done'))).toBe(false);
+    expect(await order()).toBe('todo:bc doing:da done:');
+    // Drag with the mouse: a gap shows the landing place, and the card lands there.
+    await page.locator('#kb').scrollIntoViewIfNeeded();
+    const from = (await card('c').boundingBox())!;
+    const to = (await page.locator('#kb .pm-kanban-column[data-column="done"] .pm-kanban-list').boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + 20, { steps: 3 });
+    await page.mouse.move(to.x + 30, to.y + 20, { steps: 6 });
+    expect(await page.locator('#kb .pm-kanban-column[data-column="done"] .pm-kanban-drop').count()).toBe(1);
+    expect(await page.locator('#kb .pm-kanban-ghost').count()).toBe(1);
+    await listen('kb', 'pm-select');
+    await page.mouse.up();
+    expect(await order()).toBe('todo:b doing:da done:c');
+    expect(await page.locator('#kb .pm-kanban-ghost').count()).toBe(0);
+    await page.waitForTimeout(30);
+    expect(await got('pm-select')).toBeUndefined();
+    // Reorder inside a column: drop Delta below Alpha.
+    const d = (await card('d').boundingBox())!;
+    const a = (await card('a').boundingBox())!;
+    await page.mouse.move(d.x + 20, d.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(d.x + 24, d.y + 30, { steps: 3 });
+    await page.mouse.move(a.x + 24, a.y + a.height + 30, { steps: 5 });
+    await page.mouse.up();
+    expect(await order()).toBe('todo:b doing:ad done:c');
+    await listen('kb', 'pm-add');
+    await page.locator('#kb .pm-kanban-add').first().click();
+    expect(await got('pm-add')).toEqual({ column: 'todo' });
+  });
+
   test('accessibility: no axe violations on the fixture', async () => {
     await page.addScriptTag({ content: readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
     const res = await page.evaluate(async () => (window as unknown as { axe: { run(o?: unknown): Promise<{ violations: { id: string; impact: string; nodes: { target: unknown[] }[] }[] }> } })

@@ -609,6 +609,38 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
     ],
   },
+  "pm-collapsible": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "disabled: boolean",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "heading: string",
+      "less-label: string",
+      "more-label: string",
+      "motion: none | reduced | full",
+      "open: boolean",
+      "preview-size: string",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-toggle",
+    ],
+    "methods": [
+      "hide",
+      "show",
+      "toggle",
+    ],
+    "parts": [
+      "content",
+      "trigger",
+    ],
+    "slots": [
+      "",
+      "trigger",
+    ],
+  },
   "pm-color-picker": {
     "attributes": [
       "alpha: boolean",
@@ -752,6 +784,34 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [],
     "slots": [],
   },
+  "pm-compare": {
+    "attributes": [
+      "after-label: string",
+      "before-label: string",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "step: number",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "value: number",
+    ],
+    "events": [
+      "pm-change",
+      "pm-input",
+    ],
+    "methods": [],
+    "parts": [
+      "base",
+      "handle",
+    ],
+    "slots": [
+      "after",
+      "before",
+    ],
+  },
   "pm-composer": {
     "attributes": [
       "busy: boolean",
@@ -793,6 +853,41 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "openAt",
     ],
     "parts": [],
+    "slots": [
+      "",
+    ],
+  },
+  "pm-cookie-consent": {
+    "attributes": [
+      "accept-label: string",
+      "categories: json",
+      "customize-label: string",
+      "density: compact | comfortable | spacious",
+      "description: string",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "heading: string",
+      "inline: boolean",
+      "motion: none | reduced | full",
+      "open: boolean",
+      "position: start | center | end",
+      "radius: none | sharp | rounded | soft | pill",
+      "reject-label: string",
+      "save-label: string",
+      "storage-key: string",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "version: string",
+    ],
+    "events": [
+      "pm-consent",
+    ],
+    "methods": [
+      "reset",
+      "show",
+    ],
+    "parts": [
+      "base",
+    ],
     "slots": [
       "",
     ],
@@ -1130,6 +1225,39 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "icon",
     ],
   },
+  "pm-fab": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "extended: boolean",
+      "href: string",
+      "icon: string",
+      "inline: boolean",
+      "label: string",
+      "motion: none | reduced | full",
+      "open: boolean",
+      "position: end | start | center",
+      "radius: none | sharp | rounded | soft | pill",
+      "size: sm | md",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "variant: solid | soft | outline",
+    ],
+    "events": [
+      "pm-toggle",
+    ],
+    "methods": [
+      "close",
+    ],
+    "parts": [
+      "actions",
+      "button",
+    ],
+    "slots": [
+      "",
+      "icon",
+    ],
+  },
   "pm-file-upload": {
     "attributes": [
       "accept: string",
@@ -1366,6 +1494,37 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "start",
     ],
   },
+  "pm-kanban": {
+    "attributes": [
+      "addable: boolean",
+      "columns: json",
+      "density: compact | comfortable | spacious",
+      "disabled: boolean",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "empty-text: string",
+      "heading-level: number",
+      "items: json",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-add",
+      "pm-move",
+      "pm-select",
+    ],
+    "methods": [
+      "move",
+    ],
+    "parts": [
+      "base",
+      "card",
+      "column",
+    ],
+    "slots": [],
+  },
   "pm-kbd": {
     "attributes": [
       "density: compact | comfortable | spacious",
@@ -1435,6 +1594,38 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "start",
       "swipe-end",
       "swipe-start",
+    ],
+  },
+  "pm-marquee": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "fade: boolean",
+      "label: string",
+      "motion: none | reduced | full",
+      "pause-label: string",
+      "pause: hover | never",
+      "paused: boolean",
+      "play-label: string",
+      "radius: none | sharp | rounded | soft | pill",
+      "reverse: boolean",
+      "speed: number",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "vertical: boolean",
+    ],
+    "events": [],
+    "methods": [
+      "play",
+      "refresh",
+      "stop",
+    ],
+    "parts": [
+      "base",
+      "track",
+    ],
+    "slots": [
+      "",
     ],
   },
   "pm-menu": {
@@ -1630,6 +1821,46 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "goTo",
     ],
     "parts": [],
+    "slots": [],
+  },
+  "pm-phone-input": {
+    "attributes": [
+      "autocomplete: string",
+      "countries: string",
+      "country-label: string",
+      "country: string",
+      "density: compact | comfortable | spacious",
+      "disabled: boolean",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "error: string",
+      "hide-label: boolean",
+      "hint: string",
+      "label: string",
+      "motion: none | reduced | full",
+      "name: string",
+      "placeholder: string",
+      "radius: none | sharp | rounded | soft | pill",
+      "readonly: boolean",
+      "required: boolean",
+      "size: xs | sm | md | lg | xl",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "value: string",
+    ],
+    "events": [
+      "pm-change",
+      "pm-input",
+    ],
+    "methods": [
+      "checkValidity",
+      "focus",
+      "reportValidity",
+      "validate",
+    ],
+    "parts": [
+      "control",
+      "country",
+    ],
     "slots": [],
   },
   "pm-pin-input": {
@@ -1876,6 +2107,33 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [],
     "parts": [],
     "slots": [],
+  },
+  "pm-result": {
+    "attributes": [
+      "code: string",
+      "density: compact | comfortable | spacious",
+      "description: string",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "heading-level: number",
+      "heading: string",
+      "icon: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "status: success | error | warning | info",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [],
+    "methods": [],
+    "parts": [
+      "base",
+      "icon",
+    ],
+    "slots": [
+      "",
+      "extra",
+      "icon",
+    ],
   },
   "pm-scheduler": {
     "attributes": [
@@ -2211,6 +2469,27 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "slots": [
       "",
       "icon",
+    ],
+  },
+  "pm-status": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "pulse: boolean",
+      "radius: none | sharp | rounded | soft | pill",
+      "size: sm | md | lg",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [],
+    "methods": [],
+    "parts": [
+      "dot",
+    ],
+    "slots": [
+      "",
     ],
   },
   "pm-step": {
@@ -2781,6 +3060,36 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [],
     "slots": [],
   },
+  "pm-typewriter": {
+    "attributes": [
+      "delete-speed: number",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "hold: number",
+      "label: string",
+      "motion: none | reduced | full",
+      "no-cursor: boolean",
+      "once: boolean",
+      "paused: boolean",
+      "radius: none | sharp | rounded | soft | pill",
+      "speed: number",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "words: json",
+    ],
+    "events": [
+      "pm-change",
+      "pm-finish",
+    ],
+    "methods": [
+      "play",
+      "stop",
+    ],
+    "parts": [
+      "cursor",
+    ],
+    "slots": [],
+  },
   "pm-virtual-list": {
     "attributes": [
       "density: compact | comfortable | spacious",
@@ -2860,6 +3169,7 @@ exports[`public API contract package exports 1`] = `
       "./src/*",
       "./theme.css",
       "./typography.css",
+      "./utilities.css",
     ],
   },
   "@prismora/elements": {
@@ -2903,6 +3213,8 @@ exports[`public API contract package exports 1`] = `
       "./qr",
       "./sheet",
       "./toast",
+      "./utils",
+      "./utils/*",
       "./version",
     ],
   },

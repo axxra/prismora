@@ -1,0 +1,153 @@
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, defineElement } from '../base';
+import buttonCss from '../styles/button';
+import switchCss from '../styles/switch';
+import consentCss from '../styles/cookie-consent';
+
+export interface ConsentCategory {
+  /** Key in the stored choice, e.g. `analytics`. */
+  id: string;
+  label: string;
+  description?: string;
+  /** Always on and not switchable (strictly necessary cookies). */
+  required?: boolean;
+}
+/** The stored choice: one boolean per category id. */
+export type Consent = Record<string, boolean>;
+
+const DEFAULT: ConsentCategory[] = [
+  { id: 'necessary', label: 'Necessary', description: 'Needed for the site to work: sign-in, security and your choices here.', required: true },
+  { id: 'analytics', label: 'Analytics', description: 'Tell us which pages are used, so we can improve them.' },
+  { id: 'marketing', label: 'Marketing', description: 'Show you relevant offers on other sites.' },
+];
+const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined => { try { return v ? JSON.parse(v) as ConsentCategory[] : undefined; } catch { return undefined; } } };
+
+/** The choice stored by `<pm-cookie-consent storage-key="…">`, or `null` when the visitor has not chosen yet. */
+export function readConsent(storageKey = 'consent', version = '1'): Consent | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(`pm-consent:${storageKey}`) ?? 'null') as { v?: string; choice?: Consent } | null;
+    return saved && saved.v === version && saved.choice ? saved.choice : null;
+  } catch { return null; }
+}
+
+/**
+ * Cookie consent: asks the visitor which optional cookies they allow, remembers the answer and tells your code.
+ *
+ * It shows until the visitor chooses, then stays away (the choice is kept in `localStorage`; change `version` to
+ * ask everyone again after your cookies change). "Accept all" and "Reject all" look the same and sit side by side,
+ * nothing optional is switched on beforehand, and the page stays usable while it is shown. Load analytics or
+ * marketing scripts only after `pm-consent` says so, or read the choice with `readConsent()` on later visits.
+ * `show()` opens it again, for a "Cookie settings" link in the footer.
+ * @tag pm-cookie-consent
+ * @slot - The explanation, instead of `description`. Link to your privacy policy here.
+ * @fires pm-consent - The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`.
+ * @csspart base - The notice.
+ * @example <pm-cookie-consent heading="We use cookies" description="We use cookies to keep you signed in and, if you agree, to measure how the site is used."></pm-cookie-consent>
+ */
+export class PmCookieConsent extends PmElement {
+  static override componentName = 'cookie-consent';
+  static override styles = [...PmElement.styles, buttonCss, switchCss, consentCss];
+  static override properties: PropertyDeclarations = {
+    open: { type: Boolean, reflect: true }, heading: {}, description: {}, categories: { converter: json },
+    storageKey: { attribute: 'storage-key' }, version: {}, position: { reflect: true }, inline: { type: Boolean, reflect: true },
+    acceptLabel: { attribute: 'accept-label' }, rejectLabel: { attribute: 'reject-label' }, customizeLabel: { attribute: 'customize-label' }, saveLabel: { attribute: 'save-label' },
+    _custom: { state: true }, _draft: { state: true },
+  };
+  /** Shown. Set by the element: open until a choice is stored. */
+  declare open: boolean;
+  /** Title of the notice (default "Cookies"). */
+  declare heading?: string;
+  /** One or two sentences on what the cookies are for. */
+  declare description?: string;
+  /** The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing. */
+  declare categories?: ConsentCategory[];
+  /** Name of the stored choice (default `consent`). Use the same key on every page of a site. */
+  declare storageKey?: string;
+  /** Version of your cookie list (default `1`). A stored choice of another version is asked again. */
+  declare version?: string;
+  /** Corner of the screen: `start` (default), `center` or `end`. */
+  declare position?: 'start' | 'center' | 'end';
+  /** Stay in the flow of the page instead of floating (for a settings page). */
+  declare inline: boolean;
+  /** Text of the accept button (default "Accept all"). */
+  declare acceptLabel?: string;
+  /** Text of the reject button (default "Reject all"). */
+  declare rejectLabel?: string;
+  /** Text of the button that shows the choices (default "Customize"). */
+  declare customizeLabel?: string;
+  /** Text of the button that stores the chosen switches (default "Save choices"). */
+  declare saveLabel?: string;
+  declare _custom: boolean;
+  declare _draft: Consent;
+
+  constructor() {
+    super();
+    this.open = false; this.inline = false; this._custom = false; this._draft = {};
+  }
+
+  get #list(): ConsentCategory[] { return this.categories?.length ? this.categories : DEFAULT; }
+  /** The stored choice, or `null` when the visitor has not chosen. */
+  get consent(): Consent | null { return readConsent(this.storageKey, this.version); }
+
+  /** Show the notice again, with the stored choice in the switches. */
+  show() { this._custom = this.consent !== null; this.#fill(); this.open = true; }
+  /** Forget the stored choice and ask again. */
+  reset() {
+    try { localStorage.removeItem(`pm-consent:${this.storageKey ?? 'consent'}`); } catch { /* storage blocked */ }
+    this._custom = false; this.#fill(); this.open = true;
+  }
+
+  #fill() {
+    const saved = this.consent;
+    this._draft = Object.fromEntries(this.#list.map((c) => [c.id, c.required ? true : Boolean(saved?.[c.id])]));
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#fill();
+    if (this.consent === null || this.inline) this.open = true;
+  }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has('categories') || changed.has('storageKey') || changed.has('version')) {
+      this.#fill();
+      if (this.consent === null) this.open = true;
+    }
+    if (this.inline) this._custom = true;
+  }
+
+  #store(action: 'accept' | 'reject' | 'save') {
+    const choice: Consent = Object.fromEntries(this.#list.map((c) => [c.id, c.required ? true : action === 'accept' ? true : action === 'reject' ? false : Boolean(this._draft[c.id])]));
+    try { localStorage.setItem(`pm-consent:${this.storageKey ?? 'consent'}`, JSON.stringify({ v: this.version ?? '1', choice, at: new Date().toISOString() })); } catch { /* storage blocked: the choice holds for this page */ }
+    this._draft = choice;
+    if (!this.inline) this.open = false;
+    this.emit('pm-consent', { choice, action });
+  }
+
+  override render() {
+    if (!this.open) return nothing;
+    const button = (label: string, action: 'accept' | 'reject' | 'save', variant = 'outline') => html`<button type="button" class="pm-button" data-variant=${variant} data-tone="neutral" data-action=${action} @click=${() => this.#store(action)}>${label}</button>`;
+    return html`<section class="pm-consent" part="base" aria-labelledby="title">
+      <div class="pm-consent-head">
+        <h2 class="pm-consent-title" id="title">${this.heading ?? 'Cookies'}</h2>
+        <p class="pm-consent-text"><slot>${this.description ?? 'We use cookies that the site needs to work and, if you agree, cookies that help us improve it.'}</slot></p>
+      </div>
+      ${this._custom ? html`<ul class="pm-consent-list">${this.#list.map((c) => html`<li class="pm-consent-item">
+        <label for=${`c-${c.id}`}>${c.label}</label>
+        <input type="checkbox" role="switch" class="pm-switch" id=${`c-${c.id}`} aria-describedby=${c.description ? `d-${c.id}` : nothing}
+          .checked=${Boolean(this._draft[c.id])} ?disabled=${Boolean(c.required)}
+          @change=${(e: Event) => { this._draft = { ...this._draft, [c.id]: (e.target as HTMLInputElement).checked }; }} />
+        ${c.description ? html`<p id=${`d-${c.id}`}>${c.description}</p>` : nothing}
+      </li>`)}</ul>` : nothing}
+      <div class="pm-consent-actions">
+        ${button(this.rejectLabel ?? 'Reject all', 'reject')}
+        ${button(this.acceptLabel ?? 'Accept all', 'accept')}
+        ${this._custom
+          ? button(this.saveLabel ?? 'Save choices', 'save', 'solid')
+          : html`<button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-action="customize" aria-expanded="false" @click=${() => { this._custom = true; }}>${this.customizeLabel ?? 'Customize'}</button>`}
+      </div>
+    </section>`;
+  }
+}
+
+defineElement('pm-cookie-consent', PmCookieConsent, [consentCss]);

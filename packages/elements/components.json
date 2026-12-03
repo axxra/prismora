@@ -3613,6 +3613,164 @@
       "examples": []
     },
     {
+      "tag": "pm-collapsible",
+      "className": "PmCollapsible",
+      "module": "@prismora/elements/collapsible",
+      "description": "Collapsible: content that opens and closes under a heading, or a long text cut short with \"Show more\".\n\nWith `heading` (or the `trigger` slot) it is one disclosure: a button that shows and hides the content. With\n`preview-size` the start of the content stays visible, fades out at that height, and a \"Show more\" button under it\nopens the rest; when the content is shorter than that, there is no button. For a group where one section closes\nthe others, use `<pm-accordion>`.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "Open."
+        },
+        {
+          "name": "heading",
+          "property": "heading",
+          "type": "string",
+          "description": "Text of the button."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "The button does nothing."
+        },
+        {
+          "name": "preview-size",
+          "property": "previewSize",
+          "type": "string",
+          "description": "Height of the part that stays visible while closed, e.g. `6rem`. Turns on the \"Show more\" layout."
+        },
+        {
+          "name": "more-label",
+          "property": "moreLabel",
+          "type": "string",
+          "description": "Button text while closed, with `preview-size` (default \"Show more\")."
+        },
+        {
+          "name": "less-label",
+          "property": "lessLabel",
+          "type": "string",
+          "description": "Button text while open, with `preview-size` (default \"Show less\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-toggle",
+          "description": "Before it opens or closes (cancelable). `detail.open` is the new state."
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content."
+        },
+        {
+          "name": "trigger",
+          "description": "What the button shows, instead of `heading`."
+        }
+      ],
+      "parts": [
+        {
+          "name": "trigger",
+          "description": "The button."
+        },
+        {
+          "name": "content",
+          "description": "The part that opens."
+        }
+      ],
+      "methods": [
+        "show",
+        "hide",
+        "toggle"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-color-picker",
       "className": "PmColorPicker",
       "module": "@prismora/elements/color-picker",
@@ -4386,6 +4544,158 @@
       "examples": []
     },
     {
+      "tag": "pm-compare",
+      "className": "PmCompare",
+      "module": "@prismora/elements/compare",
+      "description": "Compare: two pictures in one frame with a handle to drag between them, for before and after, old and new.\n\nPut the first picture in the `before` slot and the second in `after`; give both the same size. Drag anywhere on\nthe picture, or use the arrow keys (the handle is a slider: Home and End jump to either side).",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "number",
+          "default": "50",
+          "description": "How much of the first picture is shown, 0 to 100 (default 50)."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the slider, e.g. \"Before and after\"."
+        },
+        {
+          "name": "step",
+          "property": "step",
+          "type": "number",
+          "default": "5",
+          "description": "How far an arrow key moves the handle (default 5)."
+        },
+        {
+          "name": "before-label",
+          "property": "beforeLabel",
+          "type": "string",
+          "description": "Text shown on the first picture."
+        },
+        {
+          "name": "after-label",
+          "property": "afterLabel",
+          "type": "string",
+          "description": "Text shown on the second picture."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-input",
+          "description": "While the handle moves. `detail.value` is 0 to 100."
+        },
+        {
+          "name": "pm-change",
+          "description": "The handle was released. `detail.value` is 0 to 100."
+        }
+      ],
+      "slots": [
+        {
+          "name": "before",
+          "description": "The first picture (shown from the start edge to the handle)."
+        },
+        {
+          "name": "after",
+          "description": "The second picture."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The frame."
+        },
+        {
+          "name": "handle",
+          "description": "The round handle."
+        }
+      ],
+      "methods": [],
+      "examples": []
+    },
+    {
       "tag": "pm-composer",
       "className": "PmComposer",
       "module": "@prismora/elements/chat",
@@ -4584,6 +4894,197 @@
       "parts": [],
       "methods": [
         "openAt"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-cookie-consent",
+      "className": "PmCookieConsent",
+      "module": "@prismora/elements/cookie-consent",
+      "description": "Cookie consent: asks the visitor which optional cookies they allow, remembers the answer and tells your code.\n\nIt shows until the visitor chooses, then stays away (the choice is kept in `localStorage`; change `version` to\nask everyone again after your cookies change). \"Accept all\" and \"Reject all\" look the same and sit side by side,\nnothing optional is switched on beforehand, and the page stays usable while it is shown. Load analytics or\nmarketing scripts only after `pm-consent` says so, or read the choice with `readConsent()` on later visits.\n`show()` opens it again, for a \"Cookie settings\" link in the footer.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shown. Set by the element: open until a choice is stored."
+        },
+        {
+          "name": "heading",
+          "property": "heading",
+          "type": "string",
+          "description": "Title of the notice (default \"Cookies\")."
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "type": "string",
+          "description": "One or two sentences on what the cookies are for."
+        },
+        {
+          "name": "categories",
+          "property": "categories",
+          "type": "json",
+          "tsType": "ConsentCategory[]",
+          "description": "The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing."
+        },
+        {
+          "name": "storage-key",
+          "property": "storageKey",
+          "type": "string",
+          "description": "Name of the stored choice (default `consent`). Use the same key on every page of a site."
+        },
+        {
+          "name": "version",
+          "property": "version",
+          "type": "string",
+          "description": "Version of your cookie list (default `1`). A stored choice of another version is asked again."
+        },
+        {
+          "name": "position",
+          "property": "position",
+          "type": "enum",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Corner of the screen: `start` (default), `center` or `end`."
+        },
+        {
+          "name": "inline",
+          "property": "inline",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay in the flow of the page instead of floating (for a settings page)."
+        },
+        {
+          "name": "accept-label",
+          "property": "acceptLabel",
+          "type": "string",
+          "description": "Text of the accept button (default \"Accept all\")."
+        },
+        {
+          "name": "reject-label",
+          "property": "rejectLabel",
+          "type": "string",
+          "description": "Text of the reject button (default \"Reject all\")."
+        },
+        {
+          "name": "customize-label",
+          "property": "customizeLabel",
+          "type": "string",
+          "description": "Text of the button that shows the choices (default \"Customize\")."
+        },
+        {
+          "name": "save-label",
+          "property": "saveLabel",
+          "type": "string",
+          "description": "Text of the button that stores the chosen switches (default \"Save choices\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-consent",
+          "description": "The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`."
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The explanation, instead of `description`. Link to your privacy policy here."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The notice."
+        }
+      ],
+      "methods": [
+        "show",
+        "reset"
       ],
       "examples": []
     },
@@ -6448,6 +6949,195 @@
       "examples": []
     },
     {
+      "tag": "pm-fab",
+      "className": "PmFab",
+      "module": "@prismora/elements/fab",
+      "description": "Floating action button: the main action of a screen, fixed in a corner, with an optional menu of actions.\n\nOn its own it is one button (`href` makes it a link). Put buttons or links in it and it becomes a speed dial:\npressing it opens them above it, the arrow keys move between them, and Escape, choosing one or pressing outside\ncloses it. It stays clear of the home indicator and sits above the tab bar of a native phone layout. `inline`\nkeeps it in the flow of the page.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "What the button does, e.g. \"Create\". It is the accessible name, and the visible text with `extended`."
+        },
+        {
+          "name": "icon",
+          "property": "icon",
+          "type": "string",
+          "description": "Registered icon name (see `registerIcons`). Without one, a plus."
+        },
+        {
+          "name": "extended",
+          "property": "extended",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show the label next to the icon."
+        },
+        {
+          "name": "href",
+          "property": "href",
+          "type": "string",
+          "description": "Make the button a link (when it has no actions)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The speed dial is open."
+        },
+        {
+          "name": "position",
+          "property": "position",
+          "type": "enum",
+          "values": [
+            "end",
+            "start",
+            "center"
+          ],
+          "description": "Corner of the screen: `end` (default), `start` or `center`."
+        },
+        {
+          "name": "inline",
+          "property": "inline",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay in the flow of the page instead of floating."
+        },
+        {
+          "name": "size",
+          "property": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md"
+          ],
+          "description": "Size: xs, sm, md (default), lg or xl."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "enum",
+          "values": [
+            "solid",
+            "soft",
+            "outline"
+          ],
+          "description": "Look of the main button (default `solid`)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-toggle",
+          "description": "The speed dial opened or closed. `detail.open`."
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "Actions of the speed dial: `<pm-button>` elements, buttons or links."
+        },
+        {
+          "name": "icon",
+          "description": "Your own icon for the main button."
+        }
+      ],
+      "parts": [
+        {
+          "name": "button",
+          "description": "The main button."
+        },
+        {
+          "name": "actions",
+          "description": "The list of actions."
+        }
+      ],
+      "methods": [
+        "close"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-file-upload",
       "className": "PmFileUpload",
       "module": "@prismora/elements/file-upload",
@@ -7758,6 +8448,175 @@
       "examples": []
     },
     {
+      "tag": "pm-kanban",
+      "className": "PmKanban",
+      "module": "@prismora/elements/kanban",
+      "description": "Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.\n\nGive it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the\nmouse, or press and hold it on a touch screen. With the keyboard: Space picks a card up, the arrow keys move it\nwithin and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click\nopens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing\nchanges), otherwise the board reorders itself and `detail.items` is the new list to save.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "columns",
+          "property": "columns",
+          "type": "json",
+          "tsType": "KanbanColumn[]",
+          "default": "[]",
+          "description": "The stages, in order: `[{ id, title, tone?, limit? }]`."
+        },
+        {
+          "name": "items",
+          "property": "items",
+          "type": "json",
+          "tsType": "KanbanItem[]",
+          "default": "[]",
+          "description": "The cards: `[{ id, column, title, text?, tags?, assignee?, meta?, tone? }]`. Their order is the order in each column."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the board, e.g. \"Sales pipeline\"."
+        },
+        {
+          "name": "addable",
+          "property": "addable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show an add button in each column header."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Cards cannot be moved (they can still be opened)."
+        },
+        {
+          "name": "empty-text",
+          "property": "emptyText",
+          "type": "string",
+          "description": "Text of a column without cards (default \"No cards\")."
+        },
+        {
+          "name": "heading-level",
+          "property": "headingLevel",
+          "type": "number",
+          "description": "Heading level of the column titles, 1 to 6 (default 3)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-move",
+          "description": "A card was dropped in a new place (cancelable). `detail`: `{ id, item, from, to, items }`."
+        },
+        {
+          "name": "pm-select",
+          "description": "A card was opened. `detail`: `{ id, item }`."
+        },
+        {
+          "name": "pm-add",
+          "description": "The add button of a column was pressed (with `addable`). `detail.column`."
+        }
+      ],
+      "slots": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The scrolling row of columns."
+        },
+        {
+          "name": "column",
+          "description": "A column."
+        },
+        {
+          "name": "card",
+          "description": "A card."
+        }
+      ],
+      "methods": [
+        "move"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-kbd",
       "className": "PmKbd",
       "module": "@prismora/elements/kbd",
@@ -8173,6 +9032,180 @@
       "parts": [],
       "methods": [
         "close"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-marquee",
+      "className": "PmMarquee",
+      "module": "@prismora/elements/marquee",
+      "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt pauses while the pointer is over it or focus is inside it, and a \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the group, e.g. \"Customers\"."
+        },
+        {
+          "name": "speed",
+          "property": "speed",
+          "type": "number",
+          "default": "40",
+          "description": "Speed in pixels per second (default 40)."
+        },
+        {
+          "name": "vertical",
+          "property": "vertical",
+          "type": "boolean",
+          "default": "false",
+          "description": "Scroll upwards instead of sideways."
+        },
+        {
+          "name": "reverse",
+          "property": "reverse",
+          "type": "boolean",
+          "default": "false",
+          "description": "Scroll the other way."
+        },
+        {
+          "name": "pause",
+          "property": "pause",
+          "type": "enum",
+          "values": [
+            "hover",
+            "never"
+          ],
+          "description": "`hover` (default) pauses under the pointer and while focus is inside; `never` keeps moving."
+        },
+        {
+          "name": "paused",
+          "property": "paused",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stopped. Set it, or call `stop()` and `play()`."
+        },
+        {
+          "name": "fade",
+          "property": "fade",
+          "type": "boolean",
+          "default": "false",
+          "description": "Fade the two edges out."
+        },
+        {
+          "name": "pause-label",
+          "property": "pauseLabel",
+          "type": "string",
+          "description": "Text of the pause button (default \"Pause\")."
+        },
+        {
+          "name": "play-label",
+          "property": "playLabel",
+          "type": "string",
+          "description": "Text of the button while paused (default \"Play\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The items (logos, cards, text)."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The clipping container."
+        },
+        {
+          "name": "track",
+          "description": "One run of the items."
+        }
+      ],
+      "methods": [
+        "stop",
+        "play",
+        "refresh"
       ],
       "examples": []
     },
@@ -9242,6 +10275,224 @@
       "parts": [],
       "methods": [
         "goTo"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-phone-input",
+      "className": "PmPhoneInput",
+      "module": "@prismora/elements/phone-input",
+      "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
+      "formAssociated": true,
+      "attributes": [
+        {
+          "name": "country",
+          "property": "country",
+          "type": "string",
+          "description": "Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`."
+        },
+        {
+          "name": "countries",
+          "property": "countries",
+          "type": "string",
+          "description": "Offer only these countries, in this order: `countries=\"US,CA,MX\"`."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Hint text shown while empty (not a replacement for `label`)."
+        },
+        {
+          "name": "country-label",
+          "property": "countryLabel",
+          "type": "string",
+          "description": "Accessible name of the country picker (default \"Country\")."
+        },
+        {
+          "name": "autocomplete",
+          "property": "autocomplete",
+          "type": "string",
+          "description": "Autofill hint of the number field (default `tel-national`)."
+        },
+        {
+          "name": "name",
+          "property": "name",
+          "type": "string",
+          "description": "Form field name: the value is submitted under it."
+        },
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "default": "",
+          "description": "Current value (submitted with the form)."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+        },
+        {
+          "name": "hint",
+          "property": "hint",
+          "type": "string",
+          "description": "Help text under the field, linked to it for screen readers."
+        },
+        {
+          "name": "error",
+          "property": "error",
+          "type": "string",
+          "description": "Custom error message. Setting it marks the control invalid."
+        },
+        {
+          "name": "size",
+          "property": "size",
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "description": "Control size."
+        },
+        {
+          "name": "required",
+          "property": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "The form cannot be submitted until this has a value."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Not interactive and not submitted."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but not editable."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-input",
+          "description": "While typing. `detail.value` (international), `detail.country` and `detail.national`."
+        },
+        {
+          "name": "pm-change",
+          "description": "The number or the country was committed. Same detail."
+        }
+      ],
+      "slots": [],
+      "parts": [
+        {
+          "name": "control",
+          "description": "The native telephone input."
+        },
+        {
+          "name": "country",
+          "description": "The country picker."
+        }
+      ],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate",
+        "focus"
       ],
       "examples": []
     },
@@ -10689,6 +11940,163 @@
       "events": [],
       "slots": [],
       "parts": [],
+      "methods": [],
+      "examples": []
+    },
+    {
+      "tag": "pm-result",
+      "className": "PmResult",
+      "module": "@prismora/elements/result",
+      "description": "Result: what happened after an action, as a whole block. Payment went through, the import failed, the page\nis missing, access is denied.\n\n`status` picks the icon and colour. Put the next steps (buttons, links) in it. An error is announced at once\n(`role=\"alert\"`), the others politely. For a list with nothing in it yet, use `<pm-empty-state>`.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "status",
+          "property": "status",
+          "type": "enum",
+          "values": [
+            "success",
+            "error",
+            "warning",
+            "info"
+          ],
+          "description": "Outcome: sets the icon and the colour (default `info`)."
+        },
+        {
+          "name": "heading",
+          "property": "heading",
+          "type": "string",
+          "description": "The headline, e.g. \"Payment received\"."
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "type": "string",
+          "description": "One or two sentences under the headline."
+        },
+        {
+          "name": "code",
+          "property": "code",
+          "type": "string",
+          "description": "A short code above the headline, e.g. \"404\" or \"Error 500\"."
+        },
+        {
+          "name": "icon",
+          "property": "icon",
+          "type": "string",
+          "description": "Registered icon name instead of the status icon (see `registerIcons`)."
+        },
+        {
+          "name": "heading-level",
+          "property": "headingLevel",
+          "type": "number",
+          "description": "Heading level of the headline, 1 to 6 (default 2). Use 1 when the result is the whole page."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "Actions: what the person can do next."
+        },
+        {
+          "name": "icon",
+          "description": "Your own icon or illustration."
+        },
+        {
+          "name": "extra",
+          "description": "Details under the actions (an order summary, an error log)."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The block."
+        },
+        {
+          "name": "icon",
+          "description": "The icon circle."
+        }
+      ],
       "methods": [],
       "examples": []
     },
@@ -12665,6 +14073,133 @@
         }
       ],
       "parts": [],
+      "methods": [],
+      "examples": []
+    },
+    {
+      "tag": "pm-status",
+      "className": "PmStatus",
+      "module": "@prismora/elements/status",
+      "description": "Status: a coloured dot with a label, for the state of a service, a person or a job (\"Operational\", \"Away\").\n\nThe colour comes from `tone`; the text says what it means, so the state never depends on colour alone.\n`pulse` adds a ring that grows from the dot for things that are live right now.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "pulse",
+          "property": "pulse",
+          "type": "boolean",
+          "default": "false",
+          "description": "A ring grows from the dot: the thing is live. Not shown with reduced motion."
+        },
+        {
+          "name": "size",
+          "property": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "description": "Size: xs, sm, md (default), lg or xl."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name when there is no visible label."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The label. Without it, give `label` for screen readers."
+        }
+      ],
+      "parts": [
+        {
+          "name": "dot",
+          "description": "The dot."
+        }
+      ],
       "methods": [],
       "examples": []
     },
@@ -15780,6 +17315,172 @@
       "slots": [],
       "parts": [],
       "methods": [],
+      "examples": []
+    },
+    {
+      "tag": "pm-typewriter",
+      "className": "PmTypewriter",
+      "module": "@prismora/elements/typewriter",
+      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits while it is off screen, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "words",
+          "property": "words",
+          "type": "json",
+          "tsType": "string[]",
+          "default": "[]",
+          "description": "The phrases: `words=\"fast|accessible|yours\"`, a JSON array, or an array as a property."
+        },
+        {
+          "name": "speed",
+          "property": "speed",
+          "type": "number",
+          "default": "70",
+          "description": "Milliseconds per typed letter (default 70)."
+        },
+        {
+          "name": "delete-speed",
+          "property": "deleteSpeed",
+          "type": "number",
+          "default": "35",
+          "description": "Milliseconds per deleted letter (default 35)."
+        },
+        {
+          "name": "hold",
+          "property": "hold",
+          "type": "number",
+          "default": "1800",
+          "description": "How long a finished phrase stays, in milliseconds (default 1800)."
+        },
+        {
+          "name": "once",
+          "property": "once",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stop at the last phrase instead of starting over."
+        },
+        {
+          "name": "paused",
+          "property": "paused",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stopped. Set it, or call `stop()` and `play()`."
+        },
+        {
+          "name": "no-cursor",
+          "property": "noCursor",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the cursor."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Text for screen readers instead of the list of phrases."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "A phrase was typed in full. `detail.index` and `detail.word`."
+        },
+        {
+          "name": "pm-finish",
+          "description": "With `once`: the last phrase was typed."
+        }
+      ],
+      "slots": [],
+      "parts": [
+        {
+          "name": "cursor",
+          "description": "The blinking cursor."
+        }
+      ],
+      "methods": [
+        "stop",
+        "play"
+      ],
       "examples": []
     },
     {

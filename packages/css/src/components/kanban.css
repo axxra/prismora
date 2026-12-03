@@ -1,0 +1,76 @@
+/* Kanban: columns of cards that move between them. */
+@layer pm.components {
+  :where(.pm-kanban) {
+    display: flex; align-items: flex-start; gap: var(--pm-space-3);
+    overflow-x: auto; overscroll-behavior-x: contain; padding-block-end: var(--pm-space-2);
+    scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
+    /* Phones: one column at a time comes to rest. */
+    @media (width < 40rem) { scroll-snap-type: x proximity; }
+    & :where(.pm-kanban-column) {
+      /* Never wider than most of the board, so on a narrow board the next column shows at the edge. */
+      flex: 1 0 min(var(--pm-kanban-column, 17rem), 85%); max-inline-size: var(--pm-kanban-column-max, 24rem); min-inline-size: 0;
+      display: grid; gap: var(--pm-space-2); padding: var(--pm-space-2);
+      border: 1px solid transparent; border-radius: var(--pm-radius-lg);
+      background: var(--pm-color-bg-subtle);
+      scroll-snap-align: start;
+      transition: border-color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
+    }
+    & :where(.pm-kanban-column[data-target]) { border-color: var(--pm-color-accent-border-strong); background: var(--pm-color-accent-soft); }
+    & :where(.pm-kanban-head) { display: flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2rem; padding-inline: var(--pm-space-2) var(--pm-space-1); }
+    & :where(.pm-kanban-dot) { flex: none; inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--pm-radius-full); background: var(--pm-tone-solid); }
+    & :where(.pm-kanban-heading) { margin: 0; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-kanban-count) {
+      margin-inline-end: auto; padding: 0 var(--pm-space-1-5);
+      border-radius: var(--pm-radius-full); background: var(--pm-color-bg-active);
+      color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums;
+    }
+    & :where(.pm-kanban-count[data-over]) { background: var(--pm-color-danger-soft); color: var(--pm-color-danger-text); }
+    & :where(.pm-kanban-add) {
+      display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0;
+      border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); cursor: pointer;
+      &:hover { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+    }
+    & :where(.pm-kanban-add svg) { inline-size: 1rem; block-size: 1rem; }
+    & :where(.pm-kanban-list) {
+      display: grid; align-content: start; gap: var(--pm-space-2);
+      min-block-size: 3.5rem; max-block-size: var(--pm-kanban-height, none); overflow-y: auto;
+      margin: 0; padding: 0; list-style: none; scrollbar-width: thin;
+    }
+    & :where(.pm-kanban-empty) { display: grid; place-items: center; min-block-size: 3.5rem; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+    & :where(.pm-kanban-drop) { border: 1.5px dashed var(--pm-color-accent-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); }
+  }
+  :where(.pm-kanban-card) {
+    display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3);
+    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md);
+    background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
+    box-shadow: var(--pm-elevation-1);
+    font-size: var(--pm-font-size-sm); list-style: none;
+    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    &:hover { border-color: var(--pm-color-border-strong); }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+    &:where([data-tone]) { box-shadow: inset 3px 0 0 var(--pm-tone-solid), var(--pm-elevation-1); }
+    &:where([data-tone]:dir(rtl)) { box-shadow: inset -3px 0 0 var(--pm-tone-solid), var(--pm-elevation-1); }
+    &:where([data-static]) { cursor: default; }
+    /* Picked up with the keyboard. */
+    &:where([data-grabbed]) { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; box-shadow: var(--pm-elevation-3); cursor: grabbing; }
+    /* The card under the pointer is a copy in the top layer; the real one waits out of sight. */
+    &:where([data-source]) { display: none; }
+    & :where(.pm-kanban-title) { font-weight: var(--pm-font-weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
+    & :where(.pm-kanban-text) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); line-height: 1.45; overflow-wrap: anywhere; }
+    & :where(.pm-kanban-foot) { display: flex; align-items: center; gap: var(--pm-space-2); }
+    & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); margin-inline-end: auto; min-inline-size: 0; }
+    & :where(.pm-kanban-meta) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    & :where(.pm-kanban-avatar) {
+      flex: none; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
+      border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text-strong);
+      font-size: 0.625rem; font-weight: var(--pm-font-weight-semibold);
+    }
+  }
+  /* The copy that follows the pointer (a popover, so nothing clips it). */
+  :where(.pm-kanban-ghost) {
+    position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none;
+    & > :where(.pm-kanban-card) { box-shadow: var(--pm-elevation-4); rotate: 2deg; cursor: grabbing; }
+  }
+  @media (forced-colors: active) { :where(.pm-kanban) :where(.pm-kanban-drop) { border-color: Highlight; } }
+}

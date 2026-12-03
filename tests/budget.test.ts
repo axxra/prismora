@@ -24,14 +24,20 @@ const BUDGETS: [file: string, kb: number][] = [
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
   // +3.6 KB (2026-12): scheduler, editor, transfer, cascader, tree select, menubar, submenus, tour, code block, signature.
-  ['packages/css/dist/prismora.css', 38.2],
-  ['packages/css/dist/core.css', 32.9],
+  // +0.3 KB (0.2.0): status and result. The other new elements (marquee, compare, typewriter, collapsible, fab, phone
+  // input, cookie consent, kanban) keep their CSS with the element: see ELEMENT_ONLY in tools/build-css.ts.
+  ['packages/css/dist/prismora.css', 38.5],
+  ['packages/css/dist/core.css', 33.3],
+  // Opt-in utility classes; not part of the bundles above.
+  ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
   // +17 KB (2026-12): 17 new elements (chart is the largest). Per-element imports are unchanged: see treeshake.test.ts.
   // +24 KB (2026-12): 13 more elements (editor, scheduler, QR encoder, tree select, cascader, transfer, tour, menubar,
   // virtual list, signature, code block with its highlighter). Still only loaded by pages that take everything.
   // +1.1 KB (2026-12): inline edit, share button, back to top in a scrolling panel, `hidden` on every element.
-  ['packages/elements/dist/prismora.standalone.js', 158],
+  // +16 KB (0.2.0): 10 more elements (kanban with drag and keyboard moves, phone input with its calling codes,
+  // cookie consent, marquee, compare, typewriter, status, result, collapsible, fab). Per-element imports: treeshake.test.ts.
+  ['packages/elements/dist/prismora.standalone.js', 174],
 ];
 
 describe('size budgets (gzip KB)', () => {

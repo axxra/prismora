@@ -5,6 +5,16 @@
 import { PmAccordion, PmAccordionItem } from './components/accordion';
 import { PmBackToTop } from './components/back-to-top';
 import { PmBanner } from './components/banner';
+import { PmMarquee } from './components/marquee';
+import { PmCompare } from './components/compare';
+import { PmTypewriter } from './components/typewriter';
+import { PmStatus } from './components/status';
+import { PmResult } from './components/result';
+import { PmCollapsible } from './components/collapsible';
+import { PmFab } from './components/fab';
+import { PmPhoneInput } from './components/phone-input';
+import { PmCookieConsent } from './components/cookie-consent';
+import { PmKanban } from './components/kanban';
 import { PmShareButton } from './components/share-button';
 import { PmInlineEdit } from './components/inline-edit';
 import { PmEditor } from './components/editor';
@@ -105,6 +115,16 @@ export const TAGS = {
   'pm-badge': PmBadge,
   'pm-back-to-top': PmBackToTop,
   'pm-banner': PmBanner,
+  'pm-marquee': PmMarquee,
+  'pm-compare': PmCompare,
+  'pm-typewriter': PmTypewriter,
+  'pm-status': PmStatus,
+  'pm-result': PmResult,
+  'pm-collapsible': PmCollapsible,
+  'pm-fab': PmFab,
+  'pm-phone-input': PmPhoneInput,
+  'pm-cookie-consent': PmCookieConsent,
+  'pm-kanban': PmKanban,
   'pm-share-button': PmShareButton,
   'pm-inline-edit': PmInlineEdit,
   'pm-editor': PmEditor,
