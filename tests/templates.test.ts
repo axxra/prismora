@@ -185,6 +185,8 @@ describe('dashboard: every control works', () => {
     expect(await page.evaluate(() => [...document.querySelectorAll('.pm-app-side > :not(pm-nav)')].filter((e) => e.getClientRects().length).length)).toBe(0);
     // Rows are labelled cards, so a header with nothing to sort or select is left out.
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-ref="orders"]')!.shadowRoot!.querySelector('thead')!).display)).toBe('none');
+    // The column marked as the card's heading comes first, without a label.
+    expect(await page.evaluate(() => { const td = document.querySelector('[data-ref="orders"]')!.shadowRoot!.querySelector('td[data-stack="title"]')!; return [getComputedStyle(td, '::before').content, getComputedStyle(td).order, td.textContent!.trim()]; })).toEqual(['none', '-1', 'Grace Hopper']);
     // Every task's text stays inside its card.
     const out = await page.evaluate(() => { const card = document.querySelector('[data-ref="tasks"]')!.closest('pm-card')!.getBoundingClientRect(); return [...document.querySelectorAll('[data-task] span, [data-task] a')].filter((e) => e.getBoundingClientRect().right > card.right + 1).length; });
     expect(out).toBe(0);
@@ -280,6 +282,133 @@ describe('board: every control works', () => {
     expect(box[0]).toBeGreaterThanOrEqual(0);
     expect(box[1]).toBeLessThanOrEqual(390);
     expect(box[2]).toBeLessThanOrEqual(390);
+    await done(page);
+  });
+});
+
+describe('analytics: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const rows = (page: Page) => page.locator('pm-data-table tbody tr').count();
+  const read = (page: Page) => page.evaluate(() => {
+    const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+    const chart = q<HTMLElement & { labels: string[]; series: { name: string }[] }>('[data-ref="visitors"]');
+    return {
+      visitors: q<HTMLElement & { value: string }>('[data-kpi="visitors"] pm-stat').value,
+      points: chart.labels.length, series: chart.series.map((s) => s.name),
+      search: q<HTMLElement & { values: number[] }>('[data-ref="sources"]').values[0],
+      funnel: q('[data-ref="funnel"] li .pm-tabular').textContent,
+      country: q('[data-ref="countries"] li .pm-tabular').textContent,
+    };
+  });
+  const ready = (page: Page) => page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+
+  test('the period switch reloads every number, Compare swaps the series', async () => {
+    const page = await open('analytics', 1280);
+    expect(await read(page)).toMatchObject({ visitors: '24,812', points: 7, series: ['New visitors', 'Returning'], search: 11410, funnel: '24,812', country: '8,436' });
+    await page.locator('[data-ref="period"] pm-segment[value="30d"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await ready(page);
+    expect(await read(page)).toMatchObject({ visitors: '104,390', points: 15, search: 44890, funnel: '104,390' });
+    expect(await text(page, 'summary')).toContain('busiest month');
+
+    await page.locator('[data-ref="compare"]').getByRole('switch').click();
+    expect((await read(page)).series).toEqual(['This period', 'Period before']);
+    await done(page);
+  });
+
+  test('the pages table is filtered by source, by a slice of the chart and by search, and exports', async () => {
+    const page = await open('analytics', 1280);
+    expect(await text(page, 'page-count')).toBe('16 pages');
+    expect(await rows(page)).toBe(6);
+    await page.evaluate(() => { const s = document.querySelector<HTMLElement & { value: string }>('[data-ref="source"]')!; s.value = 'Social'; s.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await text(page, 'page-count')).toBe('3 of 16 pages');
+    expect(await rows(page)).toBe(3);
+
+    // A slice of the sources chart sets the same filter (index 3 is Referral); the same slice again clears it.
+    const pick = () => page.evaluate(() => { document.querySelector('[data-ref="sources"]')!.dispatchEvent(new CustomEvent('pm-select', { detail: { index: 3 } })); });
+    await pick();
+    expect(await page.evaluate(() => document.querySelector<HTMLElement & { value: string }>('[data-ref="source"]')!.value)).toBe('Referral');
+    expect(await text(page, 'page-count')).toBe('3 of 16 pages');
+    await pick();
+    expect(await text(page, 'page-count')).toBe('16 pages');
+
+    await page.locator('[data-ref="search"]').locator('input').fill('docs');
+    expect(await text(page, 'page-count')).toBe('4 of 16 pages');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('top-pages-7d.csv');
+    await done(page);
+
+    const failed = await open('analytics', 1280, 'state=error');
+    await failed.locator('pm-alert [data-action="retry"]').click();
+    await ready(failed);
+    expect(await failed.locator('[data-ref="visitors"]').isVisible()).toBe(true);
+    await done(failed);
+  });
+});
+
+describe('customer: every control works', () => {
+  const stat = (page: Page, id: string) => page.evaluate((i) => document.querySelector<HTMLElement & { value: string }>(`[data-stat="${i}"] pm-stat`)!.value, id);
+  const rows = (page: Page) => page.locator('[data-ref="orders"] tbody tr').count();
+  const tab = (page: Page, name: string) => page.locator('pm-tabs').getByRole('tab', { name }).click();
+
+  test('statistics come from the orders: a new order changes them, the status filter narrows the table', async () => {
+    const page = await open('customer', 1280);
+    expect(await stat(page, 'orders')).toBe('16');
+    expect(await stat(page, 'value')).toBe('$6,729');
+    await page.locator('[data-action="new-order"]').click();
+    expect(await stat(page, 'orders')).toBe('17');
+    expect(await stat(page, 'value')).toBe('$6,849');
+    expect(await page.locator('[data-ref="orders-tab"]').getAttribute('count')).toBe('17');
+    expect(await page.locator('[data-ref="recent"] tbody tr').first().innerText()).toContain('#4863');
+
+    await page.locator('[data-action="all-orders"]').click();
+    expect(await page.locator('[data-ref="orders"]').isVisible()).toBe(true);
+    expect(await rows(page)).toBe(10);
+    await page.locator('[data-ref="status"] pm-segment[value="Pending"]').click();
+    expect(await rows(page)).toBe(2);
+    await page.locator('[data-ref="status"] pm-segment[value="Refunded"]').click();
+    expect(await rows(page)).toBe(2);
+    await done(page);
+  });
+
+  test('tags and notes can be added and removed', async () => {
+    const page = await open('customer', 1280);
+    const tags = () => page.locator('[data-ref="tags"] pm-tag').allInnerTexts();
+    expect(await tags()).toEqual(['VIP', 'Wholesale', 'Net 30']);
+    await page.locator('[data-ref="tag-form"] pm-input').locator('input').fill('Priority');
+    await page.locator('[data-ref="tag-form"] pm-input').locator('input').press('Enter');
+    expect(await tags()).toEqual(['VIP', 'Wholesale', 'Net 30', 'Priority']);
+    await page.locator('[data-ref="tags"] pm-tag').nth(1).getByRole('button').click();
+    expect(await tags()).toEqual(['VIP', 'Net 30', 'Priority']);
+
+    await tab(page, 'Notes');
+    await page.locator('[data-ref="note-form"] pm-textarea').locator('textarea').fill('Wants an invoice per order.');
+    await page.locator('[data-ref="note-form"]').getByRole('button', { name: 'Add note' }).click();
+    expect(await page.locator('[data-ref="notes"] pm-timeline-item').count()).toBe(4);
+    expect(await page.locator('[data-ref="notes"] pm-timeline-item').first().innerText()).toContain('Wants an invoice per order.');
+    expect(await page.locator('[data-ref="notes-tab"]').getAttribute('count')).toBe('4');
+    await done(page);
+  });
+
+  test('editing changes the name everywhere; archiving blocks new orders until restored', async () => {
+    const page = await open('customer', 1280);
+    await page.locator('[data-action="edit"]').click();
+    await page.waitForFunction(() => document.querySelector<HTMLElement & { open: boolean }>('[data-ref="edit"]')!.open);
+    await page.locator('pm-input[name="name"]').locator('input').fill('Grace B. Hopper');
+    await page.locator('pm-input[name="email"]').locator('input').fill('grace@hopper.example');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement & { open: boolean }>('[data-ref="edit"]')!.open);
+    expect(await page.locator('h1.pm-page-title').innerText()).toBe('Grace B. Hopper');
+    expect(await page.locator('a[data-field="email"]').getAttribute('href')).toBe('mailto:grace@hopper.example');
+    expect(await page.evaluate(() => document.querySelector<HTMLElement & { value: string }>('[data-ref="copy-email"]')!.value)).toBe('grace@hopper.example');
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Archive customer' }).click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Archive', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="archived"]')!.hidden);
+    expect(await page.evaluate(() => document.querySelector<HTMLElement & { disabled: boolean }>('[data-action="new-order"]')!.disabled)).toBe(true);
+    await page.locator('[data-action="restore"]').click();
+    expect(await page.locator('[data-ref="archived"]').isVisible()).toBe(false);
     await done(page);
   });
 });

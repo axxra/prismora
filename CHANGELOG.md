@@ -51,6 +51,14 @@ release.
   search, a sortable list view of the same tasks, a task pane (stage, steps, finish, delete), an add-task dialog
   that opens from a column's +, and sprint progress that follows every change.
 - `.pm-field-row`: form fields side by side while each has room, stacked when not.
+- **Traffic analytics, rebuilt.** Period switch with a loading state, comparison with the period before, visitors
+  and sources charts, a sign-up funnel, countries, and a top pages table filtered by source (from the select or by
+  choosing a slice of the chart) and by search, with CSV export.
+- **Customer 360, rebuilt.** Statistics worked out from the orders (a new order changes them), tabs for overview,
+  orders with a status filter, notes and activity, an edit dialog whose values show everywhere, tags that can be
+  added and removed, CSV export, and archiving with a way back.
+- Table columns: `stack: 'title'` makes a cell the heading of the card a row becomes on narrow screens, and
+  `stack: 'hide'` leaves a cell out there, so phone cards stay short.
 - **Working templates.** A template is a page plus two files: `data.ts` (typed sample data to replace with your API)
   and `behavior.ts` (`setup(root, data)`: filters, selection, dialogs, export and states, written against the DOM
   and the elements' own properties and events, so the same file runs in React, Vue, Svelte, Solid, Angular and plain
@@ -84,6 +92,8 @@ release.
 - In native mode on phones the sidebar's brand showed through at the left edge of the screen under the tab bar.
 - Stacked tables (rows as cards on narrow screens) no longer repeat the column row: the header is one line of
   sort buttons that scrolls sideways, and it is left out when nothing can be sorted or selected.
+- `pm-input`, `pm-number-input` and `pm-phone-input`: Enter in the field submits the form, as it does in a native
+  input (a disabled submit button blocks it).
 - `pm-progress`: the bar no longer sits on a text line with empty space above it.
 - `pm-avatar-group`: the overlap follows the avatar size, so initials are not covered at small sizes.
 - `pm-kanban`: tags are on their own line, with the date and owner under them.

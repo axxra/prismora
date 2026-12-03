@@ -106,7 +106,7 @@ export class PmTable<R extends Row = Row> extends PmElement {
             : rows.length
               ? rows.map((r, i) => html`<tr ?data-clickable=${this.rowClickable}
                   @click=${(e: Event) => { if (this.rowClickable && !(e.target as Element).closest('a,button,input')) this.emit('pm-row-click', { row: r, index: i }); }}>
-                  ${this.columns.map((c) => html`<td class=${cellClassOf(c, r) ?? nothing} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label}>${cellContent(c, r, this.locale, this)}</td>`)}</tr>`)
+                  ${this.columns.map((c) => html`<td class=${cellClassOf(c, r) ?? nothing} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-stack=${c.stack ?? nothing}>${cellContent(c, r, this.locale, this)}</td>`)}</tr>`)
               : html`<tr><td colspan=${n || 1} class="pm-table-empty"><slot name="empty">${this.emptyText}</slot></td></tr>`}</tbody>
         </table>
       </div>

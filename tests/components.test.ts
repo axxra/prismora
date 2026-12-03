@@ -2054,6 +2054,32 @@ describe('components', () => {
     expect(v).toEqual([]);
   });
 
+  test('Enter in a text field submits its form, as in a native input; a disabled submit button blocks it', async () => {
+    await page.evaluate(() => {
+      const w = window as unknown as { submits: number };
+      w.submits = 0;
+      document.getElementById('enter-form')!.addEventListener('submit', (e) => { e.preventDefault(); w.submits += 1; });
+    });
+    const submits = () => page.evaluate(() => (window as unknown as { submits: number }).submits);
+    await page.locator('#enter-in input').focus();
+    await page.keyboard.press('Enter');
+    expect(await submits()).toBe(1);
+    await page.locator('#enter-num input').focus();
+    await page.keyboard.press('Enter');
+    expect(await submits()).toBe(2);
+    // A new line in a textarea, and Enter with a modifier, do not submit.
+    await page.locator('#enter-area textarea').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#enter-in input').focus();
+    await page.keyboard.press('Shift+Enter');
+    expect(await submits()).toBe(2);
+    await page.evaluate(() => { (document.getElementById('enter-btn') as HTMLElement & { disabled: boolean }).disabled = true; });
+    await page.locator('#enter-in input').focus();
+    await page.keyboard.press('Enter');
+    expect(await submits()).toBe(2);
+    await page.locator('#enter-in input').blur();
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });

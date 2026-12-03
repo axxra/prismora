@@ -91,6 +91,9 @@
         background: none;
       }
       & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); align-self: center; }
+      /* Column option `stack`: the card's heading, or a cell the card leaves out. */
+      & :where(td[data-stack="hide"]) { display: none; }
+      & :where(td[data-stack="title"]) { order: -1; grid-template-columns: 1fr; font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
       & :where(tbody td.pm-table-empty) { display: block; }
       & :where(tbody td) > :where(.pm-badge, pm-badge, .pm-tag, pm-tag) { justify-self: start; }
     }

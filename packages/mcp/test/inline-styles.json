@@ -1,12 +1,4 @@
 {
-  "analytics": {
-    "raw": 0,
-    "all": 4
-  },
-  "customer": {
-    "raw": 0,
-    "all": 3
-  },
   "inbox": {
     "raw": 1,
     "all": 3

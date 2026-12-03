@@ -59,11 +59,11 @@ const revenue = orders.filter((o) => o.status === 'Paid' || o.status === 'Shippe
 
 const columns: DataTableColumn<Order>[] = [
   { key: 'id', label: 'Order', sortable: true },
-  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'customer', label: 'Customer', sortable: true, stack: 'title' },
   { key: 'date', label: 'Date', type: 'date', sortable: true },
-  { key: 'channel', label: 'Channel', sortable: true },
+  { key: 'channel', label: 'Channel', sortable: true, stack: 'hide' },
   { key: 'status', label: 'Status', type: 'badge', sortable: true, tones: { Paid: 'success', Shipped: 'info', Pending: 'warning', Refunded: 'neutral', Cancelled: 'danger' } },
-  { key: 'items', label: 'Items', type: 'number', align: 'end', sortable: true },
+  { key: 'items', label: 'Items', type: 'number', align: 'end', sortable: true, stack: 'hide' },
   { key: 'total', label: 'Total', type: 'currency', align: 'end', sortable: true, aggregate: 'sum' },
 ];
 

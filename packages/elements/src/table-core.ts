@@ -42,6 +42,11 @@ export interface TableColumn<R extends Row = Row> {
   headerClass?: string;
   /** Wrap long text (default: text wraps; numbers, dates, times and booleans don't). */
   wrap?: boolean;
+  /**
+   * On narrow screens, where a row is a card: `'title'` shows the cell as the card's heading (no label, full width),
+   * `'hide'` leaves it out. Default: a labelled line.
+   */
+  stack?: 'title' | 'hide';
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });

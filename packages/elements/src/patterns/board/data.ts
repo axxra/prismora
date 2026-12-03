@@ -75,12 +75,12 @@ export type TaskRow = { id: string; title: string; stage: string; assignee: stri
 
 export const listColumns: DataTableColumn<TaskRow>[] = [
   { key: 'id', label: 'Task', width: '6.5rem', sortable: true },
-  { key: 'title', label: 'Title', sortable: true },
+  { key: 'title', label: 'Title', sortable: true, stack: 'title' },
   { key: 'stage', label: 'Stage', type: 'badge', sortable: true, tones: { Backlog: 'neutral', 'In progress': 'accent', 'In review': 'warning', Done: 'success' } },
   { key: 'assignee', label: 'Owner', sortable: true },
   { key: 'priority', label: 'Priority', type: 'badge', sortable: true, tones: { High: 'danger', Medium: 'warning', Low: 'neutral' } },
   { key: 'due', label: 'Due', type: 'date', sortable: true },
-  { key: 'points', label: 'Points', type: 'number', align: 'end', sortable: true },
+  { key: 'points', label: 'Points', type: 'number', align: 'end', sortable: true, stack: 'hide' },
 ];
 
 /** Rows of the list view: the tasks with the stage as words. */

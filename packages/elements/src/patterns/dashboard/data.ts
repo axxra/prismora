@@ -133,7 +133,7 @@ export const recentOrders: RecentOrder[] = [
 
 export const orderColumns: DataTableColumn<RecentOrder>[] = [
   { key: 'id', label: 'Order', width: '6rem' },
-  { key: 'customer', label: 'Customer' },
+  { key: 'customer', label: 'Customer', stack: 'title' },
   { key: 'status', label: 'Status', type: 'badge', tones: { Paid: 'success', Shipped: 'info', Pending: 'warning', Refunded: 'neutral' } },
   { key: 'when', label: 'Placed' },
   { key: 'total', label: 'Total', type: 'currency', align: 'end' },

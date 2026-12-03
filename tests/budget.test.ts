@@ -26,9 +26,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +3.6 KB (2026-12): scheduler, editor, transfer, cascader, tree select, menubar, submenus, tour, code block, signature.
   // +0.3 KB (0.2.0): status and result. The other new elements (marquee, compare, typewriter, collapsible, fab, phone
   // input, cookie consent, kanban) keep their CSS with the element: see ELEMENT_ONLY in tools/build-css.ts.
-  // +0.2 KB (0.2.0): .pm-field-row, the one-line sort header of stacked tables, and the sidebar hidden reliably under the tab bar.
-  ['packages/css/dist/prismora.css', 38.7],
-  ['packages/css/dist/core.css', 33.3],
+  // +0.3 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
+  ['packages/css/dist/prismora.css', 38.8],
+  // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
+  ['packages/css/dist/core.css', 33.5],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

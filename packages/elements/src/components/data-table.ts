@@ -830,7 +830,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
       let cs = 1;
       if (!merged && c.colSpan) cs = Math.max(1, Math.min(cols.length - ci, Math.floor(c.colSpan(r) || 1)));
       const editable = !!c.editable && (typeof c.editable !== 'function' || c.editable(r));
-      cells.push(html`<td class=${cellClassOf(c, r) ?? nothing} data-c=${c0 + ci} data-col=${c.key} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-pin=${p.pin ?? nothing}
+      cells.push(html`<td class=${cellClassOf(c, r) ?? nothing} data-c=${c0 + ci} data-col=${c.key} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-stack=${c.stack ?? nothing} data-pin=${p.pin ?? nothing}
         ?data-pin-edge=${p.edge} ?data-merged=${merged} ?data-editable=${editable} style=${p.style || nothing}
         rowspan=${rs > 1 ? rs : nothing} colspan=${cs > 1 ? cs : nothing} tabindex="-1"
         @dblclick=${editable ? () => void this.#startEdit(k, c.key) : nothing}>${content}</td>`);

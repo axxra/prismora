@@ -41,9 +41,10 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 // Budgets were lowered by 0.6 to 1.6 KB in 0.2.0, when source comments stopped shipping inside the stylesheets.
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.2 },
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.7 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
+  // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.8 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   { entry: 'react-button', keep: ['button'], maxGzipKB: 11.9 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.2 }, // +0.1 for shared.ts (see elements-input)
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.3 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input)
   { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 12.5 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
@@ -69,7 +70,9 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('elements-table', 'pm-dt-')).toBe(false);
     expect(has('elements-table', '.pm-data-table')).toBe(false);
     expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(13.5); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule
+    // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule;
+    // +0.1 (0.2.0) for phone cards: the one-line sort header and the column option `stack`.
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(13.6);
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {

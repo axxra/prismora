@@ -1,3 +1,4 @@
+import { enterSubmits } from '../enter-submit';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -24,7 +25,8 @@ export class PmNumberInput extends PmFormControl {
   declare placeholder?: string;
   /** Hide the − / + buttons. */
   declare hideButtons: boolean;
-  constructor() { super(); this.step = 1; this.hideButtons = false; }
+  constructor() { super();
+    enterSubmits(this, () => this.internals.form); this.step = 1; this.hideButtons = false; }
 
   get valueAsNumber(): number { return this.value === '' ? Number.NaN : Number(this.value); }
   set valueAsNumber(n: number) { this.value = Number.isFinite(n) ? String(n) : ''; }

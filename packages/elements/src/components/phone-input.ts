@@ -1,3 +1,4 @@
+import { enterSubmits } from '../enter-submit';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -77,6 +78,7 @@ export class PmPhoneInput extends PmFormControl {
 
   constructor() {
     super();
+    enterSubmits(this, () => this.internals.form);
     this._national = '';
   }
 

@@ -10,7 +10,9 @@ import { board } from './board';
 import { dashboard } from './dashboard';
 import { orders } from './orders';
 import { forgotPassword, resetPassword, signIn, signUp, verify } from './account';
-import { analytics, assistant, billing, cart, changelog, chat, comingSoon, contact, customer, help, notifications, serverError, survey, team } from './more';
+import { analytics } from './analytics';
+import { customer } from './customer';
+import { assistant, billing, cart, changelog, chat, comingSoon, contact, help, notifications, serverError, survey, team } from './more';
 import type { Pattern } from './types';
 
 export { shellLayout } from './shell';
