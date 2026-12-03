@@ -17,11 +17,20 @@
     & :where(.pm-scheduler-grid) { display: grid; grid-template-columns: var(--_gutter) repeat(var(--_days, 7), minmax(6.5rem, 1fr)); min-inline-size: max-content; inline-size: 100%; }
     & :where(.pm-scheduler-corner) { position: sticky; inset-block-start: 0; inset-inline-start: 0; z-index: 3; background: var(--pm-color-bg-surface); border-block-end: 1px solid var(--pm-color-border); }
     & :where(.pm-scheduler-day-head) {
-      position: sticky; inset-block-start: 0; z-index: 2; display: grid; gap: 2px; padding: var(--pm-space-2); text-align: center;
+      position: sticky; inset-block-start: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--pm-space-1);
+      padding: var(--pm-space-2); text-align: start;
       border-block-end: 1px solid var(--pm-color-border); border-inline-start: 1px solid var(--pm-color-border); background: var(--pm-color-bg-surface);
       & > :where(h3) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); }
       & > :where(h3 b) { display: block; color: var(--pm-color-fg); font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); }
       &:where([data-today]) :where(h3 b) { color: var(--pm-color-accent-text); }
+    }
+    & :where(.pm-scheduler-allday) { grid-column: 1 / -1; }
+    & :where(.pm-scheduler-add) {
+      display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0; border: 0; border-radius: var(--pm-radius-sm);
+      background: none; color: var(--pm-color-fg-muted); cursor: pointer;
+      &:hover { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+      @media (pointer: coarse) { inline-size: 2.25rem; block-size: 2.25rem; }
     }
     & :where(.pm-scheduler-allday) { display: grid; gap: 2px; min-block-size: 0.25rem; }
     & :where(.pm-scheduler-times) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--pm-color-bg-surface); }
@@ -42,7 +51,7 @@
       &:hover { background: var(--pm-tone-soft-hover); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; z-index: 2; }
       & > :where(b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pm-font-weight-semibold); }
-      & > :where(span) { opacity: 0.85; white-space: nowrap; }
+      & > :where(span) { display: block; overflow: hidden; text-overflow: ellipsis; opacity: 0.85; white-space: nowrap; }
     }
     & :where(.pm-scheduler-day .pm-scheduler-event) { position: absolute; box-shadow: 0 0 0 1px var(--pm-color-bg-surface); }
     & :where(.pm-scheduler-empty) { padding: var(--pm-space-2) var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); border-block-start: 1px solid var(--pm-color-border); }

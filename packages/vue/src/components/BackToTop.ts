@@ -10,6 +10,7 @@ export const BackToTop = /* @__PURE__ */ defineComponent({
     threshold: { type: Number as PropType<number>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     position: { type: String as PropType<'end' | 'start' | 'center'>, default: undefined },
+    target: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

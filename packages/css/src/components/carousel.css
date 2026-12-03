@@ -1,6 +1,8 @@
 /* Carousel — scroll-snap track with previous/next buttons and slide pickers */
 @layer pm.components {
   :where(.pm-carousel) { position: relative; display: grid; gap: var(--pm-space-3); }
+  /* Centre the arrows on the slides, not on slides + dots. */
+  :where(.pm-carousel:has(.pm-carousel-dots)) { --_dots: calc(24px + var(--pm-space-3)); }
   :where(.pm-carousel-track) {
     display: grid;
     grid-auto-flow: column;

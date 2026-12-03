@@ -47,6 +47,7 @@ export { FormatNumber, type FormatNumberProps } from './components/FormatNumber'
 export { Icon, type IconProps } from './components/Icon';
 export { Image, type ImageProps } from './components/Image';
 export { Indicator, type IndicatorProps } from './components/Indicator';
+export { InlineEdit, type InlineEditProps } from './components/InlineEdit';
 export { Input, type InputProps } from './components/Input';
 export { Kbd, type KbdProps } from './components/Kbd';
 export { List, type ListProps } from './components/List';
@@ -73,6 +74,7 @@ export { Scheduler, type SchedulerProps } from './components/Scheduler';
 export { Segment, type SegmentProps } from './components/Segment';
 export { Segmented, type SegmentedProps } from './components/Segmented';
 export { Select, type SelectProps } from './components/Select';
+export { ShareButton, type ShareButtonProps } from './components/ShareButton';
 export { Signature, type SignatureProps } from './components/Signature';
 export { Skeleton, type SkeletonProps } from './components/Skeleton';
 export { Slider, type SliderProps } from './components/Slider';

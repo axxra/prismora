@@ -17,7 +17,25 @@
     transition: opacity var(--pm-duration-fast), translate var(--pm-duration-fast), visibility 0s;
     &:where([data-hidden]) { opacity: 0; translate: 0 0.5rem; visibility: hidden; pointer-events: none; transition: opacity var(--pm-duration-fast), translate var(--pm-duration-fast), visibility 0s var(--pm-duration-fast); }
     @media (prefers-reduced-motion: reduce) { transition: none; }
+    /* Inside a scrolling panel: floats in the panel's bottom corner, over the last lines. */
+    &:where([data-contained]) {
+      position: sticky; display: flex; inline-size: 3rem; min-inline-size: 3rem; min-block-size: 3rem; inset: auto;
+      inset-block-end: var(--pm-space-3); margin-block-start: -3rem; margin-inline: auto 0;
+    }
+    &:where([data-contained][data-position="start"]) { margin-inline: 0 auto; }
+    &:where([data-contained][data-position="center"]) { margin-inline: auto; translate: none; }
   }
+
+  /* ---------- Sticky: stays in view while its section scrolls. <header class="pm-sticky"> ----------
+     --pm-sticky-offset sets the gap from the top (e.g. below a fixed app bar). Where the browser supports scroll-state
+     queries, a shadow appears only once it is actually stuck. */
+  :where(.pm-sticky) {
+    position: sticky; inset-block-start: var(--pm-sticky-offset, 0); z-index: 10; container-type: scroll-state;
+    background: var(--pm-sticky-bg, var(--pm-color-bg-surface));
+    &:where([data-edge="bottom"]) { inset-block: auto var(--pm-sticky-offset, 0); }
+  }
+  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); } }
+  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); } }
 
   /* ---------- Countdown ---------- */
   :where(.pm-countdown) {

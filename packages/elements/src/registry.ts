@@ -5,6 +5,8 @@
 import { PmAccordion, PmAccordionItem } from './components/accordion';
 import { PmBackToTop } from './components/back-to-top';
 import { PmBanner } from './components/banner';
+import { PmShareButton } from './components/share-button';
+import { PmInlineEdit } from './components/inline-edit';
 import { PmEditor } from './components/editor';
 import { PmScheduler } from './components/scheduler';
 import { PmTreeSelect } from './components/tree-select';
@@ -99,6 +101,8 @@ export const TAGS = {
   'pm-badge': PmBadge,
   'pm-back-to-top': PmBackToTop,
   'pm-banner': PmBanner,
+  'pm-share-button': PmShareButton,
+  'pm-inline-edit': PmInlineEdit,
   'pm-editor': PmEditor,
   'pm-scheduler': PmScheduler,
   'pm-tree-select': PmTreeSelect,

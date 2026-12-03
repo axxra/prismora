@@ -6,6 +6,9 @@ import helpersCss from '../styles/helpers';
 /**
  * Back to top: a floating button that appears after the page has been scrolled and returns to the top
  * (instantly when the user prefers reduced motion). Focus moves to the top of the page as well.
+ *
+ * For a scrolling panel instead of the page, put the element inside the panel and set `target` to the panel's id: the
+ * button then floats in the panel's bottom corner.
  * @tag pm-back-to-top
  * @slot - Custom icon or text.
  * @example <pm-back-to-top></pm-back-to-top>
@@ -13,30 +16,42 @@ import helpersCss from '../styles/helpers';
 export class PmBackToTop extends PmElement {
   static override componentName = 'back-to-top';
   static override styles = [...PmElement.styles, buttonCss, helpersCss, css`:host { display: contents; }`];
-  static override properties: PropertyDeclarations = { threshold: { type: Number }, label: {}, position: { reflect: true }, _shown: { state: true } };
+  static override properties: PropertyDeclarations = { threshold: { type: Number }, label: {}, position: { reflect: true }, target: {}, _shown: { state: true } };
   /** Pixels scrolled before the button appears (default 600). */
   declare threshold: number;
   /** Accessible name (default "Back to top"). */
   declare label?: string;
   /** Corner: end (default), start or center. */
   declare position?: 'end' | 'start' | 'center';
+  /** Id of a scrolling element to watch and scroll instead of the page. */
+  declare target?: string;
   declare _shown: boolean;
 
   constructor() { super(); this.threshold = 600; this._shown = false; }
-  #onScroll = () => { const on = scrollY >= this.threshold; if (on !== this._shown) this._shown = on; };
-  override connectedCallback() { super.connectedCallback(); addEventListener('scroll', this.#onScroll, { passive: true }); this.#onScroll(); }
-  override disconnectedCallback() { super.disconnectedCallback(); removeEventListener('scroll', this.#onScroll); }
+  #watched: HTMLElement | Window | null = null;
+  get #box(): HTMLElement | null { return this.target ? document.getElementById(this.target) : null; }
+  #onScroll = () => { const box = this.#box; const on = (box ? box.scrollTop : scrollY) >= this.threshold; if (on !== this._shown) this._shown = on; };
+  #watch() {
+    this.#watched?.removeEventListener('scroll', this.#onScroll);
+    this.#watched = this.#box ?? window;
+    this.#watched.addEventListener('scroll', this.#onScroll, { passive: true });
+    this.#onScroll();
+  }
+  override connectedCallback() { super.connectedCallback(); this.#watch(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#watched?.removeEventListener('scroll', this.#onScroll); this.#watched = null; }
+  override updated(changed: Map<string, unknown>) { if (changed.has('target') && this.isConnected) this.#watch(); }
 
   #go() {
-    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const box = this.#box;
+    (box ?? window).scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     // Keyboard users continue from the top, not from a button that is about to hide.
-    const target = document.querySelector<HTMLElement>('main, [role="main"]') ?? document.body;
+    const target = box ?? document.querySelector<HTMLElement>('main, [role="main"]') ?? document.body;
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
   }
 
   override render() {
-    return html`<button type="button" part="base" class="pm-button pm-fab pm-back-to-top" data-icon data-variant="soft" data-position=${this.position ?? 'end'}
+    return html`<button type="button" part="base" class="pm-button pm-fab pm-back-to-top" data-icon data-variant="soft" data-position=${this.position ?? 'end'} ?data-contained=${!!this.target}
       ?data-hidden=${!this._shown} aria-label=${this.label ?? 'Back to top'} @click=${this.#go}>
       <slot><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></slot>
     </button>`;

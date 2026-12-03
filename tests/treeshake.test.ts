@@ -68,7 +68,7 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('elements-table', 'pm-dt-')).toBe(false);
     expect(has('elements-table', '.pm-data-table')).toBe(false);
     expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats)
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.1); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {

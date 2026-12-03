@@ -1,7 +1,6 @@
 {
   "name": "@prismora/solid",
   "version": "0.0.0",
-  "license": "MIT",
   "description": "SolidJS JSX typings for Prismora web components (generated).",
   "type": "module",
   "sideEffects": false,

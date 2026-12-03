@@ -24,7 +24,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +17 KB (2026-12): 17 new elements (chart is the largest). Per-element imports are unchanged: see treeshake.test.ts.
   // +24 KB (2026-12): 13 more elements (editor, scheduler, QR encoder, tree select, cascader, transfer, tour, menubar,
   // virtual list, signature, code block with its highlighter). Still only loaded by pages that take everything.
-  ['packages/elements/dist/prismora.standalone.js', 155.5],
+  // +1.1 KB (2026-12): inline edit, share button, back to top in a scrolling panel, `hidden` on every element.
+  ['packages/elements/dist/prismora.standalone.js', 157.5],
 ];
 
 describe('size budgets (gzip KB)', () => {

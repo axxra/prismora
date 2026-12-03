@@ -7,6 +7,7 @@
     threshold?: number;
     label?: string;
     position?: 'end' | 'start' | 'center';
+    target?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

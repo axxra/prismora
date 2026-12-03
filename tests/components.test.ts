@@ -1652,6 +1652,66 @@ describe('components', () => {
     expect(await value()).toContain('Hello <b>world</b>');
   });
 
+  test('inline edit: Enter saves, Escape cancels, required refuses empty, blur saves', async () => {
+    const text = page.locator('#inl').locator('.text');
+    await listen('inl', 'pm-change');
+    await text.click();
+    const input = page.locator('#inl input');
+    await input.fill('Website 2');
+    await input.press('Enter');
+    expect(await got('pm-change')).toEqual({ value: 'Website 2', previous: 'Website' });
+    expect(await prop<string>('inl', 'value')).toBe('Website 2');
+    // Back on the text, which still has focus for the keyboard.
+    expect(await page.evaluate(() => document.getElementById('inl')!.shadowRoot!.activeElement?.className)).toBe('text');
+    await page.keyboard.press('Enter');
+    await input.fill('Nope');
+    await input.press('Escape');
+    expect(await prop<string>('inl', 'value')).toBe('Website 2');
+    await text.click();
+    await input.fill('   ');
+    await input.press('Enter');
+    expect(await page.locator('#inl [role="alert"]').textContent()).toBe('Project name cannot be empty.');
+    expect(await prop<boolean>('inl', 'editing')).toBe(true);
+    await input.fill('Site');
+    await page.locator('h1').first().click();
+    expect(await prop<string>('inl', 'value')).toBe('Site');
+  });
+
+  test('share button: copies the absolute link without a share sheet and says so', async () => {
+    await listen('shr', 'pm-share');
+    await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+    await page.locator('#shr button').click();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-share'] !== undefined);
+    const detail = (await got('pm-share')) as { url: string; method: string };
+    expect(detail.method).toBe('copy');
+    expect(detail.url).toMatch(/^http:\/\/localhost:\d+\/docs$/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(detail.url);
+    expect(await page.locator('#shr button').textContent()).toContain('Link copied');
+  });
+
+  test('hidden works on every element; avatar group shows max and a count', async () => {
+    expect(await page.evaluate(() => [...document.querySelectorAll('#agx pm-avatar')].map((a) => getComputedStyle(a).display === 'none'))).toEqual([false, false, true]);
+    expect(await inShadow<string>('agx', `(r) => r.querySelector('[part="overflow"]').textContent.trim()`)).toBe('+1');
+    expect(await page.evaluate(() => { const b = document.createElement('pm-badge'); b.hidden = true; b.textContent = 'x'; document.body.append(b); const d = getComputedStyle(b).display; b.remove(); return d; })).toBe('none');
+  });
+
+  test('back to top inside a scrolling panel: appears after the threshold and scrolls the panel', async () => {
+    const shown = () => page.evaluate(() => !document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
+    await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 0; });
+    await page.waitForTimeout(50);
+    expect(await shown()).toBe(false);
+    await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 200; });
+    await page.waitForTimeout(80);
+    expect(await shown()).toBe(true);
+    // Floats inside the panel, not in the window corner.
+    const [btn, box] = await page.evaluate(() => [document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.getBoundingClientRect().toJSON(), document.getElementById('bttx-box')!.getBoundingClientRect().toJSON()]);
+    expect(btn.bottom).toBeLessThanOrEqual(box.bottom + 1);
+    expect(btn.right).toBeLessThanOrEqual(box.right + 1);
+    await page.evaluate(() => (document.getElementById('bttx2')!.shadowRoot!.querySelector('button') as HTMLButtonElement).click());
+    await page.waitForFunction(() => document.getElementById('bttx-box')!.scrollTop === 0);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('bttx-box');
+  });
+
   test('accessibility: no axe violations on the fixture', async () => {
     await page.addScriptTag({ content: readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
     const res = await page.evaluate(async () => (window as unknown as { axe: { run(o?: unknown): Promise<{ violations: { id: string; impact: string; nodes: { target: unknown[] }[] }[] }> } })

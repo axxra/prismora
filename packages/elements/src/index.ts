@@ -51,6 +51,8 @@ export { PmSlider } from './components/slider';
 export { PmSpinner } from './components/spinner';
 export { PmStat } from './components/stat';
 export { PmBanner } from './components/banner';
+export { PmShareButton } from './components/share-button';
+export { PmInlineEdit } from './components/inline-edit';
 export { PmEditor } from './components/editor';
 export { PmScheduler } from './components/scheduler';
 export { PmTreeSelect } from './components/tree-select';

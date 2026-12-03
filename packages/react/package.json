@@ -1,7 +1,6 @@
 {
   "name": "@prismora/react",
   "version": "0.0.0",
-  "license": "MIT",
   "description": "React wrappers for Prismora web components (generated).",
   "type": "module",
   "sideEffects": false,

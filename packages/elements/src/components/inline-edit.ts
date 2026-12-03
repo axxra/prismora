@@ -1,0 +1,127 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import buttonCss from '../styles/button';
+import inputCss from '../styles/input';
+
+/**
+ * Inline edit: text that turns into an input in place, for renaming a project, a title or a table cell.
+ *
+ * Click the text or its pencil button (or focus it and press Enter) to edit. Enter or the tick saves, Escape or the
+ * cross cancels, and leaving the field saves. Empty values are refused when `required` is set. Your code stores the
+ * value: listen for `pm-change`.
+ * @tag pm-inline-edit
+ * @fires pm-change - A new value was saved. detail: { value, previous }
+ * @fires pm-cancel - Editing was cancelled. detail: { value }
+ * @csspart base - The text shown while not editing.
+ * @csspart input - The input shown while editing.
+ * @example <pm-inline-edit label="Project name" value="Website redesign"></pm-inline-edit>
+ */
+export class PmInlineEdit extends PmElement {
+  static override componentName = 'inline-edit';
+  static override styles = [...PmElement.styles, buttonCss, inputCss, css`
+    :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
+    .view { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
+    .text {
+      min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-sm); cursor: text;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .text:hover { background: var(--pm-color-bg-hover); }
+    .text[data-empty] { color: var(--pm-color-fg-muted); font-style: italic; }
+    .pencil { opacity: 0; }
+    .view:hover .pencil, .pencil:focus-visible { opacity: 1; }
+    @media (hover: none) { .pencil { opacity: 1; } }
+    .edit { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
+    .edit .pm-input { inline-size: var(--pm-inline-edit-width, 16rem); max-inline-size: 100%; font: inherit; }
+    .err { color: var(--pm-color-danger-text); font-size: var(--pm-font-size-xs); }
+  `];
+  static override properties: PropertyDeclarations = {
+    value: {}, label: {}, placeholder: {}, required: { type: Boolean }, disabled: { type: Boolean, reflect: true }, maxlength: { type: Number },
+    _editing: { state: true }, _error: { state: true },
+  };
+  /** The current text. */
+  declare value: string;
+  /** Accessible name, e.g. "Project name" (required for accessibility). */
+  declare label: string;
+  /** Shown while the value is empty. */
+  declare placeholder?: string;
+  /** Refuse to save an empty value. */
+  declare required: boolean;
+  /** Not editable. */
+  declare disabled: boolean;
+  /** Longest allowed value, in characters. */
+  declare maxlength?: number;
+  declare _editing: boolean;
+  declare _error: string;
+  #draft = '';
+
+  constructor() { super(); this.value = ''; this.label = 'Text'; this.required = false; this.disabled = false; this._editing = false; this._error = ''; }
+
+  /** True while the input is shown. */
+  get editing() { return this._editing; }
+  /** Show the input and select its text. */
+  async edit() {
+    if (this.disabled || this._editing) return;
+    this.#draft = this.value;
+    this._error = '';
+    this._editing = true;
+    await this.updateComplete;
+    const input = this.renderRoot.querySelector<HTMLInputElement>('input');
+    input?.focus();
+    input?.select();
+  }
+  /** Save what was typed. Returns false when the value is refused. */
+  save(): boolean {
+    if (!this._editing) return true;
+    const next = this.#draft.trim();
+    if (this.required && !next) { this._error = `${this.label} cannot be empty.`; return false; }
+    const previous = this.value;
+    this._editing = false;
+    this._error = '';
+    if (next !== previous) { this.value = next; this.emit('pm-change', { value: next, previous }); }
+    this.#refocus();
+    return true;
+  }
+  /** Leave the input without saving. */
+  cancel() {
+    if (!this._editing) return;
+    this._editing = false;
+    this._error = '';
+    this.emit('pm-cancel', { value: this.value });
+    this.#refocus();
+  }
+  #refocus() { this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.text')?.focus()); }
+
+  #onKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') { e.preventDefault(); this.save(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.cancel(); }
+  }
+  #onBlur(e: FocusEvent) {
+    // Moving to the tick or cross is not leaving.
+    if (this.renderRoot.contains(e.relatedTarget as Node)) return;
+    if (!this.save()) this.cancel();
+  }
+
+  override render() {
+    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}/></svg>`;
+    if (this._editing) {
+      return html`<span class="edit">
+        <input class="pm-input" part="input" data-size="sm" .value=${this.#draft} aria-label=${this.label} placeholder=${this.placeholder ?? nothing}
+          maxlength=${this.maxlength ?? nothing} aria-invalid=${this._error ? 'true' : nothing} aria-describedby=${this._error ? 'err' : nothing}
+          @input=${(e: Event) => { this.#draft = (e.target as HTMLInputElement).value; if (this._error) this._error = ''; }}
+          @keydown=${this.#onKey} @blur=${this.#onBlur}>
+        <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label="Save" @click=${() => this.save()}>${icon('M5 12.5l4.5 4.5L19 7.5')}</button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Cancel" @click=${() => this.cancel()}>${icon('M6 6l12 12M18 6L6 18')}</button>
+        ${this._error ? html`<span class="err" id="err" role="alert">${this._error}</span>` : nothing}
+      </span>`;
+    }
+    const empty = !this.value;
+    return html`<span class="view">
+      <span class="text" part="base" role="button" tabindex=${this.disabled ? -1 : 0} aria-label="${this.label}: ${empty ? (this.placeholder ?? 'Empty') : this.value}. Edit"
+        aria-disabled=${this.disabled ? 'true' : nothing} ?data-empty=${empty} @click=${() => this.edit()}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') { e.preventDefault(); this.edit(); } }}>${empty ? (this.placeholder ?? 'Empty') : this.value}</span>
+      ${this.disabled ? nothing : html`<button type="button" class="pm-button pencil" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon tabindex="-1" aria-hidden="true" @click=${() => this.edit()}>${icon('M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3')}</button>`}
+    </span>`;
+  }
+}
+
+defineElement('pm-inline-edit', PmInlineEdit);

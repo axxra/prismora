@@ -13,6 +13,8 @@ export interface BackToTopProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   label?: string;
   /** Corner: end (default), start or center. */
   position?: 'end' | 'start' | 'center';
+  /** Id of a scrolling element to watch and scroll instead of the page. */
+  target?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

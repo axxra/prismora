@@ -125,6 +125,7 @@ declare module 'solid-js' {
         'threshold'?: number;
         'label'?: string;
         'position'?: 'end' | 'start' | 'center';
+        'target'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -134,6 +135,7 @@ declare module 'solid-js' {
         'prop:threshold'?: number;
         'prop:label'?: string;
         'prop:position'?: 'end' | 'start' | 'center';
+        'prop:target'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1376,6 +1378,34 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
 
       };
+      'pm-inline-edit': HTMLAttributes<HTMLElement> & {
+        'value'?: string;
+        'label'?: string;
+        'placeholder'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'maxlength'?: number;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: string;
+        'prop:label'?: string;
+        'prop:placeholder'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:maxlength'?: number;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+        'on:pm-cancel'?: (event: CustomEvent) => void;
+      };
       'pm-input': HTMLAttributes<HTMLElement> & {
         'mask'?: string;
         'strength'?: boolean;
@@ -2160,6 +2190,38 @@ declare module 'solid-js' {
         'on:pm-load-error'?: (event: CustomEvent) => void;
         'on:pm-input'?: (event: CustomEvent) => void;
         'on:pm-change'?: (event: CustomEvent) => void;
+      };
+      'pm-share-button': HTMLAttributes<HTMLElement> & {
+        'url'?: string;
+        'share-title'?: string;
+        'text'?: string;
+        'label'?: string;
+        'variant'?: 'solid' | 'soft' | 'outline' | 'ghost';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg';
+        'icon-only'?: boolean;
+        'disabled'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:url'?: string;
+        'prop:shareTitle'?: string;
+        'prop:text'?: string;
+        'prop:label'?: string;
+        'prop:variant'?: 'solid' | 'soft' | 'outline' | 'ghost';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg';
+        'prop:iconOnly'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-share'?: (event: CustomEvent) => void;
+        'on:pm-error'?: (event: CustomEvent) => void;
       };
       'pm-signature': HTMLAttributes<HTMLElement> & {
         'label'?: string;

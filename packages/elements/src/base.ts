@@ -1,4 +1,4 @@
-import { LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -30,7 +30,8 @@ const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevat
  * - Unset props fall back to theme-level defaults: `--pm-default-<component>-<prop>` custom properties.
  */
 export class PmElement extends LitElement {
-  static override styles = [foundationCss];
+  // `hidden` must win over each element's own :host display (the browser's [hidden] rule loses to :host styles).
+  static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }`];
   /** Component name used for `--pm-default-<name>-<prop>` lookups. */
   static componentName = '';
 

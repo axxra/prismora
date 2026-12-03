@@ -14,7 +14,7 @@ export class PmAvatarGroup extends PmElement {
     :host { display: inline-flex; }
     [part='base'] { display: inline-flex; align-items: center; }
     ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); border-radius: 50%; }
-    ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_size, 2.5rem) * -0.3); }
+    ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_size, 2.5rem) * -0.2); }
     .pm-avatar { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };

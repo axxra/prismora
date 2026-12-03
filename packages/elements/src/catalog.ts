@@ -89,7 +89,12 @@ export const CATALOG: CatalogEntry[] = [
   </optgroup>
 </pm-select>` },
   { tag: 'pm-checkbox', category: 'Forms', playground: ['tone', 'size', 'disabled'],
-    demo: `<pm-checkbox name="terms" required>I accept the terms</pm-checkbox>` },
+    demo: `<div class="pm-stack" style="gap: var(--pm-space-2)">
+  <pm-checkbox name="terms" required>I accept the terms</pm-checkbox>
+  <pm-checkbox checked>Email me product updates</pm-checkbox>
+  <pm-checkbox indeterminate>Select all files</pm-checkbox>
+  <pm-checkbox disabled>Managed by your admin</pm-checkbox>
+</div>` },
   { tag: 'pm-switch', category: 'Forms', playground: ['tone', 'size', 'disabled'],
     demo: `<pm-switch checked>Email notifications</pm-switch>` },
   { tag: 'pm-radio-group', category: 'Forms', playground: ['orientation', 'tone', 'disabled'],
@@ -159,10 +164,19 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-progress', category: 'Display', playground: ['variant', 'tone', 'size'],
     demo: `<pm-progress label="Uploading" value="64" max="100"></pm-progress>` },
   { tag: 'pm-spinner', category: 'Display', playground: ['size', 'tone'],
-    demo: `<pm-spinner label="Loading results"></pm-spinner>` },
+    demo: `<pm-spinner size="sm" label="Loading"></pm-spinner>
+<pm-spinner label="Loading results"></pm-spinner>
+<pm-spinner size="lg" label="Loading the report"></pm-spinner>
+<pm-button loading>Saving</pm-button>` },
   { tag: 'pm-skeleton', category: 'Display', playground: ['shape'],
-    demo: `<pm-skeleton shape="circle" width="3rem"></pm-skeleton>
-<pm-skeleton shape="text" lines="3"></pm-skeleton>` },
+    demo: `<div class="pm-card pm-stack" role="status" aria-busy="true" aria-label="Loading post" style="inline-size: min(100%, 24rem); padding: var(--pm-space-4)">
+  <div class="pm-cluster" style="flex-wrap: nowrap">
+    <pm-skeleton shape="circle" width="2.75rem"></pm-skeleton>
+    <pm-skeleton shape="text" lines="2"></pm-skeleton>
+  </div>
+  <pm-skeleton height="9rem"></pm-skeleton>
+  <pm-skeleton shape="text" lines="3"></pm-skeleton>
+</div>` },
   { tag: 'pm-dialog', category: 'Overlays', playground: ['size', 'surface', 'dismiss'],
     demo: `<pm-button commandfor="demo-dialog" command="--open">Open dialog</pm-button>
 <pm-dialog id="demo-dialog" heading="Delete project?" description="This cannot be undone.">
@@ -202,7 +216,7 @@ export const CATALOG: CatalogEntry[] = [
   </div>
 </pm-popover>` },
   { tag: 'pm-menu', category: 'Overlays',
-    demo: `<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-menu" aria-haspopup="menu">Actions ▾</button>
+    demo: `<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-menu" aria-haspopup="menu">Actions <pm-icon name="chevron-down"></pm-icon></button>
 <pm-menu id="demo-menu">
   <button role="menuitem">Rename</button>
   <button role="menuitem">Duplicate</button>
@@ -261,8 +275,14 @@ export const CATALOG: CatalogEntry[] = [
   <button role="menuitem" data-tone="danger">Move to trash</button>
 </pm-menu>` },
   { tag: 'pm-tooltip', category: 'Overlays',
-    demo: `<button class="pm-button" data-icon data-variant="soft" id="demo-tip" aria-label="Bold">B</button>
-<pm-tooltip for="demo-tip">Bold (⌘B)</pm-tooltip>` },
+    demo: `<pm-toolbar label="Formatting">
+  <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-bold" aria-label="Bold"><pm-icon name="bold"></pm-icon></button>
+  <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-italic" aria-label="Italic"><pm-icon name="italic"></pm-icon></button>
+  <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-link" aria-label="Insert link"><pm-icon name="link"></pm-icon></button>
+</pm-toolbar>
+<pm-tooltip for="tip-bold">Bold <kbd>Ctrl B</kbd></pm-tooltip>
+<pm-tooltip for="tip-italic">Italic <kbd>Ctrl I</kbd></pm-tooltip>
+<pm-tooltip for="tip-link">Insert link <kbd>Ctrl K</kbd></pm-tooltip>` },
   { tag: 'pm-tabs', category: 'Navigation', playground: ['variant', 'tone', 'orientation', 'activation'],
     demo: `<pm-tabs label="Account">
   <pm-tab>Profile</pm-tab>
@@ -442,11 +462,21 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-meter label="Storage" value="72" low="60" high="85" optimum="20" value-text="72 GB of 100 GB"></pm-meter>
 <pm-meter label="Password strength" value="3" max="4" segments="4" low="1.5" high="2.5" optimum="4" value-text="Strong"></pm-meter>` },
   { tag: 'pm-format-number', category: 'Data', playground: ['format', 'count-up'],
-    demo: `<pm-format-number value="48210" format="currency" currency="USD" count-up></pm-format-number>
-<pm-format-number value="1284000" format="compact"></pm-format-number>
-<pm-format-number value="0.427" format="percent" digits="1"></pm-format-number>` },
+    demo: `<dl class="pm-cluster" style="gap: var(--pm-space-8); margin: 0">
+  <div class="pm-stack" style="gap: 2px"><dt class="pm-text-xs pm-muted">Currency, counting up</dt><dd class="pm-text-2xl" style="margin: 0; font-weight: 600"><pm-format-number value="48210" format="currency" currency="USD" count-up></pm-format-number></dd></div>
+  <div class="pm-stack" style="gap: 2px"><dt class="pm-text-xs pm-muted">Compact</dt><dd class="pm-text-2xl" style="margin: 0; font-weight: 600"><pm-format-number value="1284000" format="compact"></pm-format-number></dd></div>
+  <div class="pm-stack" style="gap: 2px"><dt class="pm-text-xs pm-muted">Percent</dt><dd class="pm-text-2xl" style="margin: 0; font-weight: 600"><pm-format-number value="0.427" format="percent" digits="1"></pm-format-number></dd></div>
+</dl>` },
   { tag: 'pm-scheduler', category: 'Data', playground: ['view', 'hide-weekends', 'start-hour', 'end-hour'],
     demo: `<pm-scheduler label="Team calendar" date="2026-12-14" start-hour="8" end-hour="18" height="24rem" style="inline-size: 100%" events='[{"id":"1","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"2","title":"Design review","start":"2026-12-14T10:00","end":"2026-12-14T11:30","tone":"secondary"},{"id":"3","title":"Customer call","start":"2026-12-14T10:30","end":"2026-12-14T11:00","tone":"success"},{"id":"4","title":"Lunch","start":"2026-12-15T12:00","end":"2026-12-15T13:00","tone":"neutral"},{"id":"5","title":"Sprint planning","start":"2026-12-16T14:00","end":"2026-12-16T16:00"},{"id":"6","title":"Release","start":"2026-12-17T00:00","end":"2026-12-17T23:59","allDay":true,"tone":"warning"},{"id":"7","title":"1:1 with Grace","start":"2026-12-18T15:00","end":"2026-12-18T15:45","tone":"info"}]'></pm-scheduler>` },
+  { tag: 'pm-inline-edit', category: 'Forms', playground: ['required', 'disabled'],
+    demo: `<div class="pm-stack" style="gap: var(--pm-space-3)">
+  <h3 class="pm-text-xl" style="margin: 0"><pm-inline-edit label="Project name" value="Website redesign" required></pm-inline-edit></h3>
+  <p class="pm-muted" style="margin: 0">Owner: <pm-inline-edit label="Owner" placeholder="Unassigned"></pm-inline-edit></p>
+</div>` },
+  { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
+    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://prismora.design"></pm-share-button>
+<pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
   { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/theme';
 
@@ -475,7 +505,7 @@ export default defineTheme({
 <pm-button id="demo-tour-b" variant="outline" tone="neutral" icon-start="settings">Settings</pm-button>
 <pm-tour id="demo-tour" label="Product tour" steps='[{"target":"#demo-tour-a","title":"Start here","text":"This button starts the tour again at any time."},{"target":"#demo-tour-b","title":"Settings","text":"Change your theme and notifications here."},{"title":"That is it","text":"A step without a target is shown in the middle of the screen."}]'></pm-tour>` },
   { tag: 'pm-countdown', category: 'Display', playground: ['variant', 'size'],
-    demo: `<pm-countdown to="2030-01-01T00:00:00Z" label="Launch in"></pm-countdown>
+    demo: `<pm-countdown to="1036800" label="Launch in"></pm-countdown>
 <p>Offer ends in <pm-countdown to="5400" variant="inline" units="h,m,s" label="Offer ends in"></pm-countdown></p>` },
   { tag: 'pm-chat', category: 'Display',
     demo: `<div class="pm-stack" style="inline-size: min(100%, 28rem)">
@@ -524,11 +554,12 @@ export default defineTheme({
 </pm-tree>` },
   { tag: 'pm-tree-item', category: 'Data', childOf: 'pm-tree', demo: `<pm-tree-item label="index.ts"></pm-tree-item>` },
   { tag: 'pm-carousel', category: 'Data', playground: ['per-view', 'loop', 'hide-dots', 'hide-controls'],
-    demo: `<pm-carousel label="Featured" per-view="2">
-  <pm-card heading="Glass" description="Frosted, translucent surfaces."></pm-card>
-  <pm-card heading="Gradient" description="OKLCH-interpolated fills."></pm-card>
-  <pm-card heading="Neumorphic" description="Soft, extruded shapes."></pm-card>
-  <pm-card heading="Flat" description="Solid fills, hairline borders."></pm-card>
+    demo: `<pm-carousel label="Surface styles" per-view="2">
+  <pm-card heading="Glass" description="Frosted, translucent surfaces."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-info-solid))"></div></pm-card>
+  <pm-card heading="Gradient" description="OKLCH-interpolated fills."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-secondary-solid), var(--pm-color-warning-solid))"></div></pm-card>
+  <pm-card heading="Neumorphic" description="Soft, extruded shapes."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-neutral-solid), var(--pm-color-border-strong))"></div></pm-card>
+  <pm-card heading="Flat" description="Solid fills, hairline borders."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-success-solid), var(--pm-color-info-solid))"></div></pm-card>
+  <pm-card heading="Outline" description="Lines only, no fills."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-danger-solid), var(--pm-color-warning-solid))"></div></pm-card>
 </pm-carousel>` },
   { tag: 'pm-list', category: 'Data', playground: ['divided', 'bordered'],
     demo: `<pm-list label="Team" bordered divided>
@@ -601,7 +632,12 @@ export default defineTheme({
   </pm-nav-group>
 </pm-nav>` },
   { tag: 'pm-pull-refresh', category: 'Navigation', playground: ['threshold', 'disabled', 'refreshing'],
-    demo: `<pm-pull-refresh style="block-size: 16rem" id="pr-demo">
+    demo: `<div class="pm-card" style="inline-size: min(100%, 26rem); padding: 0; overflow: hidden">
+<div class="pm-cluster" style="justify-content: space-between; padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border)">
+  <strong>Inbox</strong>
+  <pm-button size="sm" variant="ghost" icon-start="refresh" commandfor="pr-demo" command="--refresh">Refresh</pm-button>
+</div>
+<pm-pull-refresh style="block-size: 16rem" id="pr-demo">
   <pm-list divided label="Messages">
     <pm-list-item heading="Ada Lovelace" description="The engine notes are ready" icon-start="mail"></pm-list-item>
     <pm-list-item heading="Grace Hopper" description="Compiler meeting moved to 3pm" icon-start="mail"></pm-list-item>
@@ -609,13 +645,22 @@ export default defineTheme({
     <pm-list-item heading="Katherine Johnson" description="Trajectory figures attached" icon-start="mail"></pm-list-item>
   </pm-list>
 </pm-pull-refresh>
-<pm-button size="sm" variant="soft" icon-start="refresh" commandfor="pr-demo" command="--refresh">Refresh</pm-button>` },
+</div>` },
   { tag: 'pm-theme-switch', category: 'Actions', playground: ['variant', 'size', 'show-labels'],
     demo: `<pm-theme-switch></pm-theme-switch>
 <pm-theme-switch variant="toggle"></pm-theme-switch>` },
   { tag: 'pm-back-to-top', category: 'Navigation', playground: ['position'],
-    demo: `<pm-back-to-top threshold="0"></pm-back-to-top>
-<p class="pm-muted">The button sits in the corner of the page once it has been scrolled (shown here straight away).</p>` },
+    demo: `<div class="pm-scroll-area pm-card" id="btt-demo" tabindex="0" role="region" aria-label="Release notes" style="--pm-scroll-height: 15rem; inline-size: min(100%, 28rem); padding: var(--pm-space-4)">
+  <h3 class="pm-text-lg">Release notes</h3>
+  <p class="pm-muted">Scroll this box. The button appears after 120 px and brings you back up.</p>
+  <h4>2.4</h4><p>Charts, scheduler and the rich-text editor.</p>
+  <h4>2.3</h4><p>Tree select, cascader and transfer list.</p>
+  <h4>2.2</h4><p>Menubar, submenus and hover cards.</p>
+  <h4>2.1</h4><p>Tour, QR code, virtual list and signature pad.</p>
+  <h4>2.0</h4><p>Five surface styles and the OKLCH colour engine.</p>
+  <h4>1.9</h4><p>Native phone patterns: sheets, tab bar and swipe actions.</p>
+  <pm-back-to-top target="btt-demo" threshold="120"></pm-back-to-top>
+</div>` },
   { tag: 'pm-nav-group', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-group label="Workspace"></pm-nav-group>` },
   { tag: 'pm-nav-item', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-item href="/inbox" label="Inbox" icon="inbox" count="4" count-label="{count} unread"></pm-nav-item>` },
 ];

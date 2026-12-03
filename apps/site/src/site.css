@@ -134,8 +134,12 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .doc-nav a:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
 .doc-nav a[aria-current='page'] { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); font-weight: 600; }
 .doc-nav h2 { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); margin: var(--pm-space-4) 0 var(--pm-space-1) .6rem; }
-/* Docs and component sidebars: one nav, shown inline on wide screens and as a slide-in panel on narrow ones. */
+/* Docs and component sidebars: one nav, shown inline on wide screens and as a slide-in panel on narrow ones.
+   On wide screens the head/body/foot wrappers vanish (display: contents); on narrow ones the head and foot stay put
+   while only the list scrolls. */
 .doc-menu-btn, .doc-close { display: none; }
+.doc-nav > :is(.sheet-head, .sheet-body) { display: contents; }
+.doc-nav > .sheet-foot { display: none; }
 @media (width >= 52rem) {
   .doc-nav[popover] {
     display: grid; position: sticky; inset: auto; inset-block-start: 5rem; margin: 0; padding: 0; border: 0;
@@ -147,13 +151,27 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .doc-menu-btn { display: inline-flex; justify-self: start; }
   .doc-nav[popover] {
     position: fixed; inset: 0 auto 0 0; margin: 0; inline-size: min(20rem, 86vw); block-size: 100dvh; max-block-size: none;
-    align-content: start; padding: var(--pm-space-4) var(--pm-space-3) calc(var(--pm-space-6) + env(safe-area-inset-bottom));
-    padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left));
-    border: 0; border-inline-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
-    box-shadow: var(--pm-elevation-4); overflow-y: auto; overscroll-behavior: contain;
+    padding: 0; gap: 0; border: 0; border-inline-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
+    box-shadow: var(--pm-elevation-4); overflow: hidden;
   }
-  .doc-nav[popover]:popover-open { display: grid; }
-  .doc-nav .doc-close { display: flex; margin-block-end: var(--pm-space-2); }
+  .doc-nav[popover]:popover-open { display: flex; flex-direction: column; }
+  .doc-nav > .sheet-head {
+    display: grid; gap: var(--pm-space-1); flex: none; padding: var(--pm-space-3) var(--pm-space-3) var(--pm-space-2);
+    padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); border-block-end: 1px solid var(--pm-color-border);
+  }
+  .doc-nav > .sheet-head .panel-head strong { font-size: var(--pm-font-size-md); }
+  .doc-nav > .sheet-head :is(input) { margin-block-end: 0; }
+  .doc-nav > .sheet-body {
+    display: grid; align-content: start; gap: 2px; flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--pm-space-2) var(--pm-space-3) var(--pm-space-4); padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); scrollbar-width: thin;
+  }
+  .doc-nav > .sheet-body > h2:first-child { margin-block-start: var(--pm-space-2); }
+  .doc-nav > .sheet-foot {
+    display: flex; flex: none; gap: var(--pm-space-2); padding: var(--pm-space-3) var(--pm-space-3) calc(var(--pm-space-3) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+  }
+  .doc-nav > .sheet-foot > .pm-button { flex: 1; padding: 0 var(--pm-space-2); font-size: var(--pm-font-size-sm); }
+  .doc-nav .doc-close.panel-head { display: flex; }
   .doc-nav a { padding: .6rem .7rem; font-size: var(--pm-font-size-md); }
 }
 @media (width < 52rem) and (prefers-reduced-motion: no-preference) {
@@ -263,8 +281,7 @@ pre.code {
   :root[mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) {
     /* Docs and component sidebars open as bottom sheets (swipe down to close). */
     & .doc-nav[popover] {
-      inset: auto 0 0 0; inline-size: 100%; block-size: auto; max-block-size: 80dvh;
-      padding: var(--pm-space-2) var(--pm-space-4) calc(var(--pm-space-6) + env(safe-area-inset-bottom));
+      inset: auto 0 0 0; inline-size: 100%; block-size: 80dvh; max-block-size: 80dvh; padding: 0;
       border: 0; border-block-start: 1px solid var(--pm-sf-border, var(--pm-color-border));
       border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; translate: 0 0; touch-action: pan-y;
     }

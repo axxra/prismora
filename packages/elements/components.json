@@ -669,7 +669,7 @@
       "tag": "pm-back-to-top",
       "className": "PmBackToTop",
       "module": "@prismora/elements/back-to-top",
-      "description": "Back to top: a floating button that appears after the page has been scrolled and returns to the top\n(instantly when the user prefers reduced motion). Focus moves to the top of the page as well.",
+      "description": "Back to top: a floating button that appears after the page has been scrolled and returns to the top\n(instantly when the user prefers reduced motion). Focus moves to the top of the page as well.\n\nFor a scrolling panel instead of the page, put the element inside the panel and set `target` to the panel's id: the\nbutton then floats in the panel's bottom corner.",
       "formAssociated": false,
       "attributes": [
         {
@@ -695,6 +695,12 @@
             "center"
           ],
           "description": "Corner: end (default), start or center."
+        },
+        {
+          "name": "target",
+          "property": "target",
+          "type": "string",
+          "description": "Id of a scrolling element to watch and scroll instead of the page."
         },
         {
           "name": "tone",
@@ -6985,6 +6991,161 @@
       "examples": []
     },
     {
+      "tag": "pm-inline-edit",
+      "className": "PmInlineEdit",
+      "module": "@prismora/elements/inline-edit",
+      "description": "Inline edit: text that turns into an input in place, for renaming a project, a title or a table cell.\n\nClick the text or its pencil button (or focus it and press Enter) to edit. Enter or the tick saves, Escape or the\ncross cancels, and leaving the field saves. Empty values are refused when `required` is set. Your code stores the\nvalue: listen for `pm-change`.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "default": "",
+          "description": "The current text."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "default": "Text",
+          "description": "Accessible name, e.g. \"Project name\" (required for accessibility)."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Shown while the value is empty."
+        },
+        {
+          "name": "required",
+          "property": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Refuse to save an empty value."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Not editable."
+        },
+        {
+          "name": "maxlength",
+          "property": "maxlength",
+          "type": "number",
+          "description": "Longest allowed value, in characters."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "A new value was saved. detail: { value, previous }"
+        },
+        {
+          "name": "pm-cancel",
+          "description": "Editing was cancelled. detail: { value }"
+        }
+      ],
+      "slots": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The text shown while not editing."
+        },
+        {
+          "name": "input",
+          "description": "The input shown while editing."
+        }
+      ],
+      "methods": [
+        "edit",
+        "save",
+        "cancel"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-input",
       "className": "PmInput",
       "module": "@prismora/elements/input",
@@ -10915,6 +11076,178 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-share-button",
+      "className": "PmShareButton",
+      "module": "@prismora/elements/share-button",
+      "description": "Share button: opens the device's share sheet (phones, Safari, Edge) and copies the link where there is none.\n\nThe page address is shared unless `url` is set. After a copy the button says so, visibly and to screen readers.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "url",
+          "property": "url",
+          "type": "string",
+          "description": "Address to share (default: this page)."
+        },
+        {
+          "name": "share-title",
+          "property": "shareTitle",
+          "type": "string",
+          "description": "Title passed to the share sheet (default: the page title)."
+        },
+        {
+          "name": "text",
+          "property": "text",
+          "type": "string",
+          "description": "Short text passed to the share sheet."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "default": "Share",
+          "description": "Button text (default \"Share\")."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "enum",
+          "values": [
+            "solid",
+            "soft",
+            "outline",
+            "ghost"
+          ],
+          "description": "Visual style."
+        },
+        {
+          "name": "size",
+          "property": "size",
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "description": "Size: xs, sm, md (default), lg or xl."
+        },
+        {
+          "name": "icon-only",
+          "property": "iconOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show only the icon; the label becomes the accessible name."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Not interactive."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-share",
+          "description": "Shared or copied. detail: { url, method: 'share' | 'copy' }"
+        },
+        {
+          "name": "pm-error",
+          "description": "Sharing and copying both failed. detail: { error }"
+        }
+      ],
+      "slots": [],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The button."
+        }
+      ],
+      "methods": [
+        "share"
       ],
       "examples": []
     },

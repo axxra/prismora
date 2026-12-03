@@ -66,6 +66,16 @@
       <pm-transfer id="tr" label="Columns" name="cols" required value='["name"]' style="inline-size: 30rem" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"},{"value":"role","label":"Role"},{"value":"team","label":"Team"},{"value":"status","label":"Status"},{"value":"created","label":"Created"},{"value":"last","label":"Last active"}]'></pm-transfer>
     </form>
   </section>
+  <section id="new-g">
+    <h2>Inline edit, share, contained back to top</h2>
+    <pm-inline-edit id="inl" label="Project name" value="Website" required></pm-inline-edit>
+    <pm-share-button id="shr" url="/docs" share-title="Docs"></pm-share-button>
+    <pm-avatar-group id="agx" max="2" label="Members"><pm-avatar name="Ada Lovelace"></pm-avatar><pm-avatar name="Grace Hopper"></pm-avatar><pm-avatar name="Alan Turing"></pm-avatar></pm-avatar-group>
+    <div id="bttx-box" class="pm-scroll-area" tabindex="0" role="region" aria-label="Notes" style="--pm-scroll-height: 8rem; inline-size: 20rem">
+      <p style="block-size: 30rem">Long notes</p>
+      <pm-back-to-top id="bttx2" target="bttx-box" threshold="50"></pm-back-to-top>
+    </div>
+  </section>
   <section id="new-f">
     <pm-scheduler id="sch" label="Team calendar" date="2026-12-14" start-hour="8" end-hour="18" style="inline-size: 60rem" events='[{"id":"1","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"2","title":"Design review","start":"2026-12-14T10:00","end":"2026-12-14T11:30","tone":"secondary"},{"id":"3","title":"Customer call","start":"2026-12-14T10:30","end":"2026-12-14T11:00","tone":"success"},{"id":"4","title":"Lunch","start":"2026-12-15T12:00","end":"2026-12-15T13:00","tone":"neutral"},{"id":"5","title":"Sprint planning","start":"2026-12-16T14:00","end":"2026-12-16T16:00"},{"id":"6","title":"Release","start":"2026-12-17T00:00","end":"2026-12-17T23:59","allDay":true,"tone":"warning"},{"id":"7","title":"1:1 with Grace","start":"2026-12-18T15:00","end":"2026-12-18T15:45","tone":"info"}]'></pm-scheduler>
     <form id="ed-form"><pm-editor id="ed" label="Notes" name="notes" required placeholder="Write here" value="<p>Hello <b>world</b></p><script>alert(1)</script><p onclick='x()'>Safe <a href='javascript:alert(1)'>bad link</a> <a href='https://example.com' target='_blank'>good link</a></p>" style="inline-size: 30rem"></pm-editor></form>

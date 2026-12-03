@@ -10,7 +10,7 @@ import skeletonCss from '../styles/skeleton';
  */
 export class PmSkeleton extends PmElement {
   static override componentName = 'skeleton';
-  static override styles = [...PmElement.styles, skeletonCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, skeletonCss, css`:host { display: block; } :host(:not([shape="circle"])) { flex: 1 1 8rem; min-inline-size: 4rem; } :host([shape="circle"]) { flex: none; }`];
   static override properties: PropertyDeclarations = { shape: { reflect: true }, lines: { type: Number }, width: {}, height: {} };
   declare shape?: 'rect' | 'text' | 'circle';
   /** Number of text lines to imitate. */

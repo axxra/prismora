@@ -174,8 +174,9 @@ export class PmScheduler extends PmElement {
       : new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(days[0]!, days[days.length - 1]!);
     const hourLabel = new Intl.DateTimeFormat(loc, { hour: 'numeric' });
     const nowMin = (today.getHours() - this.startHour) * 60 + today.getMinutes();
-    const evButton = (ev: SchedulerEvent, range: string, style?: string) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
-      @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${style ? '' : 'pm-visually-hidden'}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
+    // Short or all-day events show only their title; the time stays in the accessible name.
+    const evButton = (ev: SchedulerEvent, range: string, style?: string, short = !style) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
+      ?data-short=${short} @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${short ? 'pm-visually-hidden' : ''}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
     return html`<section class="pm-scheduler" part="base" aria-label=${this.label} style="--_days: ${days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
       <div class="pm-scheduler-bar" part="bar">
         <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>Today</button>
@@ -194,7 +195,7 @@ export class PmScheduler extends PmElement {
             const allDay = this.#allDay(d);
             return html`<div class="pm-scheduler-day-head" ?data-today=${sameDay(d, today)}>
               <h3 aria-label=${fmtFull.format(d)}>${fmtDay.format(d)} <b>${d.getDate()}</b></h3>
-              <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs" aria-label="Add event on ${fmtFull.format(d)}" @click=${() => this.#slot(d, 120)}><span aria-hidden="true">+</span> Add</button>
+              <button type="button" class="pm-scheduler-add" aria-label="Add event on ${fmtFull.format(d)}" title="Add event" @click=${() => this.#slot(d, 120)}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
               ${allDay.length ? html`<div class="pm-scheduler-allday">${allDay.map((ev) => evButton(ev, 'all day'))}</div>` : nothing}
             </div>`;
           })}
@@ -204,7 +205,7 @@ export class PmScheduler extends PmElement {
             return html`<div class="pm-scheduler-day" part="day" ?data-today=${sameDay(d, today)} style="block-size: calc(var(--_hour) * ${hours})" @click=${(e: MouseEvent) => this.#onGridClick(d, e)}>
               ${sameDay(d, today) && nowMin >= 0 && nowMin <= hours * 60 ? html`<div class="pm-scheduler-now" style="inset-block-start: calc(var(--_hour) * ${nowMin / 60})"></div>` : nothing}
               <ul aria-label="Events on ${fmtFull.format(d)}">${placed.map((p) => html`<li>${evButton(p.event, `${this.#time(p.start)} to ${this.#time(p.end)}`,
-                `inset-block-start: calc(var(--_hour) * ${p.top / 60}); block-size: calc(var(--_hour) * ${p.height / 60}); inset-inline-start: ${(p.column / p.columns) * 100}%; inline-size: ${100 / p.columns}%`)}</li>`)}</ul>
+                `inset-block-start: calc(var(--_hour) * ${p.top / 60}); block-size: calc(var(--_hour) * ${p.height / 60}); inset-inline-start: ${(p.column / p.columns) * 100}%; inline-size: ${100 / p.columns}%`, p.height < 45)}</li>`)}</ul>
             </div>`;
           })}
         </div>
