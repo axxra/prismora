@@ -61,6 +61,7 @@
     if (parent !== window) parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
     // Forms are demos here: show what would happen instead of navigating to a missing endpoint.
     const onSubmit = async (e: SubmitEvent) => {
+      if (e.defaultPrevented) return; // The template's own behaviour handled it.
       e.preventDefault();
       const { toast } = await import('@prismora/elements/toast');
       const form = e.target as HTMLFormElement;

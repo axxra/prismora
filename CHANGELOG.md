@@ -65,6 +65,12 @@ release.
 - **Sign in, rebuilt.** A form beside a brand panel, checked fields, a failed and a successful attempt with a waiting
   state, a single sign-on step that knows the company domains, and a check that the device can use passkeys.
   Replace `check()` in `data.ts` with a request to your server.
+- **Inbox, rebuilt.** Folders, search and an unread switch over 23 messages, a reading pane beside the list (one at
+  a time on a phone), star, read and unread, archive and delete with undo, reply and compose that land in Sent,
+  swipe actions, and new mail on a button or a pull.
+- **Account settings, rebuilt.** A checked profile form that shows unsaved changes, preferences with a live date
+  preview, a notification matrix that can be paused, password, two-step verification that asks before turning off,
+  passkeys, sessions, a data download, and a delete that needs the workspace name and can be taken back.
 - **Site blocks** (in `prismora.css`, file `components/site.css`) for public pages: `.pm-site-header` (sticky, with
   the links moving into a menu on narrow screens), `.pm-hero`, `.pm-hero-media` with `.pm-window-bar`, `.pm-logo`,
   `.pm-feature`, `.pm-quote`, `.pm-cta`, `.pm-site-section`, `.pm-site-footer`, and `.pm-auth` for a form beside a
@@ -103,6 +109,14 @@ release.
 - Badges and tags in a stacked table row keep their own width.
 
 #### Fixed
+- `pm-tabs orientation="vertical"` is a row of tabs on screens narrower than 40rem (with the arrow keys to match)
+  instead of a column that took a third of a phone.
+- List rows: wide content in the `end` slot (two switches, several buttons) now goes under the text on narrow rows
+  instead of squeezing the heading to one letter per line.
+- The spinner area of `pm-pull-refresh` no longer takes clicks meant for what is just above the list.
+- The hint of `pm-switch` and `pm-checkbox` is small, muted text (it was body-sized).
+- Solid output: a bound `hidden` on an element is the plain attribute, so it type-checks.
+- Template previews on the site no longer show a "Demo form" message for forms the template handles itself.
 - In native mode on phones the sidebar's brand showed through at the left edge of the screen under the tab bar.
 - Stacked tables (rows as cards on narrow screens) no longer repeat the column row: the header is one line of
   sort buttons that scrolls sideways, and it is left out when nothing can be sorted or selected.

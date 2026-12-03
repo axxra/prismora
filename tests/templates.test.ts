@@ -521,6 +521,195 @@ describe('sign-in: every control works', () => {
   });
 });
 
+describe('inbox: every control works', () => {
+  const rows = (page: Page) => page.locator('[data-ref="list"] pm-list-item:not([hidden])').count();
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+
+  test('folders, search and the unread switch narrow the list; a message opens, is read, starred, archived and restored', async () => {
+    const page = await open('inbox', 1440);
+    expect(await rows(page)).toBe(17);
+    expect(await text(page, 'unread')).toBe('3 unread');
+    await page.locator('[data-ref="list"] pm-list-item[data-id="m3"]').click();
+    expect(await text(page, 'subject')).toBe('Question about our renewal');
+    expect(await text(page, 'unread')).toBe('2 unread');
+    expect(await page.locator('[data-id="m3"] [data-new]').isVisible()).toBe(false);
+
+    await page.locator('[data-ref="star"]').click();
+    await page.locator('[data-ref="folder"] pm-segment[value="starred"]').click();
+    expect(await rows(page)).toBe(5);
+    await page.locator('[data-ref="folder"] pm-segment[value="inbox"]').click();
+    await page.locator('[data-ref="search"] input').fill('invoice');
+    expect(await rows(page)).toBe(2);
+    await page.locator('[data-ref="search"] input').fill('zzz');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="clear"]').click();
+    expect(await rows(page)).toBe(17);
+    await page.locator('[data-ref="only-unread"]').getByRole('switch').click();
+    expect(await rows(page)).toBe(2);
+    await page.locator('[data-ref="only-unread"]').getByRole('switch').click();
+
+    await page.locator('pm-toolbar [data-action="archive"]').click();
+    expect(await rows(page)).toBe(16);
+    expect(await text(page, 'subject')).not.toBe('Question about our renewal');
+    await page.locator('.pm-toast').getByRole('button', { name: 'Undo' }).click();
+    expect(await rows(page)).toBe(17);
+    await page.locator('pm-toolbar [data-action="unread"]').click();
+    expect(await page.locator('[data-ref="no-reader"]').isVisible()).toBe(true);
+    await done(page);
+  });
+
+  test('reply, compose and checking for mail add messages', async () => {
+    const page = await open('inbox', 1440);
+    await page.locator('[data-ref="reply-form"]').getByRole('button', { name: 'Send reply' }).click();
+    expect(await page.locator('[data-ref="reply"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Write a reply first.');
+    await page.locator('[data-ref="reply"] textarea').fill('Thursday works for me.');
+    await page.locator('[data-ref="reply-form"]').getByRole('button', { name: 'Send reply' }).click();
+    expect(await text(page, 'body')).toContain('Thursday works for me.');
+    await page.locator('[data-ref="folder"] pm-segment[value="sent"]').click();
+    expect(await rows(page)).toBe(4);
+
+    await page.locator('[data-action="compose"]').click();
+    await page.locator('[data-action="send"]').click();
+    expect(await page.locator('[data-ref="to"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter a full email address.');
+    await page.locator('[data-ref="to"] input').fill('grace@lumen.example');
+    await page.locator('[data-ref="new-subject"] input').fill('Agenda');
+    await page.locator('[data-ref="new-body"] textarea').fill('Draft attached.');
+    await page.locator('[data-action="send"]').click();
+    expect(await rows(page)).toBe(5);
+
+    await page.locator('[data-ref="folder"] pm-segment[value="inbox"]').click();
+    await page.locator('[data-action="refresh"]').click();
+    await page.waitForFunction(() => !!document.querySelector('[data-id="m-new"]'));
+    expect(await rows(page)).toBe(18);
+    expect(await text(page, 'unread')).toBe('4 unread');
+    await page.locator('[data-id="m-new"]').click();
+    expect(await text(page, 'subject')).toBe('Capacity plan for January');
+    await done(page);
+  });
+
+  test('on a phone the list and the message show one at a time', async () => {
+    const page = await open('inbox', 390, '', 844);
+    expect(await page.locator('[data-ref="reader"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="list"] pm-list-item[data-id="m2"]').click();
+    expect(await page.locator('[data-ref="reader"]').isVisible()).toBe(true);
+    expect(await page.locator('[data-ref="list"]').isVisible()).toBe(false);
+    await page.locator('[data-action="back"]').click();
+    expect(await page.locator('[data-ref="list"]').isVisible()).toBe(true);
+    await done(page);
+  });
+});
+
+describe('settings: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const error = (page: Page, selector: string) => page.locator(selector).evaluate((el) => (el as HTMLElement & { error: string }).error);
+  const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
+
+  test('profile: unsaved changes, checks, save and discard', async () => {
+    const page = await open('settings', 1280);
+    const save = page.locator('[data-ref="save"]');
+    expect(await save.evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    await page.locator('[data-field="username"] input').fill('grace');
+    expect(await text(page, 'profile-status')).toBe('Unsaved changes');
+    await save.click();
+    expect(await error(page, '[data-field="username"]')).toContain('taken');
+    await page.locator('[data-action="discard"]').click();
+    expect(await page.locator('[data-field="username"] input').inputValue()).toBe('ada');
+    expect(await text(page, 'profile-status')).toBe('No changes');
+
+    await page.locator('[data-field="name"] input').fill('Ada King');
+    await page.locator('[data-field="username"] input').fill('ada-king');
+    await page.locator('[data-field="username"] input').press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-ref="shown-name"]')!.textContent === 'Ada King');
+    expect(await text(page, 'shown-address')).toBe('lumen.app/ada-king');
+    expect(await text(page, 'profile-status')).toBe('No changes');
+    await done(page);
+  });
+
+  test('preferences change the date preview; notifications count and pause', async () => {
+    const page = await open('settings', 1280);
+    await tab(page, 'Preferences');
+    const before = await text(page, 'preview');
+    await page.locator('[data-pref="hour"] pm-segment[value="12"]').click();
+    const after = await text(page, 'preview');
+    expect(after).not.toBe(before);
+    expect(after).toMatch(/am|pm/i);
+    await page.locator('[data-pref="language"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'de-DE'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await text(page, 'preview')).toMatch(/Uhr|Dezember|um /);
+
+    await tab(page, 'Notifications');
+    expect(await text(page, 'events-status')).toContain('6 of 12 on');
+    await page.locator('[data-event="news"][data-channel="email"]').getByRole('switch').click();
+    expect(await text(page, 'events-status')).toContain('7 of 12 on');
+    await page.locator('[data-ref="pause"]').getByRole('switch').click();
+    expect(await text(page, 'events-status')).toContain('Paused');
+    expect(await page.locator('[data-event="news"][data-channel="email"]').evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    await done(page);
+  });
+
+  test('security: password checks, two-step asks first, passkeys and sessions can be removed', async () => {
+    const page = await open('settings', 1280, '', 1000);
+    await tab(page, 'Security');
+    await page.locator('[data-ref="change"]').click();
+    expect(await error(page, '[data-ref="current"]')).toBe('Enter your current password.');
+    await page.locator('[data-ref="current"] input').fill('old password here');
+    await page.locator('[data-ref="new"] input').fill('correct horse battery');
+    await page.locator('[data-ref="repeat"] input').fill('correct horse');
+    await page.locator('[data-ref="change"]').click();
+    expect(await error(page, '[data-ref="repeat"]')).toBe('The two passwords are not the same.');
+    await page.locator('[data-ref="repeat"] input').fill('correct horse battery');
+    await page.locator('[data-ref="repeat"] input').press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-ref="password-status"]')!.textContent === 'Changed just now');
+
+    await page.locator('[data-ref="two-step"]').getByRole('switch').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Cancel' }).click();
+    await page.waitForFunction(() => (document.querySelector('[data-ref="two-step"]') as HTMLElement & { checked: boolean }).checked && !document.querySelector('dialog[role="alertdialog"]'));
+    await page.locator('[data-ref="two-step"]').getByRole('switch').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Turn off' }).click();
+    await page.waitForFunction(() => (document.querySelector('[data-ref="two-step-note"]') as HTMLElement & { heading: string }).heading === 'Two-step verification is off');
+
+    await page.locator('[data-action="add-passkey"]').click();
+    expect(await page.locator('[data-ref="passkeys"] pm-list-item').count()).toBe(3);
+    await page.locator('[data-ref="passkeys"] [data-id="k1"] [data-action="remove-passkey"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Remove' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-ref="passkeys"] pm-list-item').length === 2);
+
+    await page.locator('[data-ref="sessions"] [data-id="s2"] [data-action="sign-out"]').click();
+    expect(await page.locator('[data-ref="sessions"] pm-list-item').count()).toBe(3);
+    await page.locator('[data-action="sign-out-others"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-ref="sessions"] pm-list-item').length === 1);
+    expect(await page.locator('[data-ref="sign-out-others"]').evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    await done(page);
+  });
+
+  test('on a phone the sections are a row of tabs, and wide switches go under the text', async () => {
+    const page = await open('settings', 390, '', 844);
+    expect(await page.locator('[data-ref="tabs"]').evaluate((el) => el.shadowRoot!.querySelector('[role="tablist"]')!.getAttribute('aria-orientation'))).toBe('horizontal');
+    await tab(page, 'Notifications');
+    const row = page.locator('[data-ref="events"] pm-list-item').first();
+    const heading = await row.evaluate((el) => el.shadowRoot!.querySelector('.pm-list-heading')!.getBoundingClientRect().width);
+    expect(heading).toBeGreaterThan(150);
+    await done(page);
+  });
+
+  test('danger zone: the data downloads; delete needs the workspace name and can be taken back', async () => {
+    const page = await open('settings', 1280);
+    await tab(page, 'Danger zone');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('my-data.json');
+    await page.locator('[data-action="delete"]').click();
+    const confirmDelete = page.locator('[data-ref="confirm-delete"]');
+    expect(await confirmDelete.evaluate((el) => (el as HTMLElement & { disabled: boolean }).disabled)).toBe(true);
+    await page.locator('[data-ref="delete-name"] input').fill('Lumen');
+    await confirmDelete.click();
+    expect(await page.locator('[data-ref="deleting"]').isVisible()).toBe(true);
+    expect(await page.locator('[data-ref="delete"]').isVisible()).toBe(false);
+    await page.locator('[data-action="keep"]').click();
+    expect(await page.locator('[data-ref="delete"]').isVisible()).toBe(true);
+    await done(page);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();

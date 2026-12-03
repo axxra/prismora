@@ -58,6 +58,8 @@
     cursor: pointer;
     &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }
   }
+  /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
+  :where(.pm-hint) { margin-block-start: var(--pm-space-1); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) {
     :where(.pm-checkbox, .pm-radio):checked { background: Highlight; border-color: Highlight; }
   }

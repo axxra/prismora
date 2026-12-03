@@ -176,3 +176,9 @@ test('React: boolean attributes of HTML elements are booleans, data attributes s
   expect(c).toContain('<input type="checkbox" defaultChecked disabled />');
   expect(c).toContain('<Button hidden>Go</Button>');
 });
+
+test('a bound `hidden` on an element is the plain attribute in Solid, not one of the element\'s properties', () => {
+  const out = snippet('<ul><template each="items" as="m"><li><pm-badge hidden="{{m.read}}">New</pm-badge></li></template></ul>', 'solid', 'Demo', { data: { items: [{ read: true }] } });
+  expect(out).toContain('hidden={m.read}');
+  expect(out).not.toContain('prop:hidden');
+});

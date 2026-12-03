@@ -1,8 +1,4 @@
 {
-  "inbox": {
-    "raw": 1,
-    "all": 3
-  },
   "chat": {
     "raw": 1,
     "all": 4
@@ -18,10 +14,6 @@
   "profile": {
     "raw": 0,
     "all": 4
-  },
-  "settings": {
-    "raw": 5,
-    "all": 9
   },
   "sign-up": {
     "raw": 3,

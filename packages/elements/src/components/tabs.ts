@@ -8,7 +8,8 @@ import tabsCss from '../styles/tabs';
  * Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs.
  *
  * Children: `<pm-tab>` (tabs) and `<pm-tab-panel>` (panels), matched by order. Arrow keys, Home/End; selection
- * follows focus (`activation="manual"`: Enter/Space selects). Horizontal or `orientation="vertical"`. Overflowing
+ * follows focus (`activation="manual"`: Enter/Space selects). Horizontal or `orientation="vertical"` (a column
+ * beside the panel; on screens narrower than 40rem it is a row again, with the arrow keys to match). Overflowing
  * tab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are
  * skipped. Panels use hidden="until-found" (find-in-page).
  * @tag pm-tabs
@@ -70,10 +71,19 @@ export class PmTabs extends PmElement {
     super.connectedCallback();
     this.#mo = new MutationObserver((records) => { if (records.some((r) => (r.target as Element).localName === 'pm-tab')) this.#sync(); });
     this.#mo.observe(this, { subtree: true, attributes: true, attributeFilter: ['count', 'max', 'show-zero', 'count-label', 'closable', 'disabled'] });
+    this.#narrow = matchMedia('(width < 40rem)');
+    this.#narrow.addEventListener('change', this.#onNarrow);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#mo?.disconnect(); this.#mo = undefined; }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect(); this.#ro = undefined; this.#mo?.disconnect(); this.#mo = undefined;
+    this.#narrow?.removeEventListener('change', this.#onNarrow); this.#narrow = undefined;
+  }
 
-  get #vertical() { return this.orientation === 'vertical'; }
+  /** A column of tabs beside the panel needs room: on a narrow screen vertical tabs are laid out as a row. */
+  #narrow?: MediaQueryList;
+  #onNarrow = () => this.requestUpdate();
+  get #vertical() { return this.orientation === 'vertical' && !this.#narrow?.matches; }
   #list() { return this.renderRoot.querySelector<HTMLElement>('.pm-tablist'); }
   #measure = () => {
     const l = this.#list();

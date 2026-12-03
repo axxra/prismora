@@ -856,7 +856,8 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
   const expr = whole ?? template;
   switch (fw) {
     case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k}={${expr}}`;
-    case 'solid': return `${pm && rich ? `prop:${camel(k)}` : k}={${expr}}`;
+    // `hidden` and `inert` belong to every element, so they are not one of the element's own typed properties.
+    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camel(k)}` : k}={${expr}}`;
     case 'vue': return `:${k}="${expr}"`;
     case 'svelte': { const key = wrap ? propName(k) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
     case 'angular': {

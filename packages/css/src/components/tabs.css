@@ -88,8 +88,11 @@
     & :where([role="tab"]) { justify-content: flex-start; }
     & :where([role="tab"][aria-selected="true"])::after { inset: 0 -1px 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
   }
-  :where(pm-tabs[orientation="vertical"] > pm-tab) { justify-content: flex-start; }
-  :where(pm-tabs[orientation="vertical"] > pm-tab[aria-selected="true"])::after { inset: 0 -1px 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
+  /* pm-tabs lays vertical tabs out as a row below 40rem (see tabs.ts), so these only apply from there. */
+  @media (width >= 40rem) {
+    :where(pm-tabs[orientation="vertical"] > pm-tab) { justify-content: flex-start; }
+    :where(pm-tabs[orientation="vertical"] > pm-tab[aria-selected="true"])::after { inset: 0 -1px 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
+  }
   :where(.pm-tab[aria-disabled="true"], [role="tab"][aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
   /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */
   :where(.pm-tab-count) {

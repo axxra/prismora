@@ -123,6 +123,8 @@
     .pm-master-detail { grid-template-columns: minmax(0, 1fr); }
     .pm-master-detail:not([data-view="detail"]) > :last-child, .pm-master-detail[data-view="detail"] > :first-child { display: none; }
   }
+  /* The detail side's "back to the list" control is only shown where one side shows at a time. */
+  @media (width >= 48rem) { .pm-master-detail .pm-detail-back { display: none; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
   .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, 26rem)); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
   /* Loading, empty and error states: set data-state on a region; inside it, data-show="ready | loading | empty | error"

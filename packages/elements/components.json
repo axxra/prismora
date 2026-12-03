@@ -14941,7 +14941,7 @@
       "tag": "pm-tabs",
       "className": "PmTabs",
       "module": "@prismora/elements/tabs",
-      "description": "Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs.\n\nChildren: `<pm-tab>` (tabs) and `<pm-tab-panel>` (panels), matched by order. Arrow keys, Home/End; selection\nfollows focus (`activation=\"manual\"`: Enter/Space selects). Horizontal or `orientation=\"vertical\"`. Overflowing\ntab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are\nskipped. Panels use hidden=\"until-found\" (find-in-page).",
+      "description": "Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs.\n\nChildren: `<pm-tab>` (tabs) and `<pm-tab-panel>` (panels), matched by order. Arrow keys, Home/End; selection\nfollows focus (`activation=\"manual\"`: Enter/Space selects). Horizontal or `orientation=\"vertical\"` (a column\nbeside the panel; on screens narrower than 40rem it is a row again, with the arrow keys to match). Overflowing\ntab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are\nskipped. Panels use hidden=\"until-found\" (find-in-page).",
       "formAssociated": false,
       "attributes": [
         {

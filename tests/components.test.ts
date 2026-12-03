@@ -689,6 +689,20 @@ describe('components', () => {
     });
   });
 
+  test('the hint of a checkbox or switch is small text under the label', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('main');
+      host.innerHTML = '<pm-switch id="hint-switch" label="Pause" hint="Nothing is sent."></pm-switch><pm-checkbox id="hint-check" label="News" hint="Once a month."></pm-checkbox>';
+      document.body.append(host);
+      await new Promise((res) => setTimeout(res, 200));
+      const size = (id: string, selector: string) => parseFloat(getComputedStyle(document.getElementById(id)!.shadowRoot!.querySelector(selector)!).fontSize);
+      try {
+        return { switch: size('hint-switch', '.pm-hint') < size('hint-switch', 'label'), checkbox: size('hint-check', '.pm-hint') < size('hint-check', 'label') };
+      } finally { host.remove(); }
+    });
+    expect(out).toEqual({ switch: true, checkbox: true });
+  });
+
   test('fields: hint, error and required on rating, segmented, toggle group, range slider and file upload', async () => {
     const r = await page.evaluate(async () => {
       const host = document.createElement('form');
