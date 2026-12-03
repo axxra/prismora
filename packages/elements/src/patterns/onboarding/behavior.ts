@@ -1,0 +1,145 @@
+/**
+ * Behaviour of the onboarding wizard: each step is checked before the next opens and earlier steps can be opened
+ * again; the address follows the name until it is edited and is checked for being free; people are added to and
+ * removed from the invitations; the last step shows everything before the workspace is created.
+ *
+ * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
+ * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, `data-step` and `data-action`.
+ * Replace `available` and `create` (in data.ts) with requests to your server.
+ */
+import { type OnboardingData, available, create, slugOf } from './data';
+
+type Field = HTMLElement & { value: string; error?: string; hint?: string; focus(): void };
+
+export function setup(root: HTMLElement, data: OnboardingData): () => void {
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const steps = ref<HTMLElement & { current: number }>('steps');
+  const forms = [...root.querySelectorAll<HTMLFormElement>('[data-step]')];
+  const name = ref<Field>('name');
+  const slug = ref<Field>('slug');
+  const invite = ref<Field>('invite');
+  const list = ref('invites');
+  const invites: { email: string; role: string }[] = [];
+  const labelOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? '';
+  let step = 0;
+  let own = false; // the address was typed by hand, so it no longer follows the name
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  /* ---- Step 1: the address follows the name and is checked for being free ---- */
+  const checkSlug = async () => {
+    const value = slug.value.trim();
+    if (!value) { slug.error = 'Enter an address.'; return false; }
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) { slug.error = 'Use lower-case letters, digits and hyphens.'; return false; }
+    const free = await available(value);
+    if (slug.value.trim() !== value) return false; // it changed while we asked
+    slug.error = free ? '' : `lumen.example/${value} is taken. Try another.`;
+    slug.hint = free ? `lumen.example/${value} is free.` : 'Lower-case letters, digits and hyphens.';
+    return free;
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(() => void checkSlug(), 350); };
+  name.addEventListener('pm-input', () => {
+    if (name.error) name.error = '';
+    if (!own) { slug.value = slugOf(name.value); slug.error = ''; soon(); }
+  }, on);
+  slug.addEventListener('pm-input', () => { own = slug.value !== ''; slug.error = ''; soon(); }, on);
+
+  /* ---- Step 2: invitations ---- */
+  const showInvites = () => {
+    list.hidden = invites.length === 0;
+    ref('no-invites').hidden = invites.length > 0;
+    ref('next-1').textContent = invites.length ? 'Continue' : 'Skip for now';
+  };
+  const add = () => {
+    const email = invite.value.trim().toLowerCase();
+    invite.error = !email ? 'Enter an email.'
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a full email address, like colleague@company.com.'
+      : invites.some((i) => i.email === email) ? `${email} is already on the list.`
+      : invites.length >= data.maxInvites ? `You can invite ${data.maxInvites} people now, and more later.` : '';
+    if (invite.error) { invite.focus(); return; }
+    const role = ref<Field>('role').value || data.role;
+    invites.push({ email, role });
+    const item = Object.assign(document.createElement('pm-list-item'), { heading: email, description: labelOf(data.roles, role), iconStart: 'mail' });
+    item.dataset.email = email;
+    const remove = Object.assign(document.createElement('pm-button'), { variant: 'ghost', tone: 'neutral', size: 'sm', icon: true, iconStart: 'x', label: `Remove ${email}` });
+    remove.slot = 'end';
+    remove.dataset.action = 'remove';
+    item.append(remove);
+    list.append(item);
+    invite.value = '';
+    showInvites();
+    invite.focus();
+  };
+  invite.addEventListener('pm-input', () => { if (invite.error) invite.error = ''; }, on);
+
+  /* ---- Moving between the steps ---- */
+  const go = (to: number) => {
+    step = to;
+    steps.current = to;
+    forms.forEach((form, i) => { form.hidden = i !== to; });
+    if (to === 3) {
+      const use = (ref<Field>('use').value || '').split(',').filter(Boolean).map((value) => labelOf(data.uses, value));
+      const texts: Record<string, string> = {
+        name: name.value.trim(),
+        slug: `lumen.example/${slug.value.trim()}`,
+        size: labelOf(data.sizes, ref<Field>('size').value || data.size),
+        invites: invites.length ? invites.map((i) => i.email).join(', ') : 'None yet',
+        use: use.length ? use.join(', ') : 'Not chosen',
+        theme: labelOf(data.themes, ref<Field>('theme').value || data.theme),
+        summary: ref<HTMLElement & { checked: boolean }>('summary').checked ? 'Yes' : 'No',
+      };
+      for (const [key, text] of Object.entries(texts)) ref(`sum-${key}`).textContent = text;
+    }
+    forms[to]?.querySelector<HTMLElement>('h1')?.scrollIntoView({ block: 'nearest' });
+  };
+  forms.forEach((form, i) => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (i === 0) {
+      name.error = name.value.trim() ? '' : 'Enter a name for the workspace.';
+      const button = ref<HTMLElement & { loading: boolean }>('next-0');
+      button.loading = true;
+      const free = await checkSlug();
+      if (off.signal.aborted) return;
+      button.loading = false;
+      if (name.error) { name.focus(); return; }
+      if (!free) { slug.focus(); return; }
+    }
+    // An address that was typed but not added yet (Enter in the field, or Continue): add it and stay on the step.
+    if (i === 1 && invite.value.trim()) { add(); return; }
+    if (i === 2) {
+      const use = ref<Field>('use');
+      use.error = use.value ? '' : 'Choose at least one.';
+      if (use.error) return;
+    }
+    if (i < 3) { go(i + 1); return; }
+    const button = ref<HTMLElement & { loading: boolean }>('create');
+    button.loading = true;
+    await create({ name: name.value.trim(), slug: slug.value.trim(), invites: invites.length });
+    if (off.signal.aborted) return;
+    button.loading = false;
+    ref('flow').hidden = true;
+    (ref('done') as HTMLElement & { description?: string }).description = `${name.value.trim()} is at lumen.example/${slug.value.trim()}.${invites.length ? ` ${invites.length} ${invites.length === 1 ? 'invitation is' : 'invitations are'} on the way.` : ''}`;
+    ref('done').hidden = false;
+  }, on));
+  ref('use').addEventListener('pm-change', () => { (ref('use') as Field).error = ''; }, on);
+
+  steps.addEventListener('pm-change', (e) => {
+    const index = (e as CustomEvent<{ index: number }>).detail.index;
+    if (index < step) go(index); else steps.current = step;
+  }, on);
+  root.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    const action = button?.dataset.action;
+    if (action === 'back') go(Math.max(0, step - 1));
+    if (action === 'add') add();
+    if (action === 'remove') {
+      const item = button!.closest<HTMLElement>('[data-email]')!;
+      invites.splice(invites.findIndex((i) => i.email === item.dataset.email), 1);
+      item.remove();
+      showInvites();
+    }
+  }, on);
+
+  return () => { off.abort(); clearTimeout(timer); };
+}

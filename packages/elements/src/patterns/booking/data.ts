@@ -1,0 +1,58 @@
+/**
+ * Settings of the booking page. Replace `services` with your own, `slotsFor` with the free times your calendar
+ * returns, and `book` with a request to your server: the page and `behavior.ts` read nothing else.
+ */
+
+export const services = [
+  { value: 'intro', label: 'Introduction call', description: '20 minutes · free', minutes: 20, price: 'Free' },
+  { value: 'demo', label: 'Product demo', description: '45 minutes · free', minutes: 45, price: 'Free' },
+  { value: 'workshop', label: 'Team workshop', description: '90 minutes · $240', minutes: 90, price: '$240' },
+];
+
+const pad = (n: number) => `${n}`.padStart(2, '0');
+/** A date as YYYY-MM-DD in local time. */
+export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+/** The first working day after `from`. */
+export function nextWorkday(from = new Date()): string {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
+  while (isWeekend(d)) d.setDate(d.getDate() + 1);
+  return iso(d);
+}
+/** "Tuesday 8 December" for a YYYY-MM-DD date. */
+export const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/**
+ * The times of a day, every 30 minutes from 09:00, and whether each is taken. The demo decides from the date so a
+ * day always shows the same times; a longer service needs a later slot to be free too.
+ */
+export function slotsFor(date: string, minutes: number): { time: string; taken: boolean }[] {
+  const seed = [...date].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const busy = (i: number) => (seed * (i + 3)) % 7 < 2;
+  const need = Math.ceil(minutes / 30);
+  return Array.from({ length: 16 }, (_, i) => {
+    let taken = i + need > 16;
+    for (let k = 0; k < need && !taken; k++) taken = busy(i + k);
+    return { time: `${pad(9 + Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`, taken };
+  });
+}
+
+/** The demo's "book it": it waits a moment and returns a reference. */
+export function book(_booking: { service: string; date: string; time: string; name: string; email: string }): Promise<{ reference: string }> {
+  return new Promise((resolve) => setTimeout(() => resolve({ reference: 'BK-58120' }), 800));
+}
+
+const first = nextWorkday();
+
+export const data = {
+  services,
+  service: 'demo',
+  /** The first day that can be booked, and the day chosen at the start. */
+  date: first,
+  dateText: longDate(first),
+  slots: slotsFor(first, 45),
+  serviceText: services[1]!.label,
+  lengthText: `${services[1]!.minutes} minutes`,
+  price: services[1]!.price,
+};
+export type BookingData = typeof data;

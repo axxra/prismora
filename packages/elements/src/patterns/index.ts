@@ -14,7 +14,8 @@ import { article } from './article';
 import { help } from './help';
 import { contact } from './contact';
 import { changelog } from './changelog';
-import { booking, onboarding } from './flows';
+import { onboarding } from './onboarding';
+import { booking } from './booking';
 import { profile } from './profile';
 import { chat } from './chat';
 import { assistant } from './assistant';
@@ -32,7 +33,7 @@ import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
 import { billing } from './billing';
-import { survey } from './more';
+import { survey } from './survey';
 import { team } from './team';
 import type { Pattern } from './types';
 

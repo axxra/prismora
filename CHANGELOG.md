@@ -13,6 +13,10 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   work now. **Check pages that set these**: their columns take the size you asked for.
 - The message of a field whose error was cleared while typing disappears at once. It used to stay until the
   next update of the field (often the next click elsewhere), and move the page then.
+- A required `pm-radio-group` shows the same mark after its label as every other required field.
+- `pm-steps` that are too narrow for every label keep only the label of the current step on screen (the others
+  stay for screen readers) instead of letting the labels run into each other.
+- `pm-segmented full` fills its row also when it has no hint or error.
 - A click that takes focus from an empty required field no longer misses its target. The "required" message used
   to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
 - The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
@@ -94,6 +98,11 @@ release.
 - **Coming soon, 404 and 500, rebuilt.** Coming soon: a countdown and a checked waitlist with your place in line.
   404: the address that was not found, a search across the site, report the link. 500: retry by hand or
   automatically with a countdown, the state of each service, a reference to copy.
+- **Onboarding, booking and survey, rebuilt.** Onboarding: four checked steps, an address that follows the name
+  and is checked for being free, invitations with roles, a review before creating. Booking: a service, a day
+  (weekends closed), the free times of that day for the length of the service, a summary that follows, and a
+  calendar file (`.ics`). Survey: a 0 to 10 score with a follow-up that depends on it, choices, ratings,
+  progress as you answer, and answers you can change after sending. Every template now has data and behaviour.
 - `.pm-toc` (site blocks): links to the sections of an article; the one marked `aria-current` is highlighted.
 - Prose keeps its paragraph rhythm inside a `<section>`.
 - **Chat and assistant, rebuilt.** Chat: search, unread counts, messages that go from Sent to Read, answers that

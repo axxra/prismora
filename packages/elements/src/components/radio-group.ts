@@ -58,7 +58,7 @@ export class PmRadioGroup extends PmFormControl {
     return html`<fieldset class="pm-field" part="field" style="border:0;margin:0;padding:0;min-inline-size:0"
       aria-describedby=${ifDefined(this.describedBy())}>
       ${this.label ? html`<legend class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} part="label"
-            style="padding:0;margin-block-end:var(--pm-space-1-5);font-size:var(--pm-font-size-sm);font-weight:var(--pm-font-weight-medium)">${this.label}</legend>` : nothing}
+            style="padding:0;margin-block-end:var(--pm-space-1-5);font-size:var(--pm-font-size-sm);font-weight:var(--pm-font-weight-medium)">${this.label}${this.required ? html`<span aria-hidden="true" style="color:var(--pm-color-danger-text)"> *</span>` : nothing}</legend>` : nothing}
       <div class=${this.variant === 'card' ? 'pm-choice-grid' : this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack'} style="--pm-gap:var(--pm-space-2)">
         ${this.#items.map(
           (it, i) => html`<label class="pm-check-label" ?data-card=${this.variant === 'card'}>

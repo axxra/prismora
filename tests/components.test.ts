@@ -705,6 +705,35 @@ describe('components', () => {
     } finally { await page.evaluate(() => document.getElementById('blur-host')!.remove()); }
   });
 
+  test('steps without room for every label keep only the current one on screen; a full segmented control fills its row', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('main');
+      host.style.inlineSize = '288px';
+      host.innerHTML = `<pm-steps label="Narrow steps" current="1"><pm-step label="Workspace"></pm-step><pm-step label="Team"></pm-step><pm-step label="Preferences"></pm-step><pm-step label="Review"></pm-step></pm-steps>
+        <pm-segmented label="Narrow size" full value="a"><pm-segment value="a">A</pm-segment><pm-segment value="b">B</pm-segment></pm-segmented>`;
+      document.body.append(host);
+      const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const steps = [...host.querySelectorAll<HTMLElement & { updateComplete: Promise<unknown> }>('pm-step')];
+      const shown = async () => {
+        await frames();
+        await Promise.all(steps.map((step) => step.updateComplete));
+        return steps.map((step) => step.shadowRoot!.querySelector<HTMLElement>('.pm-step-text')!.getBoundingClientRect().width > 2);
+      };
+      try {
+        const narrow = await shown();
+        const names = steps.map((step) => step.shadowRoot!.querySelector('.pm-step-label')!.textContent!.trim());
+        const group = host.querySelector('pm-segmented')!;
+        const fills = Math.round(group.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect().width) === Math.round(group.getBoundingClientRect().width) && Math.round(group.getBoundingClientRect().width) === 288;
+        host.style.inlineSize = '640px';
+        return { narrow, names, fills, wide: await shown() };
+      } finally { host.remove(); }
+    });
+    expect(out.narrow).toEqual([false, true, false, false]);
+    expect(out.names).toEqual(['Workspace, completed', 'Team, current', 'Preferences, not started', 'Review, not started']);
+    expect(out.fills).toBe(true);
+    expect(out.wide).toEqual([true, true, true, true]);
+  });
+
   test('an error that is cleared while typing disappears at once, not at the next update', async () => {
     const out = await page.evaluate(async () => {
       const host = document.createElement('main');

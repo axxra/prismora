@@ -1,14 +1,1 @@
-{
-  "onboarding": {
-    "raw": 1,
-    "all": 3
-  },
-  "booking": {
-    "raw": 3,
-    "all": 10
-  },
-  "survey": {
-    "raw": 2,
-    "all": 4
-  }
-}
+{}

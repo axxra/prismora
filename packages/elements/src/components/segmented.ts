@@ -14,7 +14,7 @@ import segmentedCss from '../styles/segmented';
 export class PmSegmented extends PmElement {
   static override componentName = 'segmented';
   static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; } :host([full]) { display: flex; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
+  static override styles = [...PmElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
   static override properties: PropertyDeclarations = { hint: {}, error: {}, required: { type: Boolean, reflect: true },
     value: { reflect: true }, name: { reflect: true }, label: {}, size: { reflect: true }, full: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
   };

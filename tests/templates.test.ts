@@ -1182,6 +1182,125 @@ describe('status pages: every control works', () => {
   });
 });
 
+describe('flows: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+  const until = (page: Page, ref: string, name: string, value: string) => page.waitForFunction(([r, n, v]) => String((document.querySelector(`[data-ref="${r}"]`) as unknown as Record<string, unknown>)[n!] ?? '').includes(v!), [ref, name, value]);
+
+  test('onboarding: the address is checked, people are invited, the review shows it all, the workspace is created', async () => {
+    const page = await open('onboarding', 1280, '', 1000);
+    const step = (n: number) => page.locator(`[data-step="${n}"]`);
+    await page.locator('[data-ref="next-0"]').click();
+    await until(page, 'name', 'error', 'Enter a name for the workspace.');
+    await page.locator('[data-ref="name"] input').fill('Acme');
+    expect(await prop(page, 'slug', 'value')).toBe('acme');
+    await until(page, 'slug', 'error', 'lumen.example/acme is taken');
+    await page.locator('[data-ref="slug"] input').fill('acme-labs');
+    await until(page, 'slug', 'hint', 'lumen.example/acme-labs is free.');
+    await page.locator('[data-ref="next-0"]').click();
+    await step(1).waitFor({ state: 'visible' });
+
+    await page.locator('[data-ref="invite"] input').fill('nope');
+    await page.locator('[data-action="add"]').click();
+    expect(await prop(page, 'invite', 'error')).toContain('full email address');
+    await page.locator('[data-ref="invite"] input').fill('grace@lumen.example');
+    await page.locator('[data-action="add"]').click();
+    expect(await page.locator('[data-ref="invites"] [data-email]').count()).toBe(1);
+    expect(await text(page, 'next-1')).toBe('Continue');
+    await page.locator('[data-ref="invite"] input').fill('grace@lumen.example');
+    await page.locator('[data-action="add"]').click();
+    expect(await prop(page, 'invite', 'error')).toBe('grace@lumen.example is already on the list.');
+    await page.locator('[data-ref="invite"] input').fill('');
+    await page.locator('[data-ref="invites"] [data-action="remove"]').click();
+    expect(await text(page, 'next-1')).toBe('Skip for now');
+    await page.locator('[data-ref="invite"] input').fill('alan@lumen.example');
+    await page.locator('[data-ref="invite"] input').press('Enter');
+    expect(await page.locator('[data-ref="invites"] [data-email]').count()).toBe(1);
+    expect(await step(1).isVisible()).toBe(true);
+    await page.locator('[data-ref="next-1"]').click();
+    await step(2).waitFor({ state: 'visible' });
+
+    await step(2).getByRole('button', { name: 'Continue' }).click();
+    await step(3).waitFor({ state: 'visible' });
+    expect(await text(page, 'sum-name')).toBe('Acme');
+    expect(await text(page, 'sum-slug')).toBe('lumen.example/acme-labs');
+    expect(await text(page, 'sum-invites')).toBe('alan@lumen.example');
+    expect(await text(page, 'sum-use')).toBe('Roadmaps, Tasks');
+    await step(3).getByRole('button', { name: 'Back' }).click();
+    expect(await step(2).isVisible()).toBe(true);
+    await step(2).getByRole('button', { name: 'Continue' }).click();
+    await page.locator('[data-ref="create"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    expect(await prop(page, 'done', 'description')).toBe('Acme is at lumen.example/acme-labs. 1 invitation is on the way.');
+    await done(page);
+  });
+
+  test('booking: times follow the day and the service, the summary follows, details are checked, a calendar file', async () => {
+    const page = await open('booking', 1280, '', 1000);
+    await page.waitForFunction(() => /free on/.test(document.querySelector('[data-ref="free"]')!.textContent ?? ''));
+    await page.locator('[data-ref="service"]').getByRole('radio', { name: /Team workshop/ }).click();
+    await until(page, 'sum-service', 'heading', 'Team workshop');
+    expect(await text(page, 'price')).toBe('$240');
+    await page.locator('[data-ref="submit"]').click();
+    expect(await page.locator('[data-ref="time-error"]').isVisible()).toBe(true);
+    const time = await page.locator('[data-ref="slots"]').evaluate((el) => {
+      const free = [...el.querySelectorAll<HTMLElement & { disabled: boolean; value: string }>('pm-toggle')].find((slot) => !slot.disabled)!;
+      free.click();
+      return free.value;
+    });
+    await until(page, 'sum-time', 'heading', time);
+    expect(await page.locator('[data-ref="time-error"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await prop(page, 'name', 'error')).toBe('Enter your name.');
+    await page.locator('[data-ref="name"] input').fill('Ada Lovelace');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="submit"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    const described = String(await prop(page, 'done', 'description'));
+    expect(described).toContain(`at ${time}. Reference BK-58120.`);
+    expect(described).toContain('Team workshop on ');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="calendar"]').click()]);
+    expect(file.suggestedFilename()).toBe('lumen-BK-58120.ics');
+    await page.locator('[data-action="again"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    expect(await prop(page, 'sum-time', 'heading')).toBe('Not chosen yet');
+    await done(page);
+  });
+
+  test('survey: the follow-up depends on the score, progress counts, required answers are checked', async () => {
+    const page = await open('survey', 1280, '', 1000);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await prop(page, 'score', 'error')).toBe('Choose a number from 0 to 10.');
+    await page.locator('[data-ref="score"] pm-toggle[value="4"]').click();
+    expect(await page.locator('[data-ref="reason"]').isVisible()).toBe(true);
+    expect(await prop(page, 'reason', 'label')).toBe('What disappointed you?');
+    expect(await text(page, 'progress-text')).toBe('1 of 4 answered');
+    await page.locator('[data-ref="frequency"]').getByRole('radio', { name: 'Every day' }).click();
+    await page.locator('[data-ref="parts"]').getByRole('checkbox', { name: 'Reports' }).click();
+    await page.locator('[data-ref="ratings"]').evaluate((el) => {
+      for (const rating of el.querySelectorAll<HTMLElement & { value: number }>('[data-aspect]')) { rating.value = 4; rating.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }
+    });
+    expect(await text(page, 'progress-text')).toBe('All answered. Ready to send.');
+    await page.locator('[data-ref="submit"]').click();
+    expect(await prop(page, 'reason', 'error')).toBe('Tell us what went wrong, in a few words.');
+    await page.locator('[data-ref="score"] pm-toggle[value="9"]').click();
+    expect(await prop(page, 'reason', 'label')).toBe('What do you like most?');
+    await page.locator('[data-ref="contact"]').getByRole('switch').click();
+    expect(await page.locator('[data-ref="email"]').isVisible()).toBe(true);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await prop(page, 'email', 'error')).toBe('Enter the email we may write to.');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="submit"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    expect(await prop(page, 'done', 'description')).toBe('You gave us 9 out of 10. We may write to ada@lumen.example. Your answers are with the product team.');
+    await page.locator('[data-action="edit"]').click();
+    expect(await page.locator('[data-ref="flow"]').isVisible()).toBe(true);
+    await page.locator('[data-action="clear"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-ref="progress-text"]')!.textContent === '0 of 4 answered');
+    await done(page);
+  });
+});
+
 describe('store pages: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);

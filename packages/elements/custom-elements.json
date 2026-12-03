@@ -51543,6 +51543,23 @@
               "attribute": "label"
             },
             {
+              "kind": "field",
+              "name": "#narrow",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "#steps",
               "privacy": "private"
@@ -51965,6 +51982,16 @@
               "type": {
                 "text": "boolean"
               },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "compact",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set by `pm-steps` when there is no room for every label: the label stays for screen readers only, unless the step is the current one.",
               "default": "false"
             },
             {

@@ -37,6 +37,19 @@ export class PmSteps extends PmElement {
 
   protected override updated() { this.#sync(); }
 
+  // Too narrow for every label (about 5.5rem a step): only the current step keeps its label on screen.
+  #narrow = false;
+  #resize?: ResizeObserver;
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#resize = new ResizeObserver(() => {
+      const narrow = this.clientWidth < this.#steps().length * 88;
+      if (narrow !== this.#narrow) { this.#narrow = narrow; this.#sync(); }
+    });
+    this.#resize.observe(this);
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
+
   #steps() { return [...this.children].filter((e): e is PmStep => e instanceof PmStep); }
 
   #sync() {
@@ -45,6 +58,7 @@ export class PmSteps extends PmElement {
       s.index = i;
       s.last = i === steps.length - 1;
       s.vertical = this.orientation === 'vertical';
+      s.compact = this.#narrow && !s.vertical;
       s.computedStatus = s.status ?? (i < this.current ? 'complete' : i === this.current ? 'current' : 'upcoming');
       s.interactive = this.clickable && !s.disabled && i !== this.current && (i < this.current || s.status === 'complete');
     });
@@ -75,7 +89,7 @@ export class PmStep extends PmElement {
   `];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, description: {}, status: { reflect: true }, disabled: { type: Boolean, reflect: true },
-    index: { attribute: false }, computedStatus: { attribute: false }, interactive: { attribute: false }, last: { attribute: false }, vertical: { attribute: false },
+    index: { attribute: false }, computedStatus: { attribute: false }, interactive: { attribute: false }, last: { attribute: false }, vertical: { attribute: false }, compact: { attribute: false },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string;
@@ -89,7 +103,9 @@ export class PmStep extends PmElement {
   declare interactive: boolean;
   declare last: boolean;
   declare vertical: boolean;
-  constructor() { super(); this.disabled = false; this.index = 0; this.computedStatus = 'upcoming'; this.interactive = false; this.last = false; this.vertical = false; }
+  /** Set by `pm-steps` when there is no room for every label: the label stays for screen readers only, unless the step is the current one. */
+  declare compact: boolean;
+  constructor() { super(); this.disabled = false; this.index = 0; this.computedStatus = 'upcoming'; this.interactive = false; this.last = false; this.vertical = false; this.compact = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
 
   protected override updated() {
@@ -107,7 +123,7 @@ export class PmStep extends PmElement {
       ${this.interactive ? html`<button type="button" class="pm-step-hit" aria-label=${`Go to step ${this.index + 1}: ${this.label ?? ''}`}
         @click=${() => this.emit('pm-step-click', { index: this.index })}></button>` : nothing}
       <span class="pm-step-marker" part="marker" aria-hidden="true">${marker}</span>
-      <span class="pm-step-text">
+      <span class=${this.compact && s !== 'current' ? 'pm-step-text pm-visually-hidden' : 'pm-step-text'}>
         <span class="pm-step-label" part="label">${this.label}<span class="pm-visually-hidden">, ${words[s]}</span></span>
         ${this.description ? html`<span class="pm-step-description" part="description">${this.description}</span>` : nothing}
       </span>
