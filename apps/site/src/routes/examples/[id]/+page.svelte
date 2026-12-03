@@ -142,7 +142,7 @@
     <div class="pm-grid" style="--pm-grid-min: 18rem">
       <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)">
         <h3 class="pm-text-sm">With the CLI</h3>
-        <Code code="npx prismora add {p.id} --framework {fw} -o src/pages/{p.id}.{fw === 'html' ? 'html' : fw === 'react' || fw === 'solid' ? 'tsx' : fw === 'angular' ? 'component.ts' : fw}" label="CLI command" />
+        <Code code="npx @prismora/cli add {p.id} --framework {fw} -o src/pages/{p.id}.{fw === 'html' ? 'html' : fw === 'react' || fw === 'solid' ? 'tsx' : fw === 'angular' ? 'component.ts' : fw}" label="CLI command" />
       </div>
       <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)">
         <h3 class="pm-text-sm">With an AI agent (MCP)</h3>

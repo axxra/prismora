@@ -38,11 +38,11 @@
 </table>
 
 <h2>CLI</h2>
-<Code code={`npx prismora init                         # interactive: framework, theme, files to change
-npx prismora theme generate --seed "#0ea5e9" --surface glass -o theme.css
-npx prismora theme build prismora.theme.ts -o theme.css
-npx prismora theme import "https://prismora.design/generator#t=1.…" -o theme.css
-npx prismora doctor                      # contrast audit of your theme`} />
+<Code code={`npx @prismora/cli init                         # interactive: framework, theme, files to change
+npx @prismora/cli theme generate --seed "#0ea5e9" --surface glass -o theme.css
+npx @prismora/cli theme build prismora.theme.ts -o theme.css
+npx @prismora/cli theme import "https://prismora.design/generator#t=1.…" -o theme.css
+npx @prismora/cli doctor                      # contrast audit of your theme`} />
 
 <h2>Drop-in agent instructions</h2>
 <p>Paste this into your project's <code>AGENTS.md</code> or <code>CLAUDE.md</code>:</p>

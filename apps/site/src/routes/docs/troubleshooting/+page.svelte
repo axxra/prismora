@@ -5,7 +5,7 @@
 </script>
 
 <h1>Troubleshooting and FAQ</h1>
-<p class="lead">Fixes for the problems people hit most often, grouped by where they show up. Run <code>npx prismora doctor</code> first: it checks your packages, theme file, generated CSS and colour contrast.</p>
+<p class="lead">Fixes for the problems people hit most often, grouped by where they show up. Run <code>npx @prismora/cli doctor</code> first: it checks your packages, theme file, generated CSS and colour contrast.</p>
 
 <nav aria-label="Sections" class="toc">
   <a href="#setup">Setup</a> · <a href="#ssr">SSR and hydration</a> · <a href="#frameworks">Frameworks</a> · <a href="#forms">Forms</a> ·
@@ -32,7 +32,7 @@ registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 <p>Set <code>typography.font</code> in <code>prismora.theme.ts</code> and import that pairing's files once: <code>import '@prismora/fonts/pairing-inter'</code>. Without a bundler, the font packages cannot be resolved; use <code>font: 'system'</code> or host the font files yourself.</p>
 
 <h3>I edited prismora.theme.css and my change disappeared</h3>
-<p>That file is generated. Edit <code>prismora.theme.ts</code> and run <code>npx prismora theme build</code> (the reference apps run it before <code>dev</code> and <code>build</code>). Override individual tokens in your own CSS instead: unlayered CSS always wins over Prismora's layers.</p>
+<p>That file is generated. Edit <code>prismora.theme.ts</code> and run <code>npx @prismora/cli theme build</code> (the reference apps run it before <code>dev</code> and <code>build</code>). Override individual tokens in your own CSS instead: unlayered CSS always wins over Prismora's layers.</p>
 
 <h3>The CLI fails to read prismora.theme.ts</h3>
 <p>The CLI runs on Node 20 or later and on Bun. Reading a TypeScript config needs Node 22.13 or later (built-in type stripping) or Bun; on older Node, rename it to <code>prismora.theme.mjs</code> or use JSON. In a monorepo, run <code>prismora init</code> inside the app folder, where its <code>package.json</code> is.</p>
@@ -46,7 +46,7 @@ registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 <p>Elements register only in the browser, and the wrappers are SSR-safe. Code you write that touches the browser must run there too: create <code>ThemeController</code> and call <code>registerIcons</code> in <code>useEffect</code> (React), <code>onMounted</code> or a <code>.client</code> plugin (Nuxt), <code>onMount</code> (Svelte), or a client <code>&lt;script&gt;</code> (Astro).</p>
 
 <h3>The page flashes light before turning dark</h3>
-<p>The no-flash script is missing or runs too late. It must be an inline script near the top of <code>&lt;head&gt;</code>, not a module or deferred script (<code>is:inline</code> in Astro). <code>npx prismora init</code> adds it for every framework; the <a href="https://github.com/axxra/prismora/tree/main/examples">reference apps</a> show where it goes.</p>
+<p>The no-flash script is missing or runs too late. It must be an inline script near the top of <code>&lt;head&gt;</code>, not a module or deferred script (<code>is:inline</code> in Astro). <code>npx @prismora/cli init</code> adds it for every framework; the <a href="https://github.com/axxra/prismora/tree/main/examples">reference apps</a> show where it goes.</p>
 
 <h2 id="frameworks">Frameworks</h2>
 
@@ -106,7 +106,7 @@ email.addEventListener('pm-input', () => console.log(email.value));`} />
 <p>Test in a real browser engine (Playwright, Vitest browser mode). jsdom has no <code>ElementInternals</code>, so form association and validation do not work there. In tests, wait for <code>customElements.whenDefined(tag)</code> and the element's <code>updateComplete</code> before asserting, and reach inner parts through the element's properties rather than its shadow DOM.</p>
 
 <h2>Still stuck?</h2>
-<p>Compare your setup with the <a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a> for your framework, check the <a href="/docs/frameworks">framework setup</a>, or <a href="https://github.com/axxra/prismora/issues">open an issue</a> with the output of <code>npx prismora doctor</code>.</p>
+<p>Compare your setup with the <a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a> for your framework, check the <a href="/docs/frameworks">framework setup</a>, or <a href="https://github.com/axxra/prismora/issues">open an issue</a> with the output of <code>npx @prismora/cli doctor</code>.</p>
 
 <style>
   .toc { display: flex; flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }

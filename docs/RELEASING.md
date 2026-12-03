@@ -26,8 +26,10 @@ at its tarball), then import them in Node and build one of the `examples/` apps 
 
 ## One-time setup (done for 0.1.0)
 
-1. The first version of each package was published by hand (`npm login`, then `npm publish` in each
-   `.publish/<dir>/`, in the order of `.publish/order.json`).
+1. The first version of each package was published by hand (`npm login --auth-type=web`, then `npm publish` in each
+   `.publish/<dir>/`, in the order of `.publish/order.json`). The account stages publishes: each version waits under
+   npmjs.com → Staged Packages until approved there (or with `npm stage approve`).
+   The CLI is `@prismora/cli` (bin `prismora`): npm refuses the unscoped name `prismora` as too close to `prisma`.
 2. npmjs.com → each package → Settings → Trusted publishing → GitHub Actions: repository `axxra/prismora`,
    workflow `release.yml`, environment `npm`. Then set "Require two-factor authentication and disallow tokens".
 3. GitHub → repository Settings → Environments → `npm` (optionally with yourself as required reviewer).

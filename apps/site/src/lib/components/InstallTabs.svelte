@@ -4,10 +4,10 @@
   import Segmented from '$lib/components/Segmented.svelte';
 
   const COMMANDS = {
-    npm: 'npx prismora init',
-    pnpm: 'pnpm dlx prismora init',
-    yarn: 'yarn dlx prismora init',
-    bun: 'bunx prismora init',
+    npm: 'npx @prismora/cli init',
+    pnpm: 'pnpm dlx @prismora/cli init',
+    yarn: 'yarn dlx @prismora/cli init',
+    bun: 'bunx @prismora/cli init',
   } as const;
   type Pm = keyof typeof COMMANDS;
   let pm = $state<Pm>('npm');

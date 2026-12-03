@@ -1,11 +1,11 @@
-# prismora
+# @prismora/cli
 
 Prismora CLI: set up any framework, build and export themes, add components and templates, check your setup.
 
 ```sh
-npx prismora init            # interactive: framework, colour, surface, fonts
-npx prismora theme build     # prismora.theme.ts → prismora.theme.css
-npx prismora doctor          # check packages, theme and contrast
+npx @prismora/cli init            # interactive: framework, colour, surface, fonts
+npx @prismora/cli theme build     # prismora.theme.ts → prismora.theme.css
+npx @prismora/cli doctor          # check packages, theme and contrast
 ```
 
 Runs on Node 20+ and Bun. Every command takes `--json` for scripts and coding agents.

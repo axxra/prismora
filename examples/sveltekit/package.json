@@ -20,7 +20,7 @@
     "@sveltejs/adapter-static": "^3",
     "@sveltejs/kit": "^2",
     "@sveltejs/vite-plugin-svelte": "^6",
-    "prismora": "workspace:*",
+    "@prismora/cli": "workspace:*",
     "svelte": "^5",
     "vite": "^7"
   }

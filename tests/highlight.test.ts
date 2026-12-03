@@ -24,7 +24,7 @@ describe('docs highlighter', () => {
     expect(bad).toEqual([]);
   });
   test('detects the language of typical snippets', () => {
-    expect(detectLang('npx prismora init --yes')).toBe('shell');
+    expect(detectLang('npx @prismora/cli init --yes')).toBe('shell');
     expect(detectLang('<pm-button>Save</pm-button>')).toBe('markup');
     expect(detectLang("import { Button } from '@prismora/react';")).toBe('js');
     expect(detectLang('.pm-button { color: red; }')).toBe('css');

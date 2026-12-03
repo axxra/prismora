@@ -416,9 +416,9 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 ## UI: Prismora design system
 
 - Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
-- Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx prismora theme build\` (writes \`${o.css}\`); never edit the generated CSS.
-- API reference: https://prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx prismora validate <file>\`.
-- Start screens from a template: \`npx prismora list patterns\`, then \`npx prismora add <pattern> --framework ${fw.fw}\`.
+- Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx @prismora/cli theme build\` (writes \`${o.css}\`); never edit the generated CSS.
+- API reference: https://prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
+- Start screens from a template: \`npx @prismora/cli list patterns\`, then \`npx @prismora/cli add <pattern> --framework ${fw.fw}\`.
 `;
 }
 

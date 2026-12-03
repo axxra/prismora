@@ -22,7 +22,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5",
-    "prismora": "workspace:*",
+    "@prismora/cli": "workspace:*",
     "typescript": "^5.9",
     "vite": "^7"
   }

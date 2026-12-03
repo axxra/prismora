@@ -274,12 +274,12 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html') {
   const p = PATTERNS.find((x) => x.id === pattern);
   if (!p) throw new Error(`Unknown pattern "${pattern}". Available: ${PATTERNS.map((x) => x.id).join(', ')}.`);
   const setup: Record<Framework, string> = {
-    html: "Run `npx prismora init` once, or load @prismora/css/dist/prismora.css and @prismora/elements/dist/prismora.standalone.js.",
-    react: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in your root (app/layout.tsx or main.tsx).",
-    vue: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
-    svelte: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in src/routes/+layout.svelte.",
-    solid: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in index.tsx.",
-    angular: "Run `npx prismora init` once, or add @prismora/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
+    html: "Run `npx @prismora/cli init` once, or load @prismora/css/dist/prismora.css and @prismora/elements/dist/prismora.standalone.js.",
+    react: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in your root (app/layout.tsx or main.tsx).",
+    vue: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
+    svelte: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in src/routes/+layout.svelte.",
+    solid: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in index.tsx.",
+    angular: "Run `npx @prismora/cli init` once, or add @prismora/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
   const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
   return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name) };

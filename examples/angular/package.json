@@ -26,7 +26,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
-    "prismora": "workspace:*",
+    "@prismora/cli": "workspace:*",
     "typescript": "~6.0.3"
   }
 }

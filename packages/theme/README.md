@@ -12,7 +12,7 @@ import { defineTheme } from '@prismora/theme';
 export default defineTheme({ seed: '#6d28d9', surface: 'glass', radius: 'soft' });
 ```
 
-Build it with `npx prismora theme build`. In the browser:
+Build it with `npx @prismora/cli theme build`. In the browser:
 
 ```ts
 import { ThemeController } from '@prismora/theme';

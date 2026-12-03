@@ -1,7 +1,7 @@
 # Prismora × Angular
 
 A reference app showing a complete Prismora setup in Angular. The files are what
-`npx prismora init` writes for this framework; the page uses typed components with two-way binding, a toast, a
+`npx @prismora/cli init` writes for this framework; the page uses typed components with two-way binding, a toast, a
 light/dark toggle that remembers the choice, and native phone patterns.
 
 ## Run it

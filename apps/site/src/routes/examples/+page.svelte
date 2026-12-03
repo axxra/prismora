@@ -34,8 +34,8 @@
   <section class="pm-stack help" aria-labelledby="use-title">
     <h2 id="use-title">Using a template</h2>
     <ol class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-      <li>Set up Prismora once: <code>npx prismora init</code> (or follow <a href="/docs/frameworks">framework setup</a>).</li>
-      <li>Add a template: <code>npx prismora add dashboard --framework react -o src/Dashboard.tsx</code>, or copy the code from its page.</li>
+      <li>Set up Prismora once: <code>npx @prismora/cli init</code> (or follow <a href="/docs/frameworks">framework setup</a>).</li>
+      <li>Add a template: <code>npx @prismora/cli add dashboard --framework react -o src/Dashboard.tsx</code>, or copy the code from its page.</li>
       <li>Replace the sample data and links with your own; every component reads your theme, so nothing else changes.</li>
     </ol>
   </section>

@@ -41,7 +41,7 @@ export interface PageMeta {
 }
 
 const DOCS: Record<string, { title: string; description: string; code?: string }> = {
-  '/docs': { title: 'Getting started', code: 'npx prismora init', description: 'Set up Prismora in any project with one interactive command, or by hand: CSS, components, framework wrappers, your theme and the no-flash script.' },
+  '/docs': { title: 'Getting started', code: 'npx @prismora/cli init', description: 'Set up Prismora in any project with one interactive command, or by hand: CSS, components, framework wrappers, your theme and the no-flash script.' },
   '/docs/frameworks': { title: 'Framework setup', code: 'React · Vue · Svelte · Solid · Angular', description: 'Use Prismora with React, Next.js, Vue, Nuxt, SvelteKit, Solid, Angular, Astro or plain HTML, with a reference app for each one.' },
   '/docs/theming': { title: 'Theming and colour modes', code: 'defineTheme({ seed })', description: 'Build themes from one seed colour: light, dark and custom modes with light-dark(), nested themes, and runtime switching without a flash.' },
   '/docs/color': { title: 'Colour engine', code: '@prismora/color', description: 'OKLCH colour scales that stay even across hues, mapped into the sRGB gamut and checked against WCAG contrast for every text and border pair.' },
@@ -52,7 +52,7 @@ const DOCS: Record<string, { title: string; description: string; code?: string }
   '/docs/icons': { title: 'Icons', code: '@prismora/icons', description: 'Over 120 tree-shakable stroke icons on a 24 px grid that inherit text colour, with a by-name icon attribute on buttons, inputs and lists.' },
   '/docs/mobile': { title: 'Mobile: native and web layouts', code: '<html mobile>', description: 'One markup for phones and desktops: responsive by default, or native-style bottom sheets, swipe gestures and a tab bar with one attribute.' },
   '/docs/accessibility': { title: 'Accessibility', code: 'WCAG 2.2 AA', description: 'How Prismora meets WCAG 2.2 AA: contrast-checked colours, keyboard support, focus rings, touch target sizes, screen reader labels and forced colours.' },
-  '/docs/troubleshooting': { title: 'Troubleshooting and FAQ', code: 'npx prismora doctor', description: 'Fixes for common problems: missing styles or icons, SSR and hydration, Vue, Angular, Svelte and Solid quirks, forms, dark mode, CSP and testing.' },
+  '/docs/troubleshooting': { title: 'Troubleshooting and FAQ', code: 'npx @prismora/cli doctor', description: 'Fixes for common problems: missing styles or icons, SSR and hydration, Vue, Angular, Svelte and Solid quirks, forms, dark mode, CSP and testing.' },
   '/docs/ai': { title: 'AI, MCP server and CLI', code: 'prismora mcp', description: 'Build UI with coding agents: an MCP server, a CLI, llms.txt and machine-readable manifests so generated markup is valid on the first try.' },
 };
 
@@ -103,7 +103,7 @@ function exampleMeta(id: string, preview = false): PageMeta | undefined {
 const STATIC: PageMeta[] = [
   {
     path: '/', title: 'Prismora: one seed, every theme', heading: 'One seed, every theme', kind: 'home', section: 'Design system',
-    code: 'npx prismora init', description: SITE.description, crumbs: [],
+    code: 'npx @prismora/cli init', description: SITE.description, crumbs: [],
     cardText: 'Accessible themes from one colour, web components and five surfaces for React, Vue, Svelte, Solid, Angular and HTML.',
   },
   {

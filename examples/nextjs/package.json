@@ -23,7 +23,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "prismora": "workspace:*",
+    "@prismora/cli": "workspace:*",
     "typescript": "^5.9"
   }
 }

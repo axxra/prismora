@@ -12,5 +12,5 @@
     "@prismora/elements": "workspace:*",
     "@prismora/theme": "workspace:*"
   },
-  "devDependencies": { "prismora": "workspace:*" }
+  "devDependencies": { "@prismora/cli": "workspace:*" }
 }

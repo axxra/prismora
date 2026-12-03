@@ -9,7 +9,7 @@
 <p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/css/foundation.css</code> once for tokens and the theme; component CSS travels with each component.</p>
 
 <h2>Reference apps</h2>
-<p><code>npx prismora init</code> sets up any of these for you. Each folder in the repository is a complete, working app with the same page in a different framework, built and browser-tested in CI. Copy one to see exactly where each file goes.</p>
+<p><code>npx @prismora/cli init</code> sets up any of these for you. Each folder in the repository is a complete, working app with the same page in a different framework, built and browser-tested in CI. Copy one to see exactly where each file goes.</p>
 <table>
   <thead><tr><th>Framework</th><th>Reference app</th><th>Components</th></tr></thead>
   <tbody>

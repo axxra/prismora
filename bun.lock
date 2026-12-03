@@ -70,7 +70,7 @@
         "@angular/build": "^22.3.0",
         "@angular/cli": "^22.3.0",
         "@angular/compiler-cli": "^22.3.2",
-        "prismora": "workspace:*",
+        "@prismora/cli": "workspace:*",
         "typescript": "~6.0.3",
       },
     },
@@ -85,7 +85,7 @@
         "astro": "^5",
       },
       "devDependencies": {
-        "prismora": "workspace:*",
+        "@prismora/cli": "workspace:*",
       },
     },
     "examples/html": {
@@ -96,7 +96,7 @@
         "@prismora/theme": "workspace:*",
       },
       "devDependencies": {
-        "prismora": "workspace:*",
+        "@prismora/cli": "workspace:*",
       },
     },
     "examples/nextjs": {
@@ -113,10 +113,10 @@
         "react-dom": "^19.3.1",
       },
       "devDependencies": {
+        "@prismora/cli": "workspace:*",
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "prismora": "workspace:*",
         "typescript": "^5.9",
       },
     },
@@ -133,7 +133,7 @@
         "vue": "^3.5.46",
       },
       "devDependencies": {
-        "prismora": "workspace:*",
+        "@prismora/cli": "workspace:*",
       },
     },
     "examples/react-vite": {
@@ -149,10 +149,10 @@
         "react-dom": "^19.2.0",
       },
       "devDependencies": {
+        "@prismora/cli": "workspace:*",
         "@types/react": "^19",
         "@types/react-dom": "^19",
         "@vitejs/plugin-react": "^5",
-        "prismora": "workspace:*",
         "typescript": "^5.9",
         "vite": "^7",
       },
@@ -169,7 +169,7 @@
         "solid-js": "^1.9.0",
       },
       "devDependencies": {
-        "prismora": "workspace:*",
+        "@prismora/cli": "workspace:*",
         "typescript": "^5.9",
         "vite": "^7",
         "vite-plugin-solid": "^2.11.0",
@@ -186,10 +186,10 @@
         "@prismora/theme": "workspace:*",
       },
       "devDependencies": {
+        "@prismora/cli": "workspace:*",
         "@sveltejs/adapter-static": "^3",
         "@sveltejs/kit": "^2",
         "@sveltejs/vite-plugin-svelte": "^6",
-        "prismora": "workspace:*",
         "svelte": "^5",
         "vite": "^7",
       },
@@ -206,15 +206,15 @@
         "vue": "^3.5.0",
       },
       "devDependencies": {
+        "@prismora/cli": "workspace:*",
         "@vitejs/plugin-vue": "^6",
-        "prismora": "workspace:*",
         "typescript": "^5.9",
         "vite": "^7",
       },
     },
     "packages/angular": {
       "name": "@prismora/angular",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/elements": "workspace:*",
       },
@@ -235,8 +235,8 @@
       "version": "0.0.0",
     },
     "packages/cli": {
-      "name": "prismora",
-      "version": "0.0.0",
+      "name": "@prismora/cli",
+      "version": "0.1.0",
       "bin": {
         "prismora": "./bin/prismora.js",
       },
@@ -250,15 +250,15 @@
     },
     "packages/color": {
       "name": "@prismora/color",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "packages/css": {
       "name": "@prismora/css",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "packages/elements": {
       "name": "@prismora/elements",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@lit/reactive-element": "^2.1.0",
         "@prismora/css": "workspace:*",
@@ -268,7 +268,7 @@
     },
     "packages/fonts": {
       "name": "@prismora/fonts",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@fontsource-variable/dm-sans": "^5.3.0",
         "@fontsource-variable/figtree": "^5.3.0",
@@ -287,11 +287,11 @@
     },
     "packages/icons": {
       "name": "@prismora/icons",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "packages/mcp": {
       "name": "@prismora/mcp",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "bin": {
         "prismora-mcp": "./src/server.ts",
       },
@@ -308,11 +308,11 @@
     },
     "packages/motion": {
       "name": "@prismora/motion",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "packages/react": {
       "name": "@prismora/react",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/elements": "workspace:*",
       },
@@ -326,7 +326,7 @@
     },
     "packages/solid": {
       "name": "@prismora/solid",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/elements": "workspace:*",
       },
@@ -339,7 +339,7 @@
     },
     "packages/svelte": {
       "name": "@prismora/svelte",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/elements": "workspace:*",
       },
@@ -355,7 +355,7 @@
     },
     "packages/theme": {
       "name": "@prismora/theme",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/color": "workspace:*",
         "@prismora/motion": "workspace:*",
@@ -364,11 +364,11 @@
     },
     "packages/tokens": {
       "name": "@prismora/tokens",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "packages/vue": {
       "name": "@prismora/vue",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@prismora/elements": "workspace:*",
       },
@@ -977,6 +977,8 @@
     "@prismora/angular": ["@prismora/angular@workspace:packages/angular"],
 
     "@prismora/brand": ["@prismora/brand@workspace:packages/brand"],
+
+    "@prismora/cli": ["@prismora/cli@workspace:packages/cli"],
 
     "@prismora/color": ["@prismora/color@workspace:packages/color"],
 
@@ -2263,8 +2265,6 @@
     "pretty-bytes": ["pretty-bytes@7.2.0", "", {}, "sha512-T2kroepGB5DRVbkN/nOpW03+VRWqdtJhZNuCW3wYk3chdPjgi4GcTBOaxWfHq1MIM0ypidxsSWbQaAiRpxnXmg=="],
 
     "prismjs": ["prismjs@1.30.0", "", {}, "sha512-DEvV2ZF2r2/63V+tK8hQvrR2ZGn10srHbXviTlcv7Kpzw8jWiNTqbVgjO3IY8RxrrOUF8VPMQQFysYYYv0YZxw=="],
-
-    "prismora": ["prismora@workspace:packages/cli"],
 
     "proc-log": ["proc-log@7.0.0", "", {}, "sha512-FYgfaA69XZ93zaXLoMNQ+ViDXGGBgR8aLh03txzcFhV+9xOXx7+8DLCULrKKpR9+GsH9ZfHm82aSUPpozX0Ztg=="],
 

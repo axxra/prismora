@@ -16,5 +16,5 @@
     "@prismora/theme": "workspace:*",
     "astro": "^5"
   },
-  "devDependencies": { "prismora": "workspace:*" }
+  "devDependencies": { "@prismora/cli": "workspace:*" }
 }

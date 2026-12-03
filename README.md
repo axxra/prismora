@@ -18,12 +18,12 @@
 
 ## Quick start
 ```sh
-npx prismora init                   # detects your framework, asks a few questions, wires everything up
-npx prismora add dashboard --write  # start from a page template
+npx @prismora/cli init                   # detects your framework, asks a few questions, wires everything up
+npx @prismora/cli add dashboard --write  # start from a page template
 ```
 `init` works for Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML. Each one has a
 complete reference app in [`examples/`](examples). For scripts and agents, pass the answers as flags
-(`npx prismora init --yes --framework vue --seed "#16a34a" --json`).
+(`npx @prismora/cli init --yes --framework vue --seed "#16a34a" --json`).
 
 ### By hand
 ```sh
@@ -42,7 +42,7 @@ Prototyping? `import '@prismora/css'` + `import '@prismora/elements/define'` loa
   <pm-button slot="footer">Continue</pm-button>
 </pm-card>
 ```
-Custom theme: `npx prismora init`, or design one in the generator and `npx prismora theme import "<link>" -o theme.css`.
+Custom theme: `npx @prismora/cli init`, or design one in the generator and `npx @prismora/cli theme import "<link>" -o theme.css`.
 
 AI agents: `claude mcp add prismora -- npx -y @prismora/mcp` (or let `prismora init` write the MCP config).
 Having trouble? See [troubleshooting](https://prismora.design/docs/troubleshooting).

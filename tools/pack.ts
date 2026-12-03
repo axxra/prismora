@@ -154,6 +154,8 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   if (p.dir === 'cli') delete j.exports; // command-line tool only; nothing to import
   if (p.dir === 'mcp') j.bin = { 'prismora-mcp': './dist/bin.js' };
   if (p.dir === 'svelte') { j.svelte = './dist/index.js'; }
+  // npm stores bin paths without a leading ./ (and warns when publishing otherwise).
+  if (j.bin && typeof j.bin === 'object') j.bin = Object.fromEntries(Object.entries(j.bin as Record<string, string>).map(([k, v]) => [k, v.replace(/^\.\//, '')]));
   // Old resolvers (and the npm site) look at main/types.
   const dot = (j.exports as Json | undefined)?.['.'];
   if (dot && typeof dot === 'object') {

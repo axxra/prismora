@@ -19,7 +19,7 @@
 
 <h2>Quick start</h2>
 <p>In your project folder, run:</p>
-<Code code={`npx prismora init     # or: bunx / pnpm dlx / yarn dlx prismora init`} label="Terminal" />
+<Code code={`npx @prismora/cli init     # or: bunx / pnpm dlx / yarn dlx @prismora/cli init`} label="Terminal" />
 <p>It detects your framework and package manager, asks a few questions with sensible defaults, shows every file it will change, and waits for your confirmation:</p>
 <Code code={`Prismora init · detected Next.js (pnpm)
 
@@ -47,12 +47,12 @@ Changes:
 
 ✔ Write 6 files? Yes`} label="Example session" />
 <p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a <a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a> showing the result. Then start from a template:</p>
-<Code code={`npx prismora add dashboard --write   # into your routes folder, in your framework's syntax
-npx prismora list patterns            # every template`} />
+<Code code={`npx @prismora/cli add dashboard --write   # into your routes folder, in your framework's syntax
+npx @prismora/cli list patterns            # every template`} />
 
 <h3>In CI, scripts and AI agents</h3>
 <p>Pass answers as flags to skip the questions. <code>--json</code> prints a machine-readable result; <code>--dry-run</code> shows the changes without writing.</p>
-<Code code={`npx prismora init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
+<Code code={`npx @prismora/cli init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
   --density compact --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
 <table>
   <thead><tr><th>Flag</th><th>Values</th></tr></thead>
@@ -103,7 +103,7 @@ export default defineTheme({
   themes: { midnight: { seed: '#8b5cf6', scheme: 'dark' } },
   components: { button: { variant: 'soft' } },
 });`} />
-<Code code={`npx prismora theme build prismora.theme.ts -o src/prismora.theme.css`} />
+<Code code={`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css`} />
 
 <h2>Prevent theme flashing</h2>
 <p>Inline the no-flash script near the top of <code>&lt;head&gt;</code> (after <code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>

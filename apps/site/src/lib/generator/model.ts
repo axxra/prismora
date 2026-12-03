@@ -158,8 +158,8 @@ export function aiPrompt(cfg: ThemeConfig, url: string): string {
   return `Apply this Prismora theme to the project.
 
 1. Install: \`bun add @prismora/css @prismora/elements @prismora/theme\` (or npm/pnpm).
-2. Generate the theme CSS: \`npx prismora theme import "${url}" -o src/prismora.theme.css\`
-   (or save the config below as prismora.theme.ts and run \`npx prismora theme build prismora.theme.ts -o src/prismora.theme.css\`).
+2. Generate the theme CSS: \`npx @prismora/cli theme import "${url}" -o src/prismora.theme.css\`
+   (or save the config below as prismora.theme.ts and run \`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css\`).
 3. Import order in the app entry: '@prismora/css' first, then './prismora.theme.css'.
 4. Add the no-flash script from @prismora/theme (\`noFlashScript\`) inline in <head>.
 5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See https://prismora.design/llms.txt.
