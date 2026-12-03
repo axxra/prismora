@@ -42,4 +42,4 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmSelect?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Chart = /* @__PURE__ */ createComponent<PmChart, ChartProps>('pm-chart', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/chart'));
+export const Chart = /* @__PURE__ */ createComponent<PmChart, ChartProps>('pm-chart', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/chart'), 'hideLegend valuePrefix valueSuffix emptyText');

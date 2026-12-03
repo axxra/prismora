@@ -40,4 +40,4 @@ export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'));
+export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'), 'pageSize hrefTemplate');

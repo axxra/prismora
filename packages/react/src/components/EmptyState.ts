@@ -28,4 +28,4 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
   children?: React.ReactNode;
 }
-export const EmptyState = /* @__PURE__ */ createComponent<PmEmptyState, EmptyStateProps>('pm-empty-state', { }, () => import('@prismora/elements/empty-state'));
+export const EmptyState = /* @__PURE__ */ createComponent<PmEmptyState, EmptyStateProps>('pm-empty-state', { }, () => import('@prismora/elements/empty-state'), 'headingLevel');

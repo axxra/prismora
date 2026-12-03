@@ -42,4 +42,4 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'));
+export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'), 'anyLevel');

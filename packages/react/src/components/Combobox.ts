@@ -73,4 +73,4 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'));
+export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel');

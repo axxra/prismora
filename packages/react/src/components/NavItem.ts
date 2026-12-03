@@ -38,4 +38,4 @@ export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmToggle?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const NavItem = /* @__PURE__ */ createComponent<PmNavItem, NavItemProps>('pm-nav-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/nav'));
+export const NavItem = /* @__PURE__ */ createComponent<PmNavItem, NavItemProps>('pm-nav-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/nav'), 'countLabel');

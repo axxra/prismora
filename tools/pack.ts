@@ -65,6 +65,8 @@ function fixSpecifiers(dist: string) {
   const re = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"\n]*)\2/g;
   for (const file of walk(dist)) {
     if (!/\.(js|d\.ts)$/.test(file)) continue;
+    // Template sources are text handed to apps: the import lines inside those strings are not this file's imports.
+    if (/[\\/]patterns[\\/]sources\.(js|d\.ts)$/.test(file)) continue;
     const src = readFileSync(file, 'utf8');
     const out = src.replace(re, (m, pre: string, q: string, spec: string) => {
       if (/\.(js|mjs|css|svelte|json)$/.test(spec)) return m;

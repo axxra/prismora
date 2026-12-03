@@ -36,4 +36,4 @@ export interface IndicatorProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 
   children?: React.ReactNode;
 }
-export const Indicator = /* @__PURE__ */ createComponent<PmIndicator, IndicatorProps>('pm-indicator', { }, () => import('@prismora/elements/indicator'));
+export const Indicator = /* @__PURE__ */ createComponent<PmIndicator, IndicatorProps>('pm-indicator', { }, () => import('@prismora/elements/indicator'), 'showZero');

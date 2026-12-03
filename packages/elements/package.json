@@ -20,6 +20,7 @@
     "./manifest": "./src/manifest.ts",
     "./components.json": "./components.json",
     "./patterns": "./src/patterns/index.ts",
+    "./patterns/sources": "./src/patterns/sources.ts",
     "./base": "./src/base.ts",
     "./version": "./src/version.ts",
     "./sheet": "./src/sheet.ts",

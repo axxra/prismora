@@ -53,4 +53,4 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'));
+export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel');

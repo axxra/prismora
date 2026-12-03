@@ -26,4 +26,4 @@ export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const ThemeSwitch = /* @__PURE__ */ createComponent<PmThemeSwitch, ThemeSwitchProps>('pm-theme-switch', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-switch'));
+export const ThemeSwitch = /* @__PURE__ */ createComponent<PmThemeSwitch, ThemeSwitchProps>('pm-theme-switch', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-switch'), 'showLabels');

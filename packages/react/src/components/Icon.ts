@@ -26,4 +26,4 @@ export interface IconProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Icon = /* @__PURE__ */ createComponent<PmIcon, IconProps>('pm-icon', { }, () => import('@prismora/elements/icon'));
+export const Icon = /* @__PURE__ */ createComponent<PmIcon, IconProps>('pm-icon', { }, () => import('@prismora/elements/icon'), 'strokeWidth');

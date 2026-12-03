@@ -51,4 +51,4 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Textarea = /* @__PURE__ */ createComponent<PmTextarea, TextareaProps>('pm-textarea', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/textarea'));
+export const Textarea = /* @__PURE__ */ createComponent<PmTextarea, TextareaProps>('pm-textarea', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/textarea'), 'maxRows showCount hideLabel');

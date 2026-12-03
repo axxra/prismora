@@ -2,30 +2,62 @@
 'use client';
 import * as React from 'react';
 
+const useLayout = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
+/** Props React handles itself on any element. */
+const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
+
 /**
- * Wrap a custom element as a React component: forwards refs, maps camelCase `onPmX` props
- * to DOM event listeners, and passes everything else through (React 19 sets properties).
- * `load` imports only this element's module, on the client (SSR-safe, tree-shakable).
+ * Wrap a custom element as a React component: forwards refs and maps camelCase `onPmX` props to DOM event listeners.
+ *
+ * The element's module is imported on the client only (`load`: SSR-safe, tree-shakable), so the first render
+ * happens before the element is defined. React would then write `iconStart` as an attribute named "iconstart" and an
+ * array as "[object Object]". So the wrapper does not leave that choice to React:
+ *   - text, numbers and `true` are written as the element's attributes (`icon-start`, from `attrs`): right in
+ *     server HTML, before the element is defined, and after;
+ *   - objects, arrays, functions and `false` are set as properties once the element is defined.
  */
 export function createComponent<E extends HTMLElement, P extends object>(
   tag: string,
   events: Record<string, string>,
   load: () => Promise<unknown>,
+  attrs = '',
 ) {
   let loaded = false;
+  const names: Record<string, string> = {};
+  for (const a of attrs ? attrs.split(' ') : []) {
+    const [prop, attr] = a.split(':') as [string, string?];
+    names[prop] = attr ?? prop.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  }
   const Component = React.forwardRef<E, P & { children?: React.ReactNode }>(function PrismoraComponent(props, forwarded) {
     const local = React.useRef<E | null>(null);
     const handlers: Record<string, ((e: Event) => void) | undefined> = {};
     const rest: Record<string, unknown> = {};
+    const late: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(props)) {
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
-      // Before the element is defined, false would become the attribute "false" (true), so it is omitted. Once defined,
-      // it is passed so the property is set to false (Preact would otherwise set a removed prop to "").
-      else if (v === false && (typeof customElements === 'undefined' || !customElements.get(tag))) continue;
-      else rest[k] = v;
+      else if (k === 'children') continue;
+      else if (OWN.test(k)) rest[k] = v;
+      else if (v === false || (v !== null && (typeof v === 'object' || typeof v === 'function'))) late[k] = v;
+      else rest[names[k] ?? k] = v;
     }
     const latest = React.useRef(handlers);
     latest.current = handlers;
+    const state = React.useRef({ late, props: props as Record<string, unknown>, set: {} as Record<string, unknown> });
+    state.current.late = late;
+    state.current.props = props as Record<string, unknown>;
+    useLayout(() => {
+      const apply = () => {
+        const el = local.current as unknown as Record<string, unknown> | null;
+        const s = state.current;
+        if (!el) return;
+        // A property that was set and is gone from the props goes back to undefined (not when it is now an attribute).
+        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = undefined;
+        for (const k in s.late) if (el[k] !== s.late[k]) el[k] = s.late[k];
+        s.set = s.late;
+      };
+      if (customElements.get(tag)) apply();
+      else if (Object.keys(late).length) void customElements.whenDefined(tag).then(apply);
+    });
     React.useEffect(() => {
       if (!loaded) { loaded = true; void load(); }
       const el = local.current;

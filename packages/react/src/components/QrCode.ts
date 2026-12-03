@@ -28,4 +28,4 @@ export interface QrCodeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const QrCode = /* @__PURE__ */ createComponent<PmQrCode, QrCodeProps>('pm-qr-code', { }, () => import('@prismora/elements/qr-code'));
+export const QrCode = /* @__PURE__ */ createComponent<PmQrCode, QrCodeProps>('pm-qr-code', { }, () => import('@prismora/elements/qr-code'), 'errorCorrection');

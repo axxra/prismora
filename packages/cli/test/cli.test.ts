@@ -451,6 +451,128 @@ describe('prismora add and doctor', () => {
     expect(read(vue, 'src/pages/Dashboard.vue')).toContain('<template>');
   });
 
+  test('a template with working controls arrives with its data and behaviour files', () => {
+    const dir = project('add-orders', { 'package.json': pkg({ react: '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
+    init(dir);
+    // Without --write the page is printed and the two files are named.
+    const shown = cli(dir, ['add', 'orders']);
+    expect(shown.out).toContain("import { data } from './prismora/orders/data';");
+    expect(shown.err).toContain('--write');
+    const r = cli(dir, ['add', 'orders', '--write']);
+    expect(r.code, r.err).toBe(0);
+    const page = read(dir, 'src/pages/Orders.tsx');
+    expect(page).toContain("import { data } from '../prismora/orders/data';");
+    expect(page).toContain("import { setup } from '../prismora/orders/behavior';");
+    expect(page).toContain('useEffect(() => setup(root.current!, data), []);');
+    expect(page).toContain('rows={orders}');
+    const behavior = read(dir, 'src/prismora/orders/behavior.ts');
+    expect(behavior).toContain("import { toast } from '@prismora/elements/toast';");
+    expect(behavior).toContain("import type { PmDataTable } from '@prismora/elements';");
+    expect(behavior).not.toMatch(/from '\.\.\//);
+    expect(read(dir, 'src/prismora/orders/data.ts')).toContain('export const data = {');
+    // The user's edits to a support file are not replaced, and nothing is written when one would be.
+    writeFileSync(join(dir, 'src/prismora/orders/data.ts'), 'export const data = { orders: [] };\n');
+    const again = cli(dir, ['add', 'orders', '-o', 'src/pages/Orders2.tsx']);
+    expect(again.code).toBe(1);
+    expect(again.err).toContain('data.ts already exists with other content');
+    expect(existsSync(join(dir, 'src/pages/Orders2.tsx'))).toBe(false);
+    expect(cli(dir, ['add', 'orders', '-o', 'src/pages/Orders2.tsx', '--force']).code).toBe(0);
+    // --json lists every file with its path.
+    const j = JSON.parse(cli(dir, ['add', 'orders', '--json']).out);
+    expect(j.files.map((f: { path: string }) => f.path)).toEqual(['src/prismora/orders/data.ts', 'src/prismora/orders/behavior.ts']);
+  });
+
+  test('add app-shell writes a layout component that renders its children', () => {
+    const next = project('shell-next', { 'package.json': pkg({ next: '16', react: '19' }), 'app/layout.tsx': 'export default function L({ children }) { return <html><body>{children}</body></html>; }\n' });
+    init(next);
+    const r = cli(next, ['add', 'app-shell', '--write']);
+    expect(r.code, r.err).toBe(0);
+    const shell = read(next, 'components/AppShell.tsx');
+    expect(shell).toStartWith("'use client';");
+    expect(shell).toContain('export default function AppShell({ children }: { children: ReactNode })');
+    expect(shell).toContain('<main className="pm-app-content">');
+    expect(shell).toContain('{children}');
+    expect(shell).toContain('<Nav label="Main" autoCurrent>');
+    expect(shell).not.toContain(' current');
+    expect(cli(next, ['add', 'app-shell', '--write']).err).toContain('already exists');
+
+    const kit = project('shell-kit', { 'package.json': pkg({ '@sveltejs/kit': '2' }) });
+    init(kit);
+    expect(cli(kit, ['add', 'app-shell', '--write']).code).toBe(0);
+    const svelte = read(kit, 'src/lib/AppShell.svelte');
+    expect(svelte).toContain('let { children }: { children?: Snippet } = $props();');
+    expect(svelte).toContain('{@render children?.()}');
+
+    const vue = project('shell-vue', { 'package.json': pkg({ vue: '3' }), 'src/main.ts': '\n' });
+    init(vue);
+    expect(cli(vue, ['add', 'app-shell', '--write']).code).toBe(0);
+    expect(read(vue, 'src/components/AppShell.vue')).toContain('<slot />');
+
+    const js = project('shell-js', { 'package.json': JSON.stringify({ name: 'app', dependencies: { 'solid-js': '1' } }), 'index.html': HTML, 'src/index.jsx': '\n' });
+    init(js);
+    expect(cli(js, ['add', 'app-shell', '--write']).code).toBe(0);
+    const solid = read(js, 'src/components/AppShell.jsx');
+    expect(solid).toContain('export default function AppShell(props)');
+    expect(solid).toContain('{props.children}');
+    expect(solid).not.toContain('import type');
+
+    expect(cli(vue, ['add', 'app-shell', '--framework', 'angular']).out).toContain('<ng-content />');
+  });
+
+  test('support files follow the project: route folders, JavaScript, Preact, Qwik and Astro', () => {
+    const kit = project('orders-kit', { 'package.json': pkg({ '@sveltejs/kit': '2' }) });
+    init(kit);
+    expect(cli(kit, ['add', 'orders', '--write']).code).toBe(0);
+    expect(read(kit, 'src/routes/orders/+page.svelte')).toContain("import { setup } from '../../prismora/orders/behavior';");
+    expect(existsSync(join(kit, 'src/prismora/orders/behavior.ts'))).toBe(true);
+
+    const next = project('orders-next', { 'package.json': pkg({ next: '16', react: '19' }), 'app/layout.tsx': 'export default function L({ children }) { return <html><body>{children}</body></html>; }\n' });
+    init(next);
+    expect(cli(next, ['add', 'orders', '--write']).code).toBe(0);
+    const page = read(next, 'app/orders/page.tsx');
+    expect(page).toStartWith("'use client';");
+    expect(page.match(/'use client'/g)).toHaveLength(1);
+    expect(page).toContain("import { data } from '../prismora/orders/data';");
+    expect(existsSync(join(next, 'app/prismora/orders/data.ts'))).toBe(true);
+
+    const js = project('orders-js', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19' } }), 'index.html': HTML, 'src/main.jsx': '\n' });
+    init(js);
+    expect(cli(js, ['add', 'orders', '--write']).code).toBe(0);
+    const jsx = read(js, 'src/pages/Orders.jsx');
+    expect(jsx).toContain('useRef(null)');
+    expect(jsx).not.toContain('root.current!');
+    const plain = read(js, 'src/prismora/orders/behavior.js');
+    expect(plain).not.toContain('import type');
+    expect(plain).not.toContain(': HTMLElement');
+    expect(plain).toContain('export function setup(root, data)');
+
+    const preact = project('orders-preact', { 'package.json': pkg({ preact: '10' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
+    init(preact);
+    expect(cli(preact, ['add', 'orders', '--write']).code).toBe(0);
+    expect(read(preact, 'src/pages/Orders.tsx')).toContain("import { useEffect, useRef } from 'preact/hooks';");
+
+    const qwik = project('orders-qwik', { 'package.json': pkg({ '@builder.io/qwik': '1' }), 'tsconfig.json': '{}', 'src/root.tsx': "import { component$ } from '@builder.io/qwik';\n\nexport default component$(() => {\n  return (\n    <>\n      <head></head>\n      <body></body>\n    </>\n  );\n});\n" });
+    init(qwik);
+    expect(cli(qwik, ['add', 'orders', '--write']).code).toBe(0);
+    const route = read(qwik, 'src/routes/orders/index.tsx');
+    expect(route).toContain("import { component$, useSignal, useVisibleTask$ } from '@builder.io/qwik';");
+    expect(route).toContain("const { setup } = await import('../../prismora/orders/behavior');");
+    expect(route).toContain('cleanup(setup(root.value!, data));');
+    expect(route).toContain('columns: columnsIcon');
+    expect(route).toContain('<div ref={root} style="display: contents" dangerouslySetInnerHTML={html} />');
+
+    const astro = project('orders-astro', { 'package.json': pkg({ astro: '5' }), 'tsconfig.json': '{}', 'src/layouts/Layout.astro': '---\nconst { title } = Astro.props;\n---\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <title>{title}</title>\n  </head>\n  <body>\n    <slot />\n  </body>\n</html>\n' });
+    init(astro);
+    expect(cli(astro, ['add', 'orders', '--write']).code).toBe(0);
+    const a = read(astro, 'src/pages/orders.astro');
+    expect(a).toStartWith("---\nimport Layout from '../layouts/Layout.astro';");
+    expect(a).toContain('<Fragment set:html={html} />');
+    expect(a).toContain("<script>\n  import '@prismora/elements/");
+    expect(a).toContain("  import { setup } from '../prismora/orders/behavior';");
+    expect(a).toContain('  setup(document.body, data);\n</script>');
+    expect(a).not.toContain('<script type="module">');
+  });
+
   test('doctor reports missing packages and a passing theme', () => {
     const dir = project('doctor', { 'package.json': pkg({ react: '19' }), 'src/main.tsx': '\n' });
     init(dir);

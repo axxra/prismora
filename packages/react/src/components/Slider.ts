@@ -53,4 +53,4 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Slider = /* @__PURE__ */ createComponent<PmSlider, SliderProps>('pm-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/slider'));
+export const Slider = /* @__PURE__ */ createComponent<PmSlider, SliderProps>('pm-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/slider'), 'showValue hideLabel');

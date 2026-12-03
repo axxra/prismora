@@ -35,4 +35,4 @@ export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Tag = /* @__PURE__ */ createComponent<PmTag, TagProps>('pm-tag', { onPmRemove: 'pm-remove', onPmChange: 'pm-change' }, () => import('@prismora/elements/tag'));
+export const Tag = /* @__PURE__ */ createComponent<PmTag, TagProps>('pm-tag', { onPmRemove: 'pm-remove', onPmChange: 'pm-change' }, () => import('@prismora/elements/tag'), 'iconStart');

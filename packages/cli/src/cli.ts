@@ -15,7 +15,7 @@ import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
 import { EXPORT_FORMATS, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme';
 import {
-  FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage,
+  FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
   searchTokens, validateMarkup, type Framework,
 } from '@prismora/mcp/tools';
 
@@ -28,7 +28,7 @@ Usage
   prismora theme build [prismora.theme.ts] [-o file]
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [prismora.theme.ts] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
-  prismora add <component|pattern> [--framework <fw>] [-o file | --write] [--force]
+  prismora add <component|pattern|app-shell> [--framework <fw>] [-o file | --write] [--force]
   prismora list [components|patterns]
   prismora tokens <query>
   prismora validate <file...>
@@ -69,11 +69,12 @@ Options
   prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]`,
-  add: `prismora add <component|pattern> — print or write example code
+  add: `prismora add <component|pattern|app-shell> — print or write example code
 
   -f, --framework <fw>   ${FRAMEWORKS.join(' | ')} (default: this project's framework)
   -o, --out <file>       write to this file (refuses to replace an existing file without --force)
-      --write            write a pattern into the project's pages folder
+      --write            write a pattern into the project's pages folder, with its data and behaviour files
+                         (prismora/<pattern>/data and behavior) when it has them; app-shell goes to components/
       --force            replace an existing file
   Patterns: ${PATTERN_IDS.join(', ')}`,
   list: 'prismora list [components|patterns] — every component (tag, category, summary) or every page pattern',
@@ -394,37 +395,71 @@ const rel = (fromFile: string, toFile: string) => {
 };
 const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
 /** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
-const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '');
+const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '')
+  .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;');
 
 /**
  * A Qwik route from the HTML page: the markup is rendered as is (the elements are custom elements, registered by
  * src/root.tsx), and the icons it names are registered in the browser.
  */
-function qwikRoute(code: string, core: string) {
-  const script = code.match(/^<script type="module">\n([\s\S]*?)<\/script>\n*/);
-  const markup = code.slice(script?.[0].length ?? 0).trim();
-  const icons = script?.[1]?.match(/import \{ ([^}]+) \} from '@prismora\/icons';/)?.[1];
+function qwikRoute(code: string, core: string, typed = true) {
+  const { script, markup } = splitHtmlPage(code);
+  const icons = script.match(/import \{ ([^}]+) \} from '@prismora\/icons';/)?.[1];
+  // "a as b" in an import is "a: b" when the module is loaded with await import().
+  const iconLocals = icons?.split(',').map((i) => i.trim().split(' as ').pop()!).join(', ');
+  const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
+  const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
   const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
-  return `import { component$${icons ? ', useVisibleTask$' : ''} } from '${core}';
+  const task = icons || behavior;
+  return `import { component$${behavior ? ', useSignal' : ''}${task ? ', useVisibleTask$' : ''} } from '${core}';
 
 // The page is plain HTML: Prismora components are custom elements, so Qwik renders the markup as it is.
 const html = \`\n${html}\n\`;
 
-export default component$(() => {${icons ? `
-  // Icons are registered in the browser, once the document is ready.
+export default component$(() => {${behavior ? `
+  const root = useSignal${typed ? '<HTMLDivElement>' : ''}();` : ''}${task ? `
+  // Icons and the page's behaviour start in the browser, once the document is ready.
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(async () => {
+  useVisibleTask$(async (${behavior ? '{ cleanup }' : ''}) => {${icons ? `
     const { registerIcons } = await import('@prismora/elements/icon');
-    const { ${icons} } = await import('@prismora/icons');
-    registerIcons([${icons}]);
+    const { ${icons.replaceAll(' as ', ': ')} } = await import('@prismora/icons');
+    registerIcons([${iconLocals}]);` : ''}${behavior ? `${data ? `
+    const { data } = await import('${data}');` : ''}
+    const { setup } = await import('${behavior}');
+    cleanup(setup(root.value${typed ? '!' : ''}${data ? ', data' : ''}));` : ''}
   }, { strategy: 'document-ready' });` : ''}
-  return <div style="display: contents" dangerouslySetInnerHTML={html} />;
+  return <div${behavior ? ' ref={root}' : ''} style="display: contents" dangerouslySetInnerHTML={html} />;
 });
 `;
 }
 
+/** The HTML page is a module script followed by markup. */
+function splitHtmlPage(code: string) {
+  const script = code.match(/^<script type="module">\n([\s\S]*?)<\/script>\n*/);
+  return { script: script?.[1] ?? '', markup: code.slice(script?.[0].length ?? 0).trim() };
+}
+
+/**
+ * An Astro page from the HTML page. Astro bundles a <script> only in .astro files, and reads "{" in their markup as
+ * an expression, so the markup goes in as a string and the script as a processed <script>.
+ */
+function astroPage(code: string, title: string, layout: string | undefined, themeCss: string | undefined) {
+  const { script, markup } = splitHtmlPage(code);
+  const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
+  const body = '<Fragment set:html={html} />';
+  const lines = script.split('\n').map((l) => l.replace(/^ {2}/, '')).filter((l) => l !== "import '@prismora/css';");
+  const page = layout
+    ? `<Layout title=${JSON.stringify(title)}>\n  ${body}\n</Layout>`
+    : `<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n    <title>${title}</title>\n    <script is:inline data-prismora set:html={noFlashScript}></script>\n  </head>\n  <body>\n    ${body}\n  </body>\n</html>`;
+  const front = layout
+    ? [`import Layout from '${layout}';`]
+    : [`import '@prismora/css';`, ...(themeCss ? [`import '${themeCss}';`] : []), `import { noFlashScript } from '@prismora/theme';`];
+  const scriptBody = lines.map((l) => (l ? `  ${l}` : l)).join('\n').replace(/\n+$/, '');
+  return `---\n${front.join('\n')}\n\n// The page is plain HTML: Prismora components are custom elements, so Astro renders the markup as it is.\nconst html = \`\n${html}\n\`;\n---\n${page}\n\n<script>\n${scriptBody}\n</script>\n`;
+}
+
 function addCmd(name: string | undefined) {
-  if (!name) throw new CliError('Usage: prismora add <component|pattern>');
+  if (!name) throw new CliError('Usage: prismora add <component|pattern|app-shell>');
   const s = settings();
   const project = detectProject(process.cwd());
   const kind = s.framework && isKind(s.framework) ? s.framework : project.kind;
@@ -432,16 +467,28 @@ function addCmd(name: string | undefined) {
   if (!FRAMEWORKS.includes(fw)) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
   // Projects without TypeScript get .jsx pages.
   const x = project.ts ? 'tsx' : 'jsx';
-  if (PATTERN_IDS.includes(name)) {
-    const p = scaffoldPage(name, fw);
-    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
+  if (name === 'app-shell') {
+    const p = scaffoldShell(fw);
+    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code).replace(/\((\{ children \}|props): \{[^)]*\}\)/, '($1)');
+    // Icons register in the browser: in the Next App Router the shell is a client component (its children need not be).
+    if (kind === 'next' && fw === 'react') p.code = `'use client';\n\n${p.code}`;
     if (flags.json) return emit(p, () => '');
-    // The setup hint is for projects that have not run init yet (init writes prismora.json).
-    info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
+    info(`${p.title} (${fw}) — ${p.description}\n${p.usage}\n`);
     let file = flags.out;
     if (!file && flags.write) {
+      const base = existsSync('src') ? 'src' : kind === 'react-router' || (kind === 'nuxt' && existsSync('app')) ? 'app' : '.';
+      const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
+      file = fw === 'angular' ? join(base, 'app', 'app-shell', 'app-shell.component.ts')
+        : fw === 'svelte' ? join(base, kind === 'sveltekit' ? 'lib' : 'components', 'AppShell.svelte')
+          : fw === 'html' ? 'app-shell.html' : join(base, 'components', `AppShell.${ext}`);
+    }
+    return writeOrPrint(p.code, file, { keep: true });
+  }
+  if (PATTERN_IDS.includes(name)) {
+    let file = flags.out;
+    const dir = s.pages ?? 'src/pages';
+    if (!file && flags.write) {
       const pascal = toPascal(name);
-      const dir = s.pages ?? 'src/pages';
       // Only when the code matches the project's framework does the file go into its routing folder.
       const byKind: Record<string, string> = {
         // App Router: <dir>/<name>/page.tsx; Pages Router (pages/ folder): <dir>/<name>.tsx.
@@ -449,16 +496,46 @@ function addCmd(name: string | undefined) {
         'react-router': join(dir, `${name}.${x}`), 'tanstack-start': join(dir, `${name}.${x}`), 'solid-start': join(dir, `${name}.${x}`),
         preact: join(dir, `${pascal}.${x}`), lit: join(dir, `${name}.html`), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
         react: join(dir, `${pascal}.${x}`), solid: join(dir, `${pascal}.${x}`), vue: join(dir, `${pascal}.vue`), svelte: join(dir, `${pascal}.svelte`),
-        astro: join(dir, `${name}.html`), angular: join(dir, name, `${name}.component.ts`), html: join(dir, `${name}.html`),
+        astro: join(dir, `${name}.astro`), angular: join(dir, name, `${name}.component.ts`), html: join(dir, `${name}.html`),
         qwik: join(dir, name, `index.${x}`),
       };
       const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
       file = KINDS[kind].fw === fw ? byKind[kind] : join(dir, `${pascal}.${ext}`);
-      if (file && existsSync(file) && !flags.force) throw new CliError(`${file} already exists; pass --force to replace it, or -o <file> to choose another path.`);
+    }
+    if (file && existsSync(file) && !flags.force) throw new CliError(`${file} already exists; pass --force to replace it, or -o <file> to choose another path.`);
+    // The template's data and behaviour files go into <source folder>/prismora/<id>/, not beside the page:
+    // routers treat every file in a pages folder as a route.
+    const top = dir.split(/[\\/]/)[0]!;
+    const base = top === 'src' || top === 'app' ? top : existsSync('src') ? 'src' : '.';
+    const supportDir = join(base, 'prismora', name);
+    const p = scaffoldPage(name, fw, { js: !project.ts, from: file ? rel(file, supportDir) : `./prismora/${name}` });
+    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
+    // Preact has its own hooks; the React wrappers work through the preset's compat alias.
+    if (kind === 'preact' && fw === 'react') p.code = p.code.replace("import { useEffect, useRef } from 'react';", "import { useEffect, useRef } from 'preact/hooks';").replace("'use client';\n", '');
+    const support = p.files.map((f) => ({ file: join(base, f.path), code: f.code }));
+    if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
+    // The setup hint is for projects that have not run init yet (init writes prismora.json).
+    info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
+    if (file) {
+      // Check every file before writing any: a half-written template is worse than none.
+      const changed = support.filter((f) => existsSync(f.file) && readFileSync(f.file, 'utf8').replaceAll('\r\n', '\n') !== f.code);
+      if (changed.length && !flags.force) throw new CliError(`${changed.map((f) => f.file).join(' and ')} already exist${changed.length === 1 ? 's' : ''} with other content; pass --force to replace ${changed.length === 1 ? 'it' : 'them'}.`);
+      for (const f of support) {
+        if (existsSync(f.file) && !changed.includes(f)) continue;
+        mkdirSync(dirname(resolve(f.file)), { recursive: true });
+        writeFileSync(f.file, f.code);
+        info(`✓ wrote ${f.file} (${(f.code.length / 1024).toFixed(1)} KB)`);
+      }
+    } else if (support.length) {
+      info(`This page imports ${support.map((f) => f.file).join(' and ')}. Run with --write to create the page and both files, or --json to get all three.\n`);
     }
     const keep = { keep: true };
     if (file && KINDS[kind].fw === fw && kind === 'qwik' && /index\.[jt]sx$/.test(file)) {
-      return writeOrPrint(qwikRoute(p.code, '@qwik.dev/core' in project.deps ? '@qwik.dev/core' : '@builder.io/qwik'), file, keep);
+      return writeOrPrint(qwikRoute(p.code, '@qwik.dev/core' in project.deps ? '@qwik.dev/core' : '@builder.io/qwik', project.ts), file, keep);
+    }
+    if (file && KINDS[kind].fw === fw && kind === 'astro' && file.endsWith('.astro')) {
+      const layout = ['src/layouts/Layout.astro', 'src/layouts/BaseLayout.astro', 'src/layouts/Base.astro'].find((f) => existsSync(f));
+      return writeOrPrint(astroPage(p.code, p.title, layout && rel(file, layout), s.css ? rel(file, s.css) : undefined), file, keep);
     }
     // A written .html page must be a whole document: reuse the project's index.html <head> (theme, no-flash script, styles).
     if (file && fw === 'html' && file.endsWith('.html')) {
@@ -502,7 +579,7 @@ function addCmd(name: string | undefined) {
   }
   let c: ReturnType<typeof getComponent>;
   try { c = getComponent(name, fw); } catch {
-    throw new CliError(`"${name}" is not a component or a pattern. Run prismora list (components) or prismora list patterns.`);
+    throw new CliError(`"${name}" is not a component, a pattern or app-shell. Run prismora list (components) or prismora list patterns.`);
   }
   if (flags.json) return emit(c, () => '');
   info(`${c.tag} — ${c.description.split('\n')[0]}\nDocs: ${c.docs}\n`);

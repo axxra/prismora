@@ -42,4 +42,4 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'));
+export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'), 'sourceLabel targetLabel');

@@ -3,8 +3,9 @@
  * No I/O here: everything is derived from components.json, the catalog and @prismora/theme.
  */
 import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
-import { CATALOG, FRAMEWORKS, catalogEntry, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
-import { PATTERNS } from '@prismora/elements/patterns';
+import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
+import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
+import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import {
   DEFAULT_THEME, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/theme';
@@ -270,7 +271,17 @@ export function validateMarkup(markup: string) {
 }
 
 /* ------------------------------------------------------------------ */
-export function scaffoldPage(pattern: string, framework: Framework = 'html') {
+export interface ScaffoldOptions {
+  /** Folder of the template's data and behaviour files as the page imports them (default `./prismora/<id>`). */
+  from?: string;
+  /** JavaScript support files, for projects without TypeScript. */
+  js?: boolean;
+}
+
+/** One file a template needs besides its page. `path` is relative to the project's source folder. */
+export interface ScaffoldFile { path: string; code: string }
+
+export function scaffoldPage(pattern: string, framework: Framework = 'html', opts: ScaffoldOptions = {}) {
   const p = PATTERNS.find((x) => x.id === pattern);
   if (!p) throw new Error(`Unknown pattern "${pattern}". Available: ${PATTERNS.map((x) => x.id).join(', ')}.`);
   const setup: Record<Framework, string> = {
@@ -282,7 +293,33 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html') {
     angular: "Run `npx @prismora/cli init` once, or add @prismora/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
   const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
-  return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name) };
+  if (!p.source) return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name), files: [] as ScaffoldFile[] };
+  // A template with sample data and behaviour: the page renders from `data` and runs `setup` once mounted.
+  const sources = PATTERN_SOURCES[p.id] ?? {};
+  const x = opts.js ? 'js' : 'ts';
+  const files: ScaffoldFile[] = (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/${p.id}/${k}.${x}`, code: sources[k][x] }] : []));
+  const code = snippet(p.source, framework, name, { data: p.data, behavior: !!sources.behavior, from: opts.from ?? `./prismora/${p.id}` });
+  return {
+    id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code, files,
+    note: `The page imports ${files.map((f) => f.path).join(' and ')}: write them next to your other source files (\`npx @prismora/cli add ${p.id} --write\` does it). data holds the sample rows to replace with your API; behavior makes the controls work.`,
+  };
+}
+
+/**
+ * The app shell as a layout component: sidebar, app bar and the place for the page. It is the shell of the
+ * application templates, with navigation that highlights the open page by its URL.
+ */
+export function scaffoldShell(framework: Framework = 'html') {
+  return {
+    id: 'app-shell', title: 'App shell', framework,
+    description: 'Layout for an app: sidebar navigation, app bar with search and account menu, and the page. Sidebar, icon rail or drawer on the web; tab bar and labelled rail in native mode.',
+    usage: framework === 'html'
+      ? 'Put the page inside <main class="pm-app-content">.'
+      : framework === 'angular'
+        ? 'Add AppShellComponent to the imports of your root component and wrap <router-outlet /> in <app-app-shell>.'
+        : 'Wrap your pages in <AppShell>…</AppShell>, in the root layout of your router. Change the navigation items, brand and account menu in the file.',
+    code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell'),
+  };
 }
 
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);

@@ -12,7 +12,7 @@
   }));
 
   /** Display options from the gallery frame (postMessage) or the URL (full screen); kept across prototype links. */
-  type Options = { mode?: string | null; theme?: string | null; surface?: string | null; radius?: string | null; density?: string | null; mobile?: string | null; dir?: string | null };
+  type Options = { mode?: string | null; theme?: string | null; surface?: string | null; radius?: string | null; density?: string | null; mobile?: string | null; dir?: string | null; state?: string | null };
   let options: Options | undefined;
   const token = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,32}$/.test(v) ? v : undefined);
   function applyOptions() {
@@ -30,15 +30,26 @@
       root.setAttribute('mobile', value);
       for (const el of document.querySelectorAll('[data-pm-preview] [mobile]')) el.setAttribute('mobile', value);
     }
+    // The State control: every region of the page that has states shows the chosen one.
+    if (options.state === 'ready' || options.state === 'loading' || options.state === 'empty' || options.state === 'error') {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-pm-preview] [data-state]')) el.dataset.state = options.state;
+    }
   }
-  // A prototype link swaps the template markup (fresh `mobile` on its shell): apply the options to the new page.
-  afterNavigate(() => { void tick().then(applyOptions); });
+  // The template's behaviour module makes its controls work, exactly as it does in an app.
+  let root: HTMLElement | undefined = $state();
+  let stop: (() => void) | undefined;
+  function start() {
+    stop?.();
+    stop = root && data.pattern.behavior ? data.pattern.behavior(root, data.pattern.data as never) : undefined;
+  }
+  // A prototype link swaps the template markup (fresh `mobile` on its shell): start the new page and apply the options.
+  afterNavigate(() => { void tick().then(() => { start(); applyOptions(); }); });
 
   onMount(() => {
-    // Opened directly (not in the gallery frame): ?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web
+    // Opened directly (not in the gallery frame): ?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web&state=loading|empty|error
     const q = new URLSearchParams(location.search);
     if ([...q.keys()].length) {
-      options = { mode: q.get('mode'), theme: q.get('theme'), surface: q.get('surface'), radius: q.get('radius'), density: q.get('density'), mobile: q.get('mobile'), dir: q.get('dir') };
+      options = { mode: q.get('mode'), theme: q.get('theme'), surface: q.get('surface'), radius: q.get('radius'), density: q.get('density'), mobile: q.get('mobile'), dir: q.get('dir'), state: q.get('state') };
       applyOptions();
     }
     const onMessage = (e: MessageEvent) => {
@@ -65,10 +76,10 @@
       toast({ id: 'placeholder-route', title: 'Placeholder link', description: `In your app this opens ${link.dataset.route}.`, tone: 'info' });
     };
     document.addEventListener('click', onClick);
-    return () => { document.removeEventListener('submit', onSubmit); document.removeEventListener('click', onClick); removeEventListener('message', onMessage); };
+    return () => { stop?.(); document.removeEventListener('submit', onSubmit); document.removeEventListener('click', onClick); removeEventListener('message', onMessage); };
   });
 </script>
 
-<div data-pm-preview>
+<div data-pm-preview bind:this={root} class="pm-contents">
   {@html html}
 </div>

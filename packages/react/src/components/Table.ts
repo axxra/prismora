@@ -43,4 +43,4 @@ export interface TableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmRowClick?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'));
+export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'), 'emptyText maxHeight rowClickable');

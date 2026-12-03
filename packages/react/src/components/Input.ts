@@ -74,4 +74,4 @@ export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Input = /* @__PURE__ */ createComponent<PmInput, InputProps>('pm-input', { onPmClear: 'pm-clear', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/input'));
+export const Input = /* @__PURE__ */ createComponent<PmInput, InputProps>('pm-input', { onPmClear: 'pm-clear', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/input'), 'iconStart iconEnd passwordToggle showCount hideLabel');

@@ -32,4 +32,4 @@ export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const Progress = /* @__PURE__ */ createComponent<PmProgress, ProgressProps>('pm-progress', { }, () => import('@prismora/elements/progress'));
+export const Progress = /* @__PURE__ */ createComponent<PmProgress, ProgressProps>('pm-progress', { }, () => import('@prismora/elements/progress'), 'hideLabel showValue');

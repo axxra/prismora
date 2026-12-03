@@ -8,7 +8,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
-  FRAMEWORKS, PATTERN_IDS, SITE, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, SITE, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateMarkup,
 } from './tools';
 
 const framework = z.enum(FRAMEWORKS as [string, ...string[]]).default('html').describe('Output flavour: html, react, vue, svelte, solid or angular.');
@@ -103,11 +103,20 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
 
   tool('scaffold_page', {
     title: 'Scaffold page',
-    description: `Starter page built from Prismora components. Patterns: ${PATTERN_IDS.join(', ')}.`,
+    description: `Starter page built from Prismora components. Returns the page code and, for templates with working controls, \`files\`: a data module and a behaviour module the page imports. Patterns: ${PATTERN_IDS.join(', ')}.`,
     inputSchema: { pattern: z.enum(PATTERN_IDS as [string, ...string[]]), framework },
     annotations: ro,
   }, async ({ pattern, framework: fw }) => {
     try { return json(scaffoldPage(pattern, fw as never)); } catch (e) { return fail(e); }
+  });
+
+  tool('scaffold_app_shell', {
+    title: 'Scaffold app shell',
+    description: 'Layout component for an app: sidebar navigation, app bar and the place for the page (pm-app). Responsive on the web; tab bar and labelled rail in native mode. Use it once, around the pages.',
+    inputSchema: { framework },
+    annotations: ro,
+  }, async ({ framework: fw }) => {
+    try { return json(scaffoldShell(fw as never)); } catch (e) { return fail(e); }
   });
 
   return server;

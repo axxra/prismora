@@ -30,4 +30,4 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmDismiss?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/banner'));
+export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/banner'), 'storageKey');

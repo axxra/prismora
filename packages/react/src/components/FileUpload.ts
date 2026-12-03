@@ -41,4 +41,4 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmReject?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'));
+export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles');

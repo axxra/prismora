@@ -32,4 +32,4 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmCopy?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy' }, () => import('@prismora/elements/code-block'));
+export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy' }, () => import('@prismora/elements/code-block'), 'lineNumbers maxLines hideCopy');

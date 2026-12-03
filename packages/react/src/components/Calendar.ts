@@ -34,4 +34,4 @@ export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'));
+export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'firstDay');

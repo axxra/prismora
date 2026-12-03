@@ -56,40 +56,6 @@ export const dashboard: Pattern = {
 </div>`),
 };
 
-export const orders: Pattern = {
-  id: 'orders',
-  title: 'Orders table',
-  category: 'Application',
-  app: true,
-  description: 'Records management: status tabs with counts, search, filters, sortable and selectable table, bulk actions, paging and CSV export.',
-  html: shell('orders', `<div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-  <pm-breadcrumb label="Breadcrumb">
-    <pm-breadcrumb-item href="/dashboard">Overview</pm-breadcrumb-item>
-    <pm-breadcrumb-item current>Orders</pm-breadcrumb-item>
-  </pm-breadcrumb>
-  <div class="pm-cluster">
-    <h1 class="pm-text-2xl pm-heading">Orders</h1>
-    <span class="pm-spacer"></span>
-    <pm-button variant="outline" tone="neutral" size="sm" icon-start="upload">Import</pm-button>
-    <pm-button size="sm" icon-start="plus">New order</pm-button>
-  </div>
-</div>
-<pm-tabs label="Order status" variant="pills">
-  <pm-tab count="1284">All</pm-tab>
-  <pm-tab count="12" count-label="{count} need action">Pending</pm-tab>
-  <pm-tab>Paid</pm-tab>
-  <pm-tab>Refunded</pm-tab>
-  <pm-tab-panel>
-    <pm-data-table label="Orders" row-key="id" selectable searchable column-picker exportable page-size="8" page-sizes="[8,25,50]" stack="auto"
-      columns='[{"key":"id","label":"Order","sortable":true},{"key":"customer","label":"Customer","sortable":true},{"key":"date","label":"Date","type":"date","sortable":true},{"key":"channel","label":"Channel","filter":"select"},{"key":"status","label":"Status","type":"badge","filter":"select","tones":{"Paid":"success","Pending":"warning","Refunded":"neutral","Failed":"danger"}},{"key":"total","label":"Total","type":"currency","align":"end","sortable":true,"aggregate":"sum"}]'
-      rows='[{"id":"#4821","customer":"Grace Hopper","date":"2026-11-30","channel":"Web","status":"Paid","total":240},{"id":"#4820","customer":"Alan Turing","date":"2026-11-30","channel":"App","status":"Pending","total":89},{"id":"#4819","customer":"Katherine Johnson","date":"2026-11-29","channel":"Web","status":"Paid","total":1200},{"id":"#4818","customer":"Linus Pauling","date":"2026-11-29","channel":"Store","status":"Refunded","total":49},{"id":"#4817","customer":"Ada Lovelace","date":"2026-11-28","channel":"App","status":"Paid","total":310},{"id":"#4816","customer":"Margaret Hamilton","date":"2026-11-28","channel":"Web","status":"Failed","total":72},{"id":"#4815","customer":"Tim Berners-Lee","date":"2026-11-27","channel":"Web","status":"Paid","total":560},{"id":"#4814","customer":"Barbara Liskov","date":"2026-11-27","channel":"Store","status":"Pending","total":145},{"id":"#4813","customer":"Donald Knuth","date":"2026-11-26","channel":"App","status":"Paid","total":95},{"id":"#4812","customer":"Frances Allen","date":"2026-11-26","channel":"Web","status":"Paid","total":780},{"id":"#4811","customer":"Edsger Dijkstra","date":"2026-11-25","channel":"Store","status":"Refunded","total":64},{"id":"#4810","customer":"Radia Perlman","date":"2026-11-25","channel":"Web","status":"Paid","total":430}]'></pm-data-table>
-  </pm-tab-panel>
-  <pm-tab-panel><pm-empty-state icon="clock" heading="12 orders need action" heading-level="2" description="Pending orders appear here until they are paid or cancelled."></pm-empty-state></pm-tab-panel>
-  <pm-tab-panel><pm-empty-state icon="check-circle" heading="Paid orders" heading-level="2" description="Filter the full list by status to see paid orders."></pm-empty-state></pm-tab-panel>
-  <pm-tab-panel><pm-empty-state icon="rotate-ccw" heading="No refunds this week" heading-level="2" description="Refunded orders will be listed here."></pm-empty-state></pm-tab-panel>
-</pm-tabs>`, { search: 'Search orders…' }),
-};
-
 export const inbox: Pattern = {
   id: 'inbox',
   title: 'Inbox',

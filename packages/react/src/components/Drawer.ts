@@ -35,4 +35,4 @@ export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmClose?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/drawer'));
+export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/drawer'), 'placement:side mobileVariant');

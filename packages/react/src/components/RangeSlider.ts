@@ -45,4 +45,4 @@ export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'));
+export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'), 'minGap showValue');

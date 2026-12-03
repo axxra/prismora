@@ -87,6 +87,7 @@
       }
       & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); align-self: center; }
       & :where(tbody td.pm-table-empty) { display: block; }
+      & :where(tbody td) > :where(.pm-badge, pm-badge, .pm-tag, pm-tag) { justify-self: start; }
     }
   }
 }

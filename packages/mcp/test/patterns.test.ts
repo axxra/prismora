@@ -4,6 +4,7 @@ import { PATTERNS, PATTERN_ROUTES, PATTERN_CATEGORIES } from '@prismora/elements
 import { FRAMEWORKS, snippet } from '@prismora/elements/catalog';
 import { ICON_NAMES } from '@prismora/icons/all';
 import { validateMarkup } from '../src/tools';
+import baseline from './inline-styles.json';
 
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 
@@ -18,6 +19,28 @@ test('ids, titles and categories are unique and known', () => {
   for (const id of Object.values(PATTERN_ROUTES)) expect(PATTERNS.some((p) => p.id === id)).toBe(true);
   // Every category has templates.
   for (const c of PATTERN_CATEGORIES) expect(PATTERNS.some((p) => p.category === c)).toBe(true);
+});
+
+/**
+ * Inline styles are being replaced by layout classes (.pm-page-header, .pm-filter-bar, .pm-bento, …). A template may
+ * keep at most two style attributes, and only to set --pm-* variables. Templates written before that rule are listed
+ * in inline-styles.json with what they had; the numbers may only go down, and a rebuilt template leaves the list.
+ */
+test('inline styles: only --pm-* variables, at most two per template (older templates may not get worse)', () => {
+  const allowed = baseline as Record<string, { raw: number; all: number }>;
+  const worse: string[] = [];
+  const stale: string[] = [];
+  for (const p of PATTERNS) {
+    const styles = [...p.html.matchAll(/\sstyle="([^"]*)"/g)].map((m) => m[1]!);
+    const raw = styles.filter((s) => s.split(';').map((d) => d.trim()).filter(Boolean).some((d) => !d.startsWith('--pm-'))).length;
+    const limit = allowed[p.id] ?? { raw: 0, all: 2 };
+    if (raw > limit.raw || styles.length > Math.max(limit.all, 2)) worse.push(`${p.id}: ${raw} with plain CSS (limit ${limit.raw}), ${styles.length} in all (limit ${Math.max(limit.all, 2)})`);
+    if (allowed[p.id] && (raw < limit.raw || styles.length < limit.all)) stale.push(`${p.id}: now { "raw": ${raw}, "all": ${styles.length} }`);
+  }
+  expect(worse).toEqual([]);
+  // Lower the recorded numbers when a template improves, so it cannot slip back.
+  expect(stale).toEqual([]);
+  for (const id of Object.keys(allowed)) expect(PATTERNS.some((p) => p.id === id), `inline-styles.json lists "${id}", which is not a template`).toBe(true);
 });
 
 describe.each(PATTERNS.map((p) => [p.id, p] as const))('%s', (_id, p) => {

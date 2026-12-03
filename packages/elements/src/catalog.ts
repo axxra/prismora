@@ -716,6 +716,161 @@ const svelteText = (key: string, v: string) => (v.includes('{') ? `${key}={${JSO
 
 interface Node { tag: string; attrs: [string, string | true][]; children: (Node | string)[] }
 
+/*
+ * Bindings in template sources. The language is three things and nothing else (no expressions):
+ *   {{path}}                                  in text and attribute values (a.b.c; a whole-value attribute keeps its type)
+ *   <template each="path" as="name">…</template>   one root element per item
+ *   <template if="path">…</template>           also if="!path"
+ * expand() fills them in from sample data; snippet() turns them into each framework's own syntax.
+ */
+const PATH = String.raw`[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*`;
+const BIND = new RegExp(String.raw`\{\{\s*(${PATH})\s*\}\}`, 'g');
+const WHOLE = new RegExp(String.raw`^\{\{\s*(${PATH})\s*\}\}$`);
+const CONDITION = new RegExp(`^!?${PATH}$`);
+type Scope = Record<string, unknown>;
+const lookup = (path: string, scope: Scope): unknown => path.split('.').reduce<unknown>((v, k) => (v == null ? undefined : (v as Scope)[k]), scope);
+/** A value that is shown: a path the data does not have is a mistake in the template, not an empty string. */
+const need = (path: string, scope: Scope): unknown => {
+  const v = lookup(path, scope);
+  if (v === undefined) throw new Error(`{{${path}}}: the data has no "${path}"`);
+  return v;
+};
+const attrOf = (n: Node, key: string) => { const v = n.attrs.find(([k]) => k === key)?.[1]; return typeof v === 'string' ? v : undefined; };
+const escapeText = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const escapeAttr = (v: unknown) => escapeText(v).replace(/"/g, '&quot;');
+
+/** Fill a template's bindings from data: the result is plain nodes. */
+function resolve(nodes: (Node | string)[], scope: Scope): (Node | string)[] {
+  const out: (Node | string)[] = [];
+  for (const n of nodes) {
+    if (typeof n === 'string') { out.push(n.replace(BIND, (_, p: string) => escapeText(need(p, scope)))); continue; }
+    const each = n.tag === 'template' ? attrOf(n, 'each') : undefined;
+    const cond = n.tag === 'template' ? attrOf(n, 'if') : undefined;
+    // Any other <template> (a data-table cell template) keeps its own {{field}} placeholders.
+    if (n.tag === 'template' && !each && !cond) { out.push(n); continue; }
+    if (each) {
+      const list = lookup(each, scope);
+      if (!Array.isArray(list)) throw new Error(`<template each="${each}">: "${each}" is not a list in the data`);
+      const as = attrOf(n, 'as') ?? 'item';
+      for (const item of list) out.push(...resolve(n.children, { ...scope, [as]: item }));
+      continue;
+    }
+    if (cond) {
+      if (!CONDITION.test(cond)) throw new Error(`<template if="${cond}">: only a path or !path is allowed`);
+      const value = lookup(cond.replace(/^!/, ''), scope);
+      if (cond.startsWith('!') ? !value : !!value) out.push(...resolve(n.children, scope));
+      continue;
+    }
+    const attrs: Node['attrs'] = [];
+    for (const [k, v] of n.attrs) {
+      if (typeof v !== 'string' || !v.includes('{{')) { attrs.push([k, v]); continue; }
+      const whole = WHOLE.exec(v)?.[1];
+      if (!whole) { attrs.push([k, v.replace(BIND, (_, p: string) => escapeAttr(need(p, scope)))]); continue; }
+      const value = need(whole, scope);
+      if (value === true) attrs.push([k, true]);
+      else if (value === false || value == null) continue;
+      else if (typeof value === 'object') attrs.push([k, JSON.stringify(value).replace(/&/g, '&amp;').replace(/'/g, '&#39;')]);
+      else attrs.push([k, escapeAttr(value)]);
+    }
+    out.push({ tag: n.tag, attrs, children: resolve(n.children, scope) });
+  }
+  return out;
+}
+
+/** A template source with its bindings filled in from `data`: plain HTML. */
+export function expand(source: string, data: Record<string, unknown>): string {
+  return render(resolve(parse(source), data), 'html');
+}
+
+/** What the renderer knows inside a bound template: sample values (to tell objects from text) and loop variables. */
+interface BindCtx { scope: Scope; vars: string[]; used: Set<string> }
+/** Remember which top-level names of the data the page reads. */
+const note = (path: string, ctx: BindCtx) => { const root = path.replace(/^!/, '').split('.')[0]!; if (!ctx.vars.includes(root)) ctx.used.add(root); };
+
+function boundText(t: string, fw: Framework, ctx: BindCtx): string {
+  const literal = (x: string) => (fw === 'angular' ? x.replace(/[@{}]/g, (c) => `&#${c.charCodeAt(0)};`) : x);
+  let out = '';
+  let last = 0;
+  for (const m of t.matchAll(BIND)) {
+    note(m[1]!, ctx);
+    out += literal(t.slice(last, m.index)) + (fw === 'vue' || fw === 'angular' ? `{{ ${m[1]} }}` : `{${m[1]}}`);
+    last = m.index + m[0].length;
+  }
+  return out + literal(t.slice(last));
+}
+
+function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, ctx: BindCtx): string {
+  for (const m of v.matchAll(BIND)) note(m[1]!, ctx);
+  const whole = WHOLE.exec(v)?.[1];
+  const sample = whole ? lookup(whole, ctx.scope) : '';
+  // Objects, arrays and booleans are set as properties; text and numbers as attributes.
+  const rich = typeof sample === 'object' || typeof sample === 'boolean';
+  const pm = n.tag.startsWith('pm-');
+  const template = `\`${v.replace(/[\`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(BIND, (_, p: string) => `\${${p}}`)}\``;
+  const expr = whole ?? template;
+  switch (fw) {
+    case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k}={${expr}}`;
+    case 'solid': return `${pm && rich ? `prop:${camel(k)}` : k}={${expr}}`;
+    case 'vue': return `:${k}="${expr}"`;
+    case 'svelte': { const key = wrap ? propName(k) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
+    case 'angular': {
+      // Interpolation sets a property of the same name, which a dashed attribute does not have: bind the camel-case
+      // property of an element, and the attribute itself for data-*, aria-* and `for`.
+      const target = /^(data|aria)-/.test(k) || (!pm && k === 'for') ? `attr.${k}` : pm ? camel(k) : rich ? k : undefined;
+      if (!target) return `${k}="${v.replace(BIND, (_, p: string) => `{{ ${p} }}`)}"`;
+      const parts: string[] = [];
+      let last = 0;
+      for (const m of v.matchAll(BIND)) {
+        if (m.index > last) parts.push(`'${v.slice(last, m.index).replace(/[\\']/g, '\\$&')}'`);
+        parts.push(m[1]!);
+        last = m.index + m[0].length;
+      }
+      if (last < v.length) parts.push(`'${v.slice(last).replace(/[\\']/g, '\\$&')}'`);
+      return `[${target}]="${parts.join(' + ')}"`;
+    }
+    default: return `${k}="${v}"`;
+  }
+}
+
+/** <template each> and <template if> in a framework's own syntax. */
+function boundBlock(n: Node, fw: Framework, depth: number, ctx: BindCtx): string | undefined {
+  const pad = '  '.repeat(depth);
+  const each = attrOf(n, 'each');
+  const cond = attrOf(n, 'if');
+  if (each) {
+    note(each, ctx);
+    const as = attrOf(n, 'as') ?? 'item';
+    const elements = n.children.filter((c) => typeof c !== 'string');
+    if (elements.length !== 1 || n.children.length !== 1) throw new Error(`<template each="${each}"> needs exactly one root element`);
+    const list = lookup(each, ctx.scope);
+    const inner: BindCtx = { ...ctx, vars: [...ctx.vars, as], scope: { ...ctx.scope, [as]: Array.isArray(list) ? list[0] : undefined } };
+    const index = ['i', 'j', 'k'][ctx.vars.length] ?? `i${ctx.vars.length}`;
+    const body = render(n.children, fw, depth + 1, inner);
+    switch (fw) {
+      case 'react': return `${pad}{${each}.map((${as}, ${index}) => (\n${body.replace(/^(\s*<[\w.-]+)/, `$1 key={${index}}`)}\n${pad}))}`;
+      case 'solid': return `${pad}{${each}.map((${as}) => (\n${body}\n${pad}))}`;
+      case 'vue': return `${pad}<template v-for="(${as}, ${index}) in ${each}" :key="${index}">\n${body}\n${pad}</template>`;
+      case 'svelte': return `${pad}{#each ${each} as ${as}}\n${body}\n${pad}{/each}`;
+      case 'angular': return `${pad}@for (${as} of ${each}; track $index) {\n${body}\n${pad}}`;
+      default: return undefined;
+    }
+  }
+  if (cond) {
+    if (!CONDITION.test(cond)) throw new Error(`<template if="${cond}">: only a path or !path is allowed`);
+    note(cond, ctx);
+    const many = n.children.length > 1;
+    const body = render(n.children, fw, depth + (many && (fw === 'react' || fw === 'solid') ? 2 : 1), ctx);
+    switch (fw) {
+      case 'react': case 'solid': return many ? `${pad}{${cond} && (\n${pad}  <>\n${body}\n${pad}  </>\n${pad})}` : `${pad}{${cond} && (\n${body}\n${pad})}`;
+      case 'vue': return `${pad}<template v-if="${cond}">\n${body}\n${pad}</template>`;
+      case 'svelte': return `${pad}{#if ${cond}}\n${body}\n${pad}{/if}`;
+      case 'angular': return `${pad}@if (${cond}) {\n${body}\n${pad}}`;
+      default: return undefined;
+    }
+  }
+  return undefined;
+}
+
 /** Minimal parser for the demo subset of HTML (no comments/scripts). */
 function parse(html: string): (Node | string)[] {
   const root: Node = { tag: '#root', attrs: [], children: [] };
@@ -738,15 +893,22 @@ function parse(html: string): (Node | string)[] {
   return root.children;
 }
 
-function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
+function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCtx): string {
   const pad = '  '.repeat(depth);
   return nodes.map((n) => {
     // Angular templates read @ and braces as syntax; in text they are written as character references.
-    const text = (t: string) => (fw === 'angular' ? t.replace(/[@{}]/g, (c) => `&#${c.charCodeAt(0)};`) : t);
+    const text = (t: string) => (ctx && t.includes('{{') ? boundText(t, fw, ctx) : fw === 'angular' ? t.replace(/[@{}]/g, (c) => `&#${c.charCodeAt(0)};`) : t);
     if (typeof n === 'string') return pad + text(n);
+    if (ctx && n.tag === 'template') {
+      const block = boundBlock(n, fw, depth, ctx);
+      if (block !== undefined) return block;
+      // Not each or if: the element's own template, rendered as written.
+      return render([n], fw, depth);
+    }
     const wrap = n.tag.startsWith('pm-') && fw !== 'html' && fw !== 'solid' && fw !== 'angular';
     const name = wrap ? pascalName(n.tag) : n.tag;
     const attrs = n.attrs.map(([k, v]) => {
+      if (ctx && typeof v === 'string' && v.includes('{{')) return boundAttr(n, k, v, fw, wrap, ctx);
       // Array attributes written as comma lists (labels="Jan,Feb") are typed arrays on the wrappers.
       if (typeof v === 'string' && wrap && !isJson(v) && attrType(n.tag, k) === 'json' && v.includes(',')) {
         const items = v.split(',').map((x) => x.trim());
@@ -796,12 +958,12 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
         if (sl) named.set(sl, [...(named.get(sl) ?? []), { ...(c as Node), attrs: (c as Node).attrs.filter(([k]) => k !== 'slot') }]);
       }
       const inner = [
-        ...(plain.length ? [render(plain, fw, depth + 1)] : []),
-        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camel(sl)}()}\n${render(nodes, fw, depth + 2)}\n${pad}  {/snippet}`),
+        ...(plain.length ? [render(plain, fw, depth + 1, ctx)] : []),
+        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camel(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
       ];
       return `${pad}${open}>\n${inner.join('\n')}\n${pad}</${name}>`;
     }
-    return `${pad}${open}>\n${render(n.children, fw, depth + 1)}\n${pad}</${name}>`;
+    return `${pad}${open}>\n${render(n.children, fw, depth + 1, ctx)}\n${pad}</${name}>`;
   }).join('\n');
 }
 
@@ -832,7 +994,17 @@ function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
  * Convert canonical HTML to a framework's syntax. React and Solid output is a default-exported component named
  * `name` (default `Demo`), so it works as an imported component and as a route file (Next.js page.tsx).
  */
-export function snippet(html: string, fw: Framework, name = 'Demo'): string {
+export interface SnippetOptions {
+  /** Sample data of a template whose markup has bindings: the page imports it and renders from it. */
+  data?: Record<string, unknown>;
+  /** The template has a behaviour module: the page runs it once mounted and cleans up when it leaves. */
+  behavior?: boolean;
+  /** Folder of the template's `data` and `behavior` modules as the page imports them (default `./`). */
+  from?: string;
+}
+
+export function snippet(html: string, fw: Framework, name = 'Demo', opts: SnippetOptions = {}): string {
+  if (opts.data || opts.behavior) return boundSnippet(html, fw, name, opts);
   const nodes = parse(html);
   usesCssProperties = false;
   const body = render(nodes, fw);
@@ -863,5 +1035,105 @@ export function snippet(html: string, fw: Framework, name = 'Demo'): string {
     }
     case 'solid':
       return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+  }
+}
+
+/** Where a layout's page goes: write this text in the markup given to `layoutSnippet`. */
+export const CHILDREN = '%%children%%';
+
+/**
+ * A layout component: the markup wraps whatever page is put inside it. `CHILDREN` in the markup becomes the
+ * framework's own way to render children ({children}, <slot />, {@render children()}, <ng-content />).
+ */
+export function layoutSnippet(html: string, fw: Framework, name = 'AppShell'): string {
+  const code = snippet(html, fw, name);
+  if (!code.includes(CHILDREN)) throw new Error(`layoutSnippet: the markup has no ${CHILDREN}`);
+  switch (fw) {
+    case 'html': return code.replace(CHILDREN, '<!-- Your page goes here -->');
+    case 'react':
+      return `import type { ReactNode } from 'react';\n${code.replace(`function ${name}()`, `function ${name}({ children }: { children: ReactNode })`).replace(CHILDREN, '{children}')}`;
+    case 'solid':
+      return `import type { JSX } from 'solid-js';\n${code.replace(`function ${name}()`, `function ${name}(props: { children?: JSX.Element })`).replace(CHILDREN, '{props.children}')}`;
+    case 'vue': return code.replace(CHILDREN, '<slot />');
+    case 'svelte':
+      return code.replace('<script lang="ts">\n', `<script lang="ts">\n  import type { Snippet } from 'svelte';\n`).replace('</script>', `\n  let { children }: { children?: Snippet } = $props();\n</script>`).replace(CHILDREN, '{@render children?.()}');
+    case 'angular': return code.replace(CHILDREN, '<ng-content />');
+  }
+}
+
+/**
+ * A page with data and behaviour. The markup renders from `data` in the framework's own syntax (loops, conditions,
+ * property bindings), and `setup(root, data)` from the behaviour module runs once the page is in the document.
+ * The page's root is a `display: contents` wrapper, so the layout is the same as without it.
+ */
+function boundSnippet(source: string, fw: Framework, name: string, opts: SnippetOptions): string {
+  const nodes = parse(source);
+  const data = opts.data ?? {};
+  usesCssProperties = false;
+  const ctx: BindCtx = { scope: data, vars: [], used: new Set() };
+  const plain = resolve(nodes, data);
+  const body = fw === 'html' ? render(plain, 'html') : render(nodes, fw, 0, ctx);
+  const indent = (code: string, by: string) => code.split('\n').map((l) => (l ? by + l : l)).join('\n');
+  // Icon names can come from the data, so they are read from the filled-in markup.
+  // An icon whose export has the name of a data field (`user`) is imported under another name.
+  const taken = new Set(Object.keys(data));
+  const icons = [...usedIcons(plain)].sort().map(iconExport).map((id) => ({ id, local: taken.has(id) ? `${id}Icon` : id }));
+  const iconNames = icons.map((i) => i.local);
+  const tags = [...usedTags(nodes)];
+  const names = [...new Set(tags.map(pascalName))].sort().join(', ');
+  const elementImports = [...new Set(tags.map((t) => moduleFor(t) ?? '@prismora/elements/define'))].sort().map((m) => `import '${m}';`);
+  const from = `${(opts.from ?? './').replace(/\/+$/, '')}/`;
+  const imports = [
+    ...(iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${icons.map((i) => (i.local === i.id ? i.id : `${i.id} as ${i.local}`)).join(', ')} } from '@prismora/icons';`] : []),
+    ...(opts.data ? [`import { data } from '${from}data';`] : []),
+    ...(opts.behavior ? [`import { setup } from '${from}behavior';`] : []),
+  ];
+  const used = [...ctx.used].sort();
+  const statements = [
+    ...(iconNames.length ? [`registerIcons([${iconNames.join(', ')}]);`] : []),
+    ...(used.length ? [`const { ${used.join(', ')} } = data;`] : []),
+  ];
+  const args = (root: string) => (opts.data ? `${root}, data` : root);
+  const lines = (...parts: (string | false | undefined)[]) => parts.filter((p): p is string => typeof p === 'string').join('\n');
+  switch (fw) {
+    case 'html':
+      return lines(`<script type="module">`, `  import '@prismora/css';`, indent([...elementImports, ...imports].join('\n'), '  '), iconNames.length ? `\n  registerIcons([${iconNames.join(', ')}]);` : false,
+        opts.behavior ? `  setup(${args('document.body')});` : false, `</script>`, '', body);
+    case 'react':
+      return lines(opts.behavior && `'use client';`, opts.behavior && `import { useEffect, useRef } from 'react';`, usesCssProperties && `import type { CSSProperties } from 'react';`,
+        `import { ${names} } from '@prismora/react';`, ...imports, '', ...statements, statements.length ? '' : false,
+        `export default function ${name}() {`,
+        opts.behavior && `  const root = useRef<HTMLDivElement>(null);`,
+        opts.behavior && `  useEffect(() => setup(${args('root.current!')}), []);`,
+        `  return (`, opts.behavior ? `    <div ref={root} className="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
+    case 'vue':
+      return lines(`<script setup lang="ts">`, opts.behavior && `import { onBeforeUnmount, onMounted, ref } from 'vue';`, `import { ${names} } from '@prismora/vue';`, ...imports, '', ...statements,
+        opts.behavior && `const root = ref<HTMLElement>();`, opts.behavior && `let stop: (() => void) | undefined;`,
+        opts.behavior && `onMounted(() => { stop = setup(${args('root.value!')}); });`, opts.behavior && `onBeforeUnmount(() => stop?.());`,
+        `</script>`, '', `<template>`, opts.behavior ? `  <div ref="root" class="pm-contents">` : false, indent(body, opts.behavior ? '    ' : '  '), opts.behavior ? `  </div>` : false, `</template>`);
+    case 'svelte':
+      return lines(`<script lang="ts">`, `  import { ${names} } from '@prismora/svelte';`, indent(imports.join('\n'), '  '), '', indent(statements.join('\n'), '  '),
+        opts.behavior && `  let root = $state<HTMLElement>();`, opts.behavior && `  $effect(() => (root ? setup(${args('root')}) : undefined));`,
+        `</script>`, '', opts.behavior ? `<div bind:this={root} class="pm-contents">` : false, opts.behavior ? indent(body, '  ') : body, opts.behavior ? `</div>` : false);
+    case 'solid':
+      return lines(opts.behavior && `import { onCleanup, onMount } from 'solid-js';`, `import type {} from '@prismora/solid'; // JSX typings`, ...elementImports, ...imports, '', ...statements, statements.length ? '' : false,
+        `export default function ${name}() {`,
+        opts.behavior && `  let root!: HTMLDivElement;`,
+        opts.behavior && `  onMount(() => onCleanup(setup(${args('root')})));`,
+        `  return (`, opts.behavior ? `    <div ref={root} class="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
+    case 'angular': {
+      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const template = indent(body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${'), '    ');
+      return lines(`import { CUSTOM_ELEMENTS_SCHEMA, Component${opts.behavior ? ', ElementRef, afterNextRender, inject, type OnDestroy' : ''} } from '@angular/core';`, ...elementImports, ...imports, '',
+        ...(iconNames.length ? [`registerIcons([${iconNames.join(', ')}]);`, ''] : []),
+        `@Component({`, `  selector: 'app-${selector}',`, `  schemas: [CUSTOM_ELEMENTS_SCHEMA],`, `  host: { class: 'pm-contents' },`, `  template: \``, template, `  \`,`, `})`,
+        `export class ${name}Component${opts.behavior ? ' implements OnDestroy' : ''} {`,
+        ...used.map((u) => `  readonly ${u} = data.${u};`),
+        opts.behavior && `  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);`,
+        opts.behavior && `  private stop?: () => void;`,
+        opts.behavior && `  constructor() { afterNextRender(() => { this.stop = setup(${args('this.host.nativeElement')}); }); }`,
+        opts.behavior && `  ngOnDestroy() { this.stop?.(); }`,
+        `}`);
+    }
   }
 }

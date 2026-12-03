@@ -49,4 +49,4 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'));
+export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'), 'hideLabel');

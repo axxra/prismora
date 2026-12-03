@@ -40,4 +40,4 @@ export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmNavigate?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Scheduler = /* @__PURE__ */ createComponent<PmScheduler, SchedulerProps>('pm-scheduler', { onPmEventClick: 'pm-event-click', onPmSlotClick: 'pm-slot-click', onPmNavigate: 'pm-navigate' }, () => import('@prismora/elements/scheduler'));
+export const Scheduler = /* @__PURE__ */ createComponent<PmScheduler, SchedulerProps>('pm-scheduler', { onPmEventClick: 'pm-event-click', onPmSlotClick: 'pm-slot-click', onPmNavigate: 'pm-navigate' }, () => import('@prismora/elements/scheduler'), 'startHour endHour weekStart hideWeekends');

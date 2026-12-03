@@ -1,4 +1,4 @@
-/* Page layout: split, switcher and scroll lanes. Page-level only (never adopted by component shadow roots), so
+/* Page layout: split, switcher, scroll lanes, page blocks and layout helpers. Page-level only (never adopted by component shadow roots), so
    single-element bundles stay small. The app shell is in components/app.css. */
 /* Layout variables apply only where they are set: a gap or column size on an outer stack must not leak into the
    stacks, clusters and grids nested inside it. (Browsers without @property inherit them, as before.) */
@@ -38,6 +38,92 @@
     & > * { scroll-snap-align: start; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
+
+  /* ---------- Helpers for the layout primitives (stack, cluster, grid, split) ---------- */
+  .pm-gap-0 { --pm-gap: 0px; }
+  .pm-gap-1 { --pm-gap: var(--pm-space-1); }
+  .pm-gap-2 { --pm-gap: var(--pm-space-2); }
+  .pm-gap-3 { --pm-gap: var(--pm-space-3); }
+  .pm-gap-4 { --pm-gap: var(--pm-space-4); }
+  .pm-gap-5 { --pm-gap: var(--pm-space-5); }
+  .pm-gap-6 { --pm-gap: var(--pm-space-6); }
+  .pm-gap-8 { --pm-gap: var(--pm-space-8); }
+  .pm-gap-10 { --pm-gap: var(--pm-space-10); }
+  .pm-gap-12 { --pm-gap: var(--pm-space-12); }
+  .pm-items-start { align-items: flex-start; }
+  .pm-items-center { align-items: center; }
+  .pm-items-end { align-items: flex-end; }
+  .pm-items-baseline { align-items: baseline; }
+  .pm-items-stretch { align-items: stretch; }
+  .pm-justify-center { justify-content: center; }
+  .pm-justify-end { justify-content: flex-end; }
+  .pm-justify-between { justify-content: space-between; }
+  .pm-grow { flex: 1 1 0; min-inline-size: 0; }
+  .pm-shrink-0 { flex: none; }
+  .pm-full { inline-size: 100%; }
+  .pm-contents { display: contents; }
+  /* Stays in view while the page scrolls (order summary, table of contents). */
+  .pm-sticky { position: sticky; inset-block-start: var(--pm-sticky-top, var(--pm-space-6)); align-self: start; }
+  /* Grid whose columns stretch to fill the row (KPI rows), or a fixed number that folds on narrow containers. */
+  .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
+
+  /* ---------- Page blocks ---------- */
+  /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */
+  .pm-page { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; padding: var(--pm-space-8) var(--pm-space-4); }
+  .pm-page > * { min-inline-size: 0; }
+  .pm-page[data-width="narrow"] { --pm-container: 32rem; }
+  .pm-page[data-width="prose"] { --pm-container: 46rem; }
+  .pm-page[data-width="wide"] { --pm-container: 90rem; }
+  .pm-page[data-width="full"] { --pm-container: 100%; }
+  /* Title and description at the start, actions at the end; the actions move under the title when there is no room. */
+  .pm-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--pm-space-3) var(--pm-space-4); }
+  .pm-page-header > :first-child { flex: 1 1 16rem; display: grid; gap: var(--pm-space-1); min-inline-size: 0; }
+  .pm-page-title { margin: 0; font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); line-height: 1.2; letter-spacing: -0.015em; }
+  .pm-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
+  /* Search, filters and view switches above a list or table. The search field takes the free space up to a limit. */
+  .pm-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
+  .pm-filter-bar > :where([type="search"], .pm-filter-search) { flex: 1 1 14rem; max-inline-size: 24rem; }
+  /* A long row of status tabs scrolls sideways instead of pushing the page wider. */
+  .pm-filter-bar > :where(pm-segmented, pm-tabs) { max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
+  /* Controls that stay together: at the end of the row while there is room (--pm-filter-min, the width they need
+     side by side), on their own row when there is not. */
+  .pm-filter-group { display: flex; flex: 1 1 var(--pm-filter-min, 26rem); flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2); min-inline-size: 0; }
+  .pm-filter-group > :where([type="search"], .pm-filter-search) { flex: 1 1 12rem; max-inline-size: 20rem; }
+  /* A titled part of a page. */
+  .pm-section { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); min-inline-size: 0; }
+  .pm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2) var(--pm-space-3); }
+  .pm-section-title { margin: 0; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); line-height: 1.3; }
+  /* Bento: twelve columns measured against the grid's own width. Children take data-span="3 | 4 | 6 | 8 | 9 | 12";
+     below 64rem thirds and quarters pair up, below 40rem everything is one column (quarters stay in pairs: KPI tiles). */
+  .pm-bento { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--pm-gap, var(--pm-space-4)); }
+  .pm-bento > * { grid-column: span 12; min-inline-size: 0; }
+  @container (inline-size >= 20rem) {
+    .pm-bento > [data-span="3"] { grid-column: span 6; }
+  }
+  @container (inline-size >= 40rem) {
+    .pm-bento > :where([data-span="3"], [data-span="4"], [data-span="6"]) { grid-column: span 6; }
+  }
+  @container (inline-size >= 64rem) {
+    .pm-bento > [data-span="3"] { grid-column: span 3; }
+    .pm-bento > [data-span="4"] { grid-column: span 4; }
+    .pm-bento > [data-span="8"] { grid-column: span 8; }
+    .pm-bento > [data-span="9"] { grid-column: span 9; }
+    .pm-bento > [data-rows="2"] { grid-row: span 2; }
+  }
+  /* A list and the item picked from it, side by side. On narrow screens one at a time: data-view="detail" shows the item. */
+  .pm-master-detail { display: grid; grid-template-columns: minmax(0, var(--pm-master, 22rem)) minmax(0, 1fr); gap: var(--pm-gap, var(--pm-space-4)); min-block-size: 0; }
+  @media (width < 48rem) {
+    .pm-master-detail { grid-template-columns: minmax(0, 1fr); }
+    .pm-master-detail:not([data-view="detail"]) > :last-child, .pm-master-detail[data-view="detail"] > :first-child { display: none; }
+  }
+  /* One centred column on a full screen: sign-in, errors, coming soon. */
+  .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, 26rem)); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
+  /* Loading, empty and error states: set data-state on a region; inside it, data-show="ready | loading | empty | error"
+     (one or more) marks what each state shows. */
+  :where([data-state="ready"]) [data-show]:not([data-show~="ready"]),
+  :where([data-state="loading"]) [data-show]:not([data-show~="loading"]),
+  :where([data-state="empty"]) [data-show]:not([data-show~="empty"]),
+  :where([data-state="error"]) [data-show]:not([data-show~="error"]) { display: none; }
 
   /* Brand lockup: a mark and a name (<a class="pm-brand"><pm-icon></pm-icon><span class="pm-brand-name">Acme</span></a>). */
   .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2.5rem; padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }

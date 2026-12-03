@@ -48,4 +48,4 @@ export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'));
+export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'), 'hideLabel');

@@ -57,4 +57,4 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'));
+export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel');

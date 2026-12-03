@@ -39,4 +39,4 @@ export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmSelect?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const ListItem = /* @__PURE__ */ createComponent<PmListItem, ListItemProps>('pm-list-item', { onPmSwipe: 'pm-swipe', onPmSelect: 'pm-select' }, () => import('@prismora/elements/list'));
+export const ListItem = /* @__PURE__ */ createComponent<PmListItem, ListItemProps>('pm-list-item', { onPmSwipe: 'pm-swipe', onPmSelect: 'pm-select' }, () => import('@prismora/elements/list'), 'iconStart iconEnd');

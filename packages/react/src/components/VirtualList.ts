@@ -31,4 +31,4 @@ export interface VirtualListProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmSelect?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const VirtualList = /* @__PURE__ */ createComponent<PmVirtualList, VirtualListProps>('pm-virtual-list', { onPmEnd: 'pm-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/virtual-list'));
+export const VirtualList = /* @__PURE__ */ createComponent<PmVirtualList, VirtualListProps>('pm-virtual-list', { onPmEnd: 'pm-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/virtual-list'), 'itemHeight emptyText');

@@ -34,4 +34,4 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmInput?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input' }, () => import('@prismora/elements/chat'));
+export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input' }, () => import('@prismora/elements/chat'), 'sendLabel');

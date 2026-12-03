@@ -129,6 +129,7 @@
     block-size: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: var(--pm-space-5) var(--pm-space-4);
     border-inline-start: 1px solid var(--pm-color-border);
     background: var(--pm-color-bg-surface);
     &:focus { outline: none; }
@@ -154,7 +155,7 @@
     inline-size: auto;
     border: 0;
     box-shadow: none;
-    padding-block: var(--pm-safe-top, 0px) var(--pm-safe-bottom, 0px);
+    padding-block: max(var(--pm-space-4), var(--pm-safe-top, 0px)) max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
   }
 
   /* ---------- Native touch layouts ---------- */

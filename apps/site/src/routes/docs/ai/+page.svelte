@@ -33,7 +33,8 @@
     <tr><td><code>generate_theme</code></td><td>Seed and options → theme CSS plus a contrast report.</td></tr>
     <tr><td><code>import_theme_url</code></td><td>Turns a generator share link into a config and CSS.</td></tr>
     <tr><td><code>validate_markup</code></td><td>Flags unknown tags, invalid attribute values and missing labels.</td></tr>
-    <tr><td><code>scaffold_page</code></td><td>A whole page from any template (see <a href="/examples">Templates</a>), in your framework.</td></tr>
+    <tr><td><code>scaffold_page</code></td><td>A whole page from any template (see <a href="/examples">Templates</a>), in your framework. Templates with working controls also return their data and behaviour files.</td></tr>
+    <tr><td><code>scaffold_app_shell</code></td><td>The app shell as a layout component: sidebar, app bar and the place for your pages.</td></tr>
   </tbody>
 </table>
 

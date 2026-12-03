@@ -32,4 +32,4 @@ export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change' }, () => import('@prismora/elements/carousel'));
+export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change' }, () => import('@prismora/elements/carousel'), 'perView hideControls hideDots');

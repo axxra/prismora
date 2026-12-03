@@ -45,4 +45,4 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmLoadError?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'));
+export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey');

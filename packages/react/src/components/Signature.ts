@@ -36,4 +36,4 @@ export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'));
+export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'), 'lineWidth clearLabel');

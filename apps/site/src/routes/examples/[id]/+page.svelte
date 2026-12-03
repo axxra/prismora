@@ -16,7 +16,7 @@
     { value: 'phone', label: 'Phone', width: 390, height: 844 },
   ] as const;
   type Device = (typeof DEVICES)[number]['value'];
-  const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '', radius: '', density: '', mobile: 'native' };
+  const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '', radius: '', density: '', mobile: 'native', state: 'ready' };
 
   let device = $state<Device>('desktop');
   let options = $state<PreviewOptions>({ ...DEFAULTS });
@@ -36,7 +36,7 @@
     return () => { seen.disconnect(); mq.removeEventListener('change', follow); };
   });
   const changed = $derived((['theme', 'surface', 'radius', 'density'] as const).filter((k) => options[k] !== DEFAULTS[k]).length);
-  function reset() { modePicked = false; options = { ...DEFAULTS, mode: siteMode(), mobile: options.mobile }; }
+  function reset() { modePicked = false; options = { ...DEFAULTS, mode: siteMode(), mobile: options.mobile, state: options.state }; }
 
   // Phone and tablet frames keep their real size and scale to fit the stage.
   let stage: HTMLElement | undefined = $state();
@@ -50,7 +50,20 @@
   const BEZEL = 12;
   const STATUS = 30;
   const scale = $derived(size.width ? Math.min(1, (stageSize.h - 8) / (size.height + BEZEL * 2), (stageSize.w - 8) / (size.width + BEZEL * 2)) : 1);
-  const code = $derived(fw === 'html' ? p.html : snippet(p.html, fw, `${pascalName(`pm-${p.id}`)}Page`));
+  const pageName = $derived(`${pascalName(`pm-${p.id}`)}Page`);
+  // Data-driven templates render from their data and run a behaviour module; the others are plain markup.
+  const pageCode = $derived(p.source
+    ? snippet(p.source, fw, pageName, { data: p.data, behavior: !!p.behavior, from: `./prismora/${p.id}` })
+    : fw === 'html' ? p.html : snippet(p.html, fw, pageName));
+  // Templates with working controls are three files: the page, its sample data and its behaviour.
+  let file = $state<'page' | 'data' | 'behavior'>('page');
+  const files = $derived([
+    { id: 'page' as const, name: `${p.id}.${fw === 'html' ? 'html' : fw === 'react' || fw === 'solid' ? 'tsx' : fw === 'angular' ? 'component.ts' : fw}` },
+    ...(data.files?.data ? [{ id: 'data' as const, name: `prismora/${p.id}/data.ts` }] : []),
+    ...(data.files?.behavior ? [{ id: 'behavior' as const, name: `prismora/${p.id}/behavior.ts` }] : []),
+  ]);
+  const shown = $derived(files.some((f) => f.id === file) ? file : 'page');
+  const code = $derived(shown === 'page' ? pageCode : (data.files?.[shown]?.ts ?? pageCode));
   const query = $derived(new URLSearchParams(Object.entries(options).filter(([, v]) => v) as [string, string][]).toString());
 
   /** Components used, linked to their docs (child elements link to their parent's page). */
@@ -89,6 +102,9 @@
           { value: 'web', label: 'Responsive web', title: 'Menu drawer or icon sidebar, breadcrumbs and centred dialogs' },
         ]} />
       </div>
+      {#if p.states?.length}
+        <Segmented name="state" label="State" bind:value={options.state} options={[{ value: 'ready', label: 'Ready' }, ...p.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} />
+      {/if}
       <span class="pm-spacer"></span>
       <Segmented name="mode" label="Colour mode" bind:value={options.mode} onchange={() => (modePicked = true)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn">
@@ -146,16 +162,31 @@
   <section class="pm-stack" aria-labelledby="code-title">
     <h2 id="code-title">Code</h2>
     <p class="pm-muted">Copy it into a page of your app. Load the CSS and register the components once (see <a href="/docs/frameworks">framework setup</a>); links point at routes like <code>/orders</code> that you replace with your own.</p>
+    {#if files.length > 1}
+      <p class="pm-muted">This template works: the page renders from <code>data.ts</code> (sample rows, replace them with your API) and <code>behavior.ts</code> makes its controls work. The behaviour file is the same in every framework.</p>
+    {/if}
     <div class="fw-tabs" role="radiogroup" aria-label="Code framework">
       {#each FRAMEWORKS as f}
         <label class="fw-tab"><input type="radio" name="fw" value={f} checked={fw === f} onchange={() => (fw = f)} />{FW_LABEL[f]}</label>
       {/each}
     </div>
-    <Code {code} label="{p.title} template, {FW_LABEL[fw]}" />
+    {#if files.length > 1}
+      <div class="fw-tabs" role="radiogroup" aria-label="File">
+        {#each files as f}
+          <label class="fw-tab file"><input type="radio" name="file" value={f.id} checked={shown === f.id} onchange={() => (file = f.id)} />{f.name}</label>
+        {/each}
+      </div>
+    {/if}
+    <Code {code} label="{p.title} template, {shown === 'page' ? FW_LABEL[fw] : files.find((f) => f.id === shown)?.name}" />
     <div class="pm-grid" style="--pm-grid-min: 18rem">
       <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)">
         <h3 class="pm-text-sm">With the CLI</h3>
-        <Code code="npx @prismora/cli add {p.id} --framework {fw} -o src/pages/{p.id}.{fw === 'html' ? 'html' : fw === 'react' || fw === 'solid' ? 'tsx' : fw === 'angular' ? 'component.ts' : fw}" label="CLI command" />
+        {#if files.length > 1}
+          <Code code="npx @prismora/cli add {p.id} --write" label="CLI command" />
+          <p class="pm-text-sm pm-muted">Writes the page into your routes folder and both files into <code>prismora/{p.id}/</code>.</p>
+        {:else}
+          <Code code="npx @prismora/cli add {p.id} --framework {fw} -o src/pages/{p.id}.{fw === 'html' ? 'html' : fw === 'react' || fw === 'solid' ? 'tsx' : fw === 'angular' ? 'component.ts' : fw}" label="CLI command" />
+        {/if}
       </div>
       <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)">
         <h3 class="pm-text-sm">With an AI agent (MCP)</h3>
@@ -221,6 +252,7 @@
   }
   .fw-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); inline-size: fit-content; max-inline-size: 100%; }
   .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
+  .fw-tab.file { font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); }
   .fw-tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
   .fw-tab:has(:checked) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
   .fw-tab:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }

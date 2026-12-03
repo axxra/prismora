@@ -35,4 +35,4 @@ export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmError?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const ShareButton = /* @__PURE__ */ createComponent<PmShareButton, ShareButtonProps>('pm-share-button', { onPmShare: 'pm-share', onPmError: 'pm-error' }, () => import('@prismora/elements/share-button'));
+export const ShareButton = /* @__PURE__ */ createComponent<PmShareButton, ShareButtonProps>('pm-share-button', { onPmShare: 'pm-share', onPmError: 'pm-error' }, () => import('@prismora/elements/share-button'), 'shareTitle iconOnly');

@@ -37,6 +37,49 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   you when a newer release exists (`--offline` skips that).
 - `--version`, `--cwd <dir>`, `--force` and help per command (`prismora init --help`).
 
+### Templates
+
+Templates are becoming pages you can use as they are. A template can now come with sample data and a behaviour
+module, so its controls work in every framework. Orders is the first one built this way; the others follow in this
+release.
+
+#### Added
+- **Working templates.** A template is a page plus two files: `data.ts` (typed sample data to replace with your API)
+  and `behavior.ts` (`setup(root, data)`: filters, selection, dialogs, export and states, written against the DOM
+  and the elements' own properties and events, so the same file runs in React, Vue, Svelte, Solid, Angular and plain
+  HTML). The page renders from the data in each framework's own syntax (`rows={orders}`, `v-for`, `{#each}`, `@for`)
+  and starts the behaviour in its mount hook.
+- `prismora add <template> --write` writes the page into the routes folder and the two files into
+  `<source>/prismora/<template>/` (JavaScript files in projects without TypeScript). It checks every file first and
+  writes nothing if one would replace your edits. MCP `scaffold_page` returns the same files.
+- **`prismora add app-shell`** (and MCP `scaffold_app_shell`): the app shell as a layout component that renders your
+  pages inside it, with navigation that highlights the open page by its URL.
+- **Orders** is rebuilt: statistics worked out from the data, status tabs with counts, search, channel and date
+  filters, a sortable table of 48 orders with paging, selection and bulk actions, a detail pane (a third column, a
+  drawer or a full screen, depending on the device), a create dialog, refund with a confirmation, CSV export, and
+  loading, empty and error states.
+- Loading, empty and error states for any region: `data-state="ready | loading | empty | error"` on the region and
+  `data-show="…"` on its parts. Template pages on the site have a State control.
+- Page layout classes, so templates need no inline styles: `.pm-page`, `.pm-page-header`, `.pm-page-title`,
+  `.pm-page-actions`, `.pm-filter-bar`, `.pm-filter-group`, `.pm-section`, `.pm-bento` (twelve columns that fold by
+  the container's width), `.pm-master-detail`, `.pm-centered-page`, `.pm-grid[data-fit]`, `.pm-sticky`, and helpers
+  `.pm-gap-*`, `.pm-items-*`, `.pm-justify-*`, `.pm-grow`, `.pm-shrink-0`, `.pm-full`, `.pm-contents`.
+- The app templates share one grouped navigation (Workspace, Work, Admin), and each page highlights its own item
+  (seven of thirteen highlighted another page's).
+- Astro: `add --write` writes a `.astro` page (an `.html` page in Astro does not bundle its script, so the page had
+  no components). Qwik routes start the template's behaviour in the browser.
+
+#### Changed
+- `[hidden]` always hides, also on elements with a layout class (`<div class="pm-cluster" hidden>` was shown).
+- Badges and tags in a stacked table row keep their own width.
+
+#### Tests
+- `tests/templates.test.ts`: no template is wider than a 320, 820, 1280 or 1920 px screen, each app page highlights
+  its own navigation item, every state can be shown, and each Orders control changes what it should.
+- `tools/check-templates.ts` (part of `bun run typecheck`) compiles the generated React and Solid pages with their
+  data and behaviour files, strictly.
+- Inline styles in templates may only go down (`packages/mcp/test/inline-styles.json`).
+
 ### App shell and native mode
 
 #### Added
@@ -108,6 +151,13 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ### Packages
 
 #### Fixed
+- **`@prismora/react` (and Preact): props were lost on the first render.** The wrapper loads its element in the
+  browser after the first render, and React wrote the props of a tag it did not know yet as attributes: `iconStart`
+  became `iconstart`, `hideLabel` became `hidelabel`, and `rows` became the text "[object Object]". So on a first
+  page load icons were missing, hidden labels were shown and tables were empty, until something rendered again. The
+  wrapper now writes the element's real attribute names (`icon-start`), which is also right in server-rendered HTML,
+  and sets objects, arrays, functions and `false` as properties once the element is defined.
+  `tests/react-wrapper.test.ts` renders before the elements are defined and checks both. (+0.25 KB.)
 - `@prismora/angular` is now compiled with Angular 20 and its peer range is `>=20`. It was compiled with Angular 22
   while claiming `>=17`, and an Angular app cannot link a library compiled with a newer Angular than its own.
   **Migration:** Angular 17 to 19 apps use the elements directly (`@prismora/elements` with

@@ -97,7 +97,7 @@ describe('stdio server', () => {
     try {
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name).sort()).toEqual(
-        ['generate_theme', 'get_component', 'import_theme_url', 'list_components', 'scaffold_page', 'search_tokens', 'validate_markup'],
+        ['generate_theme', 'get_component', 'import_theme_url', 'list_components', 'scaffold_app_shell', 'scaffold_page', 'search_tokens', 'validate_markup'],
       );
       const res = await client.callTool({ name: 'get_component', arguments: { name: 'dialog', framework: 'vue' } });
       const data = JSON.parse((res.content as { text: string }[])[0]!.text);

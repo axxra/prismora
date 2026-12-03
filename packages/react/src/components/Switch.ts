@@ -43,4 +43,4 @@ export interface SwitchProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmInput?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const Switch = /* @__PURE__ */ createComponent<PmSwitch, SwitchProps>('pm-switch', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/switch'));
+export const Switch = /* @__PURE__ */ createComponent<PmSwitch, SwitchProps>('pm-switch', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/switch'), 'hideLabel');

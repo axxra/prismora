@@ -58,4 +58,4 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'));
+export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter hideLabel');

@@ -32,4 +32,4 @@ export interface FormatNumberProps extends Omit<React.HTMLAttributes<HTMLElement
 
   children?: React.ReactNode;
 }
-export const FormatNumber = /* @__PURE__ */ createComponent<PmFormatNumber, FormatNumberProps>('pm-format-number', { }, () => import('@prismora/elements/format-number'));
+export const FormatNumber = /* @__PURE__ */ createComponent<PmFormatNumber, FormatNumberProps>('pm-format-number', { }, () => import('@prismora/elements/format-number'), 'countUp');

@@ -1,0 +1,122 @@
+{
+  "dashboard": {
+    "raw": 0,
+    "all": 4
+  },
+  "analytics": {
+    "raw": 0,
+    "all": 4
+  },
+  "customer": {
+    "raw": 0,
+    "all": 3
+  },
+  "inbox": {
+    "raw": 1,
+    "all": 3
+  },
+  "chat": {
+    "raw": 1,
+    "all": 4
+  },
+  "assistant": {
+    "raw": 2,
+    "all": 2
+  },
+  "board": {
+    "raw": 8,
+    "all": 18
+  },
+  "team": {
+    "raw": 1,
+    "all": 2
+  },
+  "profile": {
+    "raw": 0,
+    "all": 4
+  },
+  "settings": {
+    "raw": 5,
+    "all": 9
+  },
+  "sign-in": {
+    "raw": 5,
+    "all": 6
+  },
+  "sign-up": {
+    "raw": 3,
+    "all": 5
+  },
+  "verify": {
+    "raw": 5,
+    "all": 6
+  },
+  "forgot-password": {
+    "raw": 3,
+    "all": 5
+  },
+  "reset-password": {
+    "raw": 3,
+    "all": 5
+  },
+  "pricing": {
+    "raw": 4,
+    "all": 4
+  },
+  "product": {
+    "raw": 10,
+    "all": 14
+  },
+  "cart": {
+    "raw": 8,
+    "all": 9
+  },
+  "checkout": {
+    "raw": 13,
+    "all": 18
+  },
+  "landing": {
+    "raw": 22,
+    "all": 29
+  },
+  "article": {
+    "raw": 6,
+    "all": 11
+  },
+  "changelog": {
+    "raw": 2,
+    "all": 6
+  },
+  "help": {
+    "raw": 11,
+    "all": 12
+  },
+  "contact": {
+    "raw": 1,
+    "all": 4
+  },
+  "coming-soon": {
+    "raw": 10,
+    "all": 10
+  },
+  "not-found": {
+    "raw": 6,
+    "all": 7
+  },
+  "server-error": {
+    "raw": 4,
+    "all": 4
+  },
+  "onboarding": {
+    "raw": 1,
+    "all": 3
+  },
+  "booking": {
+    "raw": 3,
+    "all": 10
+  },
+  "survey": {
+    "raw": 2,
+    "all": 4
+  }
+}

@@ -40,4 +40,4 @@ export interface MeterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
 
   children?: React.ReactNode;
 }
-export const Meter = /* @__PURE__ */ createComponent<PmMeter, MeterProps>('pm-meter', { }, () => import('@prismora/elements/meter'));
+export const Meter = /* @__PURE__ */ createComponent<PmMeter, MeterProps>('pm-meter', { }, () => import('@prismora/elements/meter'), 'valueText hideValue');

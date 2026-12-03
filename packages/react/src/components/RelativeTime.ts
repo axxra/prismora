@@ -30,4 +30,4 @@ export interface RelativeTimeProps extends Omit<React.HTMLAttributes<HTMLElement
 
   children?: React.ReactNode;
 }
-export const RelativeTime = /* @__PURE__ */ createComponent<PmRelativeTime, RelativeTimeProps>('pm-relative-time', { }, () => import('@prismora/elements/relative-time'));
+export const RelativeTime = /* @__PURE__ */ createComponent<PmRelativeTime, RelativeTimeProps>('pm-relative-time', { }, () => import('@prismora/elements/relative-time'), 'dateStyle timeStyle');

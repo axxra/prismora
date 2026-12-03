@@ -43,4 +43,4 @@ export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/radio-group'));
+export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/radio-group'), 'hideLabel');

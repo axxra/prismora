@@ -8,7 +8,7 @@ export const analytics: Pattern = {
   category: 'Application',
   app: true,
   description: 'Visitors as line, bar and donut charts, KPI cards with sparklines, and a top pages table.',
-  html: shell('dashboard', `<div class="pm-cluster">
+  html: shell('analytics', `<div class="pm-cluster">
   <div class="pm-stack" style="--pm-gap: var(--pm-space-1)">
     <h1 class="pm-text-2xl pm-heading">Traffic</h1>
     <p class="pm-text-sm pm-muted">Visits to your site in the last 7 days.</p>
@@ -53,7 +53,7 @@ export const customer: Pattern = {
   category: 'Application',
   app: true,
   description: 'One customer record: contact details, subscription and usage, recent orders, notes and an activity timeline.',
-  html: shell('orders', `<pm-breadcrumb label="Breadcrumb">
+  html: shell('customers', `<pm-breadcrumb label="Breadcrumb">
   <pm-breadcrumb-item href="/orders">Customers</pm-breadcrumb-item>
   <pm-breadcrumb-item current>Grace Hopper</pm-breadcrumb-item>
 </pm-breadcrumb>
@@ -117,7 +117,7 @@ export const billing: Pattern = {
   category: 'Application',
   app: true,
   description: 'Current plan with usage meters, payment method, billing details and a list of past invoices to download.',
-  html: shell('settings', `<pm-banner tone="warning" icon="alert-triangle">Your card ending 4242 expires next month. <a href="/billing">Update payment method</a></pm-banner>
+  html: shell('billing', `<pm-banner tone="warning" icon="alert-triangle">Your card ending 4242 expires next month. <a href="/billing">Update payment method</a></pm-banner>
 <div class="pm-stack" style="--pm-gap: var(--pm-space-1)">
   <h1 class="pm-text-2xl pm-heading">Billing</h1>
   <p class="pm-text-sm pm-muted">Manage your plan, payment method and invoices.</p>
@@ -158,7 +158,7 @@ export const team: Pattern = {
   category: 'Application',
   app: true,
   description: 'Members with roles and status, an invite form with validation and role cards, and pending invitations.',
-  html: shell('settings', `<div class="pm-cluster">
+  html: shell('team', `<div class="pm-cluster">
   <div class="pm-stack" style="--pm-gap: var(--pm-space-1)">
     <h1 class="pm-text-2xl pm-heading">Team</h1>
     <p class="pm-text-sm pm-muted">17 of 20 seats used.</p>
@@ -205,7 +205,7 @@ export const chat: Pattern = {
   category: 'Application',
   app: true,
   description: 'Conversation list beside a message thread with avatars, delivery status, a typing indicator and a composer.',
-  html: shell('inbox', `<h1 class="pm-visually-hidden">Messages</h1>
+  html: shell('chat', `<h1 class="pm-visually-hidden">Messages</h1>
 <div class="pm-split" style="--pm-side: 18rem; --pm-split-min: 55%; --pm-split-align: stretch">
   <pm-card size="sm" heading="Messages">
     <pm-list label="Conversations" divided>
@@ -245,7 +245,7 @@ export const assistant: Pattern = {
   category: 'Application',
   app: true,
   description: 'An AI chat screen: suggested prompts, a streaming answer with copy and feedback actions, and a composer with a stop button.',
-  html: shell('inbox', `<div class="pm-stack" style="max-inline-size: 46rem; margin-inline: auto; inline-size: 100%">
+  html: shell('assistant', `<div class="pm-stack" style="max-inline-size: 46rem; margin-inline: auto; inline-size: 100%">
   <div class="pm-cluster">
     <h1 class="pm-text-xl pm-heading">Assistant</h1>
     <pm-badge tone="accent">Beta</pm-badge>
@@ -291,7 +291,7 @@ export const notifications: Pattern = {
   category: 'Application',
   app: true,
   description: 'A notification centre grouped by day with unread markers, filters, mark-all-read and per-topic settings.',
-  html: shell('inbox', `<div class="pm-cluster">
+  html: shell('notifications', `<div class="pm-cluster">
   <h1 class="pm-text-2xl pm-heading">Notifications</h1>
   <pm-badge tone="accent">3 new</pm-badge>
   <span class="pm-spacer"></span>

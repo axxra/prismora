@@ -26,3 +26,4 @@ testing/
 .vinxi/
 .tanstack/
 examples/nuxt/dist
+.template-check/

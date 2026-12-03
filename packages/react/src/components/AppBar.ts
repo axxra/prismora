@@ -37,4 +37,4 @@ behaviour. `none`: never. */
   onPmNavToggle?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const AppBar = /* @__PURE__ */ createComponent<PmAppBar, AppBarProps>('pm-app-bar', { onPmBack: 'pm-back', onPmNavToggle: 'pm-nav-toggle' }, () => import('@prismora/elements/app-bar'));
+export const AppBar = /* @__PURE__ */ createComponent<PmAppBar, AppBarProps>('pm-app-bar', { onPmBack: 'pm-back', onPmNavToggle: 'pm-nav-toggle' }, () => import('@prismora/elements/app-bar'), 'showBack navToggle titleMode menuLabel backLabel');

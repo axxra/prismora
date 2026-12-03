@@ -50,4 +50,4 @@ export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const Button = /* @__PURE__ */ createComponent<PmButton, ButtonProps>('pm-button', { }, () => import('@prismora/elements/button'));
+export const Button = /* @__PURE__ */ createComponent<PmButton, ButtonProps>('pm-button', { }, () => import('@prismora/elements/button'), 'iconStart iconEnd');

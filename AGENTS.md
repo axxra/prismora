@@ -45,7 +45,7 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
 | `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
-| `patterns/` | Page templates by category (`app.ts`, `account.ts`, `commerce.ts`, `marketing.ts`, `flows.ts`, `more.ts`, shared `shell.ts`); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
+| `patterns/` | Page templates by category (`app.ts`, `account.ts`, `commerce.ts`, `marketing.ts`, `flows.ts`, `more.ts`, shared `shell.ts`), and **templates with working controls as a folder**: `patterns/<id>/index.ts` (`definePattern({ source, data, behavior })`), `data.ts` (typed sample data, `export const data`), `behavior.ts` (`export function setup(root, data): () => void`, DOM and element APIs only: no framework imports, no `innerHTML`; elements by `data-ref`, buttons by `data-action`). `source` is markup with bindings: `{{path}}`, `<template each="list" as="item">`, `<template if="path">` (nothing else; `expand()` fills them, `snippet(source, fw, name, { data, behavior })` compiles them per framework). States: `data-state` on a region, `data-show` on its parts. After editing a `data.ts` or `behavior.ts` run `bun run build:patterns` (writes `patterns/sources.ts`, the text the CLI hands to apps; a test fails when stale). New templates use layout classes from `packages/css/src/layout.css`, not inline styles (at most two `style` attributes, `--pm-*` only); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
 | `styles/` | **Generated** from `packages/css` by `tools/build-css.ts`; never edit |
 
 ## Commands
@@ -145,6 +145,16 @@ Rules that tests enforce:
   aliases in the source; arrays and objects are typed `json` with their TypeScript type.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
   no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.
+- Templates are tested like an app (`tests/templates.test.ts`, against the built site): none is wider than the
+  screen at 320, 820, 1280 and 1920 px, an app page highlights its own navigation item, each declared state shows,
+  and for a template with a behaviour module every control is clicked and its effect asserted. Add such a block
+  when you add a behaviour module. `tools/check-templates.ts` (in `bun run typecheck`) compiles the generated React
+  and Solid pages strictly.
+- `@prismora/react` loads its element after the first render, so props must not depend on the element being
+  defined: text, numbers and `true` go out as the element's attributes, objects and `false` as properties after
+  definition (`createComponent` in `tools/codegen-wrappers.ts`; `tests/react-wrapper.test.ts` renders before
+  definition). When a test app only checks "registered and styled", it does not catch a lost prop: assert what the
+  user sees.
 
 ## Resource-safety notes
 - `packages/mcp` registers tools through a loosely typed `tool()` alias. Do not switch back to the SDK's generic

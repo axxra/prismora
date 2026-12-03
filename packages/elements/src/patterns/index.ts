@@ -5,12 +5,14 @@
 import { checkout, pricing, product } from './commerce';
 import { article, landing, notFound } from './marketing';
 import { booking, onboarding } from './flows';
-import { board, dashboard, inbox, orders, profile, settings } from './app';
+import { board, dashboard, inbox, profile, settings } from './app';
+import { orders } from './orders';
 import { forgotPassword, resetPassword, signIn, signUp, verify } from './account';
 import { analytics, assistant, billing, cart, changelog, chat, comingSoon, contact, customer, help, notifications, serverError, survey, team } from './more';
 import type { Pattern } from './types';
 
-export { PATTERN_CATEGORIES, type Pattern, type PatternCategory } from './types';
+export { shellLayout } from './shell';
+export { PATTERN_CATEGORIES, definePattern, type Pattern, type PatternCategory, type PatternSetup, type PatternState } from './types';
 
 export const PATTERNS: Pattern[] = [
   dashboard, analytics, orders, customer, inbox, chat, assistant, notifications, board, team, billing, profile, settings,

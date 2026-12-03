@@ -46,4 +46,4 @@ export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'));
+export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'), 'expandAll');

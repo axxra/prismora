@@ -47,4 +47,4 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   onPmInput?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/checkbox-group'));
+export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/checkbox-group'), 'hideLabel');

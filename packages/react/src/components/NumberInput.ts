@@ -49,4 +49,4 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmChange?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'));
+export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'), 'hideButtons hideLabel');

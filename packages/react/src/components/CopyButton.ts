@@ -35,4 +35,4 @@ export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmError?: (event: CustomEvent) => void;
   children?: React.ReactNode;
 }
-export const CopyButton = /* @__PURE__ */ createComponent<PmCopyButton, CopyButtonProps>('pm-copy-button', { onPmCopy: 'pm-copy', onPmError: 'pm-error' }, () => import('@prismora/elements/copy-button'));
+export const CopyButton = /* @__PURE__ */ createComponent<PmCopyButton, CopyButtonProps>('pm-copy-button', { onPmCopy: 'pm-copy', onPmError: 'pm-error' }, () => import('@prismora/elements/copy-button'), 'copiedLabel showLabel');

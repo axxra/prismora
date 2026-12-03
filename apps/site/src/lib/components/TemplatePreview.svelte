@@ -4,7 +4,7 @@
    * display options applied to the iframe's <html>: mode, theme, surface, radius, density and native/web phone layout.
    * Fills its parent; the page decides the frame's size and chrome.
    */
-  export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web' }
+  export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' }
 
   let { id, title, options }: { id: string; title: string; options: PreviewOptions } = $props();
 
@@ -25,7 +25,7 @@
     // The preview keeps the options too, and re-applies them when its own links swap the page.
     frame?.contentWindow?.postMessage({ type: 'pm-preview-options', options: { ...options } }, location.origin);
   }
-  $effect(() => { void [options.mode, options.theme, options.surface, options.radius, options.density, options.mobile]; apply(); });
+  $effect(() => { void [options.mode, options.theme, options.surface, options.radius, options.density, options.mobile, options.state]; apply(); });
   // The preview says when it has hydrated (after the iframe's load event): send the options again then.
   $effect(() => {
     const onMessage = (e: MessageEvent) => {
