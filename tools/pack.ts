@@ -139,6 +139,7 @@ function mapExports(e: Exports): Exports {
 
 function manifest(p: Pkg, version: string, names: Set<string>): Json {
   const j = structuredClone(p.json);
+  for (const f of ['license', 'description'] as const) if (!j[f]) throw new Error(`${p.name}: package.json has no "${f}"`);
   j.version = version;
   for (const field of ['dependencies', 'peerDependencies'] as const) {
     const deps = j[field] as Record<string, string> | undefined;

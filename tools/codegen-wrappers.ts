@@ -169,6 +169,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       {
         name: '@prismora/react',
         version: VERSION,
+        license: 'MIT',
         description: 'React wrappers for Prismora web components (generated).',
         type: 'module',
         sideEffects: false,
@@ -253,6 +254,7 @@ function vue() {
       {
         name: '@prismora/vue',
         version: VERSION,
+        license: 'MIT',
         description: 'Vue 3 wrappers for Prismora web components (generated). v-model on form controls.',
         type: 'module',
         sideEffects: false,
@@ -324,6 +326,7 @@ ${slotProps}
       {
         name: '@prismora/svelte',
         version: VERSION,
+        license: 'MIT',
         description: 'Svelte 5 wrappers for Prismora web components (generated). bind:value / bind:checked.',
         type: 'module',
         sideEffects: false,
@@ -372,6 +375,7 @@ function solid() {
       {
         name: '@prismora/solid',
         version: VERSION,
+        license: 'MIT',
         description: 'SolidJS JSX typings for Prismora web components (generated).',
         type: 'module',
         sideEffects: false,
@@ -448,6 +452,7 @@ export { toast, type ToastOptions } from '@prismora/elements/toast';
       {
         name: '@prismora/angular',
         version: VERSION,
+        license: 'MIT',
         description: 'Angular forms integration for Prismora web components (generated).',
         type: 'module',
         exports: { '.': './src/index.ts' },

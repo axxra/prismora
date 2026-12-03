@@ -1,6 +1,7 @@
 {
   "name": "@prismora/angular",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "license": "MIT",
   "description": "Angular forms integration for Prismora web components (generated).",
   "type": "module",
   "exports": {

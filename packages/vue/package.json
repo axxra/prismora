@@ -1,6 +1,7 @@
 {
   "name": "@prismora/vue",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "license": "MIT",
   "description": "Vue 3 wrappers for Prismora web components (generated). v-model on form controls.",
   "type": "module",
   "sideEffects": false,

@@ -1,6 +1,6 @@
 {
   "name": "@prismora/mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "description": "Model Context Protocol server for Prismora: component APIs, tokens, theme generation and markup validation for AI agents.",
   "type": "module",
