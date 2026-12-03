@@ -1,0 +1,84 @@
+import { css, html, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import helpersCss from '../styles/helpers';
+
+/**
+ * Formatted number: locale-aware decimal, currency, percent or compact ("1.2K") output, with an optional count-up
+ * when it scrolls into view (skipped when the user prefers reduced motion).
+ *
+ * Screen readers always get the final value.
+ * @tag pm-format-number
+ * @example <pm-format-number value="48210" format="currency" currency="USD" count-up></pm-format-number>
+ */
+export class PmFormatNumber extends PmElement {
+  static override componentName = 'format-number';
+  static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline; }`];
+  static override properties: PropertyDeclarations = {
+    value: { type: Number }, format: {}, currency: {}, digits: { type: Number }, locale: {}, countUp: { type: Boolean, attribute: 'count-up' }, duration: { type: Number }, _shown: { state: true },
+  };
+  declare value: number;
+  /** decimal (default), currency, percent (0.42 → 42%) or compact (1200 → 1.2K). */
+  declare format?: 'decimal' | 'currency' | 'percent' | 'compact';
+  /** ISO currency code for `format="currency"` (default USD). */
+  declare currency?: string;
+  /** Fixed number of fraction digits. */
+  declare digits?: number;
+  /** BCP 47 locale; defaults to the nearest `lang` attribute, then the browser's. */
+  declare locale?: string;
+  /** Count up from zero when first visible, and between values afterwards. */
+  declare countUp?: boolean;
+  /** Animation length in ms (default 900). */
+  declare duration?: number;
+  declare _shown: number;
+  #raf = 0;
+  #seen = false;
+  #io?: IntersectionObserver;
+
+  constructor() { super(); this.value = 0; this._shown = 0; }
+
+  /** The formatted final value. */
+  get text() { return this.#fmt(this.value); }
+  #fmt(n: number) {
+    const o: Intl.NumberFormatOptions = this.format === 'currency' ? { style: 'currency', currency: this.currency ?? 'USD' }
+      : this.format === 'percent' ? { style: 'percent' } : this.format === 'compact' ? { notation: 'compact', maximumFractionDigits: 1 } : {};
+    if (this.digits !== undefined) { o.minimumFractionDigits = this.digits; o.maximumFractionDigits = this.digits; }
+    else if (this.format === 'currency' && Number.isInteger(this.value)) o.maximumFractionDigits = 0;
+    try { return new Intl.NumberFormat(this.locale || this.closest('[lang]')?.getAttribute('lang') || undefined, o).format(n); } catch { return String(n); }
+  }
+
+  #run(from: number, to: number) {
+    cancelAnimationFrame(this.#raf);
+    if (!this.countUp || matchMedia('(prefers-reduced-motion: reduce)').matches) { this._shown = to; return; }
+    const start = performance.now(); const ms = this.duration ?? 900;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const eased = 1 - (1 - t) ** 3;
+      const v = from + (to - from) * eased;
+      this._shown = t === 1 ? to : Number.isInteger(to) && Number.isInteger(from) ? Math.round(v) : v;
+      if (t < 1) this.#raf = requestAnimationFrame(tick);
+    };
+    this.#raf = requestAnimationFrame(tick);
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    if (!this.countUp || typeof IntersectionObserver === 'undefined') { this.#seen = true; this._shown = this.value; return; }
+    this.#io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting) || this.#seen) return;
+      this.#seen = true; this.#io?.disconnect(); this.#run(0, this.value);
+    });
+    this.#io.observe(this);
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#io?.disconnect(); cancelAnimationFrame(this.#raf); }
+  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
+    super.willUpdate(changed as never);
+    if (changed.has('value') && this.#seen && this.hasUpdated) this.#run(this._shown, this.value);
+    else if (changed.has('value') && !this.countUp) this._shown = this.value;
+  }
+
+  override render() {
+    return html`<span class="pm-format-number" part="base"><span aria-hidden="true">${this.#fmt(this.#seen ? this._shown : this.countUp ? 0 : this.value)}</span><span class="pm-visually-hidden">${this.text}</span></span>`;
+  }
+}
+
+defineElement('pm-format-number', PmFormatNumber);

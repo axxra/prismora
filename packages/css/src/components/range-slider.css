@@ -12,7 +12,7 @@
     --_box: 1.5rem;
     block-size: var(--_box);
     &[data-disabled] { opacity: 0.55; }
-    &[data-size="sm"] { --_track: 4px; --_thumb: 1rem; --_box: 1.25rem; }
+    &[data-size="sm"] { --_track: 4px; --_thumb: 1rem; --_box: 1.5rem; /* 24px: the WCAG 2.5.8 minimum target, even at the small size */ }
     &[data-size="lg"] { --_track: 8px; --_thumb: 1.5rem; --_box: 1.75rem; }
   }
   :where(.pm-range-track) {

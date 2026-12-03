@@ -4,14 +4,20 @@
   import '@prismora/fonts/all.css';
   import '../site.css';
   import { page } from '$app/state';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, onNavigate } from '$app/navigation';
   import { onMount } from 'svelte';
   import { THEME_NAMES } from '$lib/themes';
+  import Seo from '$lib/components/Seo.svelte';
+  import SiteSearch from '$lib/components/SiteSearch.svelte';
+  import { metaFor } from '$lib/seo';
   import { FONT_PAIRINGS } from '@prismora/tokens';
   import type { ThemeController, ThemeState } from '@prismora/theme';
-  import { fileText, grid, icon, layout, menu, monitor, moon, palette, rotateCcw, settings, sparkles, sun, x } from '@prismora/icons';
+  import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sparkles, sun, x } from '@prismora/icons';
 
   let { data, children } = $props();
+  /** Template previews (/examples/<id>/preview) render alone, without the site chrome, inside an iframe or full screen. */
+  const bare = $derived(page.route.id === '/examples/[id]/preview');
+  const meta = $derived(metaFor(page.url.pathname));
 
   let controller: ThemeController | undefined;
   /** Re-attach swipe-to-close when a page brings a new sidebar (set once the sheet helper has loaded). */
@@ -30,8 +36,32 @@
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
 
+  /** Text direction for trying right-to-left layouts. A site setting (apps set `dir` on <html> from the user's language). */
+  let dir = $state<'' | 'rtl'>('');
+  const setDir = (v: string) => {
+    dir = v === 'rtl' ? 'rtl' : '';
+    document.documentElement.dir = dir || 'ltr';
+    try { if (dir) localStorage.setItem('pm-site-dir', dir); else localStorage.removeItem('pm-site-dir'); } catch { /* storage blocked: applies for this visit */ }
+  };
+
+  // Cross-fade between pages where the browser supports view transitions and motion is welcome.
+  onNavigate((navigation) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || ['none', 'reduced'].includes(document.documentElement.dataset.motion ?? '');
+    if (!doc.startViewTransition || still || bare || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+    return new Promise<void>((resolve) => {
+      doc.startViewTransition!(async () => { resolve(); await navigation.complete; });
+    });
+  });
+
   onMount(async () => {
     await import('@prismora/elements/define');
+    try { if (!bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
+    if (bare) {
+      const [{ registerIcons }, { ICONS }] = await Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]);
+      registerIcons(ICONS);
+      return;
+    }
     // The docs showcase every icon by name in <pm-icon>; apps register only the icons they use.
     const [{ registerIcons }, { ICONS }] = await Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]);
     registerIcons(ICONS);
@@ -63,6 +93,20 @@
   /** Native-style phone layout is on (the `mobile` attribute, unless set to false/off/web). */
   const nativeMobile = () => { const m = document.documentElement.getAttribute('mobile'); return m !== null && !['false', 'off', 'web'].includes(m); };
 
+  // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.
+  $effect(() => {
+    void prefs.mode; void prefs.theme; void prefs.surface;
+    const paint = () => {
+      const bg = [document.body, document.documentElement].map((el) => getComputedStyle(el).backgroundColor).find((c) => c && c !== 'rgba(0, 0, 0, 0)');
+      if (!bg) return;
+      for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = bg;
+    };
+    const frame = requestAnimationFrame(paint);
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', paint);
+    return () => { cancelAnimationFrame(frame); mq.removeEventListener('change', paint); };
+  });
+
   // Close the phone menus after following a link.
   afterNavigate(() => {
     bindSide?.();
@@ -81,14 +125,19 @@
   const setMode = (v: 'system' | 'light' | 'dark') => void controller?.set({ mode: v }, lastPointer);
   const setTheme = (v: string) => void controller?.set({ theme: v === 'default' ? null : v });
   const setOpt = (k: OptKey, v: string) => void controller?.set({ [k]: v || null } as Partial<ThemeState>);
-  const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || OPTIONS.some((o) => !!prefs[o.key]));
+  const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || OPTIONS.some((o) => !!prefs[o.key]));
 
   const nav = [
     { href: '/docs', label: 'Docs', short: 'Docs', icon: icon(fileText) },
     { href: '/components', label: 'Components', short: 'Components', icon: icon(grid) },
     { href: '/generator', label: 'Theme generator', short: 'Generator', icon: icon(palette) },
     { href: '/docs/icons', label: 'Icons', short: 'Icons', icon: icon(sparkles) },
-    { href: '/examples', label: 'Examples', short: 'Examples', icon: icon(layout) },
+    { href: '/examples', label: 'Templates', short: 'Templates', icon: icon(layout) },
+  ];
+  const FOOTER = [
+    { title: 'Product', links: [{ href: '/components', label: 'Components' }, { href: '/examples', label: 'Templates' }, { href: '/generator', label: 'Theme generator' }, { href: '/docs/icons', label: 'Icons' }] },
+    { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }] },
+    { title: 'More', links: [{ href: 'https://github.com/axxra/prismora', label: 'GitHub' }, { href: 'https://github.com/axxra/prismora/issues', label: 'Report an issue' }, { href: '/docs/ai', label: 'AI & MCP' }, { href: '/llms.txt', label: 'llms.txt' }] },
   ];
   /** Most specific nav link containing the current path (/docs/icons → Icons, not Docs). */
   const activeNav = $derived(nav.map((n) => n.href).filter((h) => page.url.pathname === h || page.url.pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]);
@@ -97,6 +146,7 @@
 <svelte:head>
   {@html `<style id="pm-site-themes">${data.themeCss}</style>`}
 </svelte:head>
+{#if meta && page.status === 200}<Seo {meta} />{/if}
 
 {#snippet modeSwitch(name: string)}
   <div class="mode-seg" role="radiogroup" aria-label="Colour mode">
@@ -111,6 +161,9 @@
   </div>
 {/snippet}
 
+{#if bare}
+  {@render children()}
+{:else}
 <a class="skip pm-button" href="#main">Skip to content</a>
 <header class="site-header" data-surface={prefs.surface ? undefined : 'glass'}>
   <div class="pm-container bar">
@@ -133,7 +186,20 @@
     </nav>
     <span class="pm-spacer"></span>
     <div class="site-controls">
+      <SiteSearch />
+      <a class="gh-link wide-only" href="https://github.com/axxra/prismora" rel="noopener">GitHub</a>
       <span class="wide-only">{@render modeSwitch('site-mode')}</span>
+      <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
+      <div class="mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
+        <label class="mode-opt" title="Native style: bottom sheets, swipe, tab bar">
+          <input type="radio" name="site-mobile" value="native" checked={prefs.mobile === 'native'} aria-label="Native phone layout" onchange={() => setOpt('mobile', 'native')} />
+          {@html icon(phone)}<span class="seg-text">Native</span>
+        </label>
+        <label class="mode-opt" title="Web: responsive only">
+          <input type="radio" name="site-mobile" value="web" checked={prefs.mobile !== 'native'} aria-label="Web phone layout" onchange={() => setOpt('mobile', 'web')} />
+          {@html icon(globe)}<span class="seg-text">Web</span>
+        </label>
+      </div>
       <button type="button" class="icon-btn" popovertarget="site-settings" aria-label="Display settings" title="Display settings">
         {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
       </button>
@@ -167,7 +233,14 @@
       </select>
     </div>
   {/each}
-  <button type="button" class="pm-button reset" data-variant="soft" data-size="sm" disabled={!changed} onclick={() => controller?.reset()}>
+  <div class="pm-field">
+    <label class="pm-label" for="set-dir">Direction</label>
+    <select id="set-dir" class="pm-select" data-size="sm" value={dir} onchange={(e) => setDir(e.currentTarget.value)}>
+      <option value="">Left to right</option>
+      <option value="rtl">Right to left (Arabic, Hebrew…)</option>
+    </select>
+  </div>
+  <button type="button" class="pm-button reset" data-variant="soft" data-size="sm" disabled={!changed} onclick={() => { setDir(''); void controller?.reset(); }}>
     {@html icon(rotateCcw)} Reset to defaults
   </button>
 </section>
@@ -177,10 +250,17 @@
 </main>
 
 <footer class="site-footer">
-  <div class="pm-container pm-cluster" style="justify-content: space-between">
-    <span class="pm-muted pm-text-sm">Prismora — one seed, every theme. Built with Prismora on SvelteKit.</span>
-    <span class="pm-cluster pm-text-sm">
-      <a href="/llms.txt">llms.txt</a><a href="/docs/ai">AI &amp; MCP</a><a href="/generator">Generator</a>
-    </span>
+  <div class="pm-container foot">
+    <div class="foot-brand">
+      <a class="brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></a>
+      <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
+    </div>
+    {#each FOOTER as col}
+      <nav aria-label={col.title}>
+        <h2>{col.title}</h2>
+        {#each col.links as l}<a href={l.href} rel={l.href.startsWith('http') ? 'noopener' : undefined}>{l.label}</a>{/each}
+      </nav>
+    {/each}
   </div>
 </footer>
+{/if}

@@ -41,6 +41,8 @@ export const ORDER = [
   'command', 'data-table',
   'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'range-slider', 'sortable',
   'sheet', 'indicator', 'pull-refresh',
+  'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor',
+  'chat', 'helpers',
 ];
 const onDisk = readdirSync(join(src, 'components')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
 const missing = onDisk.filter((f) => !ORDER.includes(f));
@@ -53,15 +55,15 @@ for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${re
 const layers = read('layers.css');
 const tone = toneCss();
 const typography = read('typography.css');
-const core = [layers, read('reset.css'), read('base.css'), tone, ...components, typography, read('utilities.css')].join('\n');
+const core = [layers, read('reset.css'), read('base.css'), tone, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
 const theme = buildThemeCss(DEFAULT_THEME);
 
 writeFileSync(join(dist, 'core.css'), core);
 writeFileSync(join(dist, 'theme.css'), `${layers}\n${theme}`);
-writeFileSync(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}`);
+writeFileSync(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 writeFileSync(join(dist, 'typography.css'), `${layers}\n${typography}`);
 writeFileSync(join(dist, 'tone.css'), tone);
-writeFileSync(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}`);
+writeFileSync(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).
 const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }`;

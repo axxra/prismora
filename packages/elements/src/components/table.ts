@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, defineElement } from '../base';
 import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
+import badgeCss from '../styles/badge';
 import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, watchTemplates, noWrap, parseArray, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
 
 /**
@@ -26,7 +27,7 @@ import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustom
  */
 export class PmTable<R extends Row = Row> extends PmElement {
   static override componentName = 'table';
-  static override styles = [...PmElement.styles, tableCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
+  static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
   static override properties: PropertyDeclarations = {
     columns: { type: Array }, rows: { type: Array }, label: {}, sort: { type: Object }, striped: { type: Boolean },

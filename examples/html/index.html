@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" mobile>
+  <head>
+    <meta charset="utf-8" />
+    <!-- 1. Applies the saved light/dark and layout choices before first paint (noFlashScript from @prismora/theme). -->
+    <script data-prismora>(()=>{try{var s=JSON.parse(localStorage.getItem('pm-theme')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p={"font":"data-font","surface":"data-surface","radius":"data-radius","density":"data-density","motion":"data-motion","textSize":"data-text-size"};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Prismora × plain HTML</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- 2. Styles: every component's CSS plus the tokens, then your generated theme (prismora theme build). -->
+    <link rel="stylesheet" href="./node_modules/@prismora/css/dist/prismora.css" />
+    <link rel="stylesheet" href="./prismora.theme.css" />
+    <!-- 3. Elements: the standalone build registers every element and exposes window.Prismora helpers. -->
+    <script type="module" src="./node_modules/@prismora/elements/dist/prismora.standalone.js"></script>
+    <style>
+      .app-bar { padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border); }
+    </style>
+  </head>
+  <body>
+    <div class="pm-stack" style="min-block-size: 100dvh">
+      <header class="pm-cluster app-bar">
+        <strong>Prismora × HTML</strong>
+        <span class="pm-spacer"></span>
+        <pm-button id="mode" variant="ghost" icon-start="moon">Dark mode</pm-button>
+      </header>
+      <main class="pm-container pm-stack" style="max-inline-size: 32rem; padding-block: var(--pm-space-8)">
+        <h1 class="pm-text-2xl">Profile</h1>
+        <pm-card heading="Your details" description="No build step: link the CSS, load one script.">
+          <div class="pm-stack">
+            <pm-input id="name" label="Name" value="Hopper"></pm-input>
+            <pm-switch id="notify">Email notifications</pm-switch>
+            <p id="state" class="pm-muted">Hello Hopper · notifications off · clicks 0</p>
+          </div>
+          <div slot="footer" class="pm-cluster">
+            <pm-badge tone="neutral">HTML</pm-badge>
+            <span class="pm-spacer"></span>
+            <pm-button id="btn">Save</pm-button>
+          </div>
+        </pm-card>
+      </main>
+    </div>
+
+    <script type="module">
+      // 4. Light/dark with the 3 KB browser runtime (the same ThemeController bundlers import from @prismora/theme).
+      import { ThemeController } from './node_modules/@prismora/theme/dist/browser.js';
+
+      // Elements register asynchronously; wait for the ones this script talks to.
+      await Promise.all(['pm-button', 'pm-input', 'pm-switch'].map((t) => customElements.whenDefined(t)));
+      const { toast, registerIcons } = window.Prismora;
+      // Your own icons: { name, body } with SVG content on a 24×24 grid (stroke icons inherit text colour).
+      registerIcons([
+        { name: 'moon', body: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>' },
+        { name: 'sun', body: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
+      ]);
+
+      const state = { name: 'Hopper', on: false, clicks: 0 };
+      const out = document.getElementById('state');
+      const render = () => (out.textContent = `Hello ${state.name} · notifications ${state.on ? 'on' : 'off'} · clicks ${state.clicks}`);
+      document.getElementById('name').addEventListener('pm-input', (e) => { state.name = e.target.value; render(); });
+      document.getElementById('notify').addEventListener('pm-change', (e) => { state.on = e.detail.checked; render(); });
+      document.getElementById('btn').addEventListener('click', () => { state.clicks++; render(); toast({ title: 'Saved', tone: 'success' }); });
+
+      const theme = new ThemeController();
+      const mode = document.getElementById('mode');
+      const sync = () => {
+        const dark = theme.resolvedMode === 'dark';
+        mode.setAttribute('icon-start', dark ? 'sun' : 'moon');
+        mode.textContent = `${dark ? 'Light' : 'Dark'} mode`;
+      };
+      theme.subscribe(sync);
+      sync();
+      mode.addEventListener('click', () => theme.set({ mode: theme.resolvedMode === 'dark' ? 'light' : 'dark' }));
+    </script>
+  </body>
+</html>

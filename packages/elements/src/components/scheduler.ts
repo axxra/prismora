@@ -1,0 +1,217 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import buttonCss from '../styles/button';
+import schedulerCss from '../styles/scheduler';
+
+export interface SchedulerEvent {
+  id?: string;
+  title: string;
+  /** Start and end as ISO date-times ("2026-12-14T10:00") or Date objects. */
+  start: string | Date;
+  end: string | Date;
+  /** Colour role: accent (default), secondary, success, warning, danger, info or neutral. */
+  tone?: string;
+  /** Shown in the row above the hours instead of on the time grid. */
+  allDay?: boolean;
+}
+type Placed = { event: SchedulerEvent; top: number; height: number; column: number; columns: number; start: Date; end: Date };
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+/** Local date as YYYY-MM-DD. */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Lay out one day's timed events: minutes from the first shown hour, and side-by-side columns for overlaps.
+ * Events are clipped to the visible hours; events entirely outside them are left out.
+ */
+export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number, endHour: number): Placed[] {
+  const from = startOfDay(day).getTime() + startHour * 3_600_000;
+  const to = startOfDay(day).getTime() + endHour * 3_600_000;
+  const items = events
+    .filter((e) => !e.allDay)
+    .map((event) => ({ event, start: new Date(event.start), end: new Date(event.end) }))
+    .filter((e) => !Number.isNaN(e.start.getTime()) && !Number.isNaN(e.end.getTime()) && e.start.getTime() < to && e.end.getTime() > from)
+    .sort((a, b) => a.start.getTime() - b.start.getTime() || b.end.getTime() - a.end.getTime());
+  const placed: Placed[] = [];
+  let cluster: Placed[] = [];
+  let clusterEnd = 0;
+  const close = () => { const n = Math.max(1, ...cluster.map((p) => p.column + 1)); for (const p of cluster) p.columns = n; cluster = []; };
+  for (const it of items) {
+    const s = Math.max(it.start.getTime(), from);
+    const e = Math.max(s + 15 * 60_000, Math.min(it.end.getTime(), to));
+    if (cluster.length && s >= clusterEnd) close();
+    // First column whose last event has ended.
+    let column = 0;
+    while (cluster.some((p) => p.column === column && p.top + p.height > (s - from) / 60_000)) column++;
+    const p: Placed = { event: it.event, start: it.start, end: it.end, top: (s - from) / 60_000, height: (e - s) / 60_000, column, columns: 1 };
+    cluster.push(p); placed.push(p);
+    clusterEnd = Math.max(clusterEnd, e);
+  }
+  close();
+  return placed;
+}
+
+/**
+ * Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings).
+ *
+ * Overlapping events sit side by side, all-day events get their own row and a line marks the current time. It
+ * switches to one day when narrow. Every event is a button named with its title and times; each day has an "Add"
+ * button so new events do not depend on clicking the grid. The element shows events; your code stores them.
+ * @tag pm-scheduler
+ * @fires pm-event-click - An event was activated. detail: { event }
+ * @fires pm-slot-click - An empty time was clicked, or a day's Add button was used. detail: { start, end } (ISO date-times, local)
+ * @fires pm-navigate - The shown period or view changed. detail: { date, view, from, to }
+ * @csspart base - The whole calendar.
+ * @csspart bar - The row with Today, previous/next and the view switch.
+ * @csspart day - One day's time column.
+ * @csspart event - An event button.
+ * @example <pm-scheduler label="Team calendar" date="2026-12-14" events='[{"title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"}]'></pm-scheduler>
+ */
+export class PmScheduler extends PmElement {
+  static override componentName = 'scheduler';
+  static override styles = [...PmElement.styles, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = {
+    events: { type: Array }, date: {}, view: { reflect: true }, startHour: { type: Number, attribute: 'start-hour' }, endHour: { type: Number, attribute: 'end-hour' },
+    weekStart: { type: Number, attribute: 'week-start' }, label: {}, locale: {}, height: {}, hideWeekends: { type: Boolean, attribute: 'hide-weekends' },
+    _narrow: { state: true }, _now: { state: true },
+  };
+  /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
+  declare events: SchedulerEvent[];
+  /** A day in the period to show, as YYYY-MM-DD (default today). */
+  declare date?: string;
+  /** week (default) or day. Narrow containers always show one day. */
+  declare view: 'week' | 'day';
+  /** First hour on the grid, 0 to 23 (default 7). */
+  declare startHour: number;
+  /** Hour the grid ends at, 1 to 24 (default 20). */
+  declare endHour: number;
+  /** First day of the week: 0 Sunday, 1 Monday (default). */
+  declare weekStart: number;
+  /** Accessible name of the calendar. */
+  declare label: string;
+  /** Language for day and month names (default: the page language). */
+  declare locale?: string;
+  /** Maximum height of the grid before it scrolls: any CSS length (default 32rem). */
+  declare height?: string;
+  /** Leave out Saturday and Sunday in the week view. */
+  declare hideWeekends: boolean;
+  declare _narrow: boolean;
+  declare _now: number;
+  #resize?: ResizeObserver;
+  #timer = 0;
+
+  constructor() {
+    super();
+    this.events = []; this.view = 'week'; this.startHour = 7; this.endHour = 20; this.weekStart = 1; this.label = 'Calendar';
+    this.hideWeekends = false; this._narrow = false; this._now = Date.now();
+  }
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#resize = new ResizeObserver(([entry]) => { this._narrow = (entry?.contentRect.width ?? 999) < 544; });
+    this.#resize.observe(this);
+    this.#timer = window.setInterval(() => { this._now = Date.now(); }, 60_000);
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); clearInterval(this.#timer); }
+
+  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || document.documentElement.lang || undefined; }
+  get #focus(): Date {
+    const m = this.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : startOfDay(new Date(this._now));
+  }
+  get #mode(): 'week' | 'day' { return this._narrow || this.view === 'day' ? 'day' : 'week'; }
+  /** The days on screen. */
+  get days(): Date[] {
+    const focus = this.#focus;
+    if (this.#mode === 'day') return [focus];
+    const first = addDays(focus, -((focus.getDay() - this.weekStart + 7) % 7));
+    return Array.from({ length: 7 }, (_x, i) => addDays(first, i)).filter((d) => !this.hideWeekends || (d.getDay() !== 0 && d.getDay() !== 6));
+  }
+  #go(to: Date, view = this.view) {
+    this.date = isoDay(to);
+    this.view = view;
+    this.updateComplete.then(() => {
+      const days = this.days;
+      this.emit('pm-navigate', { date: this.date, view: this.#mode, from: isoDay(days[0]!), to: isoDay(days[days.length - 1]!) });
+    });
+  }
+  /** Show the previous or next period (-1 or 1). */
+  step(dir: 1 | -1) { this.#go(addDays(this.#focus, dir * (this.#mode === 'day' ? 1 : 7))); }
+  /** Show today. */
+  today() { this.#go(startOfDay(new Date())); }
+
+  /** An all-day event covers every day from its start to its end (an end at midnight belongs to the day before). */
+  #allDay(d: Date): SchedulerEvent[] {
+    return this.events.filter((e) => e.allDay && startOfDay(new Date(e.start)).getTime() <= d.getTime() && d.getTime() <= startOfDay(new Date(Math.max(new Date(e.start).getTime(), new Date(e.end).getTime() - 1))).getTime());
+  }
+  #any(days: Date[]) { return days.some((d) => this.#allDay(d).length || layoutDay(this.events, d, this.startHour, this.endHour).length); }
+  #time(d: Date) { return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit' }).format(d); }
+  #slot(day: Date, minutes: number) {
+    const start = new Date(startOfDay(day).getTime() + this.startHour * 3_600_000 + minutes * 60_000);
+    const end = new Date(start.getTime() + 3_600_000);
+    const iso = (d: Date) => `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    this.emit('pm-slot-click', { start: iso(start), end: iso(end) });
+  }
+  #onGridClick(day: Date, e: MouseEvent) {
+    if ((e.target as HTMLElement).closest('.pm-scheduler-event')) return;
+    const col = e.currentTarget as HTMLElement;
+    const hourPx = col.offsetHeight / Math.max(1, this.endHour - this.startHour);
+    const minutes = Math.floor(((e.clientY - col.getBoundingClientRect().top) / hourPx) * 2) * 30;
+    this.#slot(day, Math.max(0, minutes));
+  }
+
+  override render() {
+    const days = this.days;
+    const loc = this.#locale;
+    const hours = Math.max(1, this.endHour - this.startHour);
+    const today = new Date(this._now);
+    const mode = this.#mode;
+    const fmtDay = new Intl.DateTimeFormat(loc, { weekday: 'short' });
+    const fmtFull = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+    const title = mode === 'day'
+      ? new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(days[0])
+      : new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(days[0]!, days[days.length - 1]!);
+    const hourLabel = new Intl.DateTimeFormat(loc, { hour: 'numeric' });
+    const nowMin = (today.getHours() - this.startHour) * 60 + today.getMinutes();
+    const evButton = (ev: SchedulerEvent, range: string, style?: string) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
+      @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${style ? '' : 'pm-visually-hidden'}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
+    return html`<section class="pm-scheduler" part="base" aria-label=${this.label} style="--_days: ${days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
+      <div class="pm-scheduler-bar" part="bar">
+        <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>Today</button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'day' ? 'Previous day' : 'Previous week'} @click=${() => this.step(-1)}><span aria-hidden="true">‹</span></button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'day' ? 'Next day' : 'Next week'} @click=${() => this.step(1)}><span aria-hidden="true">›</span></button>
+        <h2 class="pm-scheduler-title" aria-live="polite">${title}</h2>
+        ${this._narrow ? nothing : html`<div class="pm-scheduler-views" role="group" aria-label="View">
+          <button type="button" aria-pressed=${String(mode === 'day')} @click=${() => this.#go(this.#focus, 'day')}>Day</button>
+          <button type="button" aria-pressed=${String(mode === 'week')} @click=${() => this.#go(this.#focus, 'week')}>Week</button>
+        </div>`}
+      </div>
+      <div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${title}">
+        <div class="pm-scheduler-grid">
+          <div class="pm-scheduler-corner"></div>
+          ${days.map((d) => {
+            const allDay = this.#allDay(d);
+            return html`<div class="pm-scheduler-day-head" ?data-today=${sameDay(d, today)}>
+              <h3 aria-label=${fmtFull.format(d)}>${fmtDay.format(d)} <b>${d.getDate()}</b></h3>
+              <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs" aria-label="Add event on ${fmtFull.format(d)}" @click=${() => this.#slot(d, 120)}><span aria-hidden="true">+</span> Add</button>
+              ${allDay.length ? html`<div class="pm-scheduler-allday">${allDay.map((ev) => evButton(ev, 'all day'))}</div>` : nothing}
+            </div>`;
+          })}
+          <div class="pm-scheduler-times" aria-hidden="true">${Array.from({ length: hours }, (_x, i) => html`<span>${hourLabel.format(new Date(2000, 0, 1, this.startHour + i))}</span>`)}</div>
+          ${days.map((d) => {
+            const placed = layoutDay(this.events, d, this.startHour, this.endHour);
+            return html`<div class="pm-scheduler-day" part="day" ?data-today=${sameDay(d, today)} style="block-size: calc(var(--_hour) * ${hours})" @click=${(e: MouseEvent) => this.#onGridClick(d, e)}>
+              ${sameDay(d, today) && nowMin >= 0 && nowMin <= hours * 60 ? html`<div class="pm-scheduler-now" style="inset-block-start: calc(var(--_hour) * ${nowMin / 60})"></div>` : nothing}
+              <ul aria-label="Events on ${fmtFull.format(d)}">${placed.map((p) => html`<li>${evButton(p.event, `${this.#time(p.start)} to ${this.#time(p.end)}`,
+                `inset-block-start: calc(var(--_hour) * ${p.top / 60}); block-size: calc(var(--_hour) * ${p.height / 60}); inset-inline-start: ${(p.column / p.columns) * 100}%; inline-size: ${100 / p.columns}%`)}</li>`)}</ul>
+            </div>`;
+          })}
+        </div>
+      </div>
+      ${this.#any(days) ? nothing : html`<p class="pm-scheduler-empty" role="status">No events in this period.</p>`}
+    </section>`;
+  }
+}
+
+defineElement('pm-scheduler', PmScheduler);

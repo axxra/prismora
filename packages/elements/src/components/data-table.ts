@@ -4,6 +4,7 @@ import checkboxCss from '../styles/checkbox';
 import dataTableCss from '../styles/data-table';
 import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
+import badgeCss from '../styles/badge';
 import {
   SORT_ICON, alignOf, cellClassOf, cellContent, compare, nameCustomHeaders, watchTemplates, formatValue, headerContent, isNumeric, noWrap, parseArray, sortRows,
   type Row, type SortDirection, type SortState, type TableColumn,
@@ -72,7 +73,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  */
 export class PmDataTable<R extends Row = Row> extends PmElement {
   static override componentName = 'data-table';
-  static override styles = [...PmElement.styles, tableCss, checkboxCss, skeletonCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
+  static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = {

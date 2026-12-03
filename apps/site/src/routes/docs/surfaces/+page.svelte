@@ -9,7 +9,7 @@
   ];
 </script>
 
-<svelte:head><title>Surfaces — Prismora</title></svelte:head>
+
 
 <h1>Surfaces</h1>
 <p class="lead">A surface is a set of inherited UI tokens (<code>--pm-sf-*</code>). Components only read these tokens, so every component supports every surface automatically.</p>

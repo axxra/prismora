@@ -1,0 +1,456 @@
+/**
+ * `prismora init`: detect the project, ask a few questions (or take flags), then show and apply a plan of file changes:
+ * theme config + CSS, `prismora.json`, imports in the app's entry file, the no-flash script in <head>, optional
+ * AGENTS.md notes and MCP server config. Every edit is idempotent and skipped when Prismora is already wired in.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { parseColor } from '@prismora/color';
+import { buildThemeCss, noFlashScript, type ThemeConfig } from '@prismora/theme';
+import type { Framework } from '@prismora/elements/catalog';
+import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
+import { type Choice, Prompter } from './prompt';
+
+export type Kind = 'next' | 'react' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid' | 'astro' | 'angular' | 'html';
+type Surface = NonNullable<ThemeConfig['surface']>;
+export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm';
+
+export const KINDS: Record<Kind, { label: string; dep?: string; fw: Framework; wrapper?: string }> = {
+  next: { label: 'Next.js', dep: 'next', fw: 'react', wrapper: '@prismora/react' },
+  react: { label: 'React (Vite)', dep: 'react', fw: 'react', wrapper: '@prismora/react' },
+  nuxt: { label: 'Nuxt', dep: 'nuxt', fw: 'vue', wrapper: '@prismora/vue' },
+  vue: { label: 'Vue (Vite)', dep: 'vue', fw: 'vue', wrapper: '@prismora/vue' },
+  sveltekit: { label: 'SvelteKit', dep: '@sveltejs/kit', fw: 'svelte', wrapper: '@prismora/svelte' },
+  svelte: { label: 'Svelte (Vite)', dep: 'svelte', fw: 'svelte', wrapper: '@prismora/svelte' },
+  solid: { label: 'Solid', dep: 'solid-js', fw: 'solid', wrapper: '@prismora/solid' },
+  astro: { label: 'Astro', dep: 'astro', fw: 'html' },
+  angular: { label: 'Angular', dep: '@angular/core', fw: 'angular', wrapper: '@prismora/angular' },
+  html: { label: 'Plain HTML (no bundler)', fw: 'html' },
+};
+/** Meta-frameworks first: a Next app also depends on react. */
+const DETECT_ORDER: Kind[] = ['sveltekit', 'next', 'nuxt', 'astro', 'angular', 'solid', 'svelte', 'vue', 'react'];
+export const isKind = (v: string): v is Kind => v in KINDS;
+
+export interface Project {
+  cwd: string;
+  kind: Kind;
+  pm: PackageManager;
+  hasPkg: boolean;
+  ts: boolean;
+  deps: Record<string, string>;
+}
+
+export function detectProject(cwd: string): Project {
+  const pkgPath = join(cwd, 'package.json');
+  const pkg = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, 'utf8')) : {};
+  const deps: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
+  const kind = DETECT_ORDER.find((k) => KINDS[k].dep! in deps) ?? 'html';
+  const has = (f: string) => existsSync(join(cwd, f));
+  const pm: PackageManager = has('bun.lock') || has('bun.lockb') ? 'bun' : has('pnpm-lock.yaml') ? 'pnpm' : has('yarn.lock') ? 'yarn'
+    : /^(bun|pnpm|yarn)@/.test(pkg.packageManager ?? '') ? pkg.packageManager.split('@')[0] : 'npm';
+  return { cwd, kind, pm, hasPkg: existsSync(pkgPath), ts: has('tsconfig.json') || 'typescript' in deps, deps };
+}
+
+export const installCommand = (pm: PackageManager) => ({ bun: 'bun add', pnpm: 'pnpm add', yarn: 'yarn add', npm: 'npm install' })[pm];
+
+export interface InitOptions {
+  kind: Kind;
+  seed: string;
+  surface: Surface;
+  radius: RadiusPreset;
+  density: Density;
+  font: string;
+  mode: 'system' | 'light' | 'dark';
+  mobile: 'native' | 'web';
+  css: string;
+  wire: boolean;
+  install: boolean;
+  agents: boolean;
+  mcp: 'none' | 'claude' | 'cursor' | 'vscode';
+}
+
+export type Change =
+  | { type: 'create' | 'edit'; file: string; content: string; summary: string }
+  | { type: 'manual'; summary: string; code?: string };
+
+/* ------------------------------------------------------------------ defaults */
+
+const first = (cwd: string, files: string[]) => files.find((f) => existsSync(join(cwd, f)));
+
+function nuxtBase(cwd: string) {
+  return existsSync(join(cwd, 'app/app.vue')) || existsSync(join(cwd, 'app/pages')) ? 'app' : '.';
+}
+function nextAppDir(cwd: string) {
+  return first(cwd, ['src/app', 'app']);
+}
+
+export function defaultCssPath(p: Project, kind: Kind) {
+  const src = existsSync(join(p.cwd, 'src')) ? 'src' : '.';
+  switch (kind) {
+    case 'next': return join(nextAppDir(p.cwd) ?? src, 'prismora.theme.css');
+    case 'nuxt': return join(nuxtBase(p.cwd), 'assets/css/prismora.theme.css');
+    case 'html': return 'prismora.theme.css';
+    default: return join(src, 'prismora.theme.css');
+  }
+}
+
+export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): InitOptions {
+  const kind = given.kind ?? p.kind;
+  return {
+    kind,
+    seed: '#7c5cff',
+    surface: 'flat',
+    radius: 'rounded',
+    density: 'comfortable',
+    font: kind === 'html' ? 'system' : 'inter',
+    mode: 'system',
+    mobile: 'native',
+    css: defaultCssPath(p, kind),
+    wire: true,
+    install: p.hasPkg,
+    agents: existsSync(join(p.cwd, 'AGENTS.md')) || existsSync(join(p.cwd, 'CLAUDE.md')),
+    mcp: 'none',
+    ...given,
+  };
+}
+
+/* ------------------------------------------------------------------ questions */
+
+const SURFACES: Choice<Surface>[] = [
+  { value: 'flat', label: 'Flat', hint: 'solid fills, hairline borders' },
+  { value: 'outline', label: 'Outline', hint: 'transparent fills, strong borders' },
+  { value: 'gradient', label: 'Gradient', hint: 'soft colour gradients' },
+  { value: 'glass', label: 'Glass', hint: 'translucent, blurred backdrop' },
+  { value: 'neumorphic', label: 'Neumorphic', hint: 'soft extruded shadows' },
+];
+
+export const validSeed = (v: string) => {
+  try { parseColor(v); return undefined; } catch { return 'Enter a colour such as #7c5cff, rgb(124 92 255) or oklch(0.62 0.21 285).'; }
+};
+
+/** Ask every question not already answered by a flag. */
+export async function ask(p: Project, given: Partial<InitOptions>, prompt: Prompter): Promise<InitOptions> {
+  const kind = given.kind ?? await prompt.select('Which framework does this project use?',
+    (Object.keys(KINDS) as Kind[]).map((k) => ({ value: k, label: KINDS[k].label, hint: k === p.kind && p.hasPkg ? 'detected' : undefined })), p.kind);
+  const d = defaultOptions(p, { ...given, kind });
+  const seed = given.seed ?? await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed });
+  const surface = given.surface ?? await prompt.select('Surface style', SURFACES, d.surface);
+  const radius = given.radius ?? await prompt.select('Corners', (Object.keys(RADIUS_PRESETS) as RadiusPreset[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.radius);
+  const density = given.density ?? await prompt.select('Density', (Object.keys(DENSITY_PRESETS) as Density[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.density);
+  const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);
+  const mode = given.mode ?? await prompt.select('Default colour mode', [
+    { value: 'system', label: 'Follow the system', hint: 'light or dark from the OS' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
+  ] as Choice<InitOptions['mode']>[], d.mode);
+  const mobile = given.mobile ?? await prompt.select('On phones', [
+    { value: 'native', label: 'Native feel', hint: 'bottom sheets, swipe actions, tab bar' },
+    { value: 'web', label: 'Responsive web', hint: 'same components, web layout' },
+  ] as Choice<InitOptions['mobile']>[], d.mobile);
+  const css = given.css ?? await prompt.text('Where should the theme CSS go?', { default: d.css });
+  const wire = given.wire ?? await prompt.confirm('Add the imports and no-flash script to your app files?', d.wire);
+  const install = given.install ?? (p.hasPkg ? await prompt.confirm(`Install the packages with ${p.pm}?`, d.install) : false);
+  const agents = given.agents ?? await prompt.confirm('Add Prismora notes to AGENTS.md for AI coding agents?', d.agents);
+  const mcp = given.mcp ?? await prompt.select('Set up the Prismora MCP server for', [
+    { value: 'none', label: 'Skip' }, { value: 'claude', label: 'Claude Code', hint: '.mcp.json' },
+    { value: 'cursor', label: 'Cursor', hint: '.cursor/mcp.json' }, { value: 'vscode', label: 'VS Code', hint: '.vscode/mcp.json' },
+  ] as Choice<InitOptions['mcp']>[], d.mcp);
+  return { kind, seed, surface, radius, density, font, mode, mobile, css, wire, install, agents, mcp };
+}
+
+/* ------------------------------------------------------------------ plan */
+
+export function packagesFor(o: InitOptions) {
+  const k = KINDS[o.kind];
+  return ['@prismora/css', '@prismora/elements', '@prismora/theme', ...(k.wrapper ? [k.wrapper] : []), ...(o.font !== 'system' ? ['@prismora/fonts'] : [])];
+}
+
+export function themeConfig(o: InitOptions): ThemeConfig {
+  return {
+    name: 'app', seed: o.seed, surface: o.surface, radius: o.radius, density: o.density,
+    ...(o.font !== 'system' ? { typography: { font: o.font } } : {}),
+  };
+}
+
+export const themeSource = (config: ThemeConfig, ts = true) =>
+  `import { defineTheme } from '@prismora/theme';\n\n${ts ? '' : '/** @type {import(\'@prismora/theme\').ThemeConfig} */\n'}export default defineTheme(${JSON.stringify(config, null, 2)});\n`;
+
+const rel = (fromFile: string, toFile: string) => {
+  const r = relative(dirname(fromFile), toFile).replaceAll('\\', '/');
+  return r.startsWith('.') ? r : `./${r}`;
+};
+const MARK = '@prismora/css';
+const NOFLASH_HTML = `<script data-prismora>${noFlashScript}</script>`;
+
+/** Attributes for <html>: forced mode and the native phone layout. */
+const htmlAttrs = (o: InitOptions) => [o.mode !== 'system' ? `data-mode="${o.mode}"` : '', o.mobile === 'native' ? 'mobile' : ''].filter(Boolean);
+
+/** Prepend import lines to a JS/TS module (after a leading directive such as 'use client'). */
+function addImports(src: string, lines: string[]) {
+  const todo = lines.filter((l) => !src.includes(l));
+  if (!todo.length) return src;
+  const m = src.match(/^(\s*(['"])use (client|server|strict)\2;?\s*\n)/);
+  return m ? `${m[1]}${todo.join('\n')}\n${src.slice(m[1]!.length)}` : `${todo.join('\n')}\n${src}`;
+}
+
+/** Add lines to the instance <script> of a .svelte file (creating it if needed). */
+function addSvelteImports(src: string, lines: string[]) {
+  const todo = lines.filter((l) => !src.includes(l));
+  if (!todo.length) return src;
+  const re = /<script(?![^>]*\b(context=["']module["']|module\b))[^>]*>\n?/;
+  const m = src.match(re);
+  if (!m) return `<script>\n${todo.map((l) => `  ${l}`).join('\n')}\n</script>\n\n${src}`;
+  const at = m.index! + m[0].length;
+  return `${src.slice(0, at)}${todo.map((l) => `  ${l}`).join('\n')}\n${src.slice(at)}`;
+}
+
+/** Insert the no-flash script and <html> attributes into an HTML document (index.html, app.html). */
+function patchHtml(src: string, o: InitOptions, extraHead: string[] = []) {
+  let out = src;
+  const head = [...(out.includes('data-prismora') ? [] : [NOFLASH_HTML]), ...extraHead.filter((l) => !out.includes(l))];
+  if (head.length) {
+    // After <meta charset> when there is one (it must stay within the first 1024 bytes), else right after <head>.
+    const anchor = /<meta\s+charset=[^>]*>/i.test(out) ? /<meta\s+charset=[^>]*>/i : /<head[^>]*>/i;
+    if (!anchor.test(out)) return undefined;
+    out = out.replace(anchor, (h) => `${h}\n    ${head.join('\n    ')}`);
+  }
+  for (const a of htmlAttrs(o)) {
+    const name = a.split('=')[0]!;
+    out = out.replace(/<html\b([^>]*)>/i, (all, attrs: string) => (new RegExp(`\\s${name}(=|\\s|$)`).test(attrs) ? all : `<html${attrs} ${a}>`));
+  }
+  return out === src ? undefined : out;
+}
+
+export function plan(p: Project, o: InitOptions): Change[] {
+  const changes: Change[] = [];
+  const read = (f: string) => readFileSync(join(p.cwd, f), 'utf8');
+  const edit = (file: string, next: string | undefined, summary: string) => {
+    if (next !== undefined && next !== read(file)) changes.push({ type: 'edit', file, content: next, summary });
+  };
+  const create = (file: string, content: string, summary: string) => {
+    if (!existsSync(join(p.cwd, file))) changes.push({ type: 'create', file, content, summary });
+  };
+  const manual = (summary: string, code?: string) => changes.push({ type: 'manual', summary, code });
+
+  const config = themeConfig(o);
+  const configFile = p.ts ? 'prismora.theme.ts' : 'prismora.theme.mjs';
+  const existingConfig = first(p.cwd, ['prismora.theme.ts', 'prismora.theme.mts', 'prismora.theme.mjs', 'prismora.theme.js']);
+  if (existingConfig) manual(`Kept your ${existingConfig}; the theme CSS is rebuilt from it.`);
+  else changes.push({ type: 'create', file: configFile, content: themeSource(config, p.ts), summary: 'theme config (edit it, then run prismora theme build)' });
+  changes.push({ type: existsSync(join(p.cwd, o.css)) ? 'edit' : 'create', file: o.css, content: buildThemeCss(config), summary: 'generated theme CSS' });
+
+  const settings = { $schema: 'https://prismora.design/schema/prismora.json', framework: o.kind, theme: existingConfig ?? configFile, css: o.css, pages: defaultPagesDir(p, o.kind) };
+  if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...JSON.parse(read('prismora.json')), ...settings }, null, 2)}\n`, 'project settings for prismora add');
+  else create('prismora.json', `${JSON.stringify(settings, null, 2)}\n`, 'project settings for prismora add');
+
+  if (o.wire) wire(p, o, { read, edit, create, manual });
+  else manual('Load @prismora/css/foundation.css and your theme CSS, and inline noFlashScript from @prismora/theme in <head>.');
+
+  if (o.agents) {
+    const file = existsSync(join(p.cwd, 'AGENTS.md')) || !existsSync(join(p.cwd, 'CLAUDE.md')) ? 'AGENTS.md' : 'CLAUDE.md';
+    const cur = existsSync(join(p.cwd, file)) ? read(file) : '';
+    if (!cur.includes('<!-- prismora -->')) {
+      const next = `${cur}${cur && !cur.endsWith('\n') ? '\n' : ''}${cur ? '\n' : ''}${agentsNotes(o, existingConfig ?? configFile)}`;
+      changes.push({ type: cur ? 'edit' : 'create', file, content: next, summary: 'notes for AI coding agents' });
+    }
+  }
+  if (o.mcp !== 'none') mcpChange(p, o.mcp, changes);
+  return changes;
+}
+
+function defaultPagesDir(p: Project, kind: Kind) {
+  switch (kind) {
+    case 'next': return nextAppDir(p.cwd) ?? 'app';
+    case 'nuxt': return join(nuxtBase(p.cwd), 'pages');
+    case 'sveltekit': return 'src/routes';
+    case 'astro': return 'src/pages';
+    case 'angular': return 'src/app';
+    case 'html': return '.';
+    default: return existsSync(join(p.cwd, 'src')) ? 'src/pages' : 'pages';
+  }
+}
+
+interface Ops {
+  read: (f: string) => string;
+  edit: (file: string, next: string | undefined, summary: string) => void;
+  create: (file: string, content: string, summary: string) => void;
+  manual: (summary: string, code?: string) => void;
+}
+
+function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
+  const ext = p.ts ? 'ts' : 'js';
+  const fontImport = o.font !== 'system' ? [`import '@prismora/fonts/pairing-${o.font}';`] : [];
+  const cssImports = (fromFile: string) => [`import '${MARK}/foundation.css';`, ...fontImport, `import '${rel(fromFile, o.css)}';`];
+  const viteHtml = () => {
+    const f = first(p.cwd, ['index.html']);
+    if (f) edit(f, patchHtml(read(f), o), 'no-flash theme script in <head>');
+    else manual('Inline noFlashScript from @prismora/theme at the top of <head> to avoid a flash of the wrong theme.');
+  };
+  const entry = (candidates: string[], extra: string[] = []) => {
+    const f = first(p.cwd, candidates);
+    if (!f) return manual(`Import the styles in your entry file (${candidates[0]}):`, [...cssImports(candidates[0]!), ...extra].join('\n'));
+    if (read(f).includes(MARK)) return;
+    edit(f, addImports(read(f), [...cssImports(f), ...extra]), 'Prismora styles');
+  };
+  const viteEntries = (names: string[]) => names.flatMap((n) => [`src/${n}.tsx`, `src/${n}.ts`, `src/${n}.jsx`, `src/${n}.js`]);
+
+  switch (o.kind) {
+    case 'react':
+      entry(viteEntries(['main', 'index']));
+      viteHtml();
+      break;
+    case 'solid':
+      entry(viteEntries(['index', 'main']), [`import '@prismora/elements/define';`]);
+      viteHtml();
+      manual('Solid uses the elements directly (<pm-button>). For smaller bundles, replace @prismora/elements/define with one import per element, e.g. @prismora/elements/button.');
+      break;
+    case 'svelte':
+      entry(viteEntries(['main']));
+      viteHtml();
+      break;
+    case 'vue': {
+      entry(viteEntries(['main']));
+      viteHtml();
+      const cfg = first(p.cwd, ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs']);
+      const iso = `vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } } })`;
+      if (cfg && read(cfg).includes('vue()')) edit(cfg, read(cfg).replace('vue()', iso), 'treat <pm-*> as custom elements');
+      else if (!cfg || !read(cfg).includes('isCustomElement')) manual('Tell Vue that <pm-*> tags are custom elements in your Vite config:', iso);
+      break;
+    }
+    case 'next': {
+      const dir = nextAppDir(p.cwd);
+      const layout = dir && first(p.cwd, ['tsx', 'jsx', 'js'].map((e) => `${dir}/layout.${e}`));
+      if (layout) {
+        let src = read(layout);
+        if (!src.includes(MARK)) {
+          src = addImports(src, [...cssImports(layout), `import { noFlashScript } from '@prismora/theme';`]);
+          if (!src.includes('noFlashScript }}')) {
+            const tag = '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />';
+            src = /<head[^>]*>/.test(src) ? src.replace(/<head[^>]*>/, (h) => `${h}\n        ${tag}`)
+              : src.replace(/(\n?)(\s*)<body/, (_, nl: string, ws: string) => `${nl}${ws}<head>${tag}</head>${nl}${ws}<body`);
+          }
+          src = src.replace(/<html\b([^>]*)>/, (all, attrs: string) => {
+            const add = [/suppressHydrationWarning/.test(attrs) ? '' : 'suppressHydrationWarning',
+              ...htmlAttrs(o).filter((a) => !attrs.includes(a.split('=')[0]!)).map((a) => (a === 'mobile' ? 'mobile=""' : a))].filter(Boolean);
+            return add.length ? `<html${attrs} ${add.join(' ')}>` : all;
+          });
+          edit(layout, src, 'Prismora styles and no-flash script in the root layout');
+        }
+      } else {
+        manual('Pages Router: import the styles in pages/_app and inline noFlashScript in pages/_document <Head>:', [...cssImports('pages/_app.tsx'), `import { noFlashScript } from '@prismora/theme';`, '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />'].join('\n'));
+      }
+      break;
+    }
+    case 'nuxt': {
+      const cfg = first(p.cwd, ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs']);
+      const base = nuxtBase(p.cwd);
+      const alias = `~/${relative(base, o.css).replaceAll('\\', '/')}`;
+      const block = [
+        `  css: ['${MARK}/foundation.css',${o.font !== 'system' ? ` '@prismora/fonts/pairing-${o.font}',` : ''} '${alias}'],`,
+        `  vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },`,
+        `  app: { head: { ${htmlAttrs(o).length ? `htmlAttrs: { ${htmlAttrs(o).map((a) => (a === 'mobile' ? `mobile: ''` : `'data-mode': '${o.mode}'`)).join(', ')} }, ` : ''}script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },`,
+      ];
+      const src = cfg ? read(cfg) : '';
+      if (cfg && !src.includes(MARK) && /defineNuxtConfig\(\{/.test(src) && !/^\s{2}(css|vue|app)\s*:/m.test(src)) {
+        edit(cfg, addImports(src, [`import { noFlashScript } from '@prismora/theme';`]).replace(/defineNuxtConfig\(\{\n?/, (m) => `${m.endsWith('\n') ? m : `${m}\n`}${block.join('\n')}\n`), 'styles, custom elements and no-flash script');
+      } else if (!src.includes(MARK)) {
+        manual(`Merge into ${cfg ?? 'nuxt.config.ts'} (import { noFlashScript } from '@prismora/theme'):`, block.join('\n'));
+      }
+      break;
+    }
+    case 'sveltekit': {
+      const layout = 'src/routes/+layout.svelte';
+      const lines = cssImports(layout);
+      if (existsSync(join(p.cwd, layout))) { if (!read(layout).includes(MARK)) edit(layout, addSvelteImports(read(layout), lines), 'Prismora styles'); }
+      else create(layout, `<script${p.ts ? ' lang="ts"' : ''}>\n${lines.map((l) => `  ${l}`).join('\n')}\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`, 'root layout with Prismora styles');
+      const app = first(p.cwd, ['src/app.html']);
+      if (app) edit(app, patchHtml(read(app), o), 'no-flash theme script in <head>');
+      break;
+    }
+    case 'astro': {
+      const layout = first(p.cwd, ['src/layouts/Layout.astro', 'src/layouts/BaseLayout.astro', 'src/layouts/Base.astro']);
+      const lines = [...cssImports(layout ?? 'src/layouts/Layout.astro'), `import { noFlashScript } from '@prismora/theme';`];
+      const headLines = ['<script is:inline data-prismora set:html={noFlashScript}></script>', `<script>import '@prismora/elements/define';</script>`];
+      if (layout && !read(layout).includes(MARK)) {
+        let src = read(layout);
+        src = /^---\n/.test(src) ? src.replace(/^---\n/, `---\n${lines.join('\n')}\n`) : `---\n${lines.join('\n')}\n---\n${src}`;
+        const next = patchHtml(src.replace(/<head[^>]*>/i, (h) => `${h}\n    ${headLines.join('\n    ')}`), o);
+        edit(layout, next ?? src, 'Prismora styles, elements and no-flash script');
+      } else if (!layout) {
+        manual('Add to your base layout (frontmatter, then <head>):', [...lines, '---', ...headLines].join('\n'));
+      }
+      manual('Astro registers every element via @prismora/elements/define; for smaller pages import single elements, e.g. @prismora/elements/button.');
+      break;
+    }
+    case 'angular': {
+      const styles = first(p.cwd, ['src/styles.css', 'src/styles.scss', 'src/styles.sass', 'src/styles.less']);
+      const lines = [`@import '${MARK}/foundation.css';`, ...(o.font !== 'system' ? [`@import '@prismora/fonts/pairing-${o.font}';`] : []), `@import '${rel(styles ?? 'src/styles.css', o.css)}';`];
+      if (styles) { if (!read(styles).includes(MARK)) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
+      else manual('Add to your global stylesheet:', lines.join('\n'));
+      const main = first(p.cwd, [`src/main.${ext}`, 'src/main.ts']);
+      if (main && !read(main).includes('@prismora/elements')) edit(main, addImports(read(main), [`import '@prismora/elements/define';`]), 'register the elements');
+      const index = first(p.cwd, ['src/index.html']);
+      if (index) edit(index, patchHtml(read(index), o), 'no-flash theme script in <head>');
+      manual('In standalone components add `schemas: PRISMORA_SCHEMAS` and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/angular.');
+      break;
+    }
+    case 'html': {
+      const f = first(p.cwd, ['index.html', 'public/index.html']);
+      const at = f ?? 'index.html';
+      const nm = (path: string) => rel(at, `node_modules/${path}`);
+      const head = [
+        `<link rel="stylesheet" href="${nm('@prismora/css/dist/prismora.css')}">`,
+        `<link rel="stylesheet" href="${rel(at, o.css)}">`,
+        `<script type="module" src="${nm('@prismora/elements/dist/prismora.standalone.js')}"></script>`,
+      ];
+      if (f) edit(f, patchHtml(read(f), o, head), 'styles, elements and no-flash script');
+      else create('index.html', `<!doctype html>\n<html lang="en"${htmlAttrs(o).map((a) => ` ${a}`).join('')}>\n  <head>\n    <meta charset="utf-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <title>App</title>\n    ${NOFLASH_HTML}\n    ${head.join('\n    ')}\n  </head>\n  <body>\n    <main class="pm-container pm-stack" style="padding-block: 2rem">\n      <h1>Hello Prismora</h1>\n      <pm-button>It works</pm-button>\n    </main>\n  </body>\n</html>\n`, 'starter page');
+      if (o.font !== 'system') manual('Web fonts need a bundler (@prismora/fonts imports Fontsource packages); without one, the system font stack is used.');
+      break;
+    }
+  }
+}
+
+export function agentsNotes(o: InitOptions, configFile: string) {
+  const fw = KINDS[o.kind];
+  return `<!-- prismora -->
+## UI: Prismora design system
+
+- Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
+- Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx prismora theme build\` (writes \`${o.css}\`); never edit the generated CSS.
+- API reference: https://prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx prismora validate <file>\`.
+- Start screens from a template: \`npx prismora list patterns\`, then \`npx prismora add <pattern> --framework ${fw.fw}\`.
+`;
+}
+
+function mcpChange(p: Project, tool: Exclude<InitOptions['mcp'], 'none'>, changes: Change[]) {
+  const file = { claude: '.mcp.json', cursor: '.cursor/mcp.json', vscode: '.vscode/mcp.json' }[tool];
+  const key = tool === 'vscode' ? 'servers' : 'mcpServers';
+  const server = { ...(tool === 'vscode' ? { type: 'stdio' } : {}), command: 'npx', args: ['-y', '@prismora/mcp'] };
+  const path = join(p.cwd, file);
+  let cur: Record<string, Record<string, unknown>> = {};
+  if (existsSync(path)) {
+    try { cur = JSON.parse(readFileSync(path, 'utf8')); } catch {
+      changes.push({ type: 'manual', summary: `${file} is not plain JSON; add the server yourself:`, code: JSON.stringify({ [key]: { prismora: server } }, null, 2) });
+      return;
+    }
+  }
+  if (cur[key]?.prismora) return;
+  changes.push({ type: existsSync(path) ? 'edit' : 'create', file, content: `${JSON.stringify({ ...cur, [key]: { ...cur[key], prismora: server } }, null, 2)}\n`, summary: 'Prismora MCP server for AI agents' });
+}
+
+/* ------------------------------------------------------------------ apply */
+
+export function apply(p: Project, changes: Change[]) {
+  for (const c of changes) {
+    if (c.type === 'manual') continue;
+    const path = resolve(p.cwd, c.file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, c.content);
+  }
+}
+
+export function install(p: Project, packages: string[]) {
+  const [cmd, ...args] = installCommand(p.pm).split(' ');
+  const r = spawnSync(cmd!, [...args, ...packages], { cwd: p.cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+  return r.status === 0;
+}

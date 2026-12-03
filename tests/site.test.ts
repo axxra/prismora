@@ -145,7 +145,7 @@ describe('site', () => {
         await page.getByRole('button', { name: 'Components', exact: true }).tap();
         await page.waitForTimeout(300);
         await page.locator('#comp-filter').fill('tree');
-        await page.locator('#doc-menu a', { hasText: 'Tree' }).first().tap();
+        await page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first().tap();
         await page.waitForURL('**/components/tree');
         await page.waitForTimeout(300);
         expect(await open_('doc-menu')).toBe(false);
@@ -163,13 +163,18 @@ describe('site', () => {
           const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
           expect(over, `${mobile} ${path} overflows by ${over}px`).toBeLessThanOrEqual(0);
         }
-        // Every example screen fits too.
-        const examples = page.locator('.seg input[type="radio"]');
-        for (let i = 0; i < await examples.count(); i++) {
-          await examples.nth(i).check();
-          await page.waitForTimeout(250);
-          const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-          expect(over, `${mobile} example ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
+        // Template pages fit too, with each device and phone layout selected.
+        for (const id of ['dashboard', 'pricing', 'onboarding']) {
+          await page.goto(`${base}/examples/${id}`);
+          await page.waitForTimeout(500);
+          const choices = page.locator('.toolbar input[type="radio"]');
+          for (let i = 0; i < await choices.count(); i++) {
+            if (!(await choices.nth(i).isVisible())) continue;
+            await choices.nth(i).check();
+            await page.waitForTimeout(250);
+            const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            expect(over, `${mobile} /examples/${id} choice ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
+          }
         }
         expect(errors, mobile).toEqual([]);
       } finally { await close(); }

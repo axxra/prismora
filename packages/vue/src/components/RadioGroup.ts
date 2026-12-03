@@ -2,12 +2,13 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/radio-group';
-/** Radio group. Declare choices as `<pm-radio value="x">Label</pm-radio>` children; the group renders — `<pm-radio-group>` */
+/** Radio group: choose one option from a short list. — `<pm-radio-group>` */
 export const RadioGroup = /* @__PURE__ */ defineComponent({
   name: 'PmRadioGroup',
   inheritAttrs: false,
   props: {
     orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: undefined },
+    variant: { type: String as PropType<'list' | 'card'>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },

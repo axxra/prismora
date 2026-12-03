@@ -7,6 +7,9 @@ export const Popover = /* @__PURE__ */ defineComponent({
   name: 'PmPopover',
   inheritAttrs: false,
   props: {
+    trigger: { type: String as PropType<'click' | 'hover'>, default: undefined },
+    for: { type: String as PropType<string>, default: undefined },
+    placement: { type: String as PropType<'bottom' | 'top' | 'start' | 'end'>, default: undefined },
     popover: { type: String as PropType<'auto' | 'manual'>, default: undefined },
   },
   emits: [],

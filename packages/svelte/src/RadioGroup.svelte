@@ -5,6 +5,7 @@
 
   interface Props {
     orientation?: 'vertical' | 'horizontal';
+    variant?: 'list' | 'card';
     name?: string;
     value?: string;
     label?: string;

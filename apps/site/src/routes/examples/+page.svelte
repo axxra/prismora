@@ -1,69 +1,62 @@
 <script lang="ts">
-  import { EXAMPLES, type ExampleId } from '$lib/examples';
-  import { THEME_NAMES } from '$lib/themes';
-
-  let active = $state<ExampleId>('dashboard');
-  let surface = $state('flat');
-  let theme = $state('default');
-  let mode = $state<'light' | 'dark'>('light');
-  let radius = $state('rounded');
-  let density = $state('comfortable');
-  const current = $derived(EXAMPLES.find((e) => e.id === active)!);
+  import { PATTERNS, PATTERN_CATEGORIES } from '@prismora/elements/patterns';
 </script>
 
-<svelte:head><title>Examples — Prismora</title></svelte:head>
+<div class="pm-container pm-stack page" style="--pm-gap: var(--pm-space-10)">
+  <header class="pm-stack" style="--pm-gap: var(--pm-space-3)">
+    <span class="eyebrow">Templates</span>
+    <h1>Templates for real screens</h1>
+    <p class="lead">{PATTERNS.length} complete pages, from dashboards and inboxes to sign-in, checkout and landing pages. Each one is plain markup: preview it on desktop, tablet or phone (native or web), switch theme and surface, then copy it as HTML, React, Vue, Svelte or Solid.</p>
+  </header>
 
-<div class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); padding-block: var(--pm-space-10)">
-  <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-    <span class="eyebrow">Examples</span>
-    <h1>Real screens, any style</h1>
-    <p class="pm-muted">Each screen is plain markup. Change the surface, theme, mode, radius and density below; no component code changes.</p>
-  </div>
+  {#each PATTERN_CATEGORIES as cat}
+    {@const list = PATTERNS.filter((p) => p.category === cat)}
+    <section class="pm-stack" aria-labelledby="cat-{cat}" style="--pm-gap: var(--pm-space-4)">
+      <h2 id="cat-{cat}">{cat}</h2>
+      <ul class="grid" role="list">
+        {#each list as p}
+          <li>
+            <a class="card" href="/examples/{p.id}">
+              <div class="shot">
+                <!-- Static screenshots (tools/build-thumbs.ts), not live previews: the gallery stays light. -->
+                <img class="shot-light" src="/thumbs/{p.id}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <img class="shot-dark" src="/thumbs/{p.id}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <span class="name">{p.title}{#if p.app}<span class="pm-badge" data-tone="accent" data-size="md">App + tab bar</span>{/if}</span>
+              <span class="pm-text-sm pm-muted">{p.description}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
 
-  <div class="toolbar">
-    <div class="seg" role="radiogroup" aria-label="Example">
-      {#each EXAMPLES as e}
-        <label><input type="radio" name="ex" value={e.id} checked={active === e.id} onchange={() => (active = e.id)} />{e.label}</label>
-      {/each}
-    </div>
-    <span class="pm-spacer"></span>
-    {#each [
-      { label: 'Surface', get: () => surface, set: (v: string) => (surface = v), opts: ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] },
-      { label: 'Theme', get: () => theme, set: (v: string) => (theme = v), opts: THEME_NAMES },
-      { label: 'Mode', get: () => mode, set: (v: string) => (mode = v as 'light' | 'dark'), opts: ['light', 'dark'] },
-      { label: 'Radius', get: () => radius, set: (v: string) => (radius = v), opts: ['none', 'sharp', 'rounded', 'soft', 'pill'] },
-      { label: 'Density', get: () => density, set: (v: string) => (density = v), opts: ['compact', 'comfortable', 'spacious'] },
-    ] as c}
-      <label class="pm-text-xs pm-muted ctl">{c.label}
-        <select class="pm-select" data-size="sm" value={c.get()} onchange={(e) => c.set(e.currentTarget.value)}>
-          {#each c.opts as o}<option value={o}>{o}</option>{/each}
-        </select>
-      </label>
-    {/each}
-  </div>
-
-  <div class="frame" data-surface={surface} data-theme={theme} data-mode={mode} data-radius={radius} data-density={density}>
-    {#key `${active}${surface}${theme}${mode}${radius}${density}`}
-      <current.component uid="ex" />
-    {/key}
-  </div>
+  <section class="pm-stack help" aria-labelledby="use-title">
+    <h2 id="use-title">Using a template</h2>
+    <ol class="pm-stack" style="--pm-gap: var(--pm-space-2)">
+      <li>Set up Prismora once: <code>npx prismora init</code> (or follow <a href="/docs/frameworks">framework setup</a>).</li>
+      <li>Add a template: <code>npx prismora add dashboard --framework react -o src/Dashboard.tsx</code>, or copy the code from its page.</li>
+      <li>Replace the sample data and links with your own; every component reads your theme, so nothing else changes.</li>
+    </ol>
+  </section>
 </div>
 
 <style>
-  .toolbar { display: flex; flex-wrap: wrap; gap: var(--pm-space-3); align-items: end; }
-  .ctl { display: grid; gap: 2px; }
-  .seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); }
-  .seg label { position: relative; padding: .35rem .8rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
-  .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .seg label:has(:checked) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
-  .seg label:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  .frame {
-    padding: clamp(1rem, 3vw, 2.5rem); border-radius: var(--pm-radius-xl); border: 1px solid var(--pm-color-border);
-    color: var(--pm-color-fg);
-    background:
-      radial-gradient(circle at 10% 0%, color-mix(in oklab, var(--pm-accent-5) 70%, transparent), transparent 40%),
-      radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--pm-secondary-5) 70%, transparent), transparent 45%),
-      var(--pm-color-bg-canvas);
+  .page { padding-block: var(--pm-space-10) var(--pm-space-12); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--pm-space-6); padding: 0; margin: 0; list-style: none; }
+  .card { display: grid; gap: var(--pm-space-2); color: inherit; text-decoration: none; }
+  .shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); transition: border-color .2s, box-shadow .2s; }
+  .shot img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
+  .shot-dark { display: none !important; }
+  :global(:root[data-mode='dark']) .shot-dark { display: block !important; }
+  :global(:root[data-mode='dark']) .shot-light { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-mode])) .shot-dark { display: block !important; }
+    :global(:root:not([data-mode])) .shot-light { display: none; }
   }
-  .frame[data-surface='neumorphic'] { background: var(--pm-color-bg-canvas); }
+  .card:hover .shot, .card:focus-visible .shot { border-color: var(--pm-color-accent-border-strong); box-shadow: var(--pm-elevation-3); }
+  .card:focus-visible { outline: none; }
+  .card:focus-visible .shot { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  .name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold); }
+  .help ol { padding-inline-start: 1.25rem; }
 </style>

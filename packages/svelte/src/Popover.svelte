@@ -4,6 +4,9 @@
   import '@prismora/elements/popover';
 
   interface Props {
+    trigger?: 'click' | 'hover';
+    for?: string;
+    placement?: 'bottom' | 'top' | 'start' | 'end';
     popover?: 'auto' | 'manual';
 
 

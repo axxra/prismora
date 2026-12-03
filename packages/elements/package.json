@@ -1,6 +1,7 @@
 {
   "name": "@prismora/elements",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "Prismora web components (Lit). Work in any framework or plain HTML.",
   "type": "module",
   "sideEffects": [
@@ -19,11 +20,14 @@
     "./catalog": "./src/catalog.ts",
     "./manifest": "./src/manifest.ts",
     "./components.json": "./components.json",
-    "./patterns": "./src/patterns.ts",
+    "./patterns": "./src/patterns/index.ts",
     "./base": "./src/base.ts",
     "./sheet": "./src/sheet.ts",
     "./*": "./src/components/*.ts",
-    "./toast": "./src/toast.ts"
+    "./toast": "./src/toast.ts",
+    "./confirm": "./src/confirm.ts",
+    "./highlight": "./src/highlight.ts",
+    "./qr": "./src/qr.ts"
   },
   "customElements": "custom-elements.json",
   "files": [

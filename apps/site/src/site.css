@@ -100,10 +100,35 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   }
 }
 
-.site-footer { border-block-start: 1px solid var(--pm-color-border); padding-block: var(--pm-space-6); margin-block-start: var(--pm-space-16); }
+.site-footer { border-block-start: 1px solid var(--pm-color-border); padding-block: var(--pm-space-10); margin-block-start: var(--pm-space-16); }
+.foot { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: var(--pm-space-8); }
+.foot-brand { display: grid; gap: var(--pm-space-3); align-content: start; max-inline-size: 22rem; }
+.foot-brand p { margin: 0; }
+.foot nav { display: grid; gap: var(--pm-space-2); align-content: start; font-size: var(--pm-font-size-sm); }
+.foot nav h2 { margin: 0 0 var(--pm-space-1); font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
+.foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
+.foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; }
+@media (width < 48rem) { .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-brand { grid-column: 1 / -1; } }
+.gh-link { padding: .35rem .6rem; border-radius: var(--pm-radius-control, var(--pm-radius-md)); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: 500; text-decoration: none; }
+.gh-link:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
 
 /* Docs */
 .doc-shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
+.doc-main { min-inline-size: 0; }
+.doc-toc { display: none; }
+.doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); max-inline-size: 48rem; margin-block-start: var(--pm-space-12); padding-block-start: var(--pm-space-4); border-block-start: 1px solid var(--pm-color-border); }
+.doc-pager a { display: grid; gap: 2px; text-decoration: none; font-weight: var(--pm-font-weight-semibold); }
+.doc-pager .next { text-align: end; }
+.prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
+@media (width >= 80rem) {
+  .doc-shell:has(.doc-toc) { grid-template-columns: 14rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
+  .doc-toc { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; gap: 1px; max-block-size: calc(100dvh - 7rem); overflow-y: auto; font-size: var(--pm-font-size-sm); }
+  .doc-toc strong { margin-block-end: var(--pm-space-2); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
+  .doc-toc a { padding: .25rem .75rem; border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none; }
+  .doc-toc a[data-level='3'] { padding-inline-start: 1.5rem; font-size: var(--pm-font-size-xs); }
+  .doc-toc a:hover { color: var(--pm-color-fg); }
+  .doc-toc a[aria-current] { border-inline-start-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: 600; }
+}
 .doc-nav { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; gap: 2px; }
 .doc-nav a { padding: .35rem .6rem; border-radius: var(--pm-radius-sm); color: var(--pm-color-fg-muted); text-decoration: none; font-size: var(--pm-font-size-sm); }
 .doc-nav a:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
@@ -201,8 +226,9 @@ pre.code {
 @media (width < 60rem) {
   :root[mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) {
     --site-tabbar: 4.5rem;
-    --pm-bottom-inset: calc(var(--site-tabbar) + env(safe-area-inset-bottom));
-    & body { padding-block-end: var(--pm-bottom-inset); }
+    &:not(:has([data-pm-preview])) { --pm-bottom-inset: calc(var(--site-tabbar) + env(safe-area-inset-bottom)); }
+    /* Not in template previews: they have no site tab bar, and their own shell reserves its room. */
+    & body:not(:has([data-pm-preview])) { padding-block-end: var(--pm-bottom-inset); }
     /* A backdrop-filter would make the header the containing block of the fixed tab bar inside it; use a opaque
        surface instead on these screens (opaque, since nothing blurs). */
     & .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-color-bg-surface) 50%, var(--pm-color-bg-canvas)); }
@@ -261,3 +287,13 @@ pre.code {
 
 /* Long inline code (attribute examples, JSON) wraps inside text instead of widening the page on phones. */
 :where(p, li, td, dd, .lead) > code { overflow-wrap: anywhere; }
+
+/* Phones: one-tap switch between the native-style and web layouts for the whole site (saved like Display settings). */
+.phone-only { display: none; }
+@media (width < 52rem) {
+  .phone-only { display: inline-flex; }
+  .phone-only .mode-opt { display: inline-flex; gap: .3rem; inline-size: auto; padding-inline: .5rem; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); }
+}
+@media (width < 25rem) { .phone-only .seg-text { display: none; } .phone-only .mode-opt { padding-inline: 0; inline-size: 2rem; justify-content: center; } }
+/* Template previews render alone: no site grid. */
+body:has([data-pm-preview]) { display: block; }

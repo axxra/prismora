@@ -28,7 +28,9 @@ export class PmSortable extends SafeHTMLElement {
     this.#live ??= Object.assign(document.createElement('span'), { className: 'pm-visually-hidden' });
     this.#live.setAttribute('aria-live', 'assertive');
     this.#live.setAttribute('data-sortable-live', '');
-    this.#live.style.cssText = 'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    // Fixed at the top-left corner: an offset-less absolute box keeps its static position, which inside a horizontal
+    // scroller can sit far outside the viewport and widen the page.
+    this.#live.style.cssText = 'position:fixed;inset:0 auto auto 0;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
     if (!this.#live.isConnected) this.after(this.#live);
     this.#prepare();
     this.addEventListener('keydown', this.#onKey);

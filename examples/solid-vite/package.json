@@ -1,0 +1,21 @@
+{
+  "name": "@prismora/example-solid-vite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && vite",
+    "build": "prismora theme build && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/solid": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "solid-js": "^1.9.0"
+  },
+  "devDependencies": { "prismora": "workspace:*", "typescript": "^5.9", "vite": "^7", "vite-plugin-solid": "^2.11.0" }
+}

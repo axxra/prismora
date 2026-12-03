@@ -2,11 +2,27 @@
   import Code from '$lib/components/Code.svelte';
 </script>
 
-<svelte:head><title>Frameworks — Prismora</title></svelte:head>
+
 
 <h1>Frameworks</h1>
 <p class="lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from <code>components.json</code> and verified against real React, Vue and Solid builds in CI-style browser tests.</p>
 <p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/css/foundation.css</code> once for tokens and the theme; component CSS travels with each component.</p>
+
+<h2>Reference apps</h2>
+<p><code>npx prismora init</code> sets up any of these for you. Each folder in the repository is a complete, working app with the same page in a different framework, built and browser-tested in CI. Copy one to see exactly where each file goes.</p>
+<table>
+  <thead><tr><th>Framework</th><th>Reference app</th><th>Components</th></tr></thead>
+  <tbody>
+    {#each [
+      ['React 19 + Vite', 'react-vite', '@prismora/react'], ['Next.js (App Router)', 'nextjs', '@prismora/react'],
+      ['Vue 3 + Vite', 'vue-vite', '@prismora/vue'], ['Nuxt 4', 'nuxt', '@prismora/vue'],
+      ['SvelteKit', 'sveltekit', '@prismora/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/solid'],
+      ['Angular', 'angular', 'elements + @prismora/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
+    ] as [name, dir, pkg]}
+      <tr><td>{name}</td><td><a href="https://github.com/axxra/prismora/tree/main/examples/{dir}"><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr>
+    {/each}
+  </tbody>
+</table>
 
 <h2>React 19 / Next.js</h2>
 <Code code={`import '@prismora/css/foundation.css';
@@ -22,7 +38,21 @@ export function Profile() {
     </>
   );
 }`} />
-<p>Wrappers are marked <code>'use client'</code> and register elements lazily on the client, so they are safe in Server Components trees.</p>
+<p>Wrappers are marked <code>'use client'</code> and register elements lazily on the client, so they are safe in Server Components trees. React 19 or later is required: it passes arrays and objects to custom elements as properties.</p>
+<p>In Next.js, load the CSS and the no-flash script in the root layout. <code>suppressHydrationWarning</code> is needed because the script sets attributes on <code>&lt;html&gt;</code> before React hydrates:</p>
+<Code code={`// app/layout.tsx
+import '@prismora/css/foundation.css';
+import './prismora.theme.css';
+import { noFlashScript } from '@prismora/theme';
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: noFlashScript }} /></head>
+      <body>{children}</body>
+    </html>
+  );
+}`} />
 
 <h2>Vue 3 / Nuxt</h2>
 <Code code={`// vite.config.ts
@@ -37,6 +67,15 @@ const name = ref(''); const pub = ref(false);
   <Input label="Name" v-model="name" />
   <Switch v-model="pub">Public profile</Switch>
 </template>`} />
+
+<p>In Nuxt, everything goes in <code>nuxt.config.ts</code>:</p>
+<Code code={`import { noFlashScript } from '@prismora/theme';
+
+export default defineNuxtConfig({
+  css: ['@prismora/css/foundation.css', '~/assets/css/prismora.theme.css'],
+  vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },
+  app: { head: { script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },
+});`} />
 
 <h2>Svelte 5 / SvelteKit</h2>
 <Code code={`<script>

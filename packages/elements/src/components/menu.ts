@@ -7,11 +7,15 @@ import { enableSheetDrag, isCompact } from '../sheet';
 
 /**
  * Menu (role="menu") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.
- * Items: `<button role="menuitem">` or `<a role="menuitem">`.
+ *
+ * Items: `<button role="menuitem">` or `<a role="menuitem">`. `role="menuitemcheckbox"` toggles and
+ * `role="menuitemradio"` picks one within its `role="group"` (or the menu); both show a tick from `aria-checked`.
+ * A submenu is a nested `<pm-menu id="x">` opened by an item with `popovertarget="x"`: it opens on hover, click and
+ * Arrow Right, and closes with Arrow Left or Escape.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
- * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators.
- * @fires pm-select - detail: { item }
+ * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators, nested `<pm-menu>` submenus.
+ * @fires pm-select - detail: { item, checked? } (`checked` for checkbox and radio items)
  * @example <button popovertarget="m" aria-haspopup="menu">Actions</button>
  * <pm-menu id="m"><button role="menuitem">Rename</button><button role="menuitem" data-tone="danger">Delete</button></pm-menu>
  */
@@ -24,6 +28,8 @@ export class PmMenu extends SafeHTMLElement {
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
     this.addEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.addEventListener('pointerover', this.#onOver);
+    this.toggleAttribute('data-submenu', !!this.parentElement?.closest('pm-menu'));
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
   }
   #undrag?: () => void;
@@ -42,10 +48,12 @@ export class PmMenu extends SafeHTMLElement {
     this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('click', this.#onClick);
+    this.removeEventListener('pointerover', this.#onOver);
   }
+  /** Own items only: a submenu's items belong to the submenu. */
   get items(): HTMLElement[] {
     return [...this.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter(
-      (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true',
+      (el) => el.closest('pm-menu') === this && !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true',
     );
   }
   #invoker(): HTMLElement | null {
@@ -55,12 +63,37 @@ export class PmMenu extends SafeHTMLElement {
     const inv = this.#invoker();
     inv?.setAttribute('aria-expanded', String(e.newState === 'open'));
     if (e.newState === 'open') {
-      if (!this.hasAttribute('data-sheet') && inv) fallbackPosition(this, inv);
+      if (!this.hasAttribute('data-sheet') && inv) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
       for (const it of this.items) it.tabIndex = -1;
       this.items[0]?.focus();
     }
   };
+  /** The submenu an item opens, if any. */
+  #submenuOf(item: Element | null): PmMenu | null {
+    const id = item?.getAttribute('popovertarget');
+    const sub = id ? document.getElementById(id) : null;
+    return sub instanceof PmMenu && sub !== this && this.contains(sub) ? sub : null;
+  }
+  /** Opens a submenu from script; `source` makes its item the anchor it is positioned against. */
+  #open(el: HTMLElement, source: HTMLElement) { try { if (!el.matches(':popover-open')) (el.showPopover as (o?: { source: HTMLElement }) => void)({ source }); } catch { /* not connected */ } }
+  #close(el: HTMLElement) { try { if (el.matches(':popover-open')) el.hidePopover(); } catch { /* already closed */ } }
+  /** Fine pointers: hovering a submenu item opens it; hovering another item of this menu closes open submenus. */
+  #onOver = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    const item = (e.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]');
+    if (!item || item.closest('pm-menu') !== this) return;
+    const sub = this.#submenuOf(item);
+    for (const other of this.querySelectorAll<PmMenu>('pm-menu')) if (other !== sub && other.parentElement?.closest('pm-menu') === this) this.#close(other);
+    if (sub && !item.hasAttribute('disabled')) this.#open(sub, item);
+  };
   #onKey = (e: KeyboardEvent) => {
+    // Keys pressed inside a submenu are that submenu's to handle.
+    if ((e.target as HTMLElement).closest('pm-menu') !== this) return;
+    const sub = this.#submenuOf(document.activeElement);
+    const forward = getComputedStyle(this).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, document.activeElement as HTMLElement); return; }
+    if (this.hasAttribute('data-submenu') && e.key === back) { e.preventDefault(); e.stopPropagation(); this.#close(this); this.#invoker()?.focus(); return; }
     const items = this.items;
     const i = items.indexOf(document.activeElement as HTMLElement);
     const go = (n: number) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus(); };
@@ -79,14 +112,25 @@ export class PmMenu extends SafeHTMLElement {
   };
   #onClick = (e: Event) => {
     const item = (e.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]');
-    if (!item || item.hasAttribute('disabled')) return;
-    if (item.getAttribute('role') === 'menuitemcheckbox') {
-      item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
+    if (!item || item.hasAttribute('disabled') || item.closest('pm-menu') !== this) return;
+    // An item that opens a submenu only does that (the browser toggles it through popovertarget).
+    if (this.#submenuOf(item)) return;
+    const role = item.getAttribute('role');
+    if (role === 'menuitemcheckbox') {
+      const checked = item.getAttribute('aria-checked') !== 'true';
+      item.setAttribute('aria-checked', String(checked));
+      this.dispatchEvent(new CustomEvent('pm-select', { detail: { item, checked }, bubbles: true, composed: true }));
       return;
     }
-    this.dispatchEvent(new CustomEvent('pm-select', { detail: { item }, bubbles: true, composed: true }));
-    this.hidePopover();
-    this.#invoker()?.focus();
+    if (role === 'menuitemradio') {
+      const group = item.closest('[role="group"]') ?? this;
+      for (const r of group.querySelectorAll('[role="menuitemradio"]')) if (r.closest('pm-menu') === this) r.setAttribute('aria-checked', String(r === item));
+    }
+    this.dispatchEvent(new CustomEvent('pm-select', { detail: role === 'menuitemradio' ? { item, checked: true } : { item }, bubbles: true, composed: true }));
+    // Close the whole chain: this menu and the menus it was opened from.
+    let root: PmMenu = this;
+    for (let m: PmMenu | null = this; m; m = m.parentElement?.closest<PmMenu>('pm-menu') ?? null) { root = m; this.#close(m); }
+    root.#invoker()?.focus();
   };
 }
 

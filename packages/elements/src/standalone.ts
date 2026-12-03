@@ -3,6 +3,7 @@ import { registerIcons } from './components/icon';
 import { define } from './registry';
 import { toast } from './toast';
 import { setMobile } from './sheet';
+import { alert, confirm } from './confirm';
 
 define();
-(globalThis as unknown as { Prismora: unknown }).Prismora = { toast, define, registerIcons, setMobile };
+(globalThis as unknown as { Prismora: unknown }).Prismora = { toast, confirm, alert, define, registerIcons, setMobile };

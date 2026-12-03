@@ -1068,6 +1068,590 @@ describe('components', () => {
     expect(await t.textContent()).toMatch(/years? ago/);
   });
 
+  test('chart: draws every series, arrow keys read values, click reports the point, table mirrors the data', async () => {
+    const r = await page.evaluate(() => {
+      const root = document.getElementById('ch')!.shadowRoot!;
+      return { bars: root.querySelectorAll('rect.pm-chart-mark').length, legend: [...root.querySelectorAll('.pm-chart-legend li')].map((l) => l.textContent!.trim()),
+        rows: [...root.querySelectorAll('tbody tr')].map((tr) => tr.textContent!.replace(/\s+/g, ' ').trim()), ticks: [...root.querySelectorAll('svg text')].map((t) => t.textContent) };
+    });
+    expect(r.bars).toBe(8);
+    expect(r.legend).toEqual(['Web', 'App']);
+    expect(r.rows[0]).toBe('Mon105');
+    expect(r.ticks).toContain('40');
+    expect(r.ticks).toContain('Mon');
+    await listen('ch', 'pm-select');
+    await page.evaluate(() => (document.getElementById('ch')!.shadowRoot!.querySelector('.pm-chart-plot') as HTMLElement).focus());
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const live = () => page.evaluate(() => document.getElementById('ch')!.shadowRoot!.querySelector('[aria-live]')!.textContent);
+    expect(await live()).toBe('Tue: Web 20, App 15');
+    expect(await page.evaluate(() => document.getElementById('ch')!.shadowRoot!.querySelector('.pm-chart-tip')!.textContent)).toContain('Tue');
+    await page.keyboard.press('End');
+    expect(await live()).toBe('Thu: Web 40, App 20');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toEqual({ index: 3, label: 'Thu', values: [40, 20] });
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.getElementById('ch')!.shadowRoot!.querySelector('.pm-chart-tip'))).toBeNull();
+    // Donut: one slice per label, total in the middle; empty chart says so.
+    const d = await page.evaluate(() => {
+      const root = document.getElementById('ch-donut')!.shadowRoot!;
+      return { slices: root.querySelectorAll('.pm-chart-slice').length, total: root.querySelector('.pm-chart-total')!.textContent, empty: document.getElementById('ch-empty')!.shadowRoot!.textContent!.trim() };
+    });
+    expect(d).toEqual({ slices: 3, total: '100', empty: 'No data' });
+  });
+
+  test('sparkline, meter and description list expose their meaning', async () => {
+    const r = await page.evaluate(() => {
+      const sp = document.getElementById('sp')!.shadowRoot!.querySelector('svg')!;
+      const mt = document.getElementById('mt')!.shadowRoot!;
+      const meter = mt.querySelector('[role="meter"]')!;
+      return { spark: [sp.getAttribute('role'), sp.getAttribute('aria-label')], level: mt.querySelector('.pm-meter')!.getAttribute('data-level'),
+        now: meter.getAttribute('aria-valuenow'), text: meter.getAttribute('aria-valuetext'), fill: Math.round(mt.querySelector<HTMLElement>('.pm-meter-fill')!.getBoundingClientRect().width / meter.getBoundingClientRect().width * 100),
+        items: [...document.querySelectorAll('#dl pm-description-item')].map((i) => i.getAttribute('role')) };
+    });
+    expect(r.spark).toEqual(['img', 'Trend: 1 to 8']);
+    expect([r.level, r.now, r.text, r.fill]).toEqual(['bad', '90', '90%', 90]);
+    expect(r.items).toEqual(['listitem', 'listitem']);
+  });
+
+  test('banner: dismiss hides it and is remembered; image: fallback on error, zoom opens a lightbox', async () => {
+    await page.evaluate(() => (document.getElementById('bn')!.shadowRoot!.querySelector('.pm-banner-close') as HTMLElement).click());
+    expect(await page.evaluate(() => [document.getElementById('bn')!.hidden, localStorage.getItem('pm-banner:fixture')])).toEqual([true, '1']);
+    await page.waitForFunction(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback'));
+    expect(await page.evaluate(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback')!.textContent!.trim())).toBe('Missing photo');
+    await page.waitForFunction(() => document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom'));
+    const ratio = await page.evaluate(() => { const b = document.getElementById('im')!.getBoundingClientRect(); return Math.round((b.width / b.height) * 100) / 100; });
+    expect(ratio).toBe(1.33);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom') as HTMLElement).click());
+    expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(false);
+  });
+
+  test('confirm(): resolves true or false, focuses the safe button for destructive actions, restores focus', async () => {
+    type P = { Prismora: { confirm(o: unknown): Promise<boolean> }; __c?: boolean | string };
+    const open = (opts: unknown) => page.evaluate((o) => { const w = window as unknown as P; w.__c = 'pending'; void w.Prismora.confirm(o).then((v) => { w.__c = v; }); }, opts);
+    const result = () => page.evaluate(() => (window as unknown as P).__c);
+    await page.locator('#inp input').focus();
+    await open({ title: 'Delete project?', description: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' });
+    const d = page.locator('dialog[role="alertdialog"]');
+    expect(await d.getAttribute('aria-labelledby')).toBeTruthy();
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Cancel');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => (window as unknown as P).__c !== 'pending');
+    expect(await result()).toBe(false);
+    expect(await page.evaluate(() => document.querySelectorAll('dialog[role="alertdialog"]').length)).toBe(0);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('inp');
+    await open('Publish now?');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Confirm');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => (window as unknown as P).__c !== 'pending');
+    expect(await result()).toBe(true);
+    await open('Leave page?');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => (window as unknown as P).__c !== 'pending');
+    expect(await result()).toBe(false);
+  });
+
+  test('checkbox group: several values in the form, max disables the rest; radio cards show descriptions', async () => {
+    const boxes = () => page.evaluate(() => [...document.getElementById('cg')!.shadowRoot!.querySelectorAll('input')].map((i) => [i.checked, i.disabled]));
+    expect(await boxes()).toEqual([[true, false], [false, false], [false, false]]);
+    await page.evaluate(() => (document.getElementById('cg')!.shadowRoot!.querySelectorAll('input')[2] as HTMLElement).click());
+    expect(await prop('cg', 'value')).toBe('a,c');
+    expect(await boxes()).toEqual([[true, false], [false, true], [true, false]]);
+    expect(await page.evaluate(() => new FormData(document.getElementById('pf-form') as HTMLFormElement).getAll('topics'))).toEqual(['a', 'c']);
+    const card = await page.evaluate(() => { const l = document.getElementById('rc')!.shadowRoot!.querySelectorAll('label')[1]!; return [l.hasAttribute('data-card'), l.textContent!.replace(/\s+/g, ' ').trim()]; });
+    expect(card).toEqual([true, 'Team10 seats']);
+  });
+
+  test('form: invalid submit shows a focused summary linking to fields; valid submit reports values, stays busy, shows server errors', async () => {
+    type W = { __sub?: unknown; __resolve?: (v: unknown) => void };
+    await page.evaluate(() => {
+      const w = window as unknown as W;
+      document.getElementById('pf')!.addEventListener('pm-submit', (e) => {
+        const d = (e as CustomEvent).detail;
+        w.__sub = d.values;
+        d.waitUntil(new Promise((res) => { w.__resolve = res; }));
+      });
+    });
+    const submit = () => page.evaluate(() => (document.getElementById('pf-form') as HTMLFormElement).requestSubmit());
+    await submit();
+    const summary = page.locator('#pf .pm-form-summary');
+    expect(await summary.locator('li').allTextContents()).toEqual([expect.stringContaining('Email:')]);
+    expect(await page.evaluate(() => document.activeElement?.className)).toBe('pm-form-summary');
+    expect(await page.evaluate(() => (window as unknown as W).__sub)).toBeUndefined();
+    await summary.locator('a').click();
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('pf-email');
+    await page.keyboard.type('ada@example.com');
+    await submit();
+    expect(await page.evaluate(() => (window as unknown as W).__sub)).toEqual({ email: 'ada@example.com', topics: ['a', 'c'], plan: 'solo' });
+    expect(await summary.count()).toBe(0);
+    expect(await page.evaluate(() => [(document.getElementById('pf') as unknown as { busy: boolean }).busy, (document.getElementById('pf-submit') as unknown as { loading: boolean }).loading])).toEqual([true, true]);
+    await page.evaluate(() => (window as unknown as W).__resolve!({ errors: { email: 'Already registered' } }));
+    await page.waitForFunction(() => !(document.getElementById('pf') as unknown as { busy: boolean }).busy);
+    expect(await summary.locator('li').allTextContents()).toEqual(['Email: Already registered']);
+    expect(await prop('pf-email', 'error')).toBe('Already registered');
+    // Editing the field clears the server error.
+    await page.locator('#pf-email input').fill('grace@example.com');
+    expect(await prop('pf-email', 'error')).toBeUndefined();
+  });
+
+  test('chat: log semantics and status; composer sends on Enter, keeps a new line on Shift+Enter', async () => {
+    const r = await page.evaluate(() => {
+      const log = document.getElementById('chat')!.shadowRoot!.querySelector('.pm-chat')!;
+      const me = document.getElementById('msg-me')!.shadowRoot!;
+      return [log.getAttribute('role'), log.getAttribute('aria-label'), me.querySelector('.pm-message')!.getAttribute('data-from'), me.querySelector('.pm-message-status')!.getAttribute('data-status')];
+    });
+    expect(r).toEqual(['log', 'Support chat', 'me', 'failed']);
+    await listen('comp', 'pm-send');
+    const box = page.locator('#comp textarea');
+    await box.focus();
+    await page.keyboard.type('Line one');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Line two');
+    expect(await got('pm-send')).toBeUndefined();
+    await page.keyboard.press('Enter');
+    expect(await got('pm-send')).toEqual({ value: 'Line one\nLine two' });
+    expect(await prop('comp', 'value')).toBe('');
+    expect(await page.evaluate(() => (document.getElementById('comp')!.shadowRoot!.querySelector('[part="send"]') as HTMLButtonElement).disabled)).toBe(true);
+  });
+
+  test('number formats by locale; countdown counts to zero and reports it; back to top appears after scrolling', async () => {
+    expect(await prop('nm', 'text')).toBe('€1,234.50');
+    expect(await page.evaluate(() => document.getElementById('cd')!.shadowRoot!.querySelector('[role="timer"]')?.getAttribute('aria-label') ?? 'done')).toMatch(/Starts in 1 minutes|done/);
+    await page.evaluate(() => new Promise<void>((res) => {
+      const el = document.getElementById('cd') as HTMLElement & { remaining: number };
+      if (el.remaining === 0) res(); else el.addEventListener('pm-complete', () => res(), { once: true });
+    }));
+    expect(await prop('cd', 'remaining')).toBe(0);
+    const hidden = () => page.evaluate(() => document.getElementById('btt')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    expect(await hidden()).toBe(true);
+    await page.evaluate(() => scrollTo(0, 400));
+    await page.waitForFunction(() => !document.getElementById('btt')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
+    await page.evaluate(() => document.getElementById('btt')!.shadowRoot!.querySelector('button')!.click());
+    await page.waitForFunction(() => scrollY === 0);
+    expect(await page.evaluate(() => document.activeElement?.localName)).toBe('main');
+  });
+
+  test('input: mask formats while typing; strength bar rates a password', async () => {
+    await page.locator('#mask input').fill('');
+    await page.locator('#mask input').pressSequentially('5550102030x9');
+    expect(await prop('mask', 'value')).toBe('(555) 010-2030');
+    await page.locator('#mask input').press('Backspace');
+    await page.locator('#mask input').press('Backspace');
+    await page.locator('#mask input').press('Backspace');
+    await page.locator('#mask input').press('Backspace');
+    expect(await prop('mask', 'value')).toBe('(555) 010');
+    const strength = () => page.evaluate(() => document.getElementById('pwd')!.shadowRoot!.querySelector('[part="strength"] [aria-live]')!.textContent!.trim());
+    await page.locator('#pwd input').fill('abc');
+    expect(await strength()).toBe('Password strength: Too short');
+    await page.locator('#pwd input').fill('correct-Horse-battery-9');
+    expect(await strength()).toBe('Password strength: Strong');
+    await page.locator('#pwd input').fill('');
+  });
+
+  test('theme switch sets and saves the mode; toggle flips light and dark; top drawer opens from the top', async () => {
+    const pick = (m: string) => page.evaluate((mode) => (document.getElementById('ts')!.shadowRoot!.querySelector(`input[value="${mode}"]`) as HTMLElement).click(), m);
+    await listen('ts', 'pm-change');
+    await pick('dark');
+    expect(await page.evaluate(() => [document.documentElement.dataset.mode, JSON.parse(localStorage.getItem('pm-theme')!).mode])).toEqual(['dark', 'dark']);
+    expect(await got('pm-change')).toEqual({ mode: 'dark' });
+    await pick('system');
+    expect(await page.evaluate(() => document.documentElement.dataset.mode ?? null)).toBeNull();
+    await page.evaluate(() => document.getElementById('ts2')!.shadowRoot!.querySelector('button')!.click());
+    expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+    await page.evaluate(() => document.getElementById('ts2')!.shadowRoot!.querySelector('button')!.click());
+    expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light');
+    await page.evaluate(() => { delete document.documentElement.dataset.mode; localStorage.removeItem('pm-theme'); });
+    await page.evaluate(() => (document.getElementById('dr-top') as unknown as { show(): void }).show());
+    await page.waitForTimeout(500);
+    const box = await page.evaluate(() => { const d = document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!; const r = d.getBoundingClientRect(); return [d.open, Math.round(r.top), Math.round(r.width) >= innerWidth - 20]; });
+    expect(box).toEqual([true, 0, true]);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  });
+
+  test('menu: submenu opens with Arrow Right, closes with Arrow Left, selecting closes the chain; checkbox and radio items', async () => {
+    const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
+    const active = async () => { await page.waitForTimeout(80); return page.evaluate(() => document.activeElement?.id); };
+    await page.locator('#m2-btn').click();
+    expect(await active()).toBe('m2-a');
+    await page.keyboard.press('ArrowDown');
+    expect(await active()).toBe('m2-sub-btn');
+    // Arrow Down in the parent skips the submenu's items.
+    await page.keyboard.press('ArrowDown');
+    expect(await active()).toBe('m2-c');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    expect(await open('m2-sub')).toBe(true);
+    expect(await active()).toBe('m2-s1');
+    expect(await page.evaluate(() => document.getElementById('m2-sub-btn')!.getAttribute('aria-expanded'))).toBe('true');
+    // The submenu sits beside its item, not over the parent menu.
+    const beside = await page.evaluate(() => { const a = document.getElementById('m2')!.getBoundingClientRect(); const b = document.getElementById('m2-sub')!.getBoundingClientRect(); return b.left >= a.right - 12 || b.right <= a.left + 12; });
+    expect(beside).toBe(true);
+    await page.keyboard.press('ArrowLeft');
+    expect(await open('m2-sub')).toBe(false);
+    expect(await open('m2')).toBe(true);
+    expect(await active()).toBe('m2-sub-btn');
+    await page.keyboard.press('ArrowRight');
+    expect(await active()).toBe('m2-s1');
+    await listen('m2', 'pm-select');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    expect(await open('m2')).toBe(false);
+    expect(await open('m2-sub')).toBe(false);
+    expect(await got('pm-select')).toBeTruthy();
+    expect(await active()).toBe('m2-btn');
+    // Checkbox item toggles and keeps the menu open; radio item moves the tick within its group and closes.
+    await page.locator('#m2-btn').click();
+    await page.locator('#m2-c').click();
+    expect(await page.evaluate(() => document.getElementById('m2-c')!.getAttribute('aria-checked'))).toBe('true');
+    expect(await open('m2')).toBe(true);
+    await page.locator('#m2-r2').click();
+    expect(await page.evaluate(() => ['m2-r1', 'm2-r2'].map((i) => document.getElementById(i)!.getAttribute('aria-checked')))).toEqual(['false', 'true']);
+    expect(await open('m2')).toBe(false);
+  });
+
+  test('menubar: roving focus, Arrow Down opens, Left and Right switch menus', async () => {
+    const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
+    const active = async () => { await page.waitForTimeout(80); return page.evaluate(() => document.activeElement?.id); };
+    expect(await page.evaluate(() => [document.getElementById('mb')!.getAttribute('role'), document.getElementById('mb-1')!.tabIndex, document.getElementById('mb-2')!.tabIndex, document.getElementById('mb-1')!.getAttribute('role')])).toEqual(['menubar', 0, -1, 'menuitem']);
+    await page.locator('#mb-1').focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await active()).toBe('mb-2');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowDown');
+    expect(await open('mb-m1')).toBe(true);
+    expect(await active()).toBe('mb-new');
+    await page.keyboard.press('ArrowRight');
+    expect(await open('mb-m1')).toBe(false);
+    expect(await open('mb-m2')).toBe(true);
+    expect(await active()).toBe('mb-undo');
+    await page.keyboard.press('Escape');
+    expect(await open('mb-m2')).toBe(false);
+  });
+
+  test('popover: hover card opens on hover and focus, stays open over the card, closes on leave and Escape', async () => {
+    const open = () => page.evaluate(() => document.getElementById('hc')!.matches(':popover-open'));
+    await page.mouse.move(5, 5);
+    await page.locator('#hc-a').hover();
+    await page.waitForTimeout(600);
+    expect(await open()).toBe(true);
+    const above = await page.evaluate(() => document.getElementById('hc')!.getBoundingClientRect().bottom <= document.getElementById('hc-a')!.getBoundingClientRect().top + 2);
+    expect(above).toBe(true);
+    await page.locator('#hc-link').hover();
+    await page.waitForTimeout(350);
+    expect(await open()).toBe(true);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(350);
+    expect(await open()).toBe(false);
+    await page.locator('#hc-a').focus();
+    await page.waitForTimeout(100);
+    expect(await open()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await open()).toBe(false);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  });
+
+  test('code block: reads and dedents its text, colours tokens, numbers lines, collapses and copies', async () => {
+    const sr = (sel: string) => page.evaluate((q) => { const r = document.getElementById('cblock')!.shadowRoot!; const el = r.querySelector(q); return el ? { text: el.textContent, n: r.querySelectorAll(q).length } : null; }, sel);
+    expect(await prop<string>('cblock', 'value')).toBe('const a = 1;\nconst b = "two";\n// three\nexport { a, b };');
+    expect((await sr('.pm-code-line'))?.n).toBe(4);
+    expect((await sr('.t-k'))?.text).toBe('const');
+    expect((await sr('.t-c'))?.text).toBe('// three');
+    expect((await sr('.pm-code-label'))?.text).toBe('demo.ts');
+    expect(await page.evaluate(() => document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code')!.hasAttribute('data-collapsed'))).toBe(true);
+    await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code-more') as HTMLElement).click());
+    expect(await page.evaluate(() => document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code')!.hasAttribute('data-collapsed'))).toBe(false);
+    await listen('cblock', 'pm-copy');
+    await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('export { a, b };');
+    expect(await got('pm-copy')).toBeTruthy();
+  });
+
+  test('qr code: draws a 25-module symbol with a quiet zone, names it, and explains an empty value', async () => {
+    const info = await page.evaluate(() => { const svg = document.getElementById('qr')!.shadowRoot!.querySelector('svg')!; return [svg.getAttribute('viewBox'), svg.getAttribute('role'), svg.getAttribute('aria-label'), svg.querySelector('path')!.getAttribute('d')!.startsWith('M4 4h7v1h-7z')]; });
+    expect(info).toEqual(['0 0 33 33', 'img', 'Open prismora.design', true]);
+    expect(await page.evaluate(() => (document.getElementById('qr') as unknown as { toSvg(): string }).toSvg().startsWith('<svg xmlns'))).toBe(true);
+    expect(await page.evaluate(() => document.getElementById('qr-long')!.shadowRoot!.querySelector('.pm-qr-error')?.textContent)).toBe('Nothing to encode');
+  });
+
+  test('virtual list: renders only the rows in view, keeps positions for screen readers, fires pm-end', async () => {
+    await page.evaluate(() => { (document.getElementById('vl') as unknown as { items: string[] }).items = Array.from({ length: 5000 }, (_x, i) => `Row ${i + 1}`); });
+    await page.waitForTimeout(100);
+    const rows = () => page.evaluate(() => [...document.getElementById('vl')!.shadowRoot!.querySelectorAll('.pm-vlist-row')].map((r) => [r.textContent, r.getAttribute('aria-posinset'), r.getAttribute('aria-setsize')]));
+    const first = await rows();
+    expect(first.length).toBeLessThan(20);
+    expect(first[0]).toEqual(['Row 1', '1', '5000']);
+    expect(await page.evaluate(() => document.getElementById('vl')!.shadowRoot!.querySelector<HTMLElement>('.pm-vlist-space')!.offsetHeight)).toBe(150000);
+    await page.evaluate(() => (document.getElementById('vl') as unknown as { scrollToIndex(i: number): void }).scrollToIndex(2500));
+    await page.waitForTimeout(150);
+    const mid = await rows();
+    expect(mid.length).toBeLessThan(20);
+    expect(mid.some((r) => r[0] === 'Row 2501')).toBe(true);
+    await listen('vl', 'pm-end');
+    await page.evaluate(() => (document.getElementById('vl') as unknown as { scrollToIndex(i: number): void }).scrollToIndex(4999));
+    await page.waitForTimeout(150);
+    expect(await got('pm-end')).toEqual({ count: 5000 });
+  });
+
+  test('signature: required until drawn, submits a PNG, clear empties it', async () => {
+    const valid = () => page.evaluate(() => (document.getElementById('sig-form') as HTMLFormElement).checkValidity());
+    const value = () => page.evaluate(() => new FormData(document.getElementById('sig-form') as HTMLFormElement).get('sig'));
+    expect(await valid()).toBe(false);
+    expect(await value()).toBe(null);
+    const box = await page.evaluate(() => { const c = document.getElementById('sig')!.shadowRoot!.querySelector('canvas')!; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+    await listen('sig', 'pm-change');
+    await page.mouse.move(box.x + 30, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + 30, { steps: 4 });
+    await page.mouse.move(box.x + 140, box.y + 80, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    expect(await got('pm-change')).toEqual({ empty: false });
+    expect(await valid()).toBe(true);
+    expect(String(await value()).startsWith('data:image/png;base64,')).toBe(true);
+    expect(await page.evaluate(() => (document.getElementById('sig') as unknown as { strokes: unknown[][] }).strokes.length)).toBe(1);
+    // Something was really drawn on the canvas.
+    expect(await page.evaluate(() => { const c = document.getElementById('sig')!.shadowRoot!.querySelector('canvas')!; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 50; })).toBe(true);
+    await page.evaluate(() => (document.getElementById('sig')!.shadowRoot!.querySelector('[part="clear"]') as HTMLElement).click());
+    await page.waitForTimeout(50);
+    expect(await prop<boolean>('sig', 'empty')).toBe(true);
+    expect(await value()).toBe(null);
+  });
+
+  test('tour: steps through targets, moves and returns focus, Escape skips', async () => {
+    const state = () => page.evaluate(() => { const t = document.getElementById('tour') as unknown as { index: number }; const card = document.querySelector('.pm-tour-card'); return { index: t.index, title: card?.querySelector('.pm-tour-title')?.textContent, count: card?.querySelector('.pm-tour-count')?.textContent, inCard: !!card?.contains(document.activeElement), buttons: [...(card?.querySelectorAll('button') ?? [])].map((b) => b.textContent) }; });
+    await page.locator('#tour-t1').focus();
+    await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
+    await page.waitForTimeout(150);
+    expect(await state()).toEqual({ index: 0, title: 'One', count: '1 of 3', inCard: true, buttons: ['Skip', 'Next'] });
+    // The ring surrounds the target.
+    expect(await page.evaluate(() => { const r = document.querySelector('.pm-tour-ring')!.getBoundingClientRect(); const t = document.getElementById('tour-t1')!.getBoundingClientRect(); return r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom; })).toBe(true);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    expect(await state()).toEqual({ index: 1, title: 'Two', count: '2 of 3', inCard: true, buttons: ['Skip', 'Back', 'Next'] });
+    await listen('tour', 'pm-finish');
+    await page.evaluate(() => { const t = document.getElementById('tour') as unknown as { next(): void }; t.next(); });
+    await page.waitForTimeout(100);
+    expect((await state()).buttons).toEqual(['Back', 'Done']);
+    await page.evaluate(() => (document.querySelector('.pm-tour-card [data-act="next"]') as HTMLElement).click());
+    expect(await got('pm-finish')).toEqual({ index: 2 });
+    expect(await page.evaluate(() => [document.querySelector('.pm-tour-card'), document.activeElement?.id])).toEqual([null, 'tour-t1']);
+    await listen('tour', 'pm-skip');
+    await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Escape');
+    expect(await got('pm-skip')).toEqual({ index: 0 });
+    expect(await page.evaluate(() => document.querySelector('.pm-tour-card'))).toBe(null);
+  });
+
+  const pickData = () => page.evaluate(() => { const out: Record<string, string[]> = {}; for (const [k, v] of new FormData(document.getElementById('pick-form') as HTMLFormElement)) (out[k] ??= []).push(String(v)); return out; });
+  /** Run a function (given as source) against an element's shadow root. */
+  const inShadow = <T>(id: string, fn: string) => page.evaluate(([i, f]) => new Function('r', `return (${f})(r)`)(document.getElementById(i!)!.shadowRoot) as T, [id, fn]) as Promise<T>;
+
+  test('cascader: keyboard through the levels, leaf-only choice, path in the field, form value', async () => {
+    const trigger = () => inShadow<(string | null)[]>('casc', `(r) => { const b = r.querySelector('button'); return [b.getAttribute('aria-expanded'), b.textContent.trim(), b.getAttribute('aria-activedescendant')]; }`);
+    await page.evaluate(() => document.getElementById('casc')!.focus());
+    expect((await trigger())[1]).toBe('Select…');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(50);
+    expect(await trigger()).toEqual(['true', 'Select…', 'o-de']);
+    expect(await inShadow<number>('casc', `(r) => r.querySelectorAll('.pm-cascader-panel ul').length`)).toBe(2);
+    // Enter on a branch opens it instead of choosing it.
+    await page.keyboard.press('Enter');
+    expect((await trigger())[2]).toBe('o-de-be');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    expect((await trigger())[2]).toBe('o-munich');
+    expect(await inShadow<number>('casc', `(r) => r.querySelectorAll('.pm-cascader-panel ul').length`)).toBe(3);
+    await page.keyboard.press('ArrowLeft');
+    expect((await trigger())[2]).toBe('o-de-by');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await listen('casc', 'pm-change');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-change')).toEqual({ value: 'nuremberg', path: ['de', 'de-by', 'nuremberg'] });
+    expect(await trigger()).toEqual(['false', 'Germany / Bavaria / Nuremberg', null]);
+    expect((await pickData()).city).toEqual(['nuremberg']);
+    // Disabled options are skipped: Down from Japan stays on Japan (Iceland is disabled).
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    expect((await trigger())[2]).toBe('o-jp');
+    await page.keyboard.press('Escape');
+    expect((await trigger())[0]).toBe('false');
+  });
+
+  test('tree select: single choice expands branches; multiple ticks a whole branch and shows mixed parents', async () => {
+    await page.evaluate(() => document.getElementById('ts-one')!.focus());
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(50);
+    const active = (id: string) => inShadow<string | null>(id, `(r) => r.querySelector('[data-active]')?.id ?? null`);
+    expect(await active('ts-one')).toBe('t-docs');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await active('ts-one')).toBe('t-invoices');
+    await page.keyboard.press('ArrowLeft');
+    expect(await active('ts-one')).toBe('t-docs');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    expect(await prop<string>('ts-one', 'value')).toBe('contracts');
+    expect(await inShadow<string>('ts-one', `(r) => r.querySelector('button').textContent.trim()`)).toBe('Contracts');
+    expect((await pickData()).folder).toEqual(['contracts']);
+
+    await inShadow('ts-many', `(r) => r.querySelector('button').click()`);
+    await page.waitForTimeout(100);
+    // Search filters to matches and their parents.
+    await page.keyboard.type('q1');
+    await page.waitForTimeout(80);
+    expect(await inShadow<string[]>('ts-many', `(r) => [...r.querySelectorAll('[role="treeitem"]')].map((e) => e.id)`)).toEqual(['t-docs', 't-reports', 't-q1']);
+    await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace');
+    await page.waitForTimeout(80);
+    await listen('ts-many', 'pm-change');
+    await inShadow('ts-many', `(r) => r.querySelector('#t-media').click()`);
+    expect(await got('pm-change')).toEqual({ value: ['photos', 'video'] });
+    await inShadow('ts-many', `(r) => r.querySelector('#t-docs .pm-tree-twist').click()`);
+    await page.waitForTimeout(50);
+    await inShadow('ts-many', `(r) => r.querySelector('#t-invoices').click()`);
+    await page.waitForTimeout(50);
+    expect(await inShadow<(string | null)[]>('ts-many', `(r) => ['t-media', 't-docs', 't-invoices', 't-contracts'].map((i) => r.getElementById(i)?.getAttribute('aria-checked') ?? null)`)).toEqual(['true', 'mixed', 'true', 'false']);
+    expect((await pickData()).folders).toEqual(['photos', 'video', 'invoices']);
+    expect(await inShadow<string>('ts-many', `(r) => r.querySelector('.pm-picker-value').textContent.trim()`)).toBe('Photos and 2 more');
+    await page.keyboard.press('Escape');
+    expect(await inShadow<string>('ts-many', `(r) => r.querySelector('button').getAttribute('aria-expanded')`)).toBe('false');
+  });
+
+  test('transfer: tick and move with buttons, keyboard and double-click; submits one entry per item; required', async () => {
+    const lists = () => inShadow<string[][]>('tr', `(r) => ['lb-source', 'lb-target'].map((i) => [...r.querySelectorAll('#' + i + ' [role="option"]')].map((o) => o.querySelector('.pm-option-label').textContent.trim()))`);
+    expect((await lists())[1]).toEqual(['Name']);
+    expect((await lists())[0]).toEqual(['Email', 'Role', 'Team', 'Status', 'Created', 'Last active']);
+    await inShadow('tr', `(r) => { r.querySelector('#lb-source-0').click(); r.querySelector('#lb-source-2').click(); }`);
+    await page.waitForTimeout(50);
+    await listen('tr', 'pm-change');
+    await inShadow('tr', `(r) => r.querySelector('[aria-label="Add ticked to Selected"]').click()`);
+    await page.waitForTimeout(50);
+    expect(await got('pm-change')).toEqual({ value: ['name', 'email', 'team'] });
+    expect((await pickData()).cols).toEqual(['name', 'email', 'team']);
+    // Keyboard in the source list: Down, Space ticks, Enter moves.
+    await inShadow('tr', `(r) => r.querySelector('#lb-source').focus()`);
+    await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press(' '); await page.keyboard.press('Enter');
+    await page.waitForTimeout(50);
+    expect((await lists())[1]).toEqual(['Name', 'Email', 'Team', 'Status']);
+    await inShadow('tr', `(r) => r.querySelector('#lb-target-0').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+    await page.waitForTimeout(50);
+    expect((await lists())[1]).toEqual(['Email', 'Team', 'Status']);
+    await inShadow('tr', `(r) => r.querySelector('[aria-label="Remove all from Selected"]').click()`);
+    await page.waitForTimeout(50);
+    expect((await pickData()).cols).toBeUndefined();
+    expect(await page.evaluate(() => document.getElementById('tr')!.matches(':invalid'))).toBe(true);
+    await inShadow('tr', `(r) => r.querySelector('[aria-label="Add all to Selected"]').click()`);
+    await page.waitForTimeout(50);
+    expect((await lists())[1].length).toBe(7);
+    expect(await page.evaluate(() => document.getElementById('tr')!.matches(':valid'))).toBe(true);
+  });
+
+  test('scheduler: week grid, overlapping events side by side, all-day row, navigation and slot events', async () => {
+    const info = await inShadow<{ days: number; heads: string[]; events: string[]; allDay: string[]; title: string }>('sch', `(r) => ({
+      days: r.querySelectorAll('.pm-scheduler-day').length,
+      heads: [...r.querySelectorAll('.pm-scheduler-day-head h3')].map((h) => h.getAttribute('aria-label')),
+      events: [...r.querySelectorAll('.pm-scheduler-day .pm-scheduler-event')].map((e) => e.textContent.trim()),
+      allDay: [...r.querySelectorAll('.pm-scheduler-allday .pm-scheduler-event')].map((e) => e.textContent.trim()),
+      title: r.querySelector('.pm-scheduler-title').textContent.trim(),
+    })`);
+    expect(info.days).toBe(7);
+    expect(info.heads[0]).toMatch(/Monday.*14.*December|Monday, December 14/);
+    expect(info.events.length).toBe(6);
+    expect(info.events[0]).toMatch(/^Stand-up, 9:30.*to 10:00/);
+    expect(info.allDay).toEqual(['Release, all day']);
+    expect(info.title).toMatch(/14.*20.*2026/);
+    // Design review (10:00–11:30) and Customer call (10:30–11:00) overlap: half width each, next to each other.
+    const boxes = await inShadow<{ w: number; x: number; col: number }[]>('sch', `(r) => { const col = r.querySelector('.pm-scheduler-day').getBoundingClientRect(); return ['Design review', 'Customer call', 'Stand-up'].map((t) => { const b = [...r.querySelectorAll('.pm-scheduler-event')].find((e) => e.textContent.includes(t)).getBoundingClientRect(); return { w: Math.round(b.width), x: Math.round(b.left - col.left), col: Math.round(col.width) }; }); }`);
+    expect(Math.abs(boxes[0]!.w - boxes[0]!.col / 2)).toBeLessThan(3);
+    expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x + boxes[0]!.w - 3);
+    expect(Math.abs(boxes[2]!.w - boxes[2]!.col)).toBeLessThan(3);
+    await listen('sch', 'pm-event-click');
+    await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-day .pm-scheduler-event').click()`);
+    expect(((await got('pm-event-click')) as { event: { id: string } }).event.id).toBe('1');
+    await listen('sch', 'pm-slot-click');
+    await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-day-head button').click()`);
+    expect(await got('pm-slot-click')).toEqual({ start: '2026-12-14T10:00', end: '2026-12-14T11:00' });
+    await listen('sch', 'pm-navigate');
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Next week"]').click()`);
+    await page.waitForTimeout(80);
+    expect(await got('pm-navigate')).toEqual({ date: '2026-12-21', view: 'week', from: '2026-12-21', to: '2026-12-27' });
+    expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-empty')?.textContent ?? ''`)).toBe('No events in this period.');
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous week"]').click()`);
+    await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-views button').click()`);
+    await page.waitForTimeout(80);
+    expect(await inShadow<number>('sch', `(r) => r.querySelectorAll('.pm-scheduler-day').length`)).toBe(1);
+    // Narrow container: one day, no view switch.
+    await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.style.inlineSize = '22rem'; });
+    await page.waitForTimeout(150);
+    expect(await inShadow<(number | boolean)[]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, !!r.querySelector('.pm-scheduler-views')]`)).toEqual([1, false]);
+    await page.evaluate(() => { document.getElementById('sch')!.style.inlineSize = '60rem'; });
+    await page.waitForTimeout(150);
+  });
+
+  test('editor: sanitises its value, formats with toolbar and shortcuts, links safely, submits HTML, required', async () => {
+    const value = () => prop<string>('ed', 'value');
+    // Script, event handler, javascript: link and target attribute are gone; text and the safe link stay.
+    expect(await value()).toBe('<p>Hello <b>world</b></p><p>Safe bad link <a href="https://example.com" rel="noopener noreferrer">good link</a></p>');
+    expect(await page.evaluate(() => new FormData(document.getElementById('ed-form') as HTMLFormElement).get('notes'))).toBe(await value());
+    const area = page.locator('#ed .pm-editor-area');
+    await page.evaluate(() => { (document.getElementById('ed') as unknown as { value: string }).value = ''; });
+    expect(await page.evaluate(() => [document.querySelector('#ed .pm-editor-area')!.hasAttribute('data-empty'), (document.getElementById('ed-form') as HTMLFormElement).checkValidity()])).toEqual([true, false]);
+    await area.click();
+    await listen('ed', 'pm-input');
+    await page.keyboard.type('Hello world');
+    expect(await got('pm-input')).toBeTruthy();
+    expect(await page.evaluate(() => (document.getElementById('ed-form') as HTMLFormElement).checkValidity())).toBe(true);
+    // Select "world" and make it bold with the toolbar; the button shows the state.
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await page.locator('#ed [data-tool="bold"]').click();
+    expect(await value()).toMatch(/^<p>Hello <(b|strong)>world<\/(b|strong)><\/p>$/);
+    expect(await page.locator('#ed [data-tool="bold"]').getAttribute('aria-pressed')).toBe('true');
+    await page.keyboard.press('Control+i');
+    expect(await value()).toMatch(/<(i|em)>/);
+    // Link through Ctrl+K: a bare domain gets https, and a javascript: address is refused.
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('example.com/docs');
+    await page.keyboard.press('Enter');
+    expect(await value()).toContain('<a href="https://example.com/docs" rel="noopener noreferrer">');
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('javascript:alert(1)');
+    await page.keyboard.press('Enter');
+    expect(await value()).not.toContain('<a ');
+    // Heading toggles on and off; list button makes a list.
+    await page.locator('#ed [data-tool="h2"]').click();
+    expect(await value()).toMatch(/^<h2>/);
+    await page.locator('#ed [data-tool="h2"]').click();
+    expect(await value()).toMatch(/^<p>/);
+    await page.locator('#ed [data-tool="bullet"]').click();
+    expect(await value()).toMatch(/<ul><li>/);
+    // Pasted markup is cleaned.
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData('text/html', '<div style="color:red">Pasted <img src=x onerror=alert(1)><span class="x">text</span><script>bad()</script></div>');
+      dt.setData('text/plain', 'Pasted text');
+      document.querySelector('#ed .pm-editor-area')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    const after = await value();
+    expect(after).toContain('Pasted text');
+    expect(after).not.toMatch(/style=|<img|<script|<span|onerror|class=/);
+    // Toolbar: one tab stop, arrows move between buttons.
+    expect(await page.evaluate(() => [...document.querySelectorAll('#ed .pm-editor-toolbar button')].filter((b) => (b as HTMLElement).tabIndex === 0).length)).toBe(1);
+    await page.locator('#ed [data-tool="bold"]').focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.tool)).toBe('italic');
+    await page.evaluate(() => (document.getElementById('ed-form') as HTMLFormElement).reset());
+    expect(await value()).toContain('Hello <b>world</b>');
+  });
+
   test('accessibility: no axe violations on the fixture', async () => {
     await page.addScriptTag({ content: readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
     const res = await page.evaluate(async () => (window as unknown as { axe: { run(o?: unknown): Promise<{ violations: { id: string; impact: string; nodes: { target: unknown[] }[] }[] }> } })

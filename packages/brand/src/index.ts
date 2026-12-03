@@ -89,15 +89,21 @@ export const faviconSvg = () => markSvg({ id: 'pm-fav', title: null });
 
 export function webManifest(): string {
   return `${JSON.stringify({
+    id: '/',
     name: 'Prismora',
     short_name: 'Prismora',
-    description: 'One seed. Every theme.',
+    description: 'Accessible themes from one colour, web components and five surfaces for every framework.',
     start_url: '/',
+    scope: '/',
     display: 'standalone',
     background_color: COLORS.appBg[1],
     theme_color: COLORS.seed,
+    categories: ['developer', 'design', 'productivity'],
+    // PNGs are rendered by the site at build time (routes/app-icon-[size].png); some installers ignore SVG icons.
     icons: [
       { src: '/app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/app-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
     ],
   }, null, 2)}\n`;

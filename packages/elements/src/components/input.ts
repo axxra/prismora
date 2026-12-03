@@ -19,7 +19,7 @@ import { namedIcon } from '../named-icon';
 export class PmInput extends PmFormControl {
   static override styles = [...PmFormControl.styles, inputCss];
   static override componentName = 'input';
-  static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
+  static override properties: PropertyDeclarations = { mask: {}, strength: { type: Boolean }, iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     type: {},
     placeholder: {},
     autocomplete: {},
@@ -58,6 +58,10 @@ export class PmInput extends PmFormControl {
   declare min?: string;
   declare max?: string;
   declare step?: string;
+  /** Input mask: `9` a digit, `a` a letter, `*` either; other characters are typed for the user. E.g. `mask="(999) 999-9999"`, `mask="99/99"`, `mask="aa-9999"`. */
+  declare mask?: string;
+  /** Show a strength bar under a password field (length and character variety; a guide, not a security check). */
+  declare strength: boolean;
 
   constructor() {
     super();
@@ -66,6 +70,13 @@ export class PmInput extends PmFormControl {
     this.passwordToggle = false;
     this.showCount = false;
     this._revealed = false;
+    this.strength = false;
+  }
+
+  protected override onInput(e: Event) {
+    const el = e.target as HTMLInputElement;
+    if (this.mask) el.value = applyMask(el.value, this.mask);
+    super.onInput(e);
   }
 
   #ro?: ResizeObserver;
@@ -99,6 +110,16 @@ export class PmInput extends PmFormControl {
     this.emit('pm-change', { value: '' });
     this.emit('pm-clear');
     this.control?.focus();
+  }
+
+  #strength() {
+    const score = this.value ? passwordStrength(this.value) : -1;
+    const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
+    const text = score < 0 ? '' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
+    return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:3px;font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
+      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:2px;background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-color-bg-muted)'}"></span>`)}
+      <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">Password strength: </span>${text}` : nothing}</span>
+    </span>`;
   }
 
   override render() {
@@ -149,9 +170,33 @@ export class PmInput extends PmFormControl {
       </span>` : nothing}
       ${hasEnd ? html`<span data-slot="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>` : nothing}
     </div>
+    ${this.strength && this.type === 'password' ? this.#strength() : nothing}
     ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && this.value.length > this.maxlength}
       >${this.value.length}${this.maxlength ? ` / ${this.maxlength}` : ''}<span class="pm-visually-hidden"> characters</span></span>` : nothing}`);
   }
+}
+
+/** Fit `raw` to a mask: `9` digit, `a` letter, `*` letter or digit; literals are inserted. Stops at the first missing character. */
+export function applyMask(raw: string, mask: string): string {
+  const fits = (m: string, c: string) => (m === '9' ? /\d/.test(c) : m === 'a' ? /\p{L}/u.test(c) : /[\p{L}\d]/u.test(c));
+  let out = ''; let i = 0;
+  for (const m of mask) {
+    if (!'9a*'.includes(m)) { if (i >= raw.length) break; out += m; if (raw[i] === m) i++; continue; }
+    while (i < raw.length && !fits(m, raw[i]!)) i++;
+    if (i >= raw.length) break;
+    out += raw[i++];
+  }
+  // Drop literals left hanging at the end, so Backspace keeps working.
+  while (out && !/[\p{L}\d]/u.test(out.at(-1)!)) out = out.slice(0, -1);
+  return out;
+}
+
+/** Rough password strength, 0 (too short) to 4 (strong), from length and character variety. */
+export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
+  if (value.length < 8) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(value)).length;
+  const score = (value.length >= 12 ? 1 : 0) + (value.length >= 16 ? 1 : 0) + (kinds >= 2 ? 1 : 0) + (kinds >= 3 ? 1 : 0);
+  return Math.max(1, Math.min(4, score)) as 1 | 2 | 3 | 4;
 }
 
 defineElement('pm-input', PmInput);

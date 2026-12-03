@@ -40,9 +40,9 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   { entry: 'elements-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.5 }, // incl. touch-target + 16px-on-touch rules
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.2 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar
   { entry: 'react-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14 },
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.7 },
   { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 14 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,

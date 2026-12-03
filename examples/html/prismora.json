@@ -1,0 +1,7 @@
+{
+  "$schema": "https://prismora.design/schema/prismora.json",
+  "framework": "html",
+  "theme": "prismora.theme.ts",
+  "css": "prismora.theme.css",
+  "pages": "."
+}

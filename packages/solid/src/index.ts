@@ -121,6 +121,27 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
 
       };
+      'pm-back-to-top': HTMLAttributes<HTMLElement> & {
+        'threshold'?: number;
+        'label'?: string;
+        'position'?: 'end' | 'start' | 'center';
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:threshold'?: number;
+        'prop:label'?: string;
+        'prop:position'?: 'end' | 'start' | 'center';
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
       'pm-badge': HTMLAttributes<HTMLElement> & {
         'variant'?: 'soft' | 'solid' | 'outline';
         'size'?: 'md' | 'lg';
@@ -141,6 +162,33 @@ declare module 'solid-js' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
 
+      };
+      'pm-banner': HTMLAttributes<HTMLElement> & {
+        'icon'?: string;
+        'variant'?: 'soft' | 'solid';
+        'dismissible'?: boolean;
+        'sticky'?: boolean;
+        'storage-key'?: string;
+        'live'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:icon'?: string;
+        'prop:variant'?: 'soft' | 'solid';
+        'prop:dismissible'?: boolean;
+        'prop:sticky'?: boolean;
+        'prop:storageKey'?: string;
+        'prop:live'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-dismiss'?: (event: CustomEvent) => void;
       };
       'pm-breadcrumb': HTMLAttributes<HTMLElement> & {
         'label'?: string;
@@ -329,6 +377,130 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-change'?: (event: CustomEvent) => void;
       };
+      'pm-cascader': HTMLAttributes<HTMLElement> & {
+        'options'?: unknown[];
+        'value'?: string;
+        'name'?: string;
+        'label'?: string;
+        'placeholder'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'size'?: 'sm' | 'md' | 'lg';
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'any-level'?: boolean;
+        'separator'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:options'?: unknown[];
+        'prop:value'?: string;
+        'prop:name'?: string;
+        'prop:label'?: string;
+        'prop:placeholder'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:anyLevel'?: boolean;
+        'prop:separator'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+      };
+      'pm-chart': HTMLAttributes<HTMLElement> & {
+        'type'?: 'bar' | 'line' | 'area' | 'donut';
+        'label'?: string;
+        'labels'?: string[];
+        'series'?: unknown[];
+        'values'?: number[];
+        'height'?: number;
+        'stacked'?: boolean;
+        'hide-legend'?: boolean;
+        'value-prefix'?: string;
+        'value-suffix'?: string;
+        'loading'?: boolean;
+        'empty-text'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:type'?: 'bar' | 'line' | 'area' | 'donut';
+        'prop:label'?: string;
+        'prop:labels'?: string[];
+        'prop:series'?: unknown[];
+        'prop:values'?: number[];
+        'prop:height'?: number;
+        'prop:stacked'?: boolean;
+        'prop:hideLegend'?: boolean;
+        'prop:valuePrefix'?: string;
+        'prop:valueSuffix'?: string;
+        'prop:loading'?: boolean;
+        'prop:emptyText'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-select'?: (event: CustomEvent) => void;
+      };
+      'pm-chat': HTMLAttributes<HTMLElement> & {
+        'label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:label'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
+      'pm-chat-message': HTMLAttributes<HTMLElement> & {
+        'from'?: 'me' | 'them';
+        'name'?: string;
+        'time'?: string;
+        'status'?: string;
+        'variant'?: 'bubble' | 'plain';
+        'streaming'?: boolean;
+        'typing'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:from'?: 'me' | 'them';
+        'prop:name'?: string;
+        'prop:time'?: string;
+        'prop:status'?: string;
+        'prop:variant'?: 'bubble' | 'plain';
+        'prop:streaming'?: boolean;
+        'prop:typing'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
       'pm-checkbox': HTMLAttributes<HTMLElement> & {
         'checked'?: boolean;
         'indeterminate'?: boolean;
@@ -368,6 +540,88 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-change'?: (event: CustomEvent) => void;
         'on:pm-input'?: (event: CustomEvent) => void;
+      };
+      'pm-checkbox-group': HTMLAttributes<HTMLElement> & {
+        'orientation'?: 'vertical' | 'horizontal';
+        'variant'?: 'list' | 'card';
+        'min'?: number;
+        'max'?: number;
+        'name'?: string;
+        'value'?: string;
+        'label'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'readonly'?: boolean;
+        'hide-label'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:orientation'?: 'vertical' | 'horizontal';
+        'prop:variant'?: 'list' | 'card';
+        'prop:min'?: number;
+        'prop:max'?: number;
+        'prop:name'?: string;
+        'prop:value'?: string;
+        'prop:label'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:readonly'?: boolean;
+        'prop:hideLabel'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+        'on:pm-input'?: (event: CustomEvent) => void;
+      };
+      'pm-choice': HTMLAttributes<HTMLElement> & {
+        'value'?: string;
+        'description'?: string;
+        'disabled'?: boolean;
+        'prop:value'?: string;
+        'prop:description'?: string;
+        'prop:disabled'?: boolean;
+
+      };
+      'pm-code-block': HTMLAttributes<HTMLElement> & {
+        'code'?: string;
+        'language'?: unknown;
+        'label'?: string;
+        'line-numbers'?: boolean;
+        'wrap'?: boolean;
+        'max-lines'?: number;
+        'hide-copy'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:code'?: string;
+        'prop:language'?: unknown;
+        'prop:label'?: string;
+        'prop:lineNumbers'?: boolean;
+        'prop:wrap'?: boolean;
+        'prop:maxLines'?: number;
+        'prop:hideCopy'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-copy'?: (event: CustomEvent) => void;
       };
       'pm-color-picker': HTMLAttributes<HTMLElement> & {
         'mobile'?: boolean;
@@ -547,6 +801,37 @@ declare module 'solid-js' {
         'prop:disabled'?: boolean;
 
       };
+      'pm-composer': HTMLAttributes<HTMLElement> & {
+        'value'?: string;
+        'label'?: string;
+        'placeholder'?: string;
+        'disabled'?: boolean;
+        'busy'?: boolean;
+        'maxlength'?: number;
+        'send-label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: string;
+        'prop:label'?: string;
+        'prop:placeholder'?: string;
+        'prop:disabled'?: boolean;
+        'prop:busy'?: boolean;
+        'prop:maxlength'?: number;
+        'prop:sendLabel'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-send'?: (event: CustomEvent) => void;
+        'on:pm-stop'?: (event: CustomEvent) => void;
+        'on:pm-input'?: (event: CustomEvent) => void;
+      };
       'pm-context-menu': HTMLAttributes<HTMLElement> & {
         'mobile'?: boolean;
         'menu'?: string;
@@ -587,6 +872,31 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-copy'?: (event: CustomEvent) => void;
         'on:pm-error'?: (event: CustomEvent) => void;
+      };
+      'pm-countdown': HTMLAttributes<HTMLElement> & {
+        'to'?: string;
+        'label'?: string;
+        'size'?: 'sm' | 'md';
+        'variant'?: 'blocks' | 'inline';
+        'units'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:to'?: string;
+        'prop:label'?: string;
+        'prop:size'?: 'sm' | 'md';
+        'prop:variant'?: 'blocks' | 'inline';
+        'prop:units'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-complete'?: (event: CustomEvent) => void;
       };
       'pm-data-table': HTMLAttributes<HTMLElement> & {
         'columns'?: unknown[];
@@ -729,6 +1039,46 @@ declare module 'solid-js' {
         'on:pm-input'?: (event: CustomEvent) => void;
         'on:pm-change'?: (event: CustomEvent) => void;
       };
+      'pm-description-item': HTMLAttributes<HTMLElement> & {
+        'label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:label'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
+      'pm-description-list': HTMLAttributes<HTMLElement> & {
+        'layout'?: 'horizontal' | 'vertical';
+        'columns'?: number;
+        'divided'?: boolean;
+        'label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:layout'?: 'horizontal' | 'vertical';
+        'prop:columns'?: number;
+        'prop:divided'?: boolean;
+        'prop:label'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
       'pm-dialog': HTMLAttributes<HTMLElement> & {
         'mobile'?: string;
         'open'?: boolean;
@@ -777,7 +1127,7 @@ declare module 'solid-js' {
 
       };
       'pm-drawer': HTMLAttributes<HTMLElement> & {
-        'side'?: 'start' | 'end' | 'bottom';
+        'side'?: 'start' | 'end' | 'bottom' | 'top';
         'mobile'?: string;
         'open'?: boolean;
         'heading'?: string;
@@ -791,7 +1141,7 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-        'prop:placement'?: 'start' | 'end' | 'bottom';
+        'prop:placement'?: 'start' | 'end' | 'bottom' | 'top';
         'prop:mobile'?: string;
         'prop:open'?: boolean;
         'prop:heading'?: string;
@@ -807,6 +1157,32 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-open'?: (event: CustomEvent) => void;
         'on:pm-close'?: (event: CustomEvent) => void;
+      };
+      'pm-editor': HTMLAttributes<HTMLElement> & {
+        'label'?: string;
+        'value'?: string;
+        'placeholder'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'readonly'?: boolean;
+        'toolbar'?: string;
+        'maxlength'?: number;
+        'name'?: string;
+        'prop:label'?: string;
+        'prop:value'?: string;
+        'prop:placeholder'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:readonly'?: boolean;
+        'prop:toolbar'?: string;
+        'prop:maxlength'?: number;
+        'prop:name'?: string;
+        'on:pm-input'?: (event: CustomEvent) => void;
+        'on:pm-change'?: (event: CustomEvent) => void;
       };
       'pm-empty-state': HTMLAttributes<HTMLElement> & {
         'icon'?: string;
@@ -871,6 +1247,43 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent) => void;
         'on:pm-reject'?: (event: CustomEvent) => void;
       };
+      'pm-form': HTMLAttributes<HTMLElement> & {
+        'no-summary'?: boolean;
+        'summary-title'?: string;
+        'prop:no-summary'?: boolean;
+        'prop:summary-title'?: string;
+        'on:pm-invalid'?: (event: CustomEvent) => void;
+        'on:pm-submit'?: (event: CustomEvent) => void;
+      };
+      'pm-format-number': HTMLAttributes<HTMLElement> & {
+        'value'?: number;
+        'format'?: 'decimal' | 'currency' | 'percent' | 'compact';
+        'currency'?: string;
+        'digits'?: number;
+        'locale'?: string;
+        'count-up'?: boolean;
+        'duration'?: number;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: number;
+        'prop:format'?: 'decimal' | 'currency' | 'percent' | 'compact';
+        'prop:currency'?: string;
+        'prop:digits'?: number;
+        'prop:locale'?: string;
+        'prop:countUp'?: boolean;
+        'prop:duration'?: number;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
       'pm-icon': HTMLAttributes<HTMLElement> & {
         'name'?: string;
         'label'?: string;
@@ -893,6 +1306,42 @@ declare module 'solid-js' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
 
+      };
+      'pm-image': HTMLAttributes<HTMLElement> & {
+        'src'?: string;
+        'alt'?: string;
+        'ratio'?: string;
+        'fit'?: 'cover' | 'contain';
+        'loading'?: 'lazy' | 'eager';
+        'srcset'?: string;
+        'sizes'?: string;
+        'width'?: string;
+        'height'?: string;
+        'zoomable'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:src'?: string;
+        'prop:alt'?: string;
+        'prop:ratio'?: string;
+        'prop:fit'?: 'cover' | 'contain';
+        'prop:loading'?: 'lazy' | 'eager';
+        'prop:srcset'?: string;
+        'prop:sizes'?: string;
+        'prop:width'?: string;
+        'prop:height'?: string;
+        'prop:zoomable'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-load'?: (event: CustomEvent) => void;
+        'on:pm-error'?: (event: CustomEvent) => void;
       };
       'pm-indicator': HTMLAttributes<HTMLElement> & {
         'count'?: number;
@@ -928,6 +1377,8 @@ declare module 'solid-js' {
 
       };
       'pm-input': HTMLAttributes<HTMLElement> & {
+        'mask'?: string;
+        'strength'?: boolean;
         'icon-start'?: string;
         'icon-end'?: string;
         'type'?: string;
@@ -959,6 +1410,8 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:mask'?: string;
+        'prop:strength'?: boolean;
         'prop:iconStart'?: string;
         'prop:iconEnd'?: string;
         'prop:type'?: string;
@@ -1072,6 +1525,48 @@ declare module 'solid-js' {
         'mobile'?: boolean;
         'prop:mobile'?: boolean;
         'on:pm-select'?: (event: CustomEvent) => void;
+      };
+      'pm-menubar': HTMLAttributes<HTMLElement> & {
+        'label'?: string;
+        'prop:label'?: string;
+
+      };
+      'pm-meter': HTMLAttributes<HTMLElement> & {
+        'value'?: number;
+        'min'?: number;
+        'max'?: number;
+        'low'?: number;
+        'high'?: number;
+        'optimum'?: number;
+        'label'?: string;
+        'value-text'?: string;
+        'size'?: 'sm' | 'md' | 'lg';
+        'segments'?: number;
+        'hide-value'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: number;
+        'prop:min'?: number;
+        'prop:max'?: number;
+        'prop:low'?: number;
+        'prop:high'?: number;
+        'prop:optimum'?: number;
+        'prop:label'?: string;
+        'prop:valueText'?: string;
+        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:segments'?: number;
+        'prop:hideValue'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
       };
       'pm-nav': HTMLAttributes<HTMLElement> & {
         'mobile'?: string;
@@ -1279,7 +1774,13 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent) => void;
       };
       'pm-popover': HTMLAttributes<HTMLElement> & {
+        'trigger'?: 'click' | 'hover';
+        'for'?: string;
+        'placement'?: 'bottom' | 'top' | 'start' | 'end';
         'popover'?: 'auto' | 'manual';
+        'prop:trigger'?: 'click' | 'hover';
+        'prop:for'?: string;
+        'prop:placement'?: 'bottom' | 'top' | 'start' | 'end';
         'prop:popover'?: 'auto' | 'manual';
 
       };
@@ -1335,15 +1836,43 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-refresh'?: (event: CustomEvent) => void;
       };
+      'pm-qr-code': HTMLAttributes<HTMLElement> & {
+        'value'?: string;
+        'label'?: string;
+        'size'?: number;
+        'error-correction'?: unknown;
+        'margin'?: number;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: string;
+        'prop:label'?: string;
+        'prop:size'?: number;
+        'prop:errorCorrection'?: unknown;
+        'prop:margin'?: number;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
+      };
       'pm-radio': HTMLAttributes<HTMLElement> & {
         'value'?: string;
+        'description'?: string;
         'disabled'?: boolean;
         'prop:value'?: string;
+        'prop:description'?: string;
         'prop:disabled'?: boolean;
 
       };
       'pm-radio-group': HTMLAttributes<HTMLElement> & {
         'orientation'?: 'vertical' | 'horizontal';
+        'variant'?: 'list' | 'card';
         'name'?: string;
         'value'?: string;
         'label'?: string;
@@ -1361,6 +1890,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:orientation'?: 'vertical' | 'horizontal';
+        'prop:variant'?: 'list' | 'card';
         'prop:name'?: string;
         'prop:value'?: string;
         'prop:label'?: string;
@@ -1486,6 +2016,43 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
 
       };
+      'pm-scheduler': HTMLAttributes<HTMLElement> & {
+        'events'?: unknown[];
+        'date'?: string;
+        'view'?: 'week' | 'day';
+        'start-hour'?: number;
+        'end-hour'?: number;
+        'week-start'?: number;
+        'label'?: string;
+        'locale'?: string;
+        'height'?: string;
+        'hide-weekends'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:events'?: unknown[];
+        'prop:date'?: string;
+        'prop:view'?: 'week' | 'day';
+        'prop:startHour'?: number;
+        'prop:endHour'?: number;
+        'prop:weekStart'?: number;
+        'prop:label'?: string;
+        'prop:locale'?: string;
+        'prop:height'?: string;
+        'prop:hideWeekends'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-event-click'?: (event: CustomEvent) => void;
+        'on:pm-slot-click'?: (event: CustomEvent) => void;
+        'on:pm-navigate'?: (event: CustomEvent) => void;
+      };
       'pm-segment': HTMLAttributes<HTMLElement> & {
         'value'?: string;
         'disabled'?: boolean;
@@ -1542,6 +2109,7 @@ declare module 'solid-js' {
       };
       'pm-select': HTMLAttributes<HTMLElement> & {
         'placeholder'?: string;
+        'autocomplete'?: string;
         'options'?: unknown[];
         'src'?: string;
         'options-path'?: string;
@@ -1565,6 +2133,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:placeholder'?: string;
+        'prop:autocomplete'?: string;
         'prop:options'?: unknown[];
         'prop:src'?: string;
         'prop:optionsPath'?: string;
@@ -1590,6 +2159,39 @@ declare module 'solid-js' {
         'on:pm-load'?: (event: CustomEvent) => void;
         'on:pm-load-error'?: (event: CustomEvent) => void;
         'on:pm-input'?: (event: CustomEvent) => void;
+        'on:pm-change'?: (event: CustomEvent) => void;
+      };
+      'pm-signature': HTMLAttributes<HTMLElement> & {
+        'label'?: string;
+        'name'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'height'?: string;
+        'line-width'?: number;
+        'clear-label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:label'?: string;
+        'prop:name'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:height'?: string;
+        'prop:lineWidth'?: number;
+        'prop:clearLabel'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-change'?: (event: CustomEvent) => void;
       };
       'pm-skeleton': HTMLAttributes<HTMLElement> & {
@@ -1671,6 +2273,27 @@ declare module 'solid-js' {
         'prop:label'?: string;
         'prop:disabled'?: boolean;
         'on:pm-reorder'?: (event: CustomEvent) => void;
+      };
+      'pm-sparkline': HTMLAttributes<HTMLElement> & {
+        'values'?: number[];
+        'type'?: 'line' | 'area' | 'bar';
+        'label'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:values'?: number[];
+        'prop:type'?: 'line' | 'area' | 'bar';
+        'prop:label'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+
       };
       'pm-spinner': HTMLAttributes<HTMLElement> & {
         'label'?: string;
@@ -2003,6 +2626,29 @@ declare module 'solid-js' {
         'on:pm-input'?: (event: CustomEvent) => void;
         'on:pm-change'?: (event: CustomEvent) => void;
       };
+      'pm-theme-switch': HTMLAttributes<HTMLElement> & {
+        'variant'?: 'segmented' | 'toggle';
+        'size'?: 'sm' | 'md';
+        'label'?: string;
+        'show-labels'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:variant'?: 'segmented' | 'toggle';
+        'prop:size'?: 'sm' | 'md';
+        'prop:label'?: string;
+        'prop:showLabels'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+      };
       'pm-time-picker': HTMLAttributes<HTMLElement> & {
         'mobile'?: boolean;
         'min'?: string;
@@ -2180,6 +2826,54 @@ declare module 'solid-js' {
         'prop:for'?: string;
 
       };
+      'pm-tour': HTMLAttributes<HTMLElement> & {
+        'steps'?: string;
+        'label'?: string;
+        'prop:steps'?: string;
+        'prop:label'?: string;
+        'on:pm-step'?: (event: CustomEvent) => void;
+        'on:pm-finish'?: (event: CustomEvent) => void;
+        'on:pm-skip'?: (event: CustomEvent) => void;
+      };
+      'pm-transfer': HTMLAttributes<HTMLElement> & {
+        'options'?: unknown[];
+        'value'?: string[];
+        'name'?: string;
+        'label'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'searchable'?: boolean;
+        'source-label'?: string;
+        'target-label'?: string;
+        'height'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:options'?: unknown[];
+        'prop:value'?: string[];
+        'prop:name'?: string;
+        'prop:label'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:searchable'?: boolean;
+        'prop:sourceLabel'?: string;
+        'prop:targetLabel'?: string;
+        'prop:height'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+      };
       'pm-tree': HTMLAttributes<HTMLElement> & {
         'label'?: string;
         'value'?: string;
@@ -2256,6 +2950,77 @@ declare module 'solid-js' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'on:pm-toggle'?: (event: CustomEvent) => void;
+      };
+      'pm-tree-select': HTMLAttributes<HTMLElement> & {
+        'options'?: unknown[];
+        'value'?: string;
+        'values'?: string[];
+        'multiple'?: boolean;
+        'name'?: string;
+        'label'?: string;
+        'placeholder'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'size'?: 'sm' | 'md' | 'lg';
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'searchable'?: boolean;
+        'expand-all'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:options'?: unknown[];
+        'prop:value'?: string;
+        'prop:values'?: string[];
+        'prop:multiple'?: boolean;
+        'prop:name'?: string;
+        'prop:label'?: string;
+        'prop:placeholder'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:searchable'?: boolean;
+        'prop:expandAll'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-change'?: (event: CustomEvent) => void;
+      };
+      'pm-virtual-list': HTMLAttributes<HTMLElement> & {
+        'items'?: unknown[];
+        'item-height'?: number;
+        'height'?: string;
+        'label'?: string;
+        'overscan'?: number;
+        'empty-text'?: string;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:items'?: unknown[];
+        'prop:itemHeight'?: number;
+        'prop:height'?: string;
+        'prop:label'?: string;
+        'prop:overscan'?: number;
+        'prop:emptyText'?: string;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'on:pm-end'?: (event: CustomEvent) => void;
+        'on:pm-select'?: (event: CustomEvent) => void;
       };
     }
   }

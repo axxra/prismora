@@ -4,7 +4,7 @@
   import '@prismora/elements/drawer';
 
   interface Props {
-    placement?: 'start' | 'end' | 'bottom';
+    placement?: 'start' | 'end' | 'bottom' | 'top';
     mobile?: string;
     open?: boolean;
     heading?: string;

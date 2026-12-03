@@ -18,7 +18,28 @@ let globalMobile = false;
  * desktop is unchanged. Per area or component: `mobile` (on) / `mobile="false"` (off) on it or any ancestor
  * (crosses shadow roots).
  */
-export function setMobile(on: boolean) { globalMobile = on; }
+export function setMobile(on: boolean) { if (globalMobile !== on) { globalMobile = on; notifyMobile(); } }
+
+const mobileListeners = new Set<() => void>();
+let mobileObserver: MutationObserver | undefined;
+function notifyMobile() { for (const fn of [...mobileListeners]) fn(); }
+/**
+ * Call `fn` whenever the native-mobile setting may have changed: a `mobile` attribute added, removed or changed
+ * anywhere in the document, or `setMobile()`. Elements that cache `isMobile()` (tab bar, dialogs) subscribe while
+ * connected so a switch on an ancestor takes effect at once. One shared observer, created on first use.
+ * Returns an unsubscribe function.
+ */
+export function onMobileChange(fn: () => void): () => void {
+  mobileListeners.add(fn);
+  if (!mobileObserver && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+    mobileObserver = new MutationObserver(notifyMobile);
+    mobileObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['mobile'], subtree: true });
+  }
+  return () => {
+    mobileListeners.delete(fn);
+    if (!mobileListeners.size) { mobileObserver?.disconnect(); mobileObserver = undefined; }
+  };
+}
 
 /** Native mobile patterns enabled for `el` (nearest `mobile` attribute up the composed tree, else the global). */
 export function isMobile(el?: Element | null): boolean {

@@ -3,6 +3,29 @@
  * (`@prismora/elements/button`) to ship only what you use.
  */
 import { PmAccordion, PmAccordionItem } from './components/accordion';
+import { PmBackToTop } from './components/back-to-top';
+import { PmBanner } from './components/banner';
+import { PmEditor } from './components/editor';
+import { PmScheduler } from './components/scheduler';
+import { PmTreeSelect } from './components/tree-select';
+import { PmCascader } from './components/cascader';
+import { PmTransfer } from './components/transfer';
+import { PmTour } from './components/tour';
+import { PmSignature } from './components/signature';
+import { PmVirtualList } from './components/virtual-list';
+import { PmQrCode } from './components/qr-code';
+import { PmCodeBlock } from './components/code-block';
+import { PmMenubar } from './components/menubar';
+import { PmChat, PmChatMessage, PmComposer } from './components/chat';
+import { PmCheckboxGroup, PmChoice } from './components/checkbox-group';
+import { PmCountdown } from './components/countdown';
+import { PmForm } from './components/form';
+import { PmFormatNumber } from './components/format-number';
+import { PmChart } from './components/chart';
+import { PmDescriptionItem, PmDescriptionList } from './components/description-list';
+import { PmImage } from './components/image';
+import { PmMeter } from './components/meter';
+import { PmSparkline } from './components/sparkline';
 import { PmAlert } from './components/alert';
 import { PmAvatar } from './components/avatar';
 import { PmAvatarGroup } from './components/avatar-group';
@@ -57,6 +80,7 @@ import { PmTab, PmTabPanel, PmTabs } from './components/tabs';
 import { PmTable } from './components/table';
 import { PmTag } from './components/tag';
 import { PmTextarea } from './components/textarea';
+import { PmThemeSwitch } from './components/theme-switch';
 import { PmTimePicker } from './components/time-picker';
 import { PmTimeline, PmTimelineItem } from './components/timeline';
 import { PmToaster } from './components/toaster';
@@ -73,6 +97,33 @@ export const TAGS = {
   'pm-avatar': PmAvatar,
   'pm-avatar-group': PmAvatarGroup,
   'pm-badge': PmBadge,
+  'pm-back-to-top': PmBackToTop,
+  'pm-banner': PmBanner,
+  'pm-editor': PmEditor,
+  'pm-scheduler': PmScheduler,
+  'pm-tree-select': PmTreeSelect,
+  'pm-cascader': PmCascader,
+  'pm-transfer': PmTransfer,
+  'pm-tour': PmTour,
+  'pm-signature': PmSignature,
+  'pm-virtual-list': PmVirtualList,
+  'pm-qr-code': PmQrCode,
+  'pm-code-block': PmCodeBlock,
+  'pm-menubar': PmMenubar,
+  'pm-chat': PmChat,
+  'pm-chat-message': PmChatMessage,
+  'pm-checkbox-group': PmCheckboxGroup,
+  'pm-choice': PmChoice,
+  'pm-composer': PmComposer,
+  'pm-countdown': PmCountdown,
+  'pm-form': PmForm,
+  'pm-format-number': PmFormatNumber,
+  'pm-chart': PmChart,
+  'pm-description-item': PmDescriptionItem,
+  'pm-description-list': PmDescriptionList,
+  'pm-image': PmImage,
+  'pm-meter': PmMeter,
+  'pm-sparkline': PmSparkline,
   'pm-indicator': PmIndicator,
   'pm-pull-refresh': PmPullRefresh,
   'pm-breadcrumb': PmBreadcrumb,
@@ -133,6 +184,7 @@ export const TAGS = {
   'pm-table': PmTable,
   'pm-tag': PmTag,
   'pm-textarea': PmTextarea,
+  'pm-theme-switch': PmThemeSwitch,
   'pm-time-picker': PmTimePicker,
   'pm-timeline': PmTimeline,
   'pm-timeline-item': PmTimelineItem,

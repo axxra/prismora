@@ -5,6 +5,7 @@
 
   interface Props {
     placeholder?: string;
+    autocomplete?: string;
     options?: unknown[];
     src?: string;
     optionsPath?: string;

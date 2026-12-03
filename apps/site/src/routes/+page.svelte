@@ -5,13 +5,38 @@
   import { icon } from '@prismora/icons';
   import { ICON_NAMES, iconByName } from '@prismora/icons/all';
   import { CATEGORIES } from '$lib/api';
+  import InstallTabs from '$lib/components/InstallTabs.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
+  import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
+  import { PATTERNS } from '@prismora/elements/patterns';
+
+  // One example, shown in each framework exactly as the converter writes it.
+  const SAMPLE = `<pm-card heading="Invite a teammate">
+  <pm-input label="Email" type="email" name="email" required></pm-input>
+  <pm-select label="Role" name="role" value="editor">
+    <option value="viewer">Viewer</option>
+    <option value="editor">Editor</option>
+  </pm-select>
+  <pm-button slot="footer" icon-start="mail">Send invite</pm-button>
+</pm-card>`;
+  const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
+  let fw = $state<Framework>('react');
+  const featured = ['dashboard', 'orders', 'inbox', 'sign-in', 'checkout', 'landing', 'settings', 'pricing'].map((id) => PATTERNS.find((p) => p.id === id)).filter((p) => !!p);
+  const FAQ = [
+    { q: 'Do I need a framework?', a: 'No. The CSS works on plain HTML with classes, and the components are standard custom elements. Wrappers for React, Vue, Svelte, Solid and Angular add typed props and events.' },
+    { q: 'Can I use only a few components?', a: 'Yes. Each element is its own module with its own CSS. Import a button and you ship a button; real Vite builds in the test suite check the sizes.' },
+    { q: 'How do themes stay accessible?', a: 'Every text and background pair is generated to meet WCAG AA contrast, in light and dark, for any seed colour. The generator shows each ratio and the CLI checks your theme with `prismora doctor`.' },
+    { q: 'Does it work with Tailwind CSS?', a: 'Yes. Prismora styles live in cascade layers, so utilities win without !important, and the generator exports a Tailwind preset that maps your theme to utility classes.' },
+    { q: 'Is it good on phones?', a: 'Components adapt on small screens. Add the `mobile` attribute and menus become bottom sheets, navigation becomes a tab bar and lists get swipe actions; remove it for plain responsive web.' },
+    { q: 'What does it cost?', a: 'Nothing. Prismora is open source under the MIT licence, with open-licence fonts and icons included.' },
+  ];
   const top = CATALOG.filter((e) => !e.childOf);
   const byCategory = CATEGORIES.map((c) => ({ c, items: top.filter((e) => e.category === c) }));
   const showcaseIcons = ['home', 'search', 'bell', 'user', 'settings', 'calendar', 'mail', 'message-circle', 'heart', 'star', 'bookmark', 'share',
     'upload', 'download', 'file-text', 'folder', 'image', 'camera', 'credit-card', 'shopping-cart', 'bar-chart', 'trending-up', 'zap', 'code',
     'terminal', 'database', 'cloud', 'lock', 'shield-check', 'globe', 'map-pin', 'sparkles'];
   const surfaces = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
-  const frameworks = ['HTML', 'React', 'Next.js', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'Astro', 'Angular', 'Qwik', 'Lit'];
+  const frameworks = ['HTML', 'React', 'Next.js', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'Astro', 'Angular'];
   const features = [
     { t: 'One seed → every theme', d: 'An OKLCH engine generates 12-step scales for accent, secondary, neutral and status roles — light, dark and any named theme — with contrast guaranteed by tests.' },
     { t: 'Five surface styles', d: 'Flat, outline, gradient, glass and neumorphic are token sets. Every component supports every surface, globally or per component.' },
@@ -22,10 +47,6 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Prismora — one seed, every theme</title>
-  <meta name="description" content="A framework-agnostic design system: OKLCH theme generation, glass, gradient and neumorphic surfaces, motion, and web components for every framework." />
-</svelte:head>
 
 <section class="hero">
   <div class="pm-container hero-grid">
@@ -40,7 +61,7 @@
         <a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>
         <a class="pm-button" data-size="lg" data-variant="outline" data-tone="neutral" href="/docs">Read the docs</a>
       </div>
-      <pre class="code install" aria-label="Install command"><code>bun add @prismora/css @prismora/elements</code></pre>
+      <div data-animate="slide-up"><InstallTabs /></div>
     </div>
     <div class="prism-stage"><HeroScene /></div>
   </div>
@@ -151,21 +172,56 @@ import { check } from '@prismora/icons';`} />
   <div class="pm-cluster">
     {#each frameworks as f}<span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span>{/each}
   </div>
-  <div class="pm-grid" style="--pm-grid-min: 20rem">
-    <Code label="Plain HTML example" code={`<!-- Plain HTML: zero JS -->
-<button class="pm-button" data-variant="soft">
-  Save
-</button>`} />
-    <Code label="React example" code={`// React
-import { Button } from '@prismora/react';
-<Button variant="soft" tone="success"
-  onClick={save}>Save</Button>`} />
-    <Code label="Svelte 5 example" code={`<!-- Svelte 5 -->
-<script>
-  import { Input } from '@prismora/svelte';
-  let email = $state('');
-<\/script>
-<Input label="Email" bind:value={email} />`} />
+  <p class="pm-muted" style="max-inline-size: 44rem">Each has a tested <a href="/docs/frameworks">reference app</a>. The same markup in each framework:</p>
+  <div class="fw-demo">
+    <div class="pm-stack" style="--pm-gap: var(--pm-space-3); min-inline-size: 0">
+      <Segmented bind:value={fw} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
+      <Code code={fw === 'html' ? SAMPLE : snippet(SAMPLE, fw, 'Invite')} label="{FW_LABEL[fw]} example" />
+    </div>
+    <div class="demo-box fw-live">{@html SAMPLE}</div>
+  </div>
+</section>
+
+<section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
+  <div class="pm-cluster" style="justify-content: space-between; align-items: end">
+    <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
+      <span class="eyebrow">Templates</span>
+      <h2>Start from a real screen</h2>
+      <p class="pm-muted" style="max-inline-size: 44rem">{PATTERNS.length} page templates with phone previews. Copy the code for your framework.</p>
+    </div>
+    <a class="pm-button" data-variant="outline" data-tone="neutral" href="/examples">All templates</a>
+  </div>
+  <ul class="tpl-strip" role="list">
+    {#each featured as p}
+      <li><a href="/examples/{p.id}">
+        <img class="shot-light" src="/thumbs/{p.id}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+        <img class="shot-dark" src="/thumbs/{p.id}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+        <span>{p.title}</span>
+      </a></li>
+    {/each}
+  </ul>
+</section>
+
+<section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
+  <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
+    <span class="eyebrow">Questions</span>
+    <h2>Good to know</h2>
+  </div>
+  <div class="faq">
+    {#each FAQ as f}
+      <details class="pm-card" data-size="sm"><summary>{f.q}</summary><p class="pm-muted">{@html f.a.replace(/`([^`]+)`/g, '<code>$1</code>')}</p></details>
+    {/each}
+  </div>
+</section>
+
+<section class="pm-container" style="margin-block-start: var(--pm-space-16)">
+  <div class="pm-card cta" data-surface="gradient">
+    <h2>Pick a colour. Ship a product.</h2>
+    <p class="pm-muted">Generate your theme in the browser, or set up a project in one command.</p>
+    <div class="pm-cluster" style="justify-content: center">
+      <a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>
+      <a class="pm-button" data-size="lg" data-variant="outline" data-tone="neutral" href="/docs">Get started</a>
+    </div>
   </div>
 </section>
 
@@ -183,7 +239,27 @@ import { Button } from '@prismora/react';
   @media (width < 56rem) { .hero-grid { grid-template-columns: 1fr; } .prism-stage { display: none; } }
   .headline { font-size: clamp(2.6rem, 1.4rem + 5vw, 5rem); line-height: 1.02; letter-spacing: -0.035em; }
   .lead { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); max-inline-size: 38rem; }
-  .install { inline-size: fit-content; }
+  .fw-demo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: var(--pm-space-4); align-items: start; }
+  .fw-live { display: grid; place-items: center; align-self: stretch; }
+  .fw-live :global(pm-card) { inline-size: min(100%, 22rem); }
+  @media (width < 56rem) { .fw-demo { grid-template-columns: minmax(0, 1fr); } }
+  .tpl-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--pm-space-4); margin: 0; padding: 0 0 var(--pm-space-2); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .tpl-strip li { scroll-snap-align: start; }
+  .tpl-strip a { display: grid; gap: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
+  .tpl-strip img { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-muted); transition: translate var(--pm-duration-fast), border-color var(--pm-duration-fast); }
+  .tpl-strip a:hover img { translate: 0 -2px; border-color: var(--pm-color-accent-border); }
+  .shot-dark { display: none !important; }
+  :global(:root[data-mode='dark']) .shot-dark { display: block !important; }
+  :global(:root[data-mode='dark']) .shot-light { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-mode])) .shot-dark { display: block !important; }
+    :global(:root:not([data-mode])) .shot-light { display: none; }
+  }
+  .faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
+  .faq summary { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }
+  .faq p { margin: var(--pm-space-2) 0 0; }
+  .cta { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
+  .cta h2, .cta p { margin: 0; }
   .prism-stage { position: relative; display: grid; place-items: center; }
   .surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--pm-space-4); }
   .metric { font-size: var(--pm-font-size-2xl); font-weight: 700; display: flex; align-items: center; gap: .5rem; }

@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, chromium } from 'playwright-core';
-import { SITE_BUILD, serve, sitePages } from './serve';
+import { SITE_BUILD, collectGarbage, serve, sitePages } from './serve';
 
 const BUILD = SITE_BUILD;
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
@@ -28,7 +28,8 @@ describe('axe', () => {
       const ctx = await browser.newContext({ colorScheme: mode, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
       const failures: string[] = [];
-      for (const route of ROUTES) {
+      for (const [n, route] of ROUTES.entries()) {
+        if (n % 8 === 7) await collectGarbage(page as never);
         await page.goto(`http://localhost:${server.port}${route}`);
         await page.waitForTimeout(250);
         await page.addScriptTag({ content: AXE });
@@ -42,8 +43,18 @@ describe('axe', () => {
           // table (or moving focus, which scrolls the cell into view) reveals them. Exempt only "partially obscured"
           // target-size results inside pm-data-table; undersized targets still fail.
           const frozen = (n: V['nodes'][number]) => String(n.target[0]).startsWith('pm-data-table,') && /partially obscured/.test(n.failureSummary);
+          // Same rule: a labelled button whose only content is a <pm-avatar> (role="img", named after the person) shows
+          // initials as part of an image, whose children are presentational in ARIA; axe reads them as a text label.
+          // Exempt only buttons with no text outside the avatar.
+          const avatarOnly = (n: V['nodes'][number]) => {
+            const el = document.querySelector(String(n.target[0]));
+            if (!el?.querySelector(':scope > pm-avatar')) return false;
+            const copy = el.cloneNode(true) as Element;
+            copy.querySelectorAll('pm-avatar').forEach((a) => a.remove());
+            return !copy.textContent?.trim();
+          };
           const violations = (r.violations as V[]).map((x) => (x.id === 'label-content-name-mismatch'
-            ? { ...x, nodes: x.nodes.filter((n) => !/pm-tree-item\b/.test(n.target[n.target.length - 1] ?? '')) }
+            ? { ...x, nodes: x.nodes.filter((n) => !/pm-tree-item\b/.test(n.target[n.target.length - 1] ?? '') && !avatarOnly(n)) }
             : x.id === 'target-size' ? { ...x, nodes: x.nodes.filter((n) => !frozen(n)) } : x)).filter((x) => x.nodes.length);
           return violations.map((x: V) =>
             `${x.id} (${x.impact}) ×${x.nodes.length}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')} — ${x.nodes[0]?.failureSummary?.split('\n').slice(1, 2).join(' ').trim()}`);

@@ -1,0 +1,29 @@
+{
+  "name": "@prismora/example-nextjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && next dev",
+    "build": "prismora theme build && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/react": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prismora": "workspace:*",
+    "typescript": "^5.9"
+  }
+}

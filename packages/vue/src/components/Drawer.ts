@@ -7,7 +7,7 @@ export const Drawer = /* @__PURE__ */ defineComponent({
   name: 'PmDrawer',
   inheritAttrs: false,
   props: {
-    placement: { type: String as PropType<'start' | 'end' | 'bottom'>, default: undefined },
+    placement: { type: String as PropType<'start' | 'end' | 'bottom' | 'top'>, default: undefined },
     mobile: { type: String as PropType<string>, default: undefined },
     open: { type: Boolean as PropType<boolean>, default: undefined },
     heading: { type: String as PropType<string>, default: undefined },

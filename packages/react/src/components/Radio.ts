@@ -9,6 +9,8 @@ import { createComponent } from '../create-component';
 export interface RadioProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Value submitted when chosen. */
   value?: string;
+  /** Second line under the label (card variant). */
+  description?: string;
   /** Disable this choice. */
   disabled?: boolean;
 

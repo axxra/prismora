@@ -1,6 +1,7 @@
 /* Toggle & toggle group — <div class="pm-toggle-group" role="group"><button class="pm-toggle" aria-pressed="true">…</button>…</div> */
 @layer pm.components {
-  :where(.pm-toggle-group) { display: inline-flex; gap: 2px; }
+  /* Wraps onto more lines rather than overflowing narrow screens. */
+  :where(.pm-toggle-group) { display: inline-flex; flex-wrap: wrap; gap: 2px; max-inline-size: 100%; }
   :where(.pm-toggle-group[data-orientation="vertical"]) { flex-direction: column; }
   :where(.pm-toggle) {
     --_h: var(--pm-control-height-md);

@@ -1,1 +1,0 @@
-{ "compilerOptions": { "jsx": "preserve", "jsxImportSource": "solid-js", "strict": true, "module": "ESNext", "moduleResolution": "Bundler", "target": "ES2022", "skipLibCheck": true, "types": [] }, "include": ["src", "../../packages/solid/src"] }

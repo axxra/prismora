@@ -8,7 +8,7 @@ import { createComponent } from '../create-component';
 /** Side sheet / drawer (a modal dialog anchored to an edge). `side="bottom"` is a bottom sheet with a grab handle — `<pm-drawer>` */
 export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet). */
-  placement?: 'start' | 'end' | 'bottom';
+  placement?: 'start' | 'end' | 'bottom' | 'top';
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
   mobile?: string;
   /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */

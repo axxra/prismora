@@ -1,0 +1,7 @@
+{
+  "$schema": "https://prismora.design/schema/prismora.json",
+  "framework": "nuxt",
+  "theme": "prismora.theme.ts",
+  "css": "app/assets/css/prismora.theme.css",
+  "pages": "app/pages"
+}

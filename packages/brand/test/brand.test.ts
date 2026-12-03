@@ -21,8 +21,12 @@ test('hero illustration uses the brand geometry, not a copy', () => {
   expect(hero).not.toContain(FACETS.left);
 });
 
-test('every playground and the site link the brand favicon', () => {
-  const pages = ['apps/site/src/app.html', 'playgrounds/react/index.html', 'playgrounds/vue/index.html', 'playgrounds/solid/index.html',
-    'playgrounds/astro/src/pages/index.astro', 'playgrounds/sveltekit/src/app.html', 'playgrounds/html/index.html', 'playgrounds/html/elements.html'];
+test('every example app, playground and the site link the brand favicon', () => {
+  const pages = ['apps/site/src/app.html', 'examples/react-vite/index.html', 'examples/vue-vite/index.html', 'examples/solid-vite/index.html',
+    'examples/astro/src/layouts/Layout.astro', 'examples/sveltekit/src/app.html', 'examples/angular/src/index.html', 'examples/html/index.html',
+    'playgrounds/html/index.html', 'playgrounds/html/elements.html'];
   for (const p of pages) expect({ p, ok: /rel="icon"[^>]*favicon\.svg/.test(readFileSync(join(root, p), 'utf8')) }).toEqual({ p, ok: true });
+  // Next.js and Nuxt declare it in config.
+  expect(readFileSync(join(root, 'examples/nextjs/app/layout.tsx'), 'utf8')).toContain("icons: '/favicon.svg'");
+  expect(readFileSync(join(root, 'examples/nuxt/nuxt.config.ts'), 'utf8')).toContain("href: '/favicon.svg'");
 });

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, chromium } from 'playwright-core';
-import { SITE_BUILD, serve, sitePages } from './serve';
+import { SITE_BUILD, serve, sitePages, collectGarbage } from './serve';
 
 const ROUTES = sitePages();
 let browser: Browser;
@@ -46,7 +46,8 @@ describe('site crawl', () => {
       let errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-      for (const route of ROUTES) {
+      for (const [n, route] of ROUTES.entries()) {
+        if (n % 8 === 7) await collectGarbage(page as never);
         errors = [];
         await page.goto(`http://localhost:${server.port}${route}`, { waitUntil: 'load' });
         await page.waitForTimeout(250);

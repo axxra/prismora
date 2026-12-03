@@ -10,7 +10,7 @@ import {
   FRAMEWORKS, PATTERN_IDS, SITE, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateMarkup,
 } from './tools';
 
-const framework = z.enum(FRAMEWORKS as [string, ...string[]]).default('html').describe('Output flavour: html, react, vue, svelte or solid.');
+const framework = z.enum(FRAMEWORKS as [string, ...string[]]).default('html').describe('Output flavour: html, react, vue, svelte, solid or angular.');
 
 const json = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] });
 const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }] });

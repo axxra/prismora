@@ -1,4 +1,5 @@
 /* Utilities: layout primitives, a11y helpers, motion presets, scroll-driven reveals. */
+
 @layer pm.utilities {
   /* ---------- Layout primitives ---------- */
   .pm-stack { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); }
@@ -25,6 +26,10 @@
   /* ---------- Accessibility ---------- */
   .pm-visually-hidden:not(:focus, :active) {
     position: absolute;
+    /* Explicit offsets: without them the box keeps its static position, which inside a horizontal scroller can lie
+       outside the viewport and widen the page. */
+    inset-block-start: 0;
+    inset-inline-start: 0;
     inline-size: 1px;
     block-size: 1px;
     margin: -1px;

@@ -1,0 +1,27 @@
+{
+  "name": "@prismora/example-sveltekit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && vite dev",
+    "build": "prismora theme build && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/svelte": "workspace:*",
+    "@prismora/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3",
+    "@sveltejs/kit": "^2",
+    "@sveltejs/vite-plugin-svelte": "^6",
+    "prismora": "workspace:*",
+    "svelte": "^5",
+    "vite": "^7"
+  }
+}

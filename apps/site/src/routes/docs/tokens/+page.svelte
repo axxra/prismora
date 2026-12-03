@@ -3,7 +3,7 @@
   const type = typeScale(1.2);
 </script>
 
-<svelte:head><title>Tokens — Prismora</title></svelte:head>
+
 
 <h1>Tokens</h1>
 <p class="lead">Four tiers, all prefixed <code>--pm-</code>. Use the highest tier that fits: semantic and UI tokens adapt to themes, modes and surfaces automatically.</p>

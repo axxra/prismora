@@ -159,6 +159,9 @@ const TEXT_PAIRS: [string, string][] = [
   ['fg', 'bg-muted'],
   ['fg-muted', 'bg-canvas'],
   ['fg-muted', 'bg-surface'],
+  // Muted labels on muted tracks (segmented controls, tab lists, table headers) and subtle panels (sidebars).
+  ['fg-muted', 'bg-muted'],
+  ['fg-muted', 'bg-subtle'],
   ['fg-inverse', 'bg-inverse'],
 ];
 const UI_PAIRS: [string, string][] = [

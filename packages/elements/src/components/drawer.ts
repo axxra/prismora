@@ -14,7 +14,7 @@ export class PmDrawer extends PmDialog {
   static override componentName = 'drawer';
   static override properties: PropertyDeclarations = { placement: { reflect: true, attribute: 'side' } };
   /** Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet). */
-  declare placement: 'start' | 'end' | 'bottom';
+  declare placement: 'start' | 'end' | 'bottom' | 'top';
   protected override cls = 'pm-drawer';
   constructor() {
     super();

@@ -29,3 +29,13 @@ export function serve(dir: string, port = 0) {
     },
   });
 }
+
+/**
+ * Frees the page's memory between navigations. Chrome collects lazily, so a suite that walks every site page in one
+ * tab can grow past a memory cap (CI containers, capped local runs) although nothing leaks. Call every few pages.
+ */
+export async function collectGarbage(page: { context(): { newCDPSession(p: unknown): Promise<{ send(m: string): Promise<unknown>; detach(): Promise<void> }> } }): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.detach();
+}

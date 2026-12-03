@@ -5,7 +5,7 @@
   const presets = ['fade', 'scale', 'pop', 'slide-up', 'slide-down', 'blur'];
 </script>
 
-<svelte:head><title>Motion — Prismora</title></svelte:head>
+
 
 <h1>Motion</h1>
 <p class="lead">Motion tokens scale with <code>--pm-motion-scale</code> (set by <code>data-motion</code> or the OS reduced-motion preference). Spatial movement only plays for users who have not asked for reduced motion, and the final state is always kept.</p>

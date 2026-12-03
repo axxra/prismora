@@ -73,3 +73,48 @@ export function splitDoc(text = ''): { summary: string; details: string } {
   const [summary = '', ...rest] = text.trim().split(/\n\s*\n/);
   return { summary: summary.replace(/\s*\n\s*/g, ' '), details: rest.join('\n\n') };
 }
+
+/** The first complete element of `tag` in demo markup (its outer HTML), allowing nested elements of the same tag. */
+export function firstElement(html: string, tag: string): string | undefined {
+  const open = new RegExp(`<${tag}(?=[\\s>])`, 'g');
+  const start = html.search(open);
+  if (start < 0) return undefined;
+  const token = new RegExp(`<${tag}(?=[\\s>])|</${tag}>`, 'g');
+  token.lastIndex = start;
+  let depth = 0;
+  for (let m = token.exec(html); m; m = token.exec(html)) {
+    depth += m[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) return html.slice(start, m.index + m[0].length);
+  }
+  return undefined;
+}
+
+export interface ExampleSet { id: string; title: string; note: string; items: { label: string; html: string }[] }
+
+/** Components where a tone changes the meaning of the element itself (not just its container). */
+const TONED = new Set(['pm-progress', 'pm-switch', 'pm-checkbox', 'pm-slider', 'pm-range-slider', 'pm-spinner', 'pm-rating', 'pm-radio-group', 'pm-segmented', 'pm-indicator', 'pm-avatar']);
+const TONES = ['accent', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'];
+const STATES: [attr: string, label: string][] = [['disabled', 'Disabled'], ['readonly', 'Read-only'], ['loading', 'Loading'], ['required', 'Required'], ['indeterminate', 'Indeterminate']];
+
+/**
+ * Example sets derived from the manifest: the demo's first element repeated with each variant, size, tone and state,
+ * so every component page shows them side by side without hand-written markup for each.
+ */
+export function autoExamples(demo: string, api: ApiComponent): ExampleSet[] {
+  const base = firstElement(demo, api.tag);
+  // Elements wired to others by id (overlays and their triggers) cannot be repeated on one page.
+  if (!base || base.length > 900 || /\s(id|for|popovertarget|commandfor)=/.test(base)) return [];
+  const attr = (name: string) => api.attributes.find((a) => a.name === name);
+  const vary = (name: string, values: readonly string[]) => values.map((v) => ({ label: `${name}="${v}"`, html: applyAttrs(base, api.tag, { [name]: v }) }));
+  const out: ExampleSet[] = [];
+  const variant = attr('variant');
+  if (variant?.type === 'enum' && (variant.values?.length ?? 0) > 1) out.push({ id: 'variants', title: 'Variants', note: 'Set with the `variant` attribute.', items: vary('variant', variant.values!) });
+  const size = attr('size');
+  if (size?.type === 'enum' && (size.values?.length ?? 0) > 1) out.push({ id: 'sizes', title: 'Sizes', note: 'Set with the `size` attribute; controls keep touch-sized targets on phones.', items: vary('size', size.values!) });
+  if (attr('tone') && (variant || TONED.has(api.tag))) out.push({ id: 'tones', title: 'Tones', note: 'Set `tone` on the element, or `data-tone` on any ancestor to tone a whole area.', items: vary('tone', TONES) });
+  const states = STATES.filter(([name]) => attr(name)?.type === 'boolean').map(([name, label]) => ({ label, html: applyAttrs(base, api.tag, { [name]: true }) }));
+  if (api.formAssociated && attr('error')) states.push({ label: 'Error', html: applyAttrs(base, api.tag, { error: 'This field needs a value.' }) });
+  if (api.formAssociated && attr('hint') && !/\shint=/.test(base)) states.push({ label: 'With a hint', html: applyAttrs(base, api.tag, { hint: 'Shown below the control.' }) });
+  if (states.length) out.push({ id: 'states', title: 'States', note: 'Each state is one attribute.', items: states });
+  return out;
+}

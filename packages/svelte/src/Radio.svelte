@@ -5,6 +5,7 @@
 
   interface Props {
     value?: string;
+    description?: string;
     disabled?: boolean;
 
 

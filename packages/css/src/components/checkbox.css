@@ -30,12 +30,13 @@
         transition: scale var(--pm-duration-normal) var(--pm-ease-spring);
       }
     }
-    &:is(:checked, :indeterminate) {
+    /* Radios with nothing chosen also match :indeterminate, so that state is limited to checkboxes. */
+    &:is(:checked, [type="checkbox"]:indeterminate) {
       background: var(--pm-tone-solid);
       border-color: var(--pm-tone-solid);
       &::before { scale: 1; }
     }
-    &:indeterminate::before { mask-image: var(--pm-dash-mask); }
+    &:where([type="checkbox"]):indeterminate::before { mask-image: var(--pm-dash-mask); }
     &:hover:not(:disabled, :checked) { border-color: var(--pm-tone-border-strong); }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
     &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }

@@ -100,7 +100,18 @@ function react() {
     write(join(root, `packages/react/src/components/${name}.ts`), file);
     index.push(`export { ${name}, type ${name}Props } from './components/${name}';`);
   }
-  index.push("export { toast, type ToastOptions } from '@prismora/elements/toast';", '');
+  index.push(
+    "export { toast, type ToastOptions } from '@prismora/elements/toast';",
+    '',
+    '// Prismora attributes valid on any element, e.g. <html mobile=""> or <section mobile="false">.',
+    "declare module 'react' {",
+    '  interface HTMLAttributes<T> {',
+    "    /** Native phone patterns (bottom sheets, swipe actions, tab bar) for this subtree; \"false\" opts out. */",
+    "    mobile?: '' | 'false' | (string & {}) | boolean;",
+    '  }',
+    '}',
+    '',
+  );
   write(join(root, 'packages/react/src/index.ts'), index.join('\n'));
   write(
     join(root, 'packages/react/src/create-component.ts'),
@@ -160,7 +171,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
         type: 'module',
         sideEffects: false,
         exports: { '.': './src/index.ts' },
-        peerDependencies: { react: '>=18' },
+        peerDependencies: { react: '>=19' },
         dependencies: { '@prismora/elements': 'workspace:*' },
         devDependencies: { react: '^19.2.0', '@types/react': '^19' },
       },
@@ -403,7 +414,7 @@ export class PmValueAccessor implements ControlValueAccessor {
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
   @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
-  onEvent(e: CustomEvent<{ value: string }>) { this.#onChange(e.detail.value); }
+  onEvent(e: Event) { this.#onChange((e as CustomEvent<{ value?: string }>).detail?.value ?? this.#el.nativeElement.value); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
@@ -421,7 +432,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: CustomEvent<{ checked: boolean }>) { this.#onChange(e.detail.checked); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { this.#onChange((e as CustomEvent<{ checked?: boolean }>).detail?.checked ?? this.#el.nativeElement.checked); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

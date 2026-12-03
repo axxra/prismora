@@ -1,0 +1,34 @@
+/**
+ * Page templates: canonical HTML for whole screens (convert to any framework with `snippet()` from `../catalog`).
+ * Used by the docs site (/examples), the CLI (`prismora add <id>`) and the MCP server (`scaffold_page`).
+ */
+import { checkout, pricing, product } from './commerce';
+import { article, landing, notFound } from './marketing';
+import { booking, onboarding } from './flows';
+import { board, dashboard, inbox, orders, profile, settings } from './app';
+import { forgotPassword, resetPassword, signIn, signUp, verify } from './account';
+import { analytics, assistant, billing, cart, changelog, chat, comingSoon, contact, customer, help, notifications, serverError, survey, team } from './more';
+import type { Pattern } from './types';
+
+export { PATTERN_CATEGORIES, type Pattern, type PatternCategory } from './types';
+
+export const PATTERNS: Pattern[] = [
+  dashboard, analytics, orders, customer, inbox, chat, assistant, notifications, board, team, billing, profile, settings,
+  signIn, signUp, verify, forgotPassword, resetPassword,
+  pricing, product, cart, checkout,
+  landing, article, changelog, help, contact, comingSoon, notFound, serverError,
+  onboarding, booking, survey,
+];
+
+export const patternById = (id: string): Pattern | undefined => PATTERNS.find((p) => p.id === id);
+
+/**
+ * App paths the templates link to, and the template that shows each one. Lets a gallery turn template links into a
+ * clickable prototype; anything else is a placeholder for your own route.
+ */
+export const PATTERN_ROUTES: Record<string, string> = {
+  '/': 'landing', '/dashboard': 'dashboard', '/orders': 'orders', '/inbox': 'inbox', '/projects': 'board',
+  '/profile': 'profile', '/settings': 'settings', '/sign-in': 'sign-in', '/sign-up': 'sign-up', '/verify': 'verify', '/forgot-password': 'forgot-password', '/reset-password': 'reset-password',
+  '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
+  '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'article', '/onboarding': 'onboarding', '/bookings': 'booking',
+};

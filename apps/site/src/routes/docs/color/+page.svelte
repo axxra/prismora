@@ -13,7 +13,7 @@
   ];
 </script>
 
-<svelte:head><title>Colour engine — Prismora</title></svelte:head>
+
 
 <h1>Colour engine</h1>
 <p class="lead"><code>@prismora/color</code> generates perceptually even 12-step scales in OKLCH, maps them into the sRGB gamut, and checks every text and boundary pair against WCAG 2.x. APCA is reported for information.</p>

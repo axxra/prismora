@@ -21,6 +21,11 @@
       position-area: block-end span-inline-end;
       position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
     }
+    /* Placement for popovers; submenus open beside their item. */
+    :where(.pm-popover[data-placement="top"]) { position-area: block-start span-inline-end; }
+    :where(.pm-popover[data-placement="start"]) { position-area: inline-start span-block-end; position-try-fallbacks: flip-inline, flip-block; }
+    :where(.pm-popover[data-placement="end"], .pm-menu[data-submenu]) { position-area: inline-end span-block-end; position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block; }
+    :where(.pm-menu[data-submenu]) { margin: 0 var(--pm-space-1); }
     :where(.pm-tooltip) { position-area: block-start; position-try-fallbacks: flip-block; }
     :where(.pm-tooltip[data-side="bottom"]) { position-area: block-end; }
     :where(.pm-tooltip[data-side="start"]) { position-area: inline-start; position-try-fallbacks: flip-inline; }
@@ -54,6 +59,48 @@
       &:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: not-allowed; }
       & > :where(kbd, .pm-shortcut) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
     }
+    /* Checkbox and radio items: a tick column, filled from aria-checked. */
+    & :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
+      content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-check-mask) center / contain no-repeat; opacity: 0;
+    }
+    & :where([role="menuitemradio"])::before { mask: none; border-radius: 50%; scale: 0.45; }
+    & :where([aria-checked="true"])::before { opacity: 1; }
+    /* Items that open a submenu point to it. */
+    & :where([role="menuitem"][popovertarget])::after {
+      content: ""; flex: none; margin-inline-start: auto; inline-size: 0.45em; block-size: 0.45em;
+      border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.7;
+    }
+    & :where([role="menuitem"][popovertarget]):dir(rtl)::after { rotate: -135deg; }
+    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-color-bg-hover); }
+    & :where([role="group"]) { display: grid; }
+
+  /* ---------- Menubar: a row of buttons that each open a menu ---------- */
+  }
+  :where(.pm-menubar) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5, 0.125rem);
+    padding: var(--pm-space-1); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    & > :where(button) {
+      min-block-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm);
+      background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); cursor: pointer;
+      &:is(:hover, [aria-expanded="true"]) { background: var(--pm-color-bg-hover); }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+    }
+  }
+  /* ---------- Mega menu: a wide popover of link groups — <pm-popover class="pm-mega"> ---------- */
+  :where(.pm-popover.pm-mega) {
+    max-inline-size: min(52rem, 100vw - 1rem); inline-size: max-content; padding: var(--pm-space-5);
+    &:is(:popover-open, .\:popover-open) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--pm-space-5) var(--pm-space-6); }
+    & :where(.pm-mega-group) { display: grid; align-content: start; gap: var(--pm-space-1); min-inline-size: 0; }
+    & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
+    & :where(.pm-mega-group a) {
+      display: grid; gap: 2px; padding: var(--pm-space-2); border-radius: var(--pm-radius-md); color: inherit; text-decoration: none; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
+      &:is(:hover, :focus-visible) { background: var(--pm-color-bg-hover); outline: none; }
+      &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
+      & > :where(small) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
+    }
+    @media (width < 40rem) { inline-size: calc(100vw - 1rem); }
+  }
+  :where(.pm-menu) {
     & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: 1px solid var(--pm-color-border); }
     & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
   }

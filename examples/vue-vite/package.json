@@ -1,0 +1,21 @@
+{
+  "name": "@prismora/example-vue-vite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && vite",
+    "build": "prismora theme build && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "@prismora/vue": "workspace:*",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": { "@vitejs/plugin-vue": "^6", "prismora": "workspace:*", "typescript": "^5.9", "vite": "^7" }
+}

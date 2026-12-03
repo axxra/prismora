@@ -6,18 +6,28 @@
 ## Features
 - **Themes from one colour.** 12-step OKLCH scales for accent, secondary, neutral and status roles, light, dark and any number of named themes. Contrast is tested (WCAG 2.2 AA; AAA with `contrast: 'more'`).
 - **Five surfaces.** Flat, outline, gradient, glass and neumorphic, for every component, globally or per element.
-- **74 elements.** Actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
+- **104 elements.** Actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
 - **119 icons.** One stroke style, one named export each.
-- **Every framework.** Plain CSS + web components, with generated typed wrappers for React, Vue, Svelte 5, Solid and Angular. Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML.
+- **Every framework.** Plain CSS + web components, with generated typed wrappers for React 19, Vue, Svelte 5, Solid and Angular. Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
+- **Page templates.** Dashboard, orders, inbox, board, settings, auth, pricing, product, checkout, landing, blog, onboarding and booking, previewed on desktop and phone (native or web) and copyable in every framework.
 - **Built for AI agents.** `components.json`, `llms.txt`, an MCP server and a CLI that validates generated markup.
 
 ## Quick start
 ```sh
-bun add @prismora/css @prismora/elements      # + @prismora/react | vue | svelte | solid | angular
+npx prismora init                   # detects your framework, asks a few questions, wires everything up
+npx prismora add dashboard --write  # start from a page template
+```
+`init` works for Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML. Each one has a
+complete reference app in [`examples/`](examples). For scripts and agents, pass the answers as flags
+(`npx prismora init --yes --framework vue --seed "#16a34a" --json`).
+
+### By hand
+```sh
+npm install @prismora/css @prismora/elements @prismora/theme   # + @prismora/react | vue | svelte | solid | angular
 ```
 ```js
 import '@prismora/css/foundation.css';   // tokens, theme, base (≈7 KB gzip)
@@ -32,9 +42,10 @@ Prototyping? `import '@prismora/css'` + `import '@prismora/elements/define'` loa
   <pm-button slot="footer">Continue</pm-button>
 </pm-card>
 ```
-Custom theme: `bunx prismora init`, or design one in the generator and `bunx prismora theme import "<link>" -o theme.css`.
+Custom theme: `npx prismora init`, or design one in the generator and `npx prismora theme import "<link>" -o theme.css`.
 
-AI agents: `claude mcp add prismora -- bunx @prismora/mcp`.
+AI agents: `claude mcp add prismora -- npx -y @prismora/mcp` (or let `prismora init` write the MCP config).
+Having trouble? See [troubleshooting](https://prismora.design/docs/troubleshooting).
 
 ## Packages
 | Package | |
@@ -56,3 +67,7 @@ bun run dev      # docs site + generator at http://localhost:5173
 bun run check    # build, typecheck, unit + browser tests (a11y, visual, frameworks, budgets)
 ```
 See [AGENTS.md](AGENTS.md) for conventions.
+
+## Licence
+
+[MIT](LICENSE). Bundled fonts and icons keep their own open licences.

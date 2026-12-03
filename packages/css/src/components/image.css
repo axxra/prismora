@@ -1,0 +1,25 @@
+/* Image: fixed ratio, loading placeholder, fallback and optional zoom. `.pm-aspect` sets a ratio on any box. */
+@layer pm.components {
+  :where(.pm-aspect) { aspect-ratio: var(--pm-ratio, 16 / 9); overflow: hidden; }
+  :where(.pm-aspect > :is(img, video, iframe, picture)) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  :where(.pm-image) {
+    position: relative; display: block; overflow: hidden; inline-size: 100%;
+    aspect-ratio: var(--pm-ratio, auto);
+    border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); color: var(--pm-color-fg-muted);
+    & :where(img) { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--pm-image-fit, cover); transition: opacity var(--pm-duration-normal, 0.2s); }
+    &:where([data-state="loading"]) :where(img) { opacity: 0; }
+    &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse 1.4s ease-in-out infinite; } }
+    & :where(.pm-image-fallback) { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--pm-space-1); padding: var(--pm-space-3); text-align: center; font-size: var(--pm-font-size-xs); }
+    & :where(.pm-image-zoom) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: inherit; }
+    & :where(.pm-image-zoom:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+  }
+  :where(.pm-lightbox) {
+    inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: var(--pm-space-4); border: 0;
+    background: transparent; cursor: zoom-out;
+    &:where([open]) { display: grid; place-items: center; }
+    &::backdrop { background: rgb(0 0 0 / 0.85); }
+    & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; border-radius: var(--pm-radius-md); }
+    & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); color: #fff; }
+  }
+  @keyframes pm-image-pulse { 50% { opacity: 0.55; } }
+}

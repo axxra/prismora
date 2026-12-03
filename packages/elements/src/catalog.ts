@@ -28,8 +28,8 @@ function reactStyle(css: string): string {
   return `{{ ${parts.join(', ')} }}`;
 }
 
-export type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'solid';
-export const FRAMEWORKS: Framework[] = ['html', 'react', 'vue', 'svelte', 'solid'];
+export type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'solid' | 'angular';
+export const FRAMEWORKS: Framework[] = ['html', 'react', 'vue', 'svelte', 'solid', 'angular'];
 
 export interface CatalogEntry {
   tag: string;
@@ -43,6 +43,9 @@ export interface CatalogEntry {
   /** Suggested values for free-text playground props (e.g. icon names), shown as a select. */
   choices?: Record<string, readonly string[]>;
 }
+
+/** Self-contained sample picture for image demos (no network request). */
+const IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%23ff7ab6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='90' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='30' r='14' fill='%23fff' opacity='.85'/%3E%3Cpath d='M0 90l45-48 30 30 22-18 63 36z' fill='%23fff' opacity='.35'/%3E%3C/svg%3E";
 
 /** A few registered icon names for icon playground controls (the docs site registers every icon). */
 const ICONS = ['plus', 'check', 'arrow-right', 'download', 'trash', 'settings', 'star', 'search'] as const;
@@ -66,7 +69,8 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-input', category: 'Forms', playground: ['size', 'surface', 'radius', 'icon-start', 'icon-end', 'clearable', 'show-count', 'required', 'disabled'],
     choices: { 'icon-start': ['mail', 'search', 'user', 'lock', 'globe'], 'icon-end': ['check', 'info', 'calendar'] },
     demo: `<pm-input label="Email" type="email" name="email" placeholder="you@example.com" hint="We never share it." icon-start="mail" required></pm-input>
-<pm-input label="Password" type="password" password-toggle></pm-input>
+<pm-input label="Password" type="password" password-toggle strength></pm-input>
+<pm-input label="Phone" type="tel" mask="(999) 999-9999" placeholder="(555) 010-2030" inputmode="numeric"></pm-input>
 <pm-input label="Website" placeholder="example.com" clearable>
   <span slot="start">https://</span>
 </pm-input>
@@ -94,6 +98,26 @@ export const CATALOG: CatalogEntry[] = [
   <pm-radio value="pro">Pro</pm-radio>
   <pm-radio value="team">Team</pm-radio>
 </pm-radio-group>` },
+  { tag: 'pm-checkbox-group', category: 'Forms', playground: ['variant', 'orientation', 'required', 'disabled', 'readonly'],
+    demo: `<pm-checkbox-group label="Notify me about" name="topics" value="mentions,billing" hint="Choose any that apply.">
+  <pm-choice value="mentions">Mentions</pm-choice>
+  <pm-choice value="replies">Replies to my posts</pm-choice>
+  <pm-choice value="billing">Billing and invoices</pm-choice>
+</pm-checkbox-group>
+<pm-radio-group label="Plan" name="plan" value="team" variant="card">
+  <pm-radio value="solo" description="1 seat, 3 projects">Solo</pm-radio>
+  <pm-radio value="team" description="10 seats, unlimited projects">Team</pm-radio>
+</pm-radio-group>` },
+  { tag: 'pm-choice', category: 'Forms', childOf: 'pm-checkbox-group', demo: `<pm-choice value="a">Option A</pm-choice>` },
+  { tag: 'pm-form', category: 'Forms',
+    demo: `<pm-form>
+  <form class="pm-stack">
+    <pm-input label="Work email" name="email" type="email" required></pm-input>
+    <pm-input label="Password" name="password" type="password" required minlength="8" hint="At least 8 characters."></pm-input>
+    <pm-checkbox name="terms" required>I agree to the terms</pm-checkbox>
+    <pm-button type="submit">Create account</pm-button>
+  </form>
+</pm-form>` },
   { tag: 'pm-radio', category: 'Forms', childOf: 'pm-radio-group', demo: `<pm-radio value="pro">Pro</pm-radio>` },
   { tag: 'pm-slider', category: 'Forms', playground: ['tone', 'size', 'show-value', 'disabled'],
     demo: `<pm-slider label="Volume" min="0" max="100" value="40" unit="%" show-value></pm-slider>
@@ -124,6 +148,14 @@ export const CATALOG: CatalogEntry[] = [
     choices: { icon: STATUS_ICONS },
     demo: `<pm-alert tone="info" heading="Heads up">A new version is available.</pm-alert>
 <pm-alert tone="danger" heading="Payment failed" dismissible>Update your card to keep your plan.</pm-alert>` },
+  { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon'],
+    choices: { icon: STATUS_ICONS },
+    demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
+<pm-banner tone="warning" variant="solid" icon="alert-triangle">Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" tone="neutral">Details</pm-button></pm-banner>` },
+  { tag: 'pm-image', category: 'Display', playground: ['ratio', 'fit', 'zoomable'],
+    choices: { ratio: ['16/9', '4/3', '1/1', '3/4'] },
+    demo: `<pm-image src="IMG" alt="Abstract mountains at sunset" ratio="16/9" zoomable></pm-image>
+<pm-image src="data:image/png;base64,AAAA" alt="Photo unavailable" ratio="16/9"></pm-image>`.replaceAll('IMG', IMG) },
   { tag: 'pm-progress', category: 'Display', playground: ['variant', 'tone', 'size'],
     demo: `<pm-progress label="Uploading" value="64" max="100"></pm-progress>` },
   { tag: 'pm-spinner', category: 'Display', playground: ['size', 'tone'],
@@ -144,19 +176,73 @@ export const CATALOG: CatalogEntry[] = [
   <pm-checkbox>In stock</pm-checkbox>
   <pm-button slot="footer">Apply</pm-button>
 </pm-drawer>` },
-  { tag: 'pm-popover', category: 'Overlays',
+  { tag: 'pm-popover', category: 'Overlays', playground: ['placement'],
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop">
   <pm-input label="Link" value="https://prismora.design/s/42" readonly></pm-input>
+</pm-popover>
+<a id="demo-hc" href="/docs">Hover card: @ada</a>
+<pm-popover id="demo-hc-card" trigger="hover" for="demo-hc" aria-label="Ada Lovelace">
+  <div class="pm-cluster">
+    <pm-avatar name="Ada Lovelace"></pm-avatar>
+    <div class="pm-stack" style="--pm-gap: 0"><span class="pm-weight-semibold">Ada Lovelace</span><span class="pm-text-xs pm-muted">Design systems, London</span></div>
+  </div>
+</pm-popover>
+<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-mega">Products (mega menu)</button>
+<pm-popover id="demo-mega" class="pm-mega" aria-label="Products">
+  <div class="pm-mega-group">
+    <p class="pm-mega-title">Build</p>
+    <a href="/components">Components<small>Buttons, forms, tables</small></a>
+    <a href="/examples">Templates<small>Whole pages to copy</small></a>
+  </div>
+  <div class="pm-mega-group">
+    <p class="pm-mega-title">Theme</p>
+    <a href="/generator">Generator<small>One colour to a full theme</small></a>
+    <a href="/docs/tokens">Tokens<small>Every design decision as a variable</small></a>
+  </div>
 </pm-popover>` },
   { tag: 'pm-menu', category: 'Overlays',
     demo: `<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-menu" aria-haspopup="menu">Actions ▾</button>
 <pm-menu id="demo-menu">
   <button role="menuitem">Rename</button>
   <button role="menuitem">Duplicate</button>
+  <button role="menuitem" popovertarget="demo-menu-move" aria-haspopup="menu">Move to</button>
+  <pm-menu id="demo-menu-move">
+    <button role="menuitem">Inbox</button>
+    <button role="menuitem">Archive</button>
+    <button role="menuitem">Projects</button>
+  </pm-menu>
+  <hr>
+  <button role="menuitemcheckbox" aria-checked="true">Show details</button>
+  <div role="group" aria-label="Sort by">
+    <button role="menuitemradio" aria-checked="true">Sort by name</button>
+    <button role="menuitemradio" aria-checked="false">Sort by date</button>
+  </div>
   <hr>
   <button role="menuitem" data-tone="danger">Delete</button>
 </pm-menu>` },
+  { tag: 'pm-menubar', category: 'Navigation',
+    demo: `<pm-menubar label="Document">
+  <button popovertarget="demo-mb-file">File</button>
+  <pm-menu id="demo-mb-file">
+    <button role="menuitem">New <kbd>⌘N</kbd></button>
+    <button role="menuitem">Open… <kbd>⌘O</kbd></button>
+    <hr>
+    <button role="menuitem">Save <kbd>⌘S</kbd></button>
+  </pm-menu>
+  <button popovertarget="demo-mb-edit">Edit</button>
+  <pm-menu id="demo-mb-edit">
+    <button role="menuitem">Undo <kbd>⌘Z</kbd></button>
+    <button role="menuitem">Redo <kbd>⇧⌘Z</kbd></button>
+    <hr>
+    <button role="menuitem">Find…</button>
+  </pm-menu>
+  <button popovertarget="demo-mb-view">View</button>
+  <pm-menu id="demo-mb-view">
+    <button role="menuitemcheckbox" aria-checked="true">Sidebar</button>
+    <button role="menuitemcheckbox" aria-checked="false">Minimap</button>
+  </pm-menu>
+</pm-menubar>` },
   { tag: 'pm-toaster', category: 'Overlays', playground: ['position', 'max'],
     demo: `<pm-toaster position="bottom-end"></pm-toaster>
 <pm-button tone="success" data-toast='{"title":"Changes saved","description":"Your profile is up to date.","tone":"success"}'>Success</pm-button>
@@ -344,6 +430,74 @@ export const CATALOG: CatalogEntry[] = [
   <pm-timeline-item heading="Delivered" time="Tomorrow">Estimated before noon.</pm-timeline-item>
 </pm-timeline>` },
   { tag: 'pm-timeline-item', category: 'Data', childOf: 'pm-timeline', demo: `<pm-timeline-item heading="Shipped" time="14:02">Handed to the courier.</pm-timeline-item>` },
+  { tag: 'pm-chart', category: 'Data', playground: ['type', 'stacked', 'hide-legend', 'loading', 'height'],
+    demo: `<pm-chart type="bar" label="Revenue and costs by month" value-prefix="$" labels="Jan,Feb,Mar,Apr,May,Jun"
+  series='[{"name":"Revenue","values":[4200,5100,4800,6300,7200,8100]},{"name":"Costs","values":[2800,3000,3100,3300,3600,3900]}]'></pm-chart>
+<pm-chart type="donut" label="Traffic by source" labels="Search,Direct,Social,Referral" values="46,28,16,10" value-suffix="%"></pm-chart>` },
+  { tag: 'pm-sparkline', category: 'Data', playground: ['type', 'tone'],
+    demo: `<pm-sparkline values="4,6,5,8,7,11,12" label="Revenue, last 7 days" tone="success"></pm-sparkline>
+<pm-sparkline type="area" values="9,8,8,6,7,5,4" label="Errors, last 7 days" tone="danger"></pm-sparkline>
+<pm-sparkline type="bar" values="3,5,4,7,6,8,5" label="Sign-ups, last 7 days"></pm-sparkline>` },
+  { tag: 'pm-meter', category: 'Data', playground: ['size', 'segments', 'hide-value', 'value'],
+    demo: `<pm-meter label="Storage" value="72" low="60" high="85" optimum="20" value-text="72 GB of 100 GB"></pm-meter>
+<pm-meter label="Password strength" value="3" max="4" segments="4" low="1.5" high="2.5" optimum="4" value-text="Strong"></pm-meter>` },
+  { tag: 'pm-format-number', category: 'Data', playground: ['format', 'count-up'],
+    demo: `<pm-format-number value="48210" format="currency" currency="USD" count-up></pm-format-number>
+<pm-format-number value="1284000" format="compact"></pm-format-number>
+<pm-format-number value="0.427" format="percent" digits="1"></pm-format-number>` },
+  { tag: 'pm-scheduler', category: 'Data', playground: ['view', 'hide-weekends', 'start-hour', 'end-hour'],
+    demo: `<pm-scheduler label="Team calendar" date="2026-12-14" start-hour="8" end-hour="18" height="24rem" style="inline-size: 100%" events='[{"id":"1","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"2","title":"Design review","start":"2026-12-14T10:00","end":"2026-12-14T11:30","tone":"secondary"},{"id":"3","title":"Customer call","start":"2026-12-14T10:30","end":"2026-12-14T11:00","tone":"success"},{"id":"4","title":"Lunch","start":"2026-12-15T12:00","end":"2026-12-15T13:00","tone":"neutral"},{"id":"5","title":"Sprint planning","start":"2026-12-16T14:00","end":"2026-12-16T16:00"},{"id":"6","title":"Release","start":"2026-12-17T00:00","end":"2026-12-17T23:59","allDay":true,"tone":"warning"},{"id":"7","title":"1:1 with Grace","start":"2026-12-18T15:00","end":"2026-12-18T15:45","tone":"info"}]'></pm-scheduler>` },
+  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
+    demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/theme';
+
+// One seed colour makes the whole palette.
+export default defineTheme({
+  seed: '#7c5cff',
+  surface: 'glass',
+  radius: 'rounded',
+});</pm-code-block>` },
+  { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'], choices: { 'error-correction': ['L', 'M', 'Q', 'H'] },
+    demo: `<pm-qr-code value="https://prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
+  { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
+    demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
+  { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled'],
+    demo: `<pm-cascader label="Location" name="city" value="munich" style="inline-size: min(100%, 20rem)" options='[{"value":"de","label":"Germany","children":[{"value":"de-be","label":"Berlin","children":[{"value":"mitte","label":"Mitte"},{"value":"kreuzberg","label":"Kreuzberg"}]},{"value":"de-by","label":"Bavaria","children":[{"value":"munich","label":"Munich"},{"value":"nuremberg","label":"Nuremberg"}]}]},{"value":"jp","label":"Japan","children":[{"value":"jp-13","label":"Tokyo","children":[{"value":"shibuya","label":"Shibuya"},{"value":"shinjuku","label":"Shinjuku"}]}]},{"value":"is","label":"Iceland","disabled":true}]'></pm-cascader>` },
+  { tag: 'pm-tree-select', category: 'Forms', playground: ['multiple', 'searchable', 'expand-all', 'size', 'required', 'disabled'],
+    demo: `<pm-tree-select label="Folders" name="folders" multiple searchable values='["invoices","q1"]' style="inline-size: min(100%, 20rem)" options='[{"value":"docs","label":"Documents","children":[{"value":"invoices","label":"Invoices"},{"value":"contracts","label":"Contracts"},{"value":"reports","label":"Reports","children":[{"value":"q1","label":"Q1 report"},{"value":"q2","label":"Q2 report"}]}]},{"value":"media","label":"Media","children":[{"value":"photos","label":"Photos"},{"value":"video","label":"Video"}]},{"value":"archive","label":"Archive"}]'></pm-tree-select>` },
+  { tag: 'pm-transfer', category: 'Forms', playground: ['searchable', 'required', 'disabled'],
+    demo: `<pm-transfer label="Table columns" name="columns" source-label="Hidden" target-label="Shown" value='["name","email"]' style="inline-size: min(100%, 34rem)" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"},{"value":"role","label":"Role"},{"value":"team","label":"Team"},{"value":"status","label":"Status"},{"value":"created","label":"Created"},{"value":"last","label":"Last active"}]'></pm-transfer>` },
+  { tag: 'pm-editor', category: 'Forms', playground: ['required', 'disabled', 'readonly'],
+    demo: `<pm-editor label="Description" name="description" placeholder="Describe the change…" hint="Select text to format it. Ctrl+K adds a link." value="<p>Ship the <strong>new charts</strong> on Monday.</p><ul><li>Update the docs</li><li>Tell support</li></ul>" style="inline-size: min(100%, 34rem)"></pm-editor>` },
+  { tag: 'pm-signature', category: 'Forms', playground: ['required', 'disabled'],
+    demo: `<pm-signature label="Signature" name="signature" hint="Use your finger, a pen or the mouse." style="inline-size: min(100%, 26rem)"></pm-signature>` },
+  { tag: 'pm-tour', category: 'Overlays',
+    demo: `<pm-button id="demo-tour-a" commandfor="demo-tour" command="--start">Start the tour</pm-button>
+<pm-button id="demo-tour-b" variant="outline" tone="neutral" icon-start="settings">Settings</pm-button>
+<pm-tour id="demo-tour" label="Product tour" steps='[{"target":"#demo-tour-a","title":"Start here","text":"This button starts the tour again at any time."},{"target":"#demo-tour-b","title":"Settings","text":"Change your theme and notifications here."},{"title":"That is it","text":"A step without a target is shown in the middle of the screen."}]'></pm-tour>` },
+  { tag: 'pm-countdown', category: 'Display', playground: ['variant', 'size'],
+    demo: `<pm-countdown to="2030-01-01T00:00:00Z" label="Launch in"></pm-countdown>
+<p>Offer ends in <pm-countdown to="5400" variant="inline" units="h,m,s" label="Offer ends in"></pm-countdown></p>` },
+  { tag: 'pm-chat', category: 'Display',
+    demo: `<div class="pm-stack" style="inline-size: min(100%, 28rem)">
+<pm-chat label="Conversation with Ada" style="block-size: 20rem">
+  <span class="pm-chat-day">Today</span>
+  <pm-chat-message name="Ada" time="09:41"><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar>Hi! Is the March invoice ready?</pm-chat-message>
+  <pm-chat-message from="me" time="09:42" status="Read">Almost. I am adding the last two line items now.</pm-chat-message>
+  <pm-chat-message name="Ada" time="09:43"><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar>Great, thank you.</pm-chat-message>
+  <pm-chat-message name="Ada" typing><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar></pm-chat-message>
+</pm-chat>
+<pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
+</div>` },
+  { tag: 'pm-chat-message', category: 'Display', childOf: 'pm-chat', demo: `<pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message>` },
+  { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message"></pm-composer>` },
+  { tag: 'pm-description-list', category: 'Data', playground: ['layout', 'divided', 'columns'],
+    demo: `<pm-description-list divided label="Subscription">
+  <pm-description-item label="Plan">Pro <pm-badge tone="success">Active</pm-badge></pm-description-item>
+  <pm-description-item label="Billing email">ada@example.com</pm-description-item>
+  <pm-description-item label="Renews">1 March 2027</pm-description-item>
+  <pm-description-item label="Seats">12 of 20 used</pm-description-item>
+</pm-description-list>` },
+  { tag: 'pm-description-item', category: 'Data', childOf: 'pm-description-list', demo: `<pm-description-item label="Plan">Pro</pm-description-item>` },
   { tag: 'pm-tree', category: 'Data', playground: ['selection', 'filter'],
     demo: `<pm-tree label="Project files">
   <pm-tree-item label="src" expanded>
@@ -456,6 +610,12 @@ export const CATALOG: CatalogEntry[] = [
   </pm-list>
 </pm-pull-refresh>
 <pm-button size="sm" variant="soft" icon-start="refresh" commandfor="pr-demo" command="--refresh">Refresh</pm-button>` },
+  { tag: 'pm-theme-switch', category: 'Actions', playground: ['variant', 'size', 'show-labels'],
+    demo: `<pm-theme-switch></pm-theme-switch>
+<pm-theme-switch variant="toggle"></pm-theme-switch>` },
+  { tag: 'pm-back-to-top', category: 'Navigation', playground: ['position'],
+    demo: `<pm-back-to-top threshold="0"></pm-back-to-top>
+<p class="pm-muted">The button sits in the corner of the page once it has been scrolled (shown here straight away).</p>` },
   { tag: 'pm-nav-group', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-group label="Workspace"></pm-nav-group>` },
   { tag: 'pm-nav-item', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-item href="/inbox" label="Inbox" icon="inbox" count="4" count-label="{count} unread"></pm-nav-item>` },
 ];
@@ -467,6 +627,12 @@ export const pascalName = (tag: string) =>
   tag.replace(/^pm-/, '').split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('');
 
 const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+/** Wrapper prop name: data-* and aria-* stay as attributes (React and Svelte pass them through unchanged). */
+const propName = (k: string) => (/^(data|aria)-/.test(k) ? k : camel(k));
+/** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
+const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };
+/** Svelte reads {…} inside quoted attributes as an expression: pass such text as a string literal. */
+const svelteText = (key: string, v: string) => (v.includes('{') ? `${key}={${JSON.stringify(v)}}` : `${key}="${v}"`);
 
 interface Node { tag: string; attrs: [string, string | true][]; children: (Node | string)[] }
 
@@ -495,18 +661,20 @@ function parse(html: string): (Node | string)[] {
 function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
   const pad = '  '.repeat(depth);
   return nodes.map((n) => {
-    if (typeof n === 'string') return pad + n;
-    const wrap = n.tag.startsWith('pm-') && fw !== 'html' && fw !== 'solid';
+    // Angular templates read @ and braces as syntax; in text they are written as character references.
+    const text = (t: string) => (fw === 'angular' ? t.replace(/[@{}]/g, (c) => `&#${c.charCodeAt(0)};`) : t);
+    if (typeof n === 'string') return pad + text(n);
+    const wrap = n.tag.startsWith('pm-') && fw !== 'html' && fw !== 'solid' && fw !== 'angular';
     const name = wrap ? pascalName(n.tag) : n.tag;
     const attrs = n.attrs.map(([k, v]) => {
       // JSON-valued attributes (e.g. data-table columns/rows) become real values in frameworks.
-      if (typeof v === 'string' && /^\s*[[{]/.test(v) && n.tag.startsWith('pm-')) {
+      if (typeof v === 'string' && isJson(v) && n.tag.startsWith('pm-')) {
         if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camel(k)}={${v}}`;
         if (fw === 'vue' && wrap) return `:${k}='${v}'`;
         return `${k}='${v}'`;
       }
       if (fw === 'react') {
-        const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? camel(k) : k;
+        const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k;
         if (v === true) return wrap ? key : `${key}=""`;
         if (k === 'style') return `style=${reactStyle(v)}`;
         return wrap && attrType(n.tag, k) === 'number' ? `${key}={${v}}` : `${key}="${v}"`;
@@ -517,19 +685,20 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
         return attrType(n.tag, k) === 'number' ? `:${key}="${v}"` : `${key}="${v}"`;
       }
       if (fw === 'svelte' && wrap) {
-        const key = camel(k);
+        const key = propName(k);
         if (v === true) return `${key}`;
-        return attrType(n.tag, k) === 'number' ? `${key}={${v}}` : `${key}="${v}"`;
+        return attrType(n.tag, k) === 'number' ? `${key}={${v}}` : svelteText(key, v);
       }
+      if (fw === 'svelte' && typeof v === 'string') return svelteText(k, v);
       if (fw === 'solid' && k === 'class') return `class="${v}"`;
       return v === true ? k : `${k}="${v}"`;
     });
     const open = `<${name}${attrs.length ? ` ${attrs.join(' ')}` : ''}`;
     const isVoid = ['hr', 'br', 'input', 'img'].includes(n.tag);
-    if (isVoid) return `${pad}${open}${fw === 'html' ? '>' : ' />'}`;
-    if (!n.children.length) return `${pad}${open}${fw === 'html' || fw === 'solid' ? `></${name}>` : ' />'}`;
+    if (isVoid) return `${pad}${open}${fw === 'html' || fw === 'angular' ? '>' : ' />'}`;
+    if (!n.children.length) return `${pad}${open}${fw === 'html' || fw === 'solid' || fw === 'angular' ? `></${name}>` : ' />'}`;
     const inline = n.children.length === 1 && typeof n.children[0] === 'string';
-    if (inline) return `${pad}${open}>${n.children[0]}</${name}>`;
+    if (inline) return `${pad}${open}>${text(n.children[0] as string)}</${name}>`;
     if (fw === 'svelte' && wrap) {
       // Svelte 5 wrappers take named slots as snippet props.
       const slotOf = (c: Node | string) => (typeof c === 'string' ? undefined : (c.attrs.find(([k]) => k === 'slot')?.[1] as string | undefined));
@@ -559,7 +728,11 @@ function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
 }
 
 /** Convert canonical HTML markup to an idiomatic snippet for a framework. */
-export function snippet(html: string, fw: Framework): string {
+/**
+ * Convert canonical HTML to a framework's syntax. React and Solid output is a default-exported component named
+ * `name` (default `Demo`), so it works as an imported component and as a route file (Next.js page.tsx).
+ */
+export function snippet(html: string, fw: Framework, name = 'Demo'): string {
   const nodes = parse(html);
   const body = render(nodes, fw);
   const tags = [...usedTags(nodes)];
@@ -570,12 +743,18 @@ export function snippet(html: string, fw: Framework): string {
     case 'html':
       return `<link rel="stylesheet" href="@prismora/css">\n<script type="module">\n  ${imports.join('\n  ')}\n</script>\n\n${body}`;
     case 'react':
-      return `import { ${names} } from '@prismora/react';\n\nexport function Demo() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `import { ${names} } from '@prismora/react';\n\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
     case 'vue':
       return `<script setup lang="ts">\nimport { ${names} } from '@prismora/vue';\n</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
     case 'svelte':
       return `<script lang="ts">\n  import { ${names} } from '@prismora/svelte';\n</script>\n\n${body}`;
+    case 'angular': {
+      // Raw <pm-*> tags in a standalone component; PRISMORA_SCHEMAS lets the compiler accept them.
+      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const template = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').split('\n').map((l) => `    ${l}`).join('\n');
+      return `import { Component } from '@angular/core';\nimport { PRISMORA_SCHEMAS } from '@prismora/angular';\n${imports.join('\n')}\n\n@Component({\n  selector: 'app-${selector}',\n  schemas: PRISMORA_SCHEMAS,\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
+    }
     case 'solid':
-      return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n\nexport const Demo = () => (\n  <>\n${body.split('\n').map((l) => `    ${l}`).join('\n')}\n  </>\n);`;
+      return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
   }
 }

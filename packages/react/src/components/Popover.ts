@@ -7,6 +7,12 @@ import { createComponent } from '../create-component';
 
 /** Non-modal popover panel. Trigger with native `popovertarget="id"` on any button. — `<pm-popover>` */
 export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element. */
+  trigger?: 'click' | 'hover';
+  /** id of the element that opens a hover card. */
+  for?: string;
+  /** Side of the trigger it opens on (default bottom); flips when there is no room. */
+  placement?: 'bottom' | 'top' | 'start' | 'end';
   /** Light-dismiss behaviour (default auto). */
   popover?: 'auto' | 'manual';
 

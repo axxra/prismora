@@ -6,7 +6,7 @@ import overlayCss from '../styles/overlay';
 import buttonCss from '../styles/button';
 import dialogCss from '../styles/dialog';
 import sheetCss from '../styles/sheet';
-import { COMPACT_QUERY, enableSheetDrag, isMobile } from '../sheet';
+import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
 
 /**
  * Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).
@@ -89,10 +89,13 @@ export class PmDialog extends PmElement {
       this.#mq.addEventListener('change', this.#onMq);
       this.#onMq();
     }
+    this.#offMobile = onMobileChange(this.#onMq);
   }
+  #offMobile?: () => void;
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#mq?.removeEventListener('change', this.#onMq);
+    this.#offMobile?.();
     this.#undrag?.();
     this.#undrag = undefined;
   }

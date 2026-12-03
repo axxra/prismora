@@ -1,6 +1,7 @@
 {
   "name": "@prismora/css",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "Prismora layered CSS: reset, base, themes, surfaces, components and utilities. Zero JS.",
   "type": "module",
   "sideEffects": ["*.css"],

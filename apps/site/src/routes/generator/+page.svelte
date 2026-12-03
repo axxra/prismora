@@ -187,10 +187,6 @@
   const display = $derived(FONT_STACKS.find((f) => f.stack === config.typography?.display)?.id ?? '');
 </script>
 
-<svelte:head>
-  <title>Theme generator — Prismora</title>
-  <meta name="description" content="Generate an accessible light, dark and custom theme from one colour. Export CSS, Tailwind, design tokens, Figma variables and more — 100% in your browser." />
-</svelte:head>
 
 <CvdFilters />
 
@@ -220,7 +216,13 @@
 
   <div class="gen-body">
     <!-- ======================= CONTROLS ======================= -->
-    <aside class="controls" aria-label="Theme settings">
+    <!-- Phones: the preview comes first and the settings open as a bottom sheet from this button. -->
+    <button type="button" class="pm-button gen-open" popovertarget="gen-controls">Customise theme</button>
+    <aside id="gen-controls" class="controls" aria-label="Theme settings" popover>
+      <div class="sheet-head">
+        <span class="pm-weight-semibold">Theme settings</span>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="gen-controls" popovertargetaction="hide">Done</button>
+      </div>
       <details open>
         <summary>Colour</summary>
         <div class="sec">
@@ -501,7 +503,22 @@
   .gen-head h1 { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
   .locks { display: grid; gap: .5rem; padding: var(--pm-space-3); min-inline-size: 13rem; }
   .gen-body { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: var(--pm-space-6); align-items: start; }
-  @media (width < 62rem) { .gen-body { grid-template-columns: minmax(0, 1fr); } .controls { position: static !important; max-block-size: none !important; } }
+  /* The settings panel carries `popover` for the phone sheet; on wide screens it is simply part of the page. */
+  .gen-open, .sheet-head { display: none; }
+  @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
+  @media (width < 62rem) {
+    .gen-body { grid-template-columns: minmax(0, 1fr); }
+    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-shadow-lg); }
+    .gen { padding-block-end: 4.5rem; }
+    .controls:popover-open {
+      position: fixed; inset: auto 0 0 0; inline-size: 100%; max-inline-size: none; max-block-size: min(78dvh, 40rem); margin: 0;
+      border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; border-block-end: 0; padding-block-end: env(safe-area-inset-bottom);
+      box-shadow: var(--pm-shadow-xl); overscroll-behavior: contain;
+    }
+    .controls::backdrop { background: color-mix(in oklch, var(--pm-color-bg-inverse) 30%, transparent); }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);
+      background: var(--pm-color-bg-surface); border-block-end: 1px solid var(--pm-color-border); }
+  }
 
   .controls {
     position: sticky; inset-block-start: 4.5rem; max-block-size: calc(100dvh - 5.5rem); overflow: auto;

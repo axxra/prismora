@@ -1,0 +1,6 @@
+/* 1. Styles, once: tokens + base (foundation), the fonts of the pairing, then your generated theme. */
+@import '@prismora/css/foundation.css';
+@import '@prismora/fonts/pairing-inter';
+@import './prismora.theme.css';
+
+.app-bar { padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border); }

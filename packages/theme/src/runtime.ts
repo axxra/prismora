@@ -29,7 +29,7 @@ const TOKEN = /^[a-z0-9-]{1,32}$/;
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${JSON.stringify(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${JSON.stringify(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');}catch(e){}})();`;
 
 /** Inject (or replace) a runtime-generated theme stylesheet. Returns the CSS. */
 export function createTheme(config: ThemeConfig, target: Document | ShadowRoot = document): string {
@@ -112,10 +112,13 @@ export class ThemeController {
   }
 
   async set(next: Partial<ThemeState>, origin?: { x: number; y: number }): Promise<void> {
+    // Subscribers hear about a change only once it is applied: inside a view transition the update runs later, in
+    // the transition's callback, and listeners read resolvedMode then.
     const update = () => {
       this.#state = { ...this.#state, ...next };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
       this.#apply();
+      this.#emit();
     };
     type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
@@ -131,8 +134,10 @@ export class ThemeController {
       vt.finished.catch(quiet);
       vt.updateCallbackDone.catch(quiet);
       vt.ready.catch(quiet);
+      // `await set(…)` resolves once the new state is applied.
+      await vt.updateCallbackDone.catch(quiet);
       if (origin) {
-        try { await vt.ready; } catch { this.#emit(); return; }
+        try { await vt.ready; } catch { return; }
         const r = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y));
         document.documentElement.animate(
           { clipPath: [`circle(0 at ${origin.x}px ${origin.y}px)`, `circle(${r}px at ${origin.x}px ${origin.y}px)`] },
@@ -142,10 +147,14 @@ export class ThemeController {
     } else {
       update();
     }
-    this.#emit();
   }
 
-  /** Cycle system → light → dark. */
+  /** Switch between light and dark in one step: sets the opposite of what is shown now. For a two-state button. */
+  flip(origin?: { x: number; y: number }) {
+    return this.set({ mode: this.resolvedMode === 'dark' ? 'light' : 'dark' }, origin);
+  }
+
+  /** Cycle system → light → dark. For a three-way control; use `flip()` for a two-state button. */
   toggle(origin?: { x: number; y: number }) {
     const order: ModePreference[] = ['system', 'light', 'dark'];
     const next = order[(order.indexOf(this.#state.mode) + 1) % order.length] as ModePreference;

@@ -1,13 +1,29 @@
 {
   "name": "prismora",
   "version": "0.0.0",
-  "description": "Prismora CLI: init, theme generate/build/import/export, add components & patterns, doctor.",
+  "license": "MIT",
+  "description": "Prismora CLI: interactive init for every framework, theme generate/build/import/export, add components and templates, validate, doctor. Ships as one self-contained file.",
   "type": "module",
-  "bin": { "prismora": "./src/cli.ts" },
-  "exports": { ".": "./src/cli.ts" },
-  "dependencies": {
+  "bin": {
+    "prismora": "./dist/prismora.js"
+  },
+  "exports": {
+    ".": "./src/cli.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "bun build src/bin.ts --target node --outfile dist/prismora.js --minify-syntax"
+  },
+  "devDependencies": {
     "@prismora/elements": "workspace:*",
     "@prismora/mcp": "workspace:*",
-    "@prismora/theme": "workspace:*"
+    "@prismora/theme": "workspace:*",
+    "@prismora/color": "workspace:*",
+    "@prismora/tokens": "workspace:*"
   }
 }

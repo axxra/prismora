@@ -26,6 +26,8 @@ export class PmTabs extends PmElement {
       .pm-tabs[data-orientation='vertical'] { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
       .pm-tablist-wrap { position: relative; display: flex; align-items: stretch; min-inline-size: 0; }
       .pm-tablist-wrap > .pm-tablist { flex: 1; min-inline-size: 0; scroll-behavior: smooth; }
+      /* Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row. */
+      .pm-tablist-wrap > .pm-tablist[data-variant="pills"] { flex: 0 1 auto; }
       [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
       .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
         background: var(--pm-color-bg-canvas, transparent); color: var(--pm-color-fg-muted); cursor: pointer; }

@@ -3,11 +3,12 @@
  * Kept small and free of side effects so the basic table stays light.
  */
 import { html } from 'lit';
+import type { Tone } from './base';
 
 export type Row = Record<string, unknown>;
 export type SortDirection = 'asc' | 'desc';
 export interface SortState { key: string; direction: SortDirection }
-export type ColumnType = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime' | 'time' | 'boolean' | 'bytes';
+export type ColumnType = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime' | 'time' | 'boolean' | 'bytes' | 'badge';
 
 export interface TableColumn<R extends Row = Row> {
   key: string;
@@ -18,6 +19,8 @@ export interface TableColumn<R extends Row = Row> {
   width?: string;
   /** Formats values with Intl for the table's `locale` (numbers, dates and times never wrap; numbers align end). */
   type?: ColumnType;
+  /** `type: 'badge'`: tone per value, e.g. `{ "Paid": "success", "Overdue": "danger" }` (others are neutral). */
+  tones?: Record<string, Tone>;
   /** ISO 4217 code for `type: 'currency'` (default USD). */
   currency?: string;
   /** Intl options merged into the type's formatter (JSON-friendly), e.g. `{ "maximumFractionDigits": 0 }` or `{ "dateStyle": "long" }`. */
@@ -154,7 +157,12 @@ export function cellContent<R extends Row>(col: TableColumn<R>, row: R, locale?:
   const value = row[col.key];
   const text = formatValue(value, col, row, locale);
   const tpl = tplOf(host, 'cell', col.key);
-  return tpl ? fillTemplate(tpl, { ...row, value, text, key: col.key, label: col.label }) : text;
+  if (tpl) return fillTemplate(tpl, { ...row, value, text, key: col.key, label: col.label });
+  if (col.type === 'badge' && text !== '') {
+    const tone = col.tones?.[String(value)] ?? 'neutral';
+    return html`<span class="pm-badge" data-tone=${tone}>${text}</span>`;
+  }
+  return text;
 }
 /** Header content: `renderHeader(col)` → `<template data-header="key">` → label. */
 export function headerContent<R extends Row>(col: TableColumn<R>, host?: Element): unknown {

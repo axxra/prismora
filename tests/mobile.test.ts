@@ -100,6 +100,30 @@ describe('mobile on (<html mobile>)', () => {
     expect(t.above).toBe(true);
     expect(t.width).toBeGreaterThan(360);
   });
+  test('switching mobile on an ancestor at runtime moves nav and dialogs between native and web at once', async () => {
+    await page.evaluate(() => (window as unknown as { Prismora: { toast: { dismiss(): void } } }).Prismora.toast?.dismiss?.());
+    const state = () => page.evaluate(() => ({
+      bar: document.querySelector('#nav')!.hasAttribute('data-bar'),
+      items: [...document.querySelectorAll('#nav > pm-nav-item')].every((i) => i.hasAttribute('data-bar')),
+    }));
+    const root = (value: string | null) => page.evaluate((v) => {
+      if (v === null) document.documentElement.removeAttribute('mobile'); else document.documentElement.setAttribute('mobile', v);
+    }, value);
+    await root('false');
+    await page.waitForTimeout(100);
+    expect(await state()).toEqual({ bar: false, items: false });
+    await page.evaluate(() => (document.querySelector('#dlg') as unknown as { show(): void }).show());
+    await page.waitForTimeout(350);
+    expect((await box(inShadow('#dlg', 'dialog'))).sheet).toBe(false);
+    await esc();
+    await root('');
+    await page.waitForTimeout(100);
+    expect(await state()).toEqual({ bar: true, items: true });
+    await page.evaluate(() => (document.querySelector('#dlg') as unknown as { show(): void }).show());
+    await page.waitForTimeout(350);
+    expect((await box(inShadow('#dlg', 'dialog'))).sheet).toBe(true);
+    await esc();
+  });
 });
 
 describe('responsive web (mobile off)', () => {

@@ -1,5 +1,6 @@
 /* Field */
 @layer pm.components {
+  :where(:root, :host) { --pm-icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4.5m0 3.5h.01'/%3E%3C/svg%3E"); }
   /* ---------- Field wrapper: label, hint, error ---------- */
   :where(.pm-field) {
     display: grid;
@@ -16,7 +17,15 @@
       font-size: var(--pm-font-size-xs);
       color: var(--pm-color-danger-text);
       /* Not colour alone: an icon marks the error (WCAG 1.4.1). */
-      &::before { content: "⚠"; content: "⚠" / ""; }
+      &::before {
+        content: "";
+        flex: none;
+        inline-size: 1.15em;
+        block-size: 1.15em;
+        background: currentColor;
+        mask: var(--pm-icon-alert) center / contain no-repeat;
+        @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
+      }
       &:is([hidden], :empty) { display: none; }
     }
     &:not(:has(:user-invalid, [aria-invalid="true"])) :where(.pm-error[data-auto]) { display: none; }

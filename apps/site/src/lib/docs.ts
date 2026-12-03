@@ -16,5 +16,6 @@ export const DOC_NAV = [
     { href: '/docs/mobile', label: 'Mobile' },
     { href: '/docs/accessibility', label: 'Accessibility' },
     { href: '/docs/ai', label: 'AI, MCP & CLI' },
+    { href: '/docs/troubleshooting', label: 'Troubleshooting & FAQ' },
   ] },
 ];

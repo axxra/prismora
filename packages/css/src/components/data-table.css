@@ -29,6 +29,7 @@
   :where(.pm-dt-th) > :where(.pm-sort, .pm-dt-label) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
   :where(.pm-data-table) :where(thead th) { position: relative; }
   :where(.pm-data-table) :where(thead th[data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
+  :where(.pm-data-table) :where(thead th[data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
   :where(.pm-dt-level) { font-size: 0.625rem; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
   :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-subtle, var(--pm-color-fg-muted)); }
   :where(.pm-dt-icon) {

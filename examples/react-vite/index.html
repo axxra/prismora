@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" mobile>
+  <head>
+    <meta charset="utf-8" />
+    <!-- Applies the saved light/dark and layout choices before first paint (noFlashScript from @prismora/theme). -->
+    <script data-prismora>(()=>{try{var s=JSON.parse(localStorage.getItem('pm-theme')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p={"font":"data-font","surface":"data-surface","radius":"data-radius","density":"data-density","motion":"data-motion","textSize":"data-text-size"};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Prismora × React</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

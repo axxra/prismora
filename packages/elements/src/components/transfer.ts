@@ -1,0 +1,168 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import { FieldValidity } from '../field-validity';
+import buttonCss from '../styles/button';
+import fieldCss from '../styles/field';
+import inputCss from '../styles/input';
+import listboxCss from '../styles/listbox';
+import pickersCss from '../styles/pickers';
+
+export interface TransferOption { value: string; label: string; disabled?: boolean }
+type Side = 'source' | 'target';
+
+/**
+ * Transfer list: move items between "available" and "selected" (assign permissions, pick table columns).
+ *
+ * Tick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space
+ * ticks, Enter moves the ticked items across, Ctrl+A ticks all. Form-associated: submits one entry per selected item.
+ * @tag pm-transfer
+ * @fires pm-change - The selection changed. detail: { value }
+ * @example <pm-transfer label="Columns" name="columns" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]' value='["name"]'></pm-transfer>
+ */
+export class PmTransfer extends PmElement {
+  static override componentName = 'transfer';
+  static formAssociated = true;
+  static override styles = [...PmElement.styles, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = {
+    options: { type: Array }, value: { type: Array }, name: { reflect: true }, label: {}, hint: {}, error: {},
+    required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, searchable: { type: Boolean },
+    sourceLabel: { attribute: 'source-label' }, targetLabel: { attribute: 'target-label' }, height: {},
+    _ticked: { state: true }, _active: { state: true }, _query: { state: true },
+  };
+  /** Every item that can be chosen. */
+  declare options: TransferOption[];
+  /** Values of the selected items, in the order they were added. */
+  declare value: string[];
+  declare name?: string;
+  declare label: string;
+  /** Help text under the lists. */
+  declare hint?: string;
+  /** Custom error message. Setting it marks the field invalid. */
+  declare error?: string;
+  /** At least one item must be selected. */
+  declare required: boolean;
+  declare disabled: boolean;
+  /** Show a filter box above each list. */
+  declare searchable: boolean;
+  /** Heading of the left list (default "Available"). */
+  declare sourceLabel: string;
+  /** Heading of the right list (default "Selected"). */
+  declare targetLabel: string;
+  /** Height of the lists: any CSS length (default 14rem). */
+  declare height?: string;
+  declare _ticked: Record<Side, string[]>;
+  declare _active: Record<Side, number>;
+  declare _query: Record<Side, string>;
+  #internals = this.attachInternals();
+  #field = new FieldValidity(this, this.#internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value.length && !this.disabled,
+    missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
+  });
+  #default: string[] = [];
+
+  constructor() {
+    super();
+    this.options = []; this.value = []; this.label = 'Items'; this.required = false; this.disabled = false; this.searchable = false;
+    this.sourceLabel = 'Available'; this.targetLabel = 'Selected';
+    this._ticked = { source: [], target: [] }; this._active = { source: 0, target: 0 }; this._query = { source: '', target: '' };
+  }
+  override connectedCallback() { super.connectedCallback(); this.#default = [...this.value]; }
+  formResetCallback() { this.value = [...this.#default]; this._ticked = { source: [], target: [] }; this.#field.reset(); }
+  formDisabledCallback(d: boolean) { this.disabled = d; }
+  protected override updated() {
+    const data = new FormData();
+    if (this.name) for (const v of this.value) data.append(this.name, v);
+    this.#internals.setFormValue(this.name && this.value.length ? data : null);
+  }
+
+  #list(side: Side): TransferOption[] {
+    const chosen = new Set(this.value);
+    const all = side === 'target'
+      ? this.value.map((v) => this.options.find((o) => o.value === v)).filter((o): o is TransferOption => !!o)
+      : this.options.filter((o) => !chosen.has(o.value));
+    const q = this._query[side].trim().toLowerCase();
+    return q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
+  }
+  /** Move values to the selected list (`to = 'target'`) or back (`'source'`). */
+  move(values: string[], to: Side) {
+    if (this.disabled || !values.length) return;
+    const movable = values.filter((v) => !this.options.find((o) => o.value === v)?.disabled);
+    const next = to === 'target' ? [...this.value, ...movable.filter((v) => !this.value.includes(v))] : this.value.filter((v) => !movable.includes(v));
+    if (next.length === this.value.length && next.every((v, i) => v === this.value[i])) return;
+    this.value = next;
+    this._ticked = { source: [], target: [] };
+    this.#field.touch();
+    this.emit('pm-change', { value: [...next] });
+  }
+  #tick(side: Side, v: string, on?: boolean) {
+    const has = this._ticked[side].includes(v);
+    const want = on ?? !has;
+    this._ticked = { ...this._ticked, [side]: want ? [...new Set([...this._ticked[side], v])] : this._ticked[side].filter((x) => x !== v) };
+  }
+  #onKey(side: Side, e: KeyboardEvent) {
+    const list = this.#list(side);
+    const i = Math.min(this._active[side], list.length - 1);
+    const go = (n: number) => {
+      e.preventDefault();
+      this._active = { ...this._active, [side]: Math.max(0, Math.min(list.length - 1, n)) };
+      this.updateComplete.then(() => this.renderRoot.querySelector(`[data-side="${side}"] [data-active]`)?.scrollIntoView({ block: 'nearest' }));
+    };
+    if (e.key === 'ArrowDown') go(i + 1);
+    else if (e.key === 'ArrowUp') go(i - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(list.length - 1);
+    else if (e.key === ' ') { e.preventDefault(); const o = list[i]; if (o && !o.disabled) this.#tick(side, o.value); }
+    else if (e.key === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this._ticked = { ...this._ticked, [side]: list.filter((o) => !o.disabled).map((o) => o.value) }; }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const ticked = this._ticked[side];
+      this.move(ticked.length ? ticked : list[i] ? [list[i]!.value] : [], side === 'source' ? 'target' : 'source');
+    }
+  }
+
+  #pane(side: Side) {
+    const list = this.#list(side);
+    const ticked = this._ticked[side];
+    const active = Math.min(this._active[side], list.length - 1);
+    const title = side === 'source' ? this.sourceLabel : this.targetLabel;
+    const id = `lb-${side}`;
+    return html`<div class="pm-transfer-pane" part="pane" data-side=${side}>
+      <div class="pm-transfer-head"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? `${ticked.length} of ` : ''}${list.length}</span></div>
+      ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label="Filter ${title}" placeholder="Filter…" .value=${this._query[side]}
+        ?disabled=${this.disabled} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
+      <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.disabled ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
+        aria-describedby=${side === 'target' ? this.#field.describedBy ?? nothing : nothing}
+        aria-activedescendant=${list.length ? `${id}-${active}` : nothing} @keydown=${(e: KeyboardEvent) => this.#onKey(side, e)}>
+        ${list.map((o, i) => html`<li class="pm-option" role="option" id="${id}-${i}" aria-selected=${String(ticked.includes(o.value))} aria-disabled=${o.disabled ? 'true' : nothing}
+          ?data-active=${i === active}
+          @click=${() => { if (this.disabled || o.disabled) return; this._active = { ...this._active, [side]: i }; this.#tick(side, o.value); }}
+          @dblclick=${() => { if (!o.disabled) this.move([o.value], side === 'source' ? 'target' : 'source'); }}>
+          <span class="pm-option-check" aria-hidden="true">✓</span><span class="pm-option-label">${o.label}</span></li>`)}
+        ${list.length ? nothing : html`<li class="pm-listbox-empty" role="presentation">${this._query[side] ? 'No matches' : side === 'target' ? 'Nothing selected' : 'Nothing left'}</li>`}
+      </ul>
+    </div>`;
+  }
+
+  override render() {
+    const source = this.#list('source').filter((o) => !o.disabled).map((o) => o.value);
+    const target = this.#list('target').map((o) => o.value);
+    const btn = (label: string, glyph: string, values: string[], to: Side) => html`<button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" data-icon
+      aria-label=${label} title=${label} ?disabled=${this.disabled || !values.length} @click=${() => this.move(values, to)}><span aria-hidden="true">${glyph}</span></button>`;
+    return html`<div class="pm-field" part="field">
+      <span class="pm-label" id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" ?data-invalid=${this.#field.invalid} style=${this.height ? `--_height: ${this.height}` : nothing}>
+        ${this.#pane('source')}
+        <div class="pm-transfer-actions">
+          ${btn(`Add all to ${this.targetLabel}`, '»', source, 'target')}
+          ${btn(`Add ticked to ${this.targetLabel}`, '›', this._ticked.source, 'target')}
+          ${btn(`Remove ticked from ${this.targetLabel}`, '‹', this._ticked.target, 'source')}
+          ${btn(`Remove all from ${this.targetLabel}`, '«', target, 'source')}
+        </div>
+        ${this.#pane('target')}
+      </div></div>
+      ${this.#field.messages()}
+    </div>`;
+  }
+}
+
+defineElement('pm-transfer', PmTransfer);

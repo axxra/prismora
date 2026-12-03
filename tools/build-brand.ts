@@ -16,11 +16,15 @@ export const ASSETS: Record<string, string> = {
 export const COPIES: Record<string, string[]> = {
   'packages/brand': Object.keys(ASSETS),
   'apps/site/static': ['mark.svg', 'favicon.svg', 'app-icon.svg', 'wordmark.svg', 'manifest.webmanifest'],
-  'playgrounds/react/public': ['favicon.svg'],
-  'playgrounds/vue/public': ['favicon.svg'],
-  'playgrounds/solid/public': ['favicon.svg'],
-  'playgrounds/astro/public': ['favicon.svg'],
-  'playgrounds/sveltekit/static': ['favicon.svg'],
+  'examples/react-vite/public': ['favicon.svg'],
+  'examples/nextjs/public': ['favicon.svg'],
+  'examples/vue-vite/public': ['favicon.svg'],
+  'examples/nuxt/public': ['favicon.svg'],
+  'examples/sveltekit/static': ['favicon.svg'],
+  'examples/solid-vite/public': ['favicon.svg'],
+  'examples/angular/public': ['favicon.svg'],
+  'examples/astro/public': ['favicon.svg'],
+  'examples/html': ['favicon.svg'],
 };
 const content = (f: string) => (f === 'manifest.webmanifest' ? webManifest() : ASSETS[f]!);
 

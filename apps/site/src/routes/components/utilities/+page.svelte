@@ -1,0 +1,70 @@
+<script lang="ts">
+  import Code from '$lib/components/Code.svelte';
+  import ComponentNav from '$lib/components/ComponentNav.svelte';
+
+  const box = (t: string) => `<div class="u-box">${t}</div>`;
+  const SECTIONS: { id: string; title: string; note: string; code: string; group: 'Layout' | 'Helpers' }[] = [
+    { group: 'Layout', id: 'stack', title: 'Stack', note: 'Children in a column with even spacing. Set the space with `--pm-gap`.',
+      code: `<div class="pm-stack" style="--pm-gap: var(--pm-space-3)">\n  ${box('One')}\n  ${box('Two')}\n  ${box('Three')}\n</div>` },
+    { group: 'Layout', id: 'cluster', title: 'Cluster', note: 'Items in a row that wrap when space runs out: button rows, tags, toolbars. `pm-spacer` pushes what follows to the end.',
+      code: `<div class="pm-cluster">\n  ${box('Filter')}\n  ${box('Sort')}\n  <span class="pm-spacer"></span>\n  ${box('Export')}\n</div>` },
+    { group: 'Layout', id: 'grid', title: 'Grid', note: 'As many equal columns as fit. `--pm-grid-min` is the narrowest a column may be; no media queries needed.',
+      code: `<div class="pm-grid" style="--pm-grid-min: 9rem">\n  ${box('1')}\n  ${box('2')}\n  ${box('3')}\n  ${box('4')}\n  ${box('5')}\n</div>` },
+    { group: 'Layout', id: 'split', title: 'Split', note: 'A sidebar next to main content. The sidebar is `--pm-side` wide; when the main part would get narrower than `--pm-split-min`, the two stack.',
+      code: `<div class="pm-split" style="--pm-side: 12rem">\n  ${box('Sidebar')}\n  ${box('Main content')}\n</div>` },
+    { group: 'Layout', id: 'switcher', title: 'Switcher', note: 'A row of equal parts that turns into a column all at once when the container is narrow (never two-plus-one).',
+      code: `<div class="pm-switcher">\n  ${box('Plan')}\n  ${box('Usage')}\n  ${box('Billing')}\n</div>` },
+    { group: 'Layout', id: 'container', title: 'Container and centre', note: '`pm-container` centres page content with side padding (`--pm-container` sets the width). `pm-center` centres one child both ways.',
+      code: `<div class="pm-center" style="min-block-size: 8rem">\n  ${box('Centred')}\n</div>` },
+    { group: 'Layout', id: 'scroll-x', title: 'Horizontal scroll', note: 'Wide content scrolls inside its box instead of widening the page. Add `tabindex="0"` so keyboard users can scroll it.',
+      code: `<div class="pm-scroll-x" tabindex="0" role="region" aria-label="Weekly numbers">\n  <div class="pm-cluster" style="flex-wrap: nowrap; inline-size: max-content">\n    ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(box).join('\n    ')}\n  </div>\n</div>` },
+    { group: 'Helpers', id: 'aspect', title: 'Aspect ratio', note: 'Keeps a box (image, video, map, embed) at a fixed ratio so nothing jumps when it loads. Set `--pm-ratio`.',
+      code: `<div class="pm-aspect u-fill" style="--pm-ratio: 21 / 9; max-inline-size: 24rem"></div>` },
+    { group: 'Helpers', id: 'scroll-area', title: 'Scroll area', note: 'A scrolling box with thin themed scrollbars; `data-fade` fades the edges where more content is hidden. `--pm-scroll-height` sets the height.',
+      code: `<div class="pm-scroll-area pm-stack" data-fade tabindex="0" role="region" aria-label="Activity" style="--pm-scroll-height: 9rem; --pm-gap: var(--pm-space-2)">\n  ${['Ada signed in', 'Invoice 1042 paid', 'Grace joined the team', 'Plan changed to Pro', 'Export finished', 'Password updated', 'New comment on Roadmap', 'Backup completed'].map(box).join('\n  ')}\n</div>` },
+    { group: 'Helpers', id: 'details', title: 'Disclosure', note: 'The native `<details>` element, styled: keyboard and screen-reader support come from the browser. For a group where one opens at a time, use Accordion.',
+      code: `<details class="pm-details">\n  <summary>Shipping and returns</summary>\n  <p>Orders ship within two working days. Returns are free for 30 days.</p>\n</details>` },
+    { group: 'Helpers', id: 'choice', title: 'Choice cards', note: 'Any radio or checkbox label becomes a selectable card with `data-card`. In components: `variant="card"` on a radio or checkbox group.',
+      code: `<div class="pm-choice-grid">\n  <label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="u-plan" checked><span class="pm-check-text"><span>Monthly</span><span class="pm-check-desc">$12 per seat</span></span></label>\n  <label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="u-plan"><span class="pm-check-text"><span>Yearly</span><span class="pm-check-desc">$10 per seat, billed once</span></span></label>\n</div>` },
+    { group: 'Helpers', id: 'dl', title: 'Description list', note: 'Label and value pairs on a native `<dl>`. Add `data-divided` for lines and `data-layout="vertical"` to stack.',
+      code: `<dl class="pm-dl" data-divided>\n  <div><dt>Order</dt><dd>#1042</dd></div>\n  <div><dt>Status</dt><dd>Shipped</dd></div>\n  <div><dt>Total</dt><dd>$128.00</dd></div>\n</dl>` },
+    { group: 'Helpers', id: 'marquee', title: 'Marquee', note: 'A slowly moving row (logos, quotes). It pauses on hover and focus, and becomes a row you scroll yourself when reduced motion is on. Repeat the items once so the loop is seamless, and hide the copy from screen readers.',
+      code: `<div class="pm-marquee" tabindex="0" role="group" aria-label="Customers">\n  <div class="pm-marquee-track">\n    ${['Northwind', 'Contoso', 'Fabrikam', 'Tailspin', 'Adatum'].map(box).join('')}\n    <span aria-hidden="true" style="display: contents">${['Northwind', 'Contoso', 'Fabrikam', 'Tailspin', 'Adatum'].map(box).join('')}</span>\n  </div>\n</div>` },
+    { group: 'Helpers', id: 'fab', title: 'Floating action button', note: 'Add `pm-fab` to a button for the main action of a screen. It stays in the bottom corner, above the tab bar in native phone mode. `data-position="start | center"` moves it. (Shown in place here.)',
+      code: `<button class="pm-button pm-fab u-static" data-icon aria-label="New message">+</button>` },
+    { group: 'Helpers', id: 'hidden', title: 'Visually hidden', note: 'Text for screen readers only: names for icon buttons, extra context in tables, skip links (it shows again when focused).',
+      code: `<button class="pm-button" data-icon>★<span class="pm-visually-hidden">Add to favourites</span></button>` },
+  ];
+  const md = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+</script>
+
+<div class="pm-container doc-shell">
+  <ComponentNav current="utilities" />
+  <article class="prose" style="max-inline-size: 60rem">
+    <div class="pm-cluster"><span class="eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
+    <h1>Layout and utilities</h1>
+    <p class="lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
+    <nav class="pm-cluster jump" aria-label="Utilities">
+      {#each SECTIONS as s}<a class="pm-badge" data-variant="outline" data-size="md" href="#{s.id}">{s.title}</a>{/each}
+    </nav>
+    {#each SECTIONS as s, i}
+      {#if i === 0 || SECTIONS[i - 1]!.group !== s.group}<p class="eyebrow group">{s.group}</p>{/if}
+      <h2 id={s.id}>{s.title}</h2>
+      <p class="pm-muted">{@html md(s.note)}</p>
+      <div class="demo-box u-demo">{@html s.code}</div>
+      <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} />
+    {/each}
+    <h2 id="more">Related</h2>
+    <p>Text utilities are on the <a href="/components/typography">Typography</a> page. The app shell (<code>pm-app</code> with a sidebar that becomes a tab bar or drawer on phones) is covered in <a href="/docs/mobile">Mobile</a>, and tokens for spacing, radius and elevation in <a href="/docs/tokens">Tokens</a>.</p>
+  </article>
+</div>
+
+<style>
+  .jump a { text-decoration: none; }
+  .group { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
+  .u-demo { display: block; }
+  .u-demo :global(.u-box) { padding: var(--pm-space-2) var(--pm-space-4); border: 1px solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: 600; white-space: nowrap; }
+  .u-demo :global(.u-fill) { border-radius: var(--pm-radius-md); background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-secondary-solid, var(--pm-color-accent-solid-hover))); }
+  .u-demo :global(.u-static) { position: static; }
+  .u-demo :global(p) { margin: 0; }
+</style>

@@ -83,6 +83,8 @@ export class PmFormControl extends PmElement {
   get validationMessage() { return this.internals.validationMessage; }
   checkValidity() { return this.internals.checkValidity(); }
   reportValidity() { this.#touched = true; this.requestUpdate(); return this.internals.reportValidity(); }
+  /** Check the value and show the error state now (as after leaving the field), without the browser's popup. */
+  validate() { this.#touched = true; this.requestUpdate(); return this.internals.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
   formResetCallback() {

@@ -1,0 +1,55 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import dlCss from '../styles/description-list';
+
+/**
+ * Description list: label and value pairs for detail views (an order, a profile, an invoice).
+ *
+ * Labels sit beside values, and stack above them on phones or with `layout="vertical"`. Plain HTML alternative: `<dl
+ * class="pm-dl"><div><dt>Plan</dt><dd>Pro</dd></div></dl>`.
+ * @tag pm-description-list
+ * @slot - `<pm-description-item>` elements.
+ * @example <pm-description-list divided><pm-description-item label="Plan">Pro</pm-description-item><pm-description-item label="Renews">1 March 2027</pm-description-item></pm-description-list>
+ */
+export class PmDescriptionList extends PmElement {
+  static override componentName = 'description-list';
+  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { layout: { reflect: true }, columns: { type: Number, reflect: true }, divided: { type: Boolean, reflect: true }, label: {} };
+  /** horizontal (default: label beside value) or vertical (label above value). */
+  declare layout?: 'horizontal' | 'vertical';
+  /** Number of columns of pairs on wide screens (default 1). */
+  declare columns?: number;
+  /** Draw a line between rows. */
+  declare divided?: boolean;
+  /** Accessible name for the list. */
+  declare label?: string;
+
+  override render() {
+    return html`<div class="pm-dl" part="base" role="list" aria-label=${this.label ?? nothing} style=${this.columns ? `--pm-dl-columns:${this.columns}` : nothing}><slot></slot></div>`;
+  }
+}
+
+/**
+ * One label and value pair in a `<pm-description-list>`.
+ * @tag pm-description-item
+ * @slot - The value (text, a badge, a link).
+ * @slot label - Rich label, instead of the `label` attribute.
+ */
+export class PmDescriptionItem extends PmElement {
+  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { label: {} };
+  declare label?: string;
+
+  override connectedCallback() { super.connectedCallback(); if (!this.hasAttribute('role')) this.setAttribute('role', 'listitem'); }
+
+  override render() {
+    const list = this.closest('pm-description-list') as PmDescriptionList | null;
+    return html`<div class="pm-dl-item" part="base" data-layout=${list?.layout ?? nothing} ?data-divided=${!!list?.divided && this.previousElementSibling !== null}>
+      <span class="pm-dl-label" part="label"><slot name="label">${this.label}</slot></span>
+      <span class="pm-dl-value" part="value"><slot></slot></span>
+    </div>`;
+  }
+}
+
+defineElement('pm-description-list', PmDescriptionList);
+defineElement('pm-description-item', PmDescriptionItem);

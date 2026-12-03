@@ -8,6 +8,7 @@ export const Radio = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     value: { type: String as PropType<string>, default: undefined },
+    description: { type: String as PropType<string>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
   },
   emits: [],

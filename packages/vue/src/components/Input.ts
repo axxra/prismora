@@ -7,6 +7,8 @@ export const Input = /* @__PURE__ */ defineComponent({
   name: 'PmInput',
   inheritAttrs: false,
   props: {
+    mask: { type: String as PropType<string>, default: undefined },
+    strength: { type: Boolean as PropType<boolean>, default: undefined },
     iconStart: { type: String as PropType<string>, default: undefined },
     iconEnd: { type: String as PropType<string>, default: undefined },
     type: { type: String as PropType<string>, default: undefined },

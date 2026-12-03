@@ -10,7 +10,8 @@ import { CATALOG } from '../packages/elements/src/catalog';
 import { serve } from './serve';
 
 // Elements whose demo is closed or off-screen until opened by a trigger that the same demo also renders.
-const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu']);
+const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu',
+  'pm-back-to-top', 'pm-tour']); // fixed to the page corner: its host has no box of its own
 
 let browser: Browser;
 let server: ReturnType<typeof serve>;

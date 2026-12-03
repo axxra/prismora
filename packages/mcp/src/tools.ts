@@ -57,7 +57,7 @@ export function getComponent(name: string, framework: Framework = 'html') {
     docs: `${SITE}/components/${(entry?.childOf ?? c.tag).slice(3)}`,
     framework,
     example: demo ? snippet(demo, framework) : undefined,
-    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on:${e.name}` : framework === 'vue' ? `@${e.name}` : e.name })),
+    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on:${e.name}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
   };
 }
 
@@ -155,20 +155,59 @@ const LABELLED = new Set(['pm-input', 'pm-textarea', 'pm-select', 'pm-slider', '
 const TEXT_LABELLED = new Set(['pm-checkbox', 'pm-switch']);
 const HARD_COLOUR = /#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\(/i;
 
+/**
+ * Opening tags with their attributes. Values may be quoted, or {…} expressions with nested braces and strings
+ * (JSX `columns={[{"key":"a"}]}`, Svelte `label={"{count} new"}`), which a regular expression cannot match.
+ */
+function* openTags(markup: string): Generator<{ raw: string; index: number; end: number; selfClosing: boolean; attrs: Map<string, string | true> }> {
+  const n = markup.length;
+  for (let i = markup.indexOf('<'); i !== -1; i = markup.indexOf('<', i + 1)) {
+    const name = /^<([A-Za-z][\w.-]*)/.exec(markup.slice(i, i + 200));
+    if (!name) continue;
+    const attrs = new Map<string, string | true>();
+    let j = i + name[0].length;
+    let ok = false;
+    while (j < n) {
+      while (j < n && /\s/.test(markup[j]!)) j++;
+      if (markup[j] === '>' || markup.startsWith('/>', j)) { ok = true; break; }
+      const an = /^[^\s=>/]+/.exec(markup.slice(j, j + 200));
+      if (!an) break;
+      j += an[0].length;
+      if (markup[j] !== '=') { attrs.set(an[0], true); continue; }
+      j++;
+      const q = markup[j];
+      if (q === '"' || q === "'") {
+        const end = markup.indexOf(q, j + 1);
+        if (end === -1) break;
+        attrs.set(an[0], markup.slice(j + 1, end)); j = end + 1;
+      } else if (q === '{') {
+        let depth = 0; let k = j;
+        for (; k < n; k++) {
+          const ch = markup[k]!;
+          if (ch === '"' || ch === "'" || ch === '`') { const e = markup.indexOf(ch, k + 1); if (e === -1) { k = n; break; } k = e; continue; }
+          if (ch === '{') depth++;
+          else if (ch === '}' && --depth === 0) break;
+        }
+        if (k >= n) break;
+        attrs.set(an[0], markup.slice(j, k + 1)); j = k + 1;
+      } else {
+        const v = /^[^\s>]+/.exec(markup.slice(j, j + 500));
+        if (!v) break;
+        attrs.set(an[0], v[0]); j += v[0].length;
+      }
+    }
+    if (ok) { const sc = markup[j] === '/'; yield { raw: name[1]!, index: i, end: j + (sc ? 2 : 1), selfClosing: sc, attrs }; }
+  }
+}
+
 /** Static checks for agent-generated markup (HTML or JSX-ish): unknown tags, bad enum values, missing labels, hard-coded colours. */
 export function validateMarkup(markup: string) {
   const issues: Issue[] = [];
   const lineAt = (i: number) => markup.slice(0, i).split('\n').length;
   const ids = new Set([...markup.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]!));
-  const tagRe = /<([A-Za-z][\w.-]*)((?:\s+[^\s=>/]+(?:=(?:"[^"]*"|'[^']*'|\{\{[^}]*\}\}|\{[^}]*\}|[^\s>]+))?)*)\s*(\/?)>/g;
 
-  for (const m of markup.matchAll(tagRe)) {
-    const raw = m[1]!;
-    const line = lineAt(m.index!);
-    const attrs = new Map<string, string | true>();
-    for (const a of (m[2] ?? '').matchAll(/([^\s=>/]+)(?:=(?:"([^"]*)"|'([^']*)'|(\{\{[^}]*\}\}|\{[^}]*\})|([^\s>]+)))?/g)) {
-      attrs.set(a[1]!, a[2] ?? a[3] ?? a[4] ?? a[5] ?? true);
-    }
+  for (const { raw, index, end, selfClosing, attrs } of openTags(markup)) {
+    const line = lineAt(index);
     // Map JSX wrapper names (Button) to tags (pm-button).
     const isWrapper = /^[A-Z]/.test(raw) && findComponent(raw);
     const tag = isWrapper ? findComponent(raw)!.tag : raw.toLowerCase();
@@ -218,9 +257,9 @@ export function validateMarkup(markup: string) {
     }
     const hasName = attrs.has('label') || attrs.has('aria-label') || attrs.has('aria-labelledby');
     if (LABELLED.has(tag) && !hasName) issues.push({ level: 'error', line, tag, message: `<${tag}> needs label="…" (use hide-label to hide it visually).` });
-    if (TEXT_LABELLED.has(tag) && !hasName && !m[3]) {
-      const close = markup.indexOf(`</${raw}>`, m.index!);
-      const inner = close > 0 ? markup.slice(m.index! + m[0].length, close).replace(/<[^>]+>/g, '').trim() : '';
+    if (TEXT_LABELLED.has(tag) && !hasName && !selfClosing) {
+      const close = markup.indexOf(`</${raw}>`, index);
+      const inner = close > 0 ? markup.slice(end, close).replace(/<[^>]+>/g, '').trim() : '';
       if (!inner) issues.push({ level: 'error', line, tag, message: `<${tag}> needs a text label as its content or label="…".` });
     }
     if (tag === 'pm-button' && attrs.has('icon') && !hasName) issues.push({ level: 'error', line, tag, message: 'Icon-only <pm-button icon> needs label="…" for its accessible name.' });
@@ -235,13 +274,15 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html') {
   const p = PATTERNS.find((x) => x.id === pattern);
   if (!p) throw new Error(`Unknown pattern "${pattern}". Available: ${PATTERNS.map((x) => x.id).join(', ')}.`);
   const setup: Record<Framework, string> = {
-    html: "Load once: <link rel=\"stylesheet\" href=\"…/@prismora/css/dist/prismora.css\"> and import '@prismora/elements/define'.",
-    react: "Import '@prismora/css' once in your root (e.g. app/layout.tsx or main.tsx).",
-    vue: "Import '@prismora/css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
-    svelte: "Import '@prismora/css' in +layout.svelte.",
-    solid: "Import '@prismora/css' and call definePrismora() in index.tsx.",
+    html: "Run `npx prismora init` once, or load @prismora/css/dist/prismora.css and @prismora/elements/dist/prismora.standalone.js.",
+    react: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in your root (app/layout.tsx or main.tsx).",
+    vue: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
+    svelte: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in src/routes/+layout.svelte.",
+    solid: "Run `npx prismora init` once, or import '@prismora/css/foundation.css' in index.tsx.",
+    angular: "Run `npx prismora init` once, or add @prismora/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
-  return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework) };
+  const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
+  return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name) };
 }
 
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);

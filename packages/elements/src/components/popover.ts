@@ -3,26 +3,107 @@ import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 
+type Placement = 'bottom' | 'top' | 'start' | 'end';
+
 /**
  * Non-modal popover panel. Trigger with native `popovertarget="id"` on any button.
+ *
+ * `trigger="hover"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and
+ * stays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards
+ * supplementary: touch users reach the same content by following the link. `class="pm-mega"` lays the panel out as
+ * a wide grid of link groups for a navigation (mega) menu.
  * @tag pm-popover
  * @attr {'auto' | 'manual'} popover - Light-dismiss behaviour (default auto).
+ * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
+ * @attr {string} for - id of the element that opens a hover card.
+ * @attr {'bottom' | 'top' | 'start' | 'end'} placement - Side of the trigger it opens on (default bottom); flips when there is no room.
  * @slot - Panel content.
  * @example <button popovertarget="share">Share</button><pm-popover id="share">…</pm-popover>
  */
 export class PmPopover extends SafeHTMLElement {
+  static get observedAttributes() { return ['trigger', 'for', 'placement']; }
+  #anchor: HTMLElement | null = null;
+  #showTimer = 0;
+  #hideTimer = 0;
+
   connectedCallback() {
     this.classList.add('pm-popover');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
     this.addEventListener('toggle', this.#onToggle as EventListener);
+    this.addEventListener('pointerenter', this.#keep);
+    this.addEventListener('pointerleave', this.#leave);
+    this.addEventListener('focusout', this.#leave);
+    this.#sync();
+    queueMicrotask(() => this.#wire());
   }
   disconnectedCallback() {
     this.removeEventListener('toggle', this.#onToggle as EventListener);
+    this.removeEventListener('pointerenter', this.#keep);
+    this.removeEventListener('pointerleave', this.#leave);
+    this.removeEventListener('focusout', this.#leave);
+    this.#unwire();
   }
+  attributeChangedCallback() { if (this.isConnected) { this.#sync(); this.#unwire(); this.#wire(); } }
+
+  get #hover() { return this.getAttribute('trigger') === 'hover'; }
+  get #placement(): Placement {
+    const p = this.getAttribute('placement');
+    return p === 'top' || p === 'start' || p === 'end' ? p : 'bottom';
+  }
+  #sync() {
+    if (this.#placement === 'bottom') this.removeAttribute('data-placement'); else this.setAttribute('data-placement', this.#placement);
+  }
+  #wire() {
+    if (!this.#hover) return;
+    const id = this.getAttribute('for');
+    this.#anchor = id ? document.getElementById(id) : null;
+    const a = this.#anchor;
+    if (!a) return;
+    a.addEventListener('pointerenter', this.#enter);
+    a.addEventListener('pointerleave', this.#leave);
+    a.addEventListener('focusin', this.#enter);
+    a.addEventListener('focusout', this.#leave);
+    a.addEventListener('keydown', this.#onKey);
+  }
+  #unwire() {
+    clearTimeout(this.#showTimer); clearTimeout(this.#hideTimer);
+    const a = this.#anchor;
+    if (!a) return;
+    a.removeEventListener('pointerenter', this.#enter);
+    a.removeEventListener('pointerleave', this.#leave);
+    a.removeEventListener('focusin', this.#enter);
+    a.removeEventListener('focusout', this.#leave);
+    a.removeEventListener('keydown', this.#onKey);
+    this.#anchor = null;
+  }
+  #enter = (e: Event) => {
+    // Touch has no hover: the trigger keeps its own action (usually a link).
+    if (e instanceof PointerEvent && e.pointerType === 'touch') return;
+    clearTimeout(this.#hideTimer);
+    this.#showTimer = window.setTimeout(() => {
+      if (this.matches(':popover-open') || !this.#anchor?.isConnected) return;
+      // `source` makes the trigger the anchor for CSS anchor positioning.
+      try { (this.showPopover as (o?: { source: HTMLElement }) => void)({ source: this.#anchor }); } catch { try { this.showPopover(); } catch { return; } }
+      fallbackPosition(this, this.#anchor, this.#placement);
+    }, e.type === 'focusin' ? 0 : 300);
+  };
+  #keep = () => { if (this.#hover) clearTimeout(this.#hideTimer); };
+  #leave = () => {
+    if (!this.#hover) return;
+    clearTimeout(this.#showTimer);
+    this.#hideTimer = window.setTimeout(() => {
+      // Still in use: pointer over the card or the trigger, or focus inside the card.
+      if (this.matches(':hover') || this.#anchor?.matches(':hover') || this.contains(document.activeElement)) return;
+      try { if (this.matches(':popover-open')) this.hidePopover(); } catch { /* already closed */ }
+    }, 200);
+  };
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && this.matches(':popover-open')) { clearTimeout(this.#showTimer); this.hidePopover(); }
+  };
   #onToggle = (e: ToggleEvent) => {
-    if (e.newState !== 'open') return;
+    if (e.newState !== 'open' || this.#hover) return;
     const invoker = this.id ? document.querySelector(`[popovertarget="${CSS.escape(this.id)}"]`) : null;
-    if (invoker) fallbackPosition(this, invoker);
+    if (invoker) fallbackPosition(this, invoker, this.#placement);
   };
 }
 

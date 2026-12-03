@@ -1,0 +1,16 @@
+{
+  "name": "@prismora/example-html",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "build": "prismora theme build",
+    "dev": "prismora theme build && bunx serve ."
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/theme": "workspace:*"
+  },
+  "devDependencies": { "prismora": "workspace:*" }
+}

@@ -9,7 +9,7 @@ export const PRISMORA_SCHEMAS = [CUSTOM_ELEMENTS_SCHEMA];
 
 /** ngModel / formControl support for value-based Prismora controls. */
 @Directive({
-  selector: 'pm-color-picker[ngModel],pm-color-picker[formControl],pm-color-picker[formControlName],pm-combobox[ngModel],pm-combobox[formControl],pm-combobox[formControlName],pm-date-picker[ngModel],pm-date-picker[formControl],pm-date-picker[formControlName],pm-input[ngModel],pm-input[formControl],pm-input[formControlName],pm-number-input[ngModel],pm-number-input[formControl],pm-number-input[formControlName],pm-pin-input[ngModel],pm-pin-input[formControl],pm-pin-input[formControlName],pm-radio-group[ngModel],pm-radio-group[formControl],pm-radio-group[formControlName],pm-range-slider[ngModel],pm-range-slider[formControl],pm-range-slider[formControlName],pm-rating[ngModel],pm-rating[formControl],pm-rating[formControlName],pm-segmented[ngModel],pm-segmented[formControl],pm-segmented[formControlName],pm-select[ngModel],pm-select[formControl],pm-select[formControlName],pm-slider[ngModel],pm-slider[formControl],pm-slider[formControlName],pm-textarea[ngModel],pm-textarea[formControl],pm-textarea[formControlName],pm-time-picker[ngModel],pm-time-picker[formControl],pm-time-picker[formControlName],pm-toggle-group[ngModel],pm-toggle-group[formControl],pm-toggle-group[formControlName]',
+  selector: 'pm-cascader[ngModel],pm-cascader[formControl],pm-cascader[formControlName],pm-checkbox-group[ngModel],pm-checkbox-group[formControl],pm-checkbox-group[formControlName],pm-color-picker[ngModel],pm-color-picker[formControl],pm-color-picker[formControlName],pm-combobox[ngModel],pm-combobox[formControl],pm-combobox[formControlName],pm-date-picker[ngModel],pm-date-picker[formControl],pm-date-picker[formControlName],pm-editor[ngModel],pm-editor[formControl],pm-editor[formControlName],pm-input[ngModel],pm-input[formControl],pm-input[formControlName],pm-number-input[ngModel],pm-number-input[formControl],pm-number-input[formControlName],pm-pin-input[ngModel],pm-pin-input[formControl],pm-pin-input[formControlName],pm-radio-group[ngModel],pm-radio-group[formControl],pm-radio-group[formControlName],pm-range-slider[ngModel],pm-range-slider[formControl],pm-range-slider[formControlName],pm-rating[ngModel],pm-rating[formControl],pm-rating[formControlName],pm-segmented[ngModel],pm-segmented[formControl],pm-segmented[formControlName],pm-select[ngModel],pm-select[formControl],pm-select[formControlName],pm-slider[ngModel],pm-slider[formControl],pm-slider[formControlName],pm-textarea[ngModel],pm-textarea[formControl],pm-textarea[formControlName],pm-time-picker[ngModel],pm-time-picker[formControl],pm-time-picker[formControlName],pm-toggle-group[ngModel],pm-toggle-group[formControl],pm-toggle-group[formControlName],pm-transfer[ngModel],pm-transfer[formControl],pm-transfer[formControlName],pm-tree-select[ngModel],pm-tree-select[formControl],pm-tree-select[formControlName]',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PmValueAccessor), multi: true }],
 })
@@ -22,7 +22,7 @@ export class PmValueAccessor implements ControlValueAccessor {
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
   @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
-  onEvent(e: CustomEvent<{ value: string }>) { this.#onChange(e.detail.value); }
+  onEvent(e: Event) { this.#onChange((e as CustomEvent<{ value?: string }>).detail?.value ?? this.#el.nativeElement.value); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
@@ -40,7 +40,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: CustomEvent<{ checked: boolean }>) { this.#onChange(e.detail.checked); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { this.#onChange((e as CustomEvent<{ checked?: boolean }>).detail?.checked ?? this.#el.nativeElement.checked); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

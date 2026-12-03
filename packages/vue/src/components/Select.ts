@@ -8,6 +8,7 @@ export const Select = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     placeholder: { type: String as PropType<string>, default: undefined },
+    autocomplete: { type: String as PropType<string>, default: undefined },
     options: { type: [Array, Object, String] as PropType<unknown[]>, default: undefined },
     src: { type: String as PropType<string>, default: undefined },
     optionsPath: { type: String as PropType<string>, default: undefined },

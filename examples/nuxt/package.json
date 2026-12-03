@@ -1,0 +1,24 @@
+{
+  "name": "@prismora/example-nuxt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && nuxt dev",
+    "build": "prismora theme build && nuxt generate",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "@prismora/vue": "workspace:*",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "prismora": "workspace:*"
+  }
+}

@@ -1,10 +1,24 @@
 {
   "name": "@prismora/theme",
   "version": "0.0.0",
+  "license": "MIT",
   "description": "defineTheme(), CSS theme compiler, exporters, share links and runtime theme controller.",
   "type": "module",
   "sideEffects": false,
-  "dependencies": { "@prismora/color": "workspace:*", "@prismora/tokens": "workspace:*", "@prismora/motion": "workspace:*" },
-  "exports": { ".": "./src/index.ts" },
-  "files": ["src", "dist"]
+  "dependencies": {
+    "@prismora/color": "workspace:*",
+    "@prismora/tokens": "workspace:*",
+    "@prismora/motion": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./dist/browser.js"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
+  "scripts": {
+    "build": "bun build src/browser.ts --outfile dist/browser.js --minify --target browser"
+  }
 }

@@ -4,6 +4,8 @@
   import '@prismora/elements/input';
 
   interface Props {
+    mask?: string;
+    strength?: boolean;
     iconStart?: string;
     iconEnd?: string;
     type?: string;

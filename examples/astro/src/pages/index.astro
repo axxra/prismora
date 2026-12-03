@@ -1,0 +1,66 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Prismora × Astro">
+  <div class="pm-stack" style="min-block-size: 100dvh">
+    <header class="pm-cluster app-bar">
+      <strong>Prismora × Astro</strong>
+      <span class="pm-spacer"></span>
+      <pm-button id="mode" variant="ghost" icon-start="moon">Dark mode</pm-button>
+    </header>
+    <main class="pm-container pm-stack" style="max-inline-size: 32rem; padding-block: var(--pm-space-8)">
+      <h1 class="pm-text-2xl">Profile</h1>
+      <!-- Server-rendered markup: the elements upgrade when their scripts load. No framework runtime needed. -->
+      <pm-card heading="Your details" description="Plain elements and DOM events, zero framework JavaScript.">
+        <div class="pm-stack">
+          <pm-input id="name" label="Name" value="Margaret"></pm-input>
+          <pm-switch id="notify">Email notifications</pm-switch>
+          <p id="state" class="pm-muted">Hello Margaret · notifications off · clicks 0</p>
+        </div>
+        <div slot="footer" class="pm-cluster">
+          <pm-badge tone="secondary">Astro</pm-badge>
+          <span class="pm-spacer"></span>
+          <pm-button id="btn">Save</pm-button>
+        </div>
+      </pm-card>
+    </main>
+  </div>
+</Layout>
+
+<style is:global>
+  .app-bar { padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border); }
+</style>
+
+<script>
+  // 2. Register only the elements this page uses (Astro bundles and loads this script as a module).
+  import '@prismora/elements/badge';
+  import '@prismora/elements/button';
+  import '@prismora/elements/card';
+  import '@prismora/elements/input';
+  import '@prismora/elements/switch';
+  import { registerIcons } from '@prismora/elements/icon';
+  import { toast } from '@prismora/elements/toast';
+  import { moon, sun } from '@prismora/icons';
+  import { ThemeController } from '@prismora/theme';
+
+  registerIcons([moon, sun]);
+
+  const state = { name: 'Margaret', on: false, clicks: 0 };
+  const out = document.getElementById('state')!;
+  const render = () => (out.textContent = `Hello ${state.name} · notifications ${state.on ? 'on' : 'off'} · clicks ${state.clicks}`);
+  document.getElementById('name')!.addEventListener('pm-input', (e) => { state.name = (e.target as HTMLInputElement).value; render(); });
+  document.getElementById('notify')!.addEventListener('pm-change', (e) => { state.on = (e as CustomEvent<{ checked: boolean }>).detail.checked; render(); });
+  document.getElementById('btn')!.addEventListener('click', () => { state.clicks++; render(); toast({ title: 'Saved', tone: 'success' }); });
+
+  // 3. Light/dark: the controller saves the choice; the inline script in the layout applies it before first paint.
+  const theme = new ThemeController();
+  const mode = document.getElementById('mode')!;
+  const sync = () => {
+    const dark = theme.resolvedMode === 'dark';
+    mode.setAttribute('icon-start', dark ? 'sun' : 'moon');
+    mode.textContent = `${dark ? 'Light' : 'Dark'} mode`;
+  };
+  theme.subscribe(sync);
+  sync();
+  mode.addEventListener('click', () => theme.set({ mode: theme.resolvedMode === 'dark' ? 'light' : 'dark' }));
+</script>

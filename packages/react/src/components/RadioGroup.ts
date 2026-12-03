@@ -5,10 +5,12 @@ import type * as React from 'react';
 import type { PmRadioGroup } from '@prismora/elements/radio-group';
 import { createComponent } from '../create-component';
 
-/** Radio group. Declare choices as `<pm-radio value="x">Label</pm-radio>` children; the group renders — `<pm-radio-group>` */
+/** Radio group: choose one option from a short list. — `<pm-radio-group>` */
 export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Layout and arrow-key direction: horizontal or vertical. */
   orientation?: 'vertical' | 'horizontal';
+  /** list (default) or card. */
+  variant?: 'list' | 'card';
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Current value (submitted with the form). */

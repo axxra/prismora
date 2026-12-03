@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prismora.design/schema/prismora.json",
+  "title": "Prismora project settings",
+  "description": "Written by `prismora init`; read by `prismora add`, `prismora theme build` and `prismora doctor`.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "framework": {
+      "description": "Project framework; decides the code syntax and where `prismora add --write` puts pages.",
+      "enum": ["next", "react", "nuxt", "vue", "sveltekit", "svelte", "solid", "astro", "angular", "html"]
+    },
+    "theme": { "description": "Theme config file (default-exports defineTheme({ seed, … })).", "type": "string" },
+    "css": { "description": "Where `prismora theme build` writes the generated theme CSS.", "type": "string" },
+    "pages": { "description": "Folder for pages added with `prismora add <template> --write`.", "type": "string" }
+  },
+  "additionalProperties": true
+}

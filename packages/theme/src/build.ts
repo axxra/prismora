@@ -142,6 +142,8 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     }),
     ...motionDeclarations(),
     `--pm-radius-factor: ${RADIUS_PRESETS[config.radius ?? 'rounded']};`,
+    // Pill keeps the normal scale for cards and panels and rounds controls fully (same as data-radius="pill").
+    ...(config.radius === 'pill' ? ['--pm-radius-control: 9999px;'] : []),
     `--pm-density: ${DENSITY_PRESETS[config.density ?? 'comfortable']};`,
     `--pm-motion-scale: ${MOTION_SCALE[config.motion ?? 'full']};`,
     ...(config.glass?.blur !== undefined ? [`--pm-glass-blur: ${config.glass.blur}px;`] : []),

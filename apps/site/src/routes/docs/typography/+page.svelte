@@ -9,7 +9,7 @@
   let measure = $state('normal');
 </script>
 
-<svelte:head><title>Typography & fonts — Prismora</title></svelte:head>
+
 
 <h1>Typography &amp; fonts</h1>
 <p class="lead">A fluid type scale, self-hosted open-licence fonts, one-attribute font pairings, long-form prose styling and text utilities. All of it is tokens, so a theme or a single attribute changes it everywhere.</p>

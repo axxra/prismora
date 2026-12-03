@@ -7,6 +7,10 @@ import { createComponent } from '../create-component';
 
 /** Single-line text field for text, email, numbers, passwords, search and more. — `<pm-input>` */
 export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Input mask: `9` a digit, `a` a letter, `*` either; other characters are typed for the user. E.g. `mask="(999) 999-9999"`, `mask="99/99"`, `mask="aa-9999"`. */
+  mask?: string;
+  /** Show a strength bar under a password field (length and character variety; a guide, not a security check). */
+  strength?: boolean;
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
   iconStart?: string;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */

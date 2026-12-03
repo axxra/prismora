@@ -38,7 +38,7 @@
   :where(.pm-list-start[hidden]) { display: none; }
   :where(.pm-list-end) { font-size: var(--pm-font-size-sm); }
   :where(.pm-list-body) { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
-  :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
   :where(.pm-list-desc) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
   :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg, var(--pm-color-bg-surface)); }

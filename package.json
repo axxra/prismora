@@ -1,16 +1,18 @@
 {
   "name": "prismora",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "workspaces": [
     "packages/*",
     "apps/*",
-    "playgrounds/*"
+    "playgrounds/*",
+    "examples/*"
   ],
   "scripts": {
     "test": "bun test packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/elements --noEmit && tsc -p packages/mcp && bun run typecheck:wrappers",
-    "build": "bun run build:brand && bun run build:css && bun run build:elements && bun run manifest && bun run codegen",
+    "build": "bun run build:brand && bun run build:css && bun run build:elements && bun run manifest && bun run codegen && bun run build:theme && bun run build:cli",
     "build:css": "bun tools/build-css.ts",
     "build:brand": "bun tools/build-brand.ts",
     "build:elements": "bun tools/build-elements.ts",
@@ -18,10 +20,13 @@
     "codegen": "bun tools/codegen-wrappers.ts",
     "typecheck:wrappers": "tsc -p packages/react && tsc -p packages/vue && tsc -p packages/solid && tsc -p packages/angular && cd packages/svelte && bunx svelte-check --tsconfig tsconfig.json --threshold error",
     "test:e2e": "bun test tests",
-    "build:apps": "for p in react vue solid astro sveltekit; do (cd playgrounds/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
+    "build:apps": "for p in react-vite vue-vite solid-vite astro sveltekit nextjs nuxt angular html; do (cd examples/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
     "test:update-screenshots": "UPDATE_SNAPSHOTS=1 bun test tests/visual.test.ts",
     "check": "bun run build && bun run typecheck && bun run test && bun run build:apps && bun run test:e2e",
-    "dev": "cd apps/site && bun run dev"
+    "dev": "cd apps/site && bun run dev",
+    "build:thumbs": "bun tools/build-thumbs.ts",
+    "build:cli": "cd packages/cli && bun run build",
+    "build:theme": "cd packages/theme && bun run build"
   },
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
@@ -33,6 +38,7 @@
     "@types/bun": "latest",
     "@types/pngjs": "^6.0.5",
     "axe-core": "^4.14.1",
+    "jsqr": "^1.4.0",
     "pixelmatch": "^8.0.0",
     "playwright-core": "^1.65.2",
     "pngjs": "^7.0.0",

@@ -1,0 +1,20 @@
+{
+  "name": "@prismora/example-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && astro dev",
+    "build": "prismora theme build && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "astro": "^5"
+  },
+  "devDependencies": { "prismora": "workspace:*" }
+}

@@ -9,6 +9,8 @@ import { createComponent } from '../create-component';
 export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   placeholder?: string;
+  /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
+  autocomplete?: string;
   /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
   options?: unknown[];
   /** URL of the options (JSON). */

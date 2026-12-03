@@ -1,7 +1,28 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { DOC_NAV } from '$lib/docs';
-  let { children } = $props();
+  let { data, children } = $props();
+
+  // On this page: highlight the section being read.
+  let active = $state('');
+  $effect(() => {
+    const ids = data.headings.map((h) => h.id);
+    active = ids[0] ?? '';
+    if (!ids.length) return;
+    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+    const pick = () => {
+      // The last heading above the reading line (a third down the viewport); the first one before any is reached.
+      const line = innerHeight / 3;
+      let current = els[0]?.id ?? '';
+      for (const el of els) { if (el.getBoundingClientRect().top <= line) current = el.id; else break; }
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = els.at(-1)?.id ?? current;
+      active = current;
+    };
+    pick();
+    addEventListener('scroll', pick, { passive: true });
+    addEventListener('resize', pick);
+    return () => { removeEventListener('scroll', pick); removeEventListener('resize', pick); };
+  });
 </script>
 
 <div class="pm-container doc-shell">
@@ -21,5 +42,21 @@
       {/each}
     {/each}
   </nav>
-  <article class="prose">{@render children()}</article>
+  <div class="doc-main">
+    <article class="prose">{@render children()}</article>
+    {#if data.prev || data.next}
+      <nav class="doc-pager" aria-label="Docs pages">
+        {#if data.prev}<a href={data.prev.href} rel="prev"><span class="pm-text-xs pm-muted">Previous</span>{data.prev.label}</a>{:else}<span></span>{/if}
+        {#if data.next}<a href={data.next.href} rel="next" class="next"><span class="pm-text-xs pm-muted">Next</span>{data.next.label}</a>{/if}
+      </nav>
+    {/if}
+  </div>
+  {#if data.headings.length > 1}
+    <nav class="doc-toc" aria-label="On this page">
+      <strong class="pm-text-xs">On this page</strong>
+      {#each data.headings as h}
+        <a href="#{h.id}" data-level={h.level} aria-current={active === h.id ? 'location' : undefined}>{h.text}</a>
+      {/each}
+    </nav>
+  {/if}
 </div>

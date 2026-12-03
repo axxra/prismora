@@ -21,8 +21,16 @@
       padding-inline-end: var(--_px);
       display: flex;
       align-items: center;
+      /* The system chevron, not the browser's "▼" glyph: drawn as a mask so it takes the text colour. */
       &::picker-icon {
-        color: var(--pm-color-fg-muted);
+        content: "";
+        flex: none;
+        inline-size: 1em;
+        block-size: 1em;
+        margin-inline-start: auto;
+        background: var(--pm-color-fg-muted);
+        mask: var(--pm-chevron) center / contain no-repeat;
+        @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
         @media (prefers-reduced-motion: no-preference) {
           transition: rotate var(--pm-duration-normal) var(--pm-ease-standard);
         }

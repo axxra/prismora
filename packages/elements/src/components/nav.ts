@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, defineElement } from '../base';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
-import { COMPACT_QUERY, isMobile } from '../sheet';
+import { COMPACT_QUERY, isMobile, onMobileChange } from '../sheet';
 import { countLabel, formatCount } from '../count';
 import { namedIcon } from '../named-icon';
 
@@ -22,6 +22,7 @@ import { namedIcon } from '../named-icon';
 export class PmNav extends PmElement {
   static override componentName = 'nav';
   static override styles = [...PmElement.styles, navCss, css`:host { display: block; }
+    .pm-nav-list { display: contents; }
     @media (width < 40rem) { :host([mobile-variant='none'][data-native]) { display: none; } }
     :host([data-bar]) { position: fixed; z-index: var(--pm-z-sticky, 100); inset: auto 0 0 0; inline-size: auto !important; }`];
   static override properties: PropertyDeclarations = {
@@ -45,10 +46,14 @@ export class PmNav extends PmElement {
     super.connectedCallback();
     if (this.autoCurrent) queueMicrotask(() => this.syncCurrent());
     if (typeof matchMedia === 'function') { this.#mq ??= matchMedia(COMPACT_QUERY); this.#mq.addEventListener('change', this.#onMq); this.#onMq(); }
+    // A `mobile` switch on any ancestor (or setMobile) must move between sidebar and tab bar at once.
+    this.#offMobile = onMobileChange(() => { this.#onMq(); this.requestUpdate(); });
   }
+  #offMobile?: () => void;
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#mq?.removeEventListener('change', this.#onMq);
+    this.#offMobile?.();
     if (this.#ownsInset) document.documentElement.style.removeProperty('--pm-bottom-inset');
   }
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -81,7 +86,10 @@ export class PmNav extends PmElement {
   }
   #ownsInset = false;
   override render() {
-    return html`<nav class="pm-nav" part="base" aria-label=${this.label ?? nothing} ?data-collapsed=${this.collapsed && !this._bar} ?data-bar=${this._bar}><slot></slot></nav>`;
+    // Items placed directly in the nav (no pm-nav-group) are role="listitem": give them their list.
+    const flat = this.children.length > 0 && [...this.children].every((c) => c.localName === 'pm-nav-item');
+    const slot = html`<slot @slotchange=${() => this.requestUpdate()}></slot>`;
+    return html`<nav class="pm-nav" part="base" aria-label=${this.label ?? nothing} ?data-collapsed=${this.collapsed && !this._bar} ?data-bar=${this._bar}>${flat ? html`<div role="list" class="pm-nav-list">${slot}</div>` : slot}</nav>`;
   }
 }
 
@@ -157,6 +165,11 @@ export class PmNavItem extends PmElement {
     return { badge: html`<span class="pm-nav-count" part="count" aria-hidden="true" ?data-dot=${this.dot}>${this.dot ? '' : text}</span>`, spoken };
   }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
+  /** A nav shown in a drawer (a `popover` ancestor, as in the app shell on phones) closes it when a link is followed. */
+  #closeDrawer = () => {
+    const drawer = this.closest<HTMLElement>('[popover]');
+    try { if (drawer?.matches(':popover-open')) drawer.hidePopover(); } catch { /* not a popover in this browser */ }
+  };
   get #children() { return [...this.children].filter((c): c is PmNavItem => c instanceof PmNavItem); }
   get #depth() { let d = 0; let p = this.parentElement?.closest('pm-nav-item'); while (p) { d++; p = p.parentElement?.closest('pm-nav-item'); } return d; }
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -205,7 +218,7 @@ export class PmNavItem extends PmElement {
       : this.disabled
         ? html`<a class="pm-nav-link" part="link" style=${style} aria-disabled="true" role="link" title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`
         : html`<a class="pm-nav-link" part="link" style=${style} href=${this.href ?? nothing} aria-current=${this.current ? 'page' : nothing}
-            title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`;
+            title=${name ?? nothing} aria-label=${name ?? nothing} @click=${this.#closeDrawer}>${inner}</a>`;
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${collapsed}>${link}
       ${parent ? html`<div role="list" class="pm-nav-children" ?hidden=${!this.expanded || collapsed}><slot @slotchange=${() => this.requestUpdate()}></slot></div>` : html`<slot hidden></slot>`}
     </div>`;

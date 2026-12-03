@@ -1,0 +1,113 @@
+/* Page layout: split, switcher, scroll lanes and the app shell. Page-level only (never adopted by component
+   shadow roots), so single-element bundles stay small. */
+/* Layout variables apply only where they are set: a gap or column size on an outer stack must not leak into the
+   stacks, clusters and grids nested inside it. (Browsers without @property inherit them, as before.) */
+@property --pm-gap { syntax: "*"; inherits: false; }
+@property --pm-grid-min { syntax: "*"; inherits: false; }
+@property --pm-side { syntax: "*"; inherits: false; }
+@property --pm-split-min { syntax: "*"; inherits: false; }
+@property --pm-split-align { syntax: "*"; inherits: false; }
+@property --pm-switch-at { syntax: "*"; inherits: false; }
+@property --pm-col { syntax: "*"; inherits: false; }
+@layer pm.utilities {
+  /* Two parts side by side that stack when there is no room (no media query): the first is a sidebar of
+     --pm-side width, the rest takes the remaining space and wraps below once it would be narrower than --pm-split-min.
+     data-side="end" puts the sidebar second (summaries, order totals). */
+  .pm-split { display: flex; flex-wrap: wrap; align-items: var(--pm-split-align, flex-start); gap: var(--pm-gap, var(--pm-space-6)); }
+  .pm-split > * { min-inline-size: 0; }
+  .pm-split > :first-child { flex: 1 1 var(--pm-side, 18rem); }
+  .pm-split > :last-child { flex: 999 1 0; min-inline-size: min(100%, var(--pm-split-min, 55%)); }
+  .pm-split[data-side="end"] > :first-child { flex: 999 1 0; min-inline-size: min(100%, var(--pm-split-min, 55%)); }
+  .pm-split[data-side="end"] > :last-child { flex: 1 1 var(--pm-side, 18rem); min-inline-size: 0; }
+  /* Equal columns that become a single column below --pm-switch-at (container width, not viewport). */
+  .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); }
+  .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--pm-switch-at, 40rem) - 100%) * 999); min-inline-size: 0; }
+  /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */
+  .pm-scroll-x {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--pm-col, min(85%, 18rem));
+    gap: var(--pm-gap, var(--pm-space-4));
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--pm-space-1);
+    padding-block-end: var(--pm-space-2);
+    & > * { scroll-snap-align: start; }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  }
+
+  /* ---------- App shell: <div class="pm-app" mobile> <aside class="pm-app-side">…<pm-nav></aside>
+     <div class="pm-app-main"><header class="pm-app-bar">…</header><main class="pm-app-content">…</main></div></div>
+     Sidebar on wide screens; on phones only the nav stays and pm-nav (with mobile) becomes the bottom tab bar. ---------- */
+  .pm-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-block-size: 100dvh;
+    background: var(--pm-color-bg-canvas);
+    color: var(--pm-color-fg);
+  }
+  .pm-app-side {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+    inline-size: var(--pm-app-side, 16rem);
+    block-size: 100dvh;
+    padding: var(--pm-space-4) var(--pm-space-3);
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--pm-color-border);
+    background: var(--pm-color-bg-subtle);
+  }
+  .pm-app-main { display: flex; flex-direction: column; min-inline-size: 0; }
+  .pm-app-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--pm-z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    min-block-size: 3.5rem;
+    padding-inline: var(--pm-space-4);
+    border-block-end: 1px solid var(--pm-color-border);
+    background: color-mix(in oklab, var(--pm-color-bg-canvas) 88%, transparent);
+    backdrop-filter: blur(12px);
+    @supports not (backdrop-filter: blur(1px)) { background: var(--pm-color-bg-canvas); }
+  }
+  .pm-app-content { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); padding: var(--pm-space-6) var(--pm-space-4); inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; }
+  .pm-app-content > * { min-inline-size: 0; }
+  /* The sidebar may carry `popover` (so phones can open it as a drawer): on wide screens it stays in the page. */
+  .pm-app-side:where([popover]) { inset: auto; inset-block-start: 0; margin: 0; border-width: 0; border-inline-end-width: 1px; color: inherit; }
+  /* Menu button for the drawer: <pm-button class="pm-app-menu" popovertarget="app-side">; phones without a tab bar only. */
+  .pm-app-menu { display: none; }
+  @media (width < 40rem) {
+    .pm-app { grid-template-columns: minmax(0, 1fr); }
+    .pm-app-content { padding-block: var(--pm-space-4); }
+    /* Native mobile (pm-nav became the bottom tab bar): only the nav stays. */
+    .pm-app:has(pm-nav[data-bar]) .pm-app-side { display: contents; }
+    .pm-app:has(pm-nav[data-bar]) .pm-app-side > :not(pm-nav) { display: none; }
+    .pm-app:has(pm-nav[data-bar]) .pm-app-main { padding-block-end: calc(4.5rem + env(safe-area-inset-bottom)); }
+    /* Responsive web: the sidebar is an off-canvas drawer, opened by .pm-app-menu. */
+    .pm-app:not(:has(pm-nav[data-bar])) {
+      & .pm-app-menu { display: inline-flex; }
+      & .pm-app-side:not(:popover-open) { display: none; }
+      & .pm-app-side:popover-open {
+        position: fixed;
+        inset-inline: 0 auto;
+        inline-size: min(100% - 3rem, 20rem);
+        max-block-size: none;
+        background: var(--pm-color-bg-surface);
+        box-shadow: var(--pm-elevation-4);
+        &::backdrop { background: var(--pm-color-overlay); }
+        @media (prefers-reduced-motion: no-preference) {
+          transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
+          @starting-style { translate: -100% 0; }
+          &:dir(rtl) { @starting-style { translate: 100% 0; } }
+        }
+      }
+    }
+  }
+}

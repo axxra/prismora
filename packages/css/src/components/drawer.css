@@ -33,6 +33,17 @@
     border-start-end-radius: var(--pm-radius-2xl);
     @media (prefers-reduced-motion: no-preference) { translate: 0 100%; }
   }
+  :where(.pm-drawer[data-side="top"]) {
+    inline-size: 100vw;
+    block-size: auto;
+    max-block-size: 85dvh;
+    inset: 0 0 auto 0;
+    border-inline: 0;
+    border-block-end: 1px solid var(--pm-sf-border);
+    border-end-start-radius: var(--pm-radius-2xl);
+    border-end-end-radius: var(--pm-radius-2xl);
+    @media (prefers-reduced-motion: no-preference) { translate: 0 -100%; }
+  }
   :is(.pm-drawer[open]):where(:not([data-closing])) {
     @media (prefers-reduced-motion: no-preference) {
       translate: 0 0;
@@ -40,6 +51,7 @@
     }
   }
   :where(.pm-drawer[data-side="start"]) { --_from: -100% 0; }
-  :where(.pm-drawer[data-side="bottom"]) { --_from: 0 100%; }
   :where(.pm-drawer):dir(rtl) { --_from: -100% 0; }
+  :where(.pm-drawer[data-side="bottom"]) { --_from: 0 100%; }
+  :where(.pm-drawer[data-side="top"]) { --_from: 0 -100%; }
 }

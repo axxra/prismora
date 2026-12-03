@@ -2,7 +2,7 @@
   import Code from '$lib/components/Code.svelte';
 </script>
 
-<svelte:head><title>AI, MCP & CLI — Prismora</title></svelte:head>
+
 
 <h1>AI, MCP &amp; CLI</h1>
 <p class="lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>
@@ -38,11 +38,11 @@
 </table>
 
 <h2>CLI</h2>
-<Code code={`bunx prismora init                        # detect framework, add CSS + no-flash script
-bunx prismora theme generate --seed "#0ea5e9" --surface glass -o theme.css
-bunx prismora theme build prismora.theme.ts -o theme.css
-bunx prismora theme import "https://prismora.design/generator#t=1.…" -o theme.css
-bunx prismora doctor                      # contrast audit of your theme`} />
+<Code code={`npx prismora init                         # interactive: framework, theme, files to change
+npx prismora theme generate --seed "#0ea5e9" --surface glass -o theme.css
+npx prismora theme build prismora.theme.ts -o theme.css
+npx prismora theme import "https://prismora.design/generator#t=1.…" -o theme.css
+npx prismora doctor                      # contrast audit of your theme`} />
 
 <h2>Drop-in agent instructions</h2>
 <p>Paste this into your project's <code>AGENTS.md</code> or <code>CLAUDE.md</code>:</p>

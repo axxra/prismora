@@ -15,8 +15,13 @@ export class PmTimeline extends PmElement {
   static override properties: PropertyDeclarations = { label: {} };
   declare label?: string;
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'list'); }
+  // The list's name belongs on the element with role="list" (an inner named element would sit between list and items).
+  override updated(changed: Map<PropertyKey, unknown>) {
+    super.updated?.(changed);
+    if (changed.has('label')) { if (this.label) this.setAttribute('aria-label', this.label); else if (changed.get('label')) this.removeAttribute('aria-label'); }
+  }
   override render() {
-    return html`<div part="base" aria-label=${this.label ?? nothing}><slot></slot></div>`;
+    return html`<div part="base"><slot></slot></div>`;
   }
 }
 

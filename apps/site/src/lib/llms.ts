@@ -1,4 +1,5 @@
 import { CATALOG } from '@prismora/elements/catalog';
+import { PATTERNS } from '@prismora/elements/patterns';
 import { COMPONENTS, TOP_LEVEL, pascalName, type ApiComponent } from './api';
 import { DOC_NAV } from './docs';
 
@@ -20,7 +21,10 @@ export const RULES = `## Rules for agents
 - Typography: data-font="system|inter|figtree|jakarta|manrope|grotesk|friendly|editorial" on any element switches font pairings; load fonts with import '@prismora/fonts/pairing-<id>'.
   Long-form text: class="pm-prose". Text utilities: pm-text-xs…5xl, pm-heading, pm-lead, pm-eyebrow, pm-font-mono, pm-truncate, pm-line-clamp, pm-tabular.
 - Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/theme defineTheme({ seed }).
-- CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…`;
+- CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
+- Setup: \`npx prismora init --yes --framework <next|react|nuxt|vue|sveltekit|svelte|solid|astro|angular|html> --json\` wires CSS, theme and the no-flash script.
+- Whole screens: start from a template (\`npx prismora add <template> --framework <fw>\` or the MCP tool scaffold_page), then replace the sample data.
+- Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; app shell: pm-app, pm-app-side, pm-app-main, pm-app-bar, pm-app-content.`;
 
 export function llmsIndex(): string {
   const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');
@@ -41,9 +45,13 @@ ${docs}
 ## Components
 ${comps}
 
+## Templates
+${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${p.category}): ${p.description}`).join('\n')}
+
 ## Optional
 - [Full API for every component](${SITE}/llms-full.txt)
-- MCP server: \`bunx @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page)
+- [Reference app per framework](https://github.com/axxra/prismora/tree/main/examples)
+- MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page)
 `;
 }
 

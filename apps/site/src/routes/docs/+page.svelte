@@ -2,10 +2,10 @@
   import Code from '$lib/components/Code.svelte';
 </script>
 
-<svelte:head><title>Getting started — Prismora</title></svelte:head>
+
 
 <h1>Getting started</h1>
-<p class="lead">Prismora has three layers. Use as many as you need.</p>
+<p class="lead">Prismora comes in four parts. Use as many as you need.</p>
 
 <table>
   <thead><tr><th>Layer</th><th>Package</th><th>What it gives you</th></tr></thead>
@@ -17,9 +17,62 @@
   </tbody>
 </table>
 
+<h2>Quick start</h2>
+<p>In your project folder, run:</p>
+<Code code={`npx prismora init     # or: bunx / pnpm dlx / yarn dlx prismora init`} label="Terminal" />
+<p>It detects your framework and package manager, asks a few questions with sensible defaults, shows every file it will change, and waits for your confirmation:</p>
+<Code code={`Prismora init · detected Next.js (pnpm)
+
+✔ Which framework does this project use? Next.js
+✔ Brand colour (any CSS colour) #0ea5e9
+✔ Surface style Glass
+✔ Corners Rounded
+✔ Density Comfortable
+✔ Fonts Inter
+✔ Default colour mode Follow the system
+✔ On phones Native feel
+✔ Where should the theme CSS go? src/app/prismora.theme.css
+✔ Add the imports and no-flash script to your app files? Yes
+✔ Install the packages with pnpm? Yes
+✔ Add Prismora notes to AGENTS.md for AI coding agents? Yes
+✔ Set up the Prismora MCP server for Claude Code
+
+Changes:
+  + prismora.theme.ts                  theme config (edit it, then run prismora theme build)
+  + src/app/prismora.theme.css         generated theme CSS
+  + prismora.json                      project settings for prismora add
+  ~ src/app/layout.tsx                 Prismora styles and no-flash script in the root layout
+  + AGENTS.md                          notes for AI coding agents
+  + .mcp.json                          Prismora MCP server for AI agents
+
+✔ Write 6 files? Yes`} label="Example session" />
+<p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a <a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a> showing the result. Then start from a template:</p>
+<Code code={`npx prismora add dashboard --write   # into your routes folder, in your framework's syntax
+npx prismora list patterns            # every template`} />
+
+<h3>In CI, scripts and AI agents</h3>
+<p>Pass answers as flags to skip the questions. <code>--json</code> prints a machine-readable result; <code>--dry-run</code> shows the changes without writing.</p>
+<Code code={`npx prismora init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
+  --density compact --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
+<table>
+  <thead><tr><th>Flag</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td><code>--framework</code></td><td>next · react · nuxt · vue · sveltekit · svelte · solid · astro · angular · html</td></tr>
+    <tr><td><code>--seed</code></td><td>any CSS colour</td></tr>
+    <tr><td><code>--surface</code> · <code>--radius</code> · <code>--density</code></td><td>as in the theme config</td></tr>
+    <tr><td><code>--font</code></td><td>system · inter · figtree · jakarta · manrope · grotesk · friendly · editorial</td></tr>
+    <tr><td><code>--mode</code> · <code>--mobile</code></td><td>system · light · dark &nbsp;/&nbsp; native · web</td></tr>
+    <tr><td><code>--css</code></td><td>where to write the theme CSS</td></tr>
+    <tr><td><code>--no-install</code> · <code>--no-wire</code> · <code>--agents</code> · <code>--mcp</code></td><td>skip installing · skip editing app files · add AGENTS.md notes · claude, cursor or vscode</td></tr>
+  </tbody>
+</table>
+
+<h2>Or set it up by hand</h2>
+<p>These are the steps <code>init</code> performs. The <a href="/docs/frameworks">framework guide</a> shows where each piece goes.</p>
+
 <h2>1. Install</h2>
-<Code code={`bun add @prismora/css @prismora/elements
-# or: npm i / pnpm add / yarn add`} />
+<Code code={`npm install @prismora/css @prismora/elements @prismora/theme
+# plus your framework's wrapper: @prismora/react, vue, svelte, solid or angular`} />
 
 <h2>2. Load the foundation, then import what you use</h2>
 <Code code={`import '@prismora/css/foundation.css';  // tokens, default theme, base styles (≈7 KB gzip)
@@ -50,12 +103,13 @@ export default defineTheme({
   themes: { midnight: { seed: '#8b5cf6', scheme: 'dark' } },
   components: { button: { variant: 'soft' } },
 });`} />
-<Code code={`bunx prismora theme build prismora.theme.ts -o src/prismora.theme.css`} />
+<Code code={`npx prismora theme build prismora.theme.ts -o src/prismora.theme.css`} />
 
 <h2>Prevent theme flashing</h2>
-<p>Inline the no-flash script in <code>&lt;head&gt;</code> so the saved mode and theme apply before the first paint:</p>
+<p>Inline the no-flash script near the top of <code>&lt;head&gt;</code> (after <code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>
 <Code code={`import { noFlashScript } from '@prismora/theme';
 // <script>{noFlashScript}<\/script> in your document head`} />
+<p>Problems? See <a href="/docs/troubleshooting">Troubleshooting and FAQ</a>.</p>
 
 <h2>Shared control API</h2>
 <p>Every component accepts the same design attributes, so humans and AI agents only need to learn them once:</p>

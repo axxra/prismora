@@ -105,7 +105,13 @@
   :where(.pm-button[data-size="xl"]) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
 
   /* Icon-only button: square, needs aria-label */
-  :where(.pm-button[data-icon]) { --_px: 0; inline-size: var(--_h); }
+  :where(.pm-button[data-icon]) {
+    --_px: 0;
+    inline-size: var(--_h);
+    /* The glyph is the whole label: a little larger than in a text button. */
+    --pm-icon-size: 1.3em;
+    & > svg { inline-size: 1.3em; block-size: 1.3em; }
+  }
 
   /* Loading: keep width, show spinner, block interaction */
   :where(.pm-button[data-loading]) {

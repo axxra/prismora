@@ -1,4 +1,4 @@
-<svelte:head><title>Accessibility — Prismora</title></svelte:head>
+
 
 <h1>Accessibility</h1>
 <p class="lead">Accessibility is built into the tokens and the components, not bolted on.</p>

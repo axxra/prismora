@@ -28,11 +28,13 @@ export class PmSelect extends PmFormControl {
   static override styles = [...PmFormControl.styles, inputCss, selectCss];
   static override componentName = 'select';
   static override properties: PropertyDeclarations = {
-    placeholder: {}, options: { type: Array }, src: {}, loader: { attribute: false }, mapOption: { attribute: false },
+    placeholder: {}, autocomplete: {}, options: { type: Array }, src: {}, loader: { attribute: false }, mapOption: { attribute: false },
     optionsPath: { attribute: 'options-path' }, valueKey: { attribute: 'value-key' }, labelKey: { attribute: 'label-key' }, groupKey: { attribute: 'group-key' },
   };
   /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   declare placeholder?: string;
+  /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
+  declare autocomplete?: string;
   /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
   declare options?: (string | SelectOption | { group: string; options: (string | SelectOption)[] })[];
   /** URL of the options (JSON). */
@@ -123,6 +125,7 @@ export class PmSelect extends PmFormControl {
       class="pm-select"
       id=${this.controlId}
       name=${ifDefined(this.name)}
+      autocomplete=${ifDefined(this.autocomplete as never)}
       data-size=${ifDefined(this.size)}
       ?required=${this.required}
       ?disabled=${this.disabled}

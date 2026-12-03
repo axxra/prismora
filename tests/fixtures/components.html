@@ -12,6 +12,75 @@
 <body>
   <main>
   <h1>Fixture</h1>
+  <section id="new-b">
+    <pm-input id="mask" label="Phone" mask="(999) 999-9999"></pm-input>
+    <pm-input id="pwd" label="New password" type="password" strength></pm-input>
+    <pm-theme-switch id="ts"></pm-theme-switch>
+    <pm-theme-switch id="ts2" variant="toggle"></pm-theme-switch>
+    <pm-drawer id="dr-top" side="top" heading="Filters">Top drawer</pm-drawer>
+    <pm-form id="pf"><form id="pf-form" class="pm-stack">
+      <pm-input id="pf-email" label="Email" name="email" type="email" required></pm-input>
+      <pm-checkbox-group id="cg" label="Topics" name="topics" value="a" max="2" required><pm-choice value="a">Alpha</pm-choice><pm-choice value="b">Beta</pm-choice><pm-choice value="c">Gamma</pm-choice></pm-checkbox-group>
+      <pm-radio-group id="rc" label="Plan" name="plan" value="solo" variant="card"><pm-radio value="solo" description="1 seat">Solo</pm-radio><pm-radio value="team" description="10 seats">Team</pm-radio></pm-radio-group>
+      <pm-button id="pf-submit" type="submit">Save</pm-button>
+    </form></pm-form>
+    <pm-chat id="chat" label="Support chat" style="block-size: 8rem"><pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message><pm-chat-message id="msg-me" from="me" status="Failed to send">Hi</pm-chat-message></pm-chat>
+    <pm-composer id="comp" label="Message"></pm-composer>
+    <pm-countdown id="cd" to="2" label="Starts in"></pm-countdown>
+    <pm-format-number id="nm" value="1234.5" format="currency" currency="EUR" locale="en-GB"></pm-format-number>
+    <pm-back-to-top id="btt" threshold="100"></pm-back-to-top>
+  </section>
+  <section id="new-c">
+    <button id="m2-btn" popovertarget="m2" aria-haspopup="menu">More actions</button>
+    <pm-menu id="m2">
+      <button role="menuitem" id="m2-a">Rename</button>
+      <button role="menuitem" id="m2-sub-btn" popovertarget="m2-sub" aria-haspopup="menu">Move to</button>
+      <pm-menu id="m2-sub"><button role="menuitem" id="m2-s1">Inbox</button><button role="menuitem" id="m2-s2">Archive</button></pm-menu>
+      <button role="menuitemcheckbox" id="m2-c" aria-checked="false">Details</button>
+      <div role="group" aria-label="Sort"><button role="menuitemradio" id="m2-r1" aria-checked="true">By name</button><button role="menuitemradio" id="m2-r2" aria-checked="false">By date</button></div>
+    </pm-menu>
+    <pm-menubar id="mb" label="App">
+      <button id="mb-1" popovertarget="mb-m1">File</button><pm-menu id="mb-m1"><button role="menuitem" id="mb-new">New</button><button role="menuitem">Open</button></pm-menu>
+      <button id="mb-2" popovertarget="mb-m2">Edit</button><pm-menu id="mb-m2"><button role="menuitem" id="mb-undo">Undo</button></pm-menu>
+    </pm-menubar>
+    <a id="hc-a" href="#new-c">Ada</a>
+    <pm-popover id="hc" trigger="hover" for="hc-a" placement="top" aria-label="Ada Lovelace"><p>Card</p><a id="hc-link" href="#new-c">Profile</a></pm-popover>
+  </section>
+  <section id="new-d">
+    <pm-code-block id="cblock" label="demo.ts" line-numbers max-lines="2">const a = 1;
+      const b = "two";
+      // three
+      export { a, b };</pm-code-block>
+    <pm-qr-code id="qr" value="https://prismora.design" label="Open prismora.design"></pm-qr-code>
+    <pm-qr-code id="qr-long" value="" label="Empty"></pm-qr-code>
+    <pm-virtual-list id="vl" label="Rows" item-height="30" height="150px" style="inline-size: 16rem"></pm-virtual-list>
+    <form id="sig-form"><pm-signature id="sig" label="Sign" name="sig" required style="inline-size: 20rem"></pm-signature></form>
+    <button id="tour-t1">First target</button> <button id="tour-t2">Second target</button>
+    <pm-tour id="tour" steps='[{"target":"#tour-t1","title":"One","text":"First"},{"target":"#tour-t2","title":"Two"},{"title":"Three"}]'></pm-tour>
+  </section>
+  <section id="new-e">
+    <form id="pick-form">
+      <pm-cascader id="casc" label="Location" name="city" required style="inline-size: 16rem" options='[{"value":"de","label":"Germany","children":[{"value":"de-be","label":"Berlin","children":[{"value":"mitte","label":"Mitte"},{"value":"kreuzberg","label":"Kreuzberg"}]},{"value":"de-by","label":"Bavaria","children":[{"value":"munich","label":"Munich"},{"value":"nuremberg","label":"Nuremberg"}]}]},{"value":"jp","label":"Japan","children":[{"value":"jp-13","label":"Tokyo","children":[{"value":"shibuya","label":"Shibuya"},{"value":"shinjuku","label":"Shinjuku"}]}]},{"value":"is","label":"Iceland","disabled":true}]'></pm-cascader>
+      <pm-tree-select id="ts-one" label="Folder" name="folder" style="inline-size: 16rem" options='[{"value":"docs","label":"Documents","children":[{"value":"invoices","label":"Invoices"},{"value":"contracts","label":"Contracts"},{"value":"reports","label":"Reports","children":[{"value":"q1","label":"Q1 report"},{"value":"q2","label":"Q2 report"}]}]},{"value":"media","label":"Media","children":[{"value":"photos","label":"Photos"},{"value":"video","label":"Video"}]},{"value":"archive","label":"Archive"}]'></pm-tree-select>
+      <pm-tree-select id="ts-many" label="Folders" name="folders" multiple searchable style="inline-size: 16rem" options='[{"value":"docs","label":"Documents","children":[{"value":"invoices","label":"Invoices"},{"value":"contracts","label":"Contracts"},{"value":"reports","label":"Reports","children":[{"value":"q1","label":"Q1 report"},{"value":"q2","label":"Q2 report"}]}]},{"value":"media","label":"Media","children":[{"value":"photos","label":"Photos"},{"value":"video","label":"Video"}]},{"value":"archive","label":"Archive"}]'></pm-tree-select>
+      <pm-transfer id="tr" label="Columns" name="cols" required value='["name"]' style="inline-size: 30rem" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"},{"value":"role","label":"Role"},{"value":"team","label":"Team"},{"value":"status","label":"Status"},{"value":"created","label":"Created"},{"value":"last","label":"Last active"}]'></pm-transfer>
+    </form>
+  </section>
+  <section id="new-f">
+    <pm-scheduler id="sch" label="Team calendar" date="2026-12-14" start-hour="8" end-hour="18" style="inline-size: 60rem" events='[{"id":"1","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"2","title":"Design review","start":"2026-12-14T10:00","end":"2026-12-14T11:30","tone":"secondary"},{"id":"3","title":"Customer call","start":"2026-12-14T10:30","end":"2026-12-14T11:00","tone":"success"},{"id":"4","title":"Lunch","start":"2026-12-15T12:00","end":"2026-12-15T13:00","tone":"neutral"},{"id":"5","title":"Sprint planning","start":"2026-12-16T14:00","end":"2026-12-16T16:00"},{"id":"6","title":"Release","start":"2026-12-17T00:00","end":"2026-12-17T23:59","allDay":true,"tone":"warning"},{"id":"7","title":"1:1 with Grace","start":"2026-12-18T15:00","end":"2026-12-18T15:45","tone":"info"}]'></pm-scheduler>
+    <form id="ed-form"><pm-editor id="ed" label="Notes" name="notes" required placeholder="Write here" value="<p>Hello <b>world</b></p><script>alert(1)</script><p onclick='x()'>Safe <a href='javascript:alert(1)'>bad link</a> <a href='https://example.com' target='_blank'>good link</a></p>" style="inline-size: 30rem"></pm-editor></form>
+  </section>
+  <section id="new-a">
+    <pm-chart id="ch" type="bar" label="Orders per day" labels="Mon,Tue,Wed,Thu" series='[{"name":"Web","values":[10,20,30,40]},{"name":"App","values":[5,15,10,20]}]' style="inline-size: 30rem"></pm-chart>
+    <pm-chart id="ch-donut" type="donut" label="Traffic" labels="Search,Direct,Social" values="50,30,20" style="inline-size: 16rem"></pm-chart>
+    <pm-chart id="ch-empty" label="Nothing yet" style="inline-size: 16rem"></pm-chart>
+    <pm-sparkline id="sp" values="1,4,2,8" label="Trend"></pm-sparkline>
+    <pm-meter id="mt" label="Storage" value="90" low="60" high="85" optimum="20"></pm-meter>
+    <pm-description-list id="dl" label="Order"><pm-description-item label="Status">Paid</pm-description-item><pm-description-item label="Total">$40</pm-description-item></pm-description-list>
+    <pm-banner id="bn" tone="info" dismissible storage-key="fixture">Maintenance tonight. <a href="#x">Details</a></pm-banner>
+    <pm-image id="im" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%237c5cff'/%3E%3C/svg%3E" alt="Purple block" ratio="4/3" loading="eager" zoomable style="inline-size: 12rem"></pm-image>
+    <pm-image id="im-bad" src="data:image/png;base64,AAAA" alt="Missing photo" ratio="1/1" loading="eager" style="inline-size: 6rem"></pm-image>
+  </section>
   <form id="f">
     <pm-segmented id="seg" name="view" label="View" value="grid"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment><pm-segment value="board" disabled>Board</pm-segment><pm-segment value="cal">Calendar</pm-segment></pm-segmented>
     <pm-input id="inp" label="Search" name="q" clearable show-count maxlength="10"></pm-input>

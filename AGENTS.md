@@ -17,16 +17,17 @@ The full Stage 1 plan lives in `docs/PLAN.md`.
 | `packages/tokens` | `@prismora/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
 | `packages/css` | `@prismora/css` | Layered CSS: reset, base, themes, surfaces, components, utilities |
 | `packages/motion` | `@prismora/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/theme` | `@prismora/theme` | `defineTheme()` / `createTheme()`, switcher, no-FOUC script |
+| `packages/theme` | `@prismora/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./browser` is a 3 KB build of the runtime for pages without a bundler |
 | `packages/elements` | `@prismora/elements` | Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns` |
 | `packages/{react,vue,svelte,solid,angular}` | `@prismora/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
-| `packages/cli` | `prismora` | CLI: init, theme generate/build/import/export, add, list, tokens, validate, doctor |
-| `apps/site` | — | SvelteKit (adapter-static) docs, showcase, online theme generator |
-| `playgrounds/*` | — | Integration apps: html, react, vue, solid, astro, sveltekit |
+| `packages/cli` | `prismora` | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
+| `apps/site` | — | SvelteKit (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
+| `examples/*` | — | Reference apps, one per framework (react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |
+| `playgrounds/*` | — | Test fixtures: `html` (kitchen sink for a11y/visual tests), `treeshake` |
 | `tests/` | — | Browser tests: frameworks, a11y (axe), visual, site/generator, site-wide crawl, size budgets |
 
 ### Inside `packages/elements/src`
@@ -40,16 +41,18 @@ The full Stage 1 plan lives in `docs/PLAN.md`.
 | `remote.ts` | Server data for any element: `RemoteRequest` (debounce, abort, stale-response guard, loading/pending/error, retry), `buildUrl`, `fetchJson`, `pick`, `field` |
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
-| `catalog.ts`, `patterns.ts` | Demo markup, framework snippets and page patterns (DOM-free) |
+| `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
+| `patterns/` | Page templates by category (`app.ts`, `account.ts`, `commerce.ts`, `marketing.ts`, `flows.ts`, shared `shell.ts`); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
 | `styles/` | **Generated** from `packages/css` by `tools/build-css.ts`; never edit |
 
 ## Commands
 | Command | Does |
 |---|---|
-| `bun run build` | brand → CSS → elements → manifest → wrapper codegen |
+| `bun run build` | brand → CSS → elements → manifest → wrapper codegen → theme browser runtime → CLI bundle |
 | `bun run typecheck` | all packages, MCP/CLI and every wrapper (svelte-check included) |
 | `bun run test` | unit tests (`packages/*/test`) |
-| `bun run build:apps` | builds the 5 framework playgrounds and the site |
+| `bun run build:apps` | builds the 9 reference apps in `examples/` and the site |
+| `bun run build:thumbs` | template gallery thumbnails (`apps/site/static/thumbs`, committed); rerun after changing a template (needs the built site; `tests/seo.test.ts` fails when stale) |
 | `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`) |
 | `bun run check` | everything above, in order — run before calling work done |
 | `bun run dev` | docs site dev server |
@@ -97,7 +100,7 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Fallbacks must be lightweight custom CSS/JS (no polyfill dependencies) unless agreed otherwise.
 
 ## Component API contract (every component)
-`variant` (solid|soft|outline|ghost|link) · `tone` (accent|neutral|success|warning|danger|info) ·
+`variant` (solid|soft|outline|ghost|link) · `tone` (accent|secondary|neutral|success|warning|danger|info) ·
 `size` (xs|sm|md|lg|xl) · `surface` (flat|outline|gradient|glass|neumorphic) · `radius` · `density` · `motion`.
 Same names in HTML attributes, CSS `data-*` class API, and every framework wrapper.
 Icons by name: `icon-start` / `icon-end` where a component has start/end slots, `icon` where it has one icon
