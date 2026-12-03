@@ -2,7 +2,7 @@
  * @prismora/fonts — self-hosted variable fonts (SIL Open Font License 1.1, via Fontsource) and the pairings that use
  * them. Import only what you use; each file loads just the character subsets a page needs (unicode-range).
  *
- *   import '@prismora/fonts/pairing-inter';    // every font of a pairing
+ *   import '@prismora/fonts/pairing-inter.css';    // every font of a pairing
  *   import '@prismora/fonts/fraunces';          // or a single font
  *   <html data-font="inter">                    // apply a pairing (or set typography.font in your theme)
  */
@@ -46,4 +46,4 @@ export function pairingFonts(id: FontPairingId): FontName[] {
 }
 
 /** Module specifiers to import for a pairing, e.g. for a code snippet or a dynamic import. */
-export const pairingImport = (id: FontPairingId) => `@prismora/fonts/pairing-${id}`;
+export const pairingImport = (id: FontPairingId) => `@prismora/fonts/pairing-${id}.css`;

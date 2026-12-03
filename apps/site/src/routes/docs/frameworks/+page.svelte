@@ -24,6 +24,28 @@
   </tbody>
 </table>
 
+<h2>What <code>prismora init</code> sets up</h2>
+<p>Each of these is created with the framework's own starter, set up with <code>prismora init</code>, given a generated page with <code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in <code>tools/test-apps.ts</code>.</p>
+<table>
+  <thead><tr><th>Framework</th><th>What init changes</th></tr></thead>
+  <tbody>
+    {#each [
+      ['Next.js App Router', 'app/layout.tsx: styles, no-flash script, suppressHydrationWarning'],
+      ['Next.js Pages Router', 'pages/_app.tsx: styles; pages/_document.tsx: no-flash script'],
+      ['React Router 7 / Remix', 'app/root.tsx: styles and no-flash script; add --write also registers the route in app/routes.ts'],
+      ['TanStack Start', 'src/routes/__root.tsx: styles and no-flash script; add --write writes a file route'],
+      ['React + Vite, Preact + Vite', 'src/main.tsx: styles; index.html: no-flash script (Preact uses @prismora/react through preact/compat)'],
+      ['Vue + Vite, Nuxt', 'styles, custom-element config, no-flash script'],
+      ['Svelte + Vite, SvelteKit', 'styles in the entry or root layout; no-flash script in index.html / app.html'],
+      ['Solid + Vite (Solid 1 and 2), SolidStart', 'styles; elements registered in the browser entry; no-flash script'],
+      ['Angular', 'styles and no-flash script; CUSTOM_ELEMENTS_SCHEMA in components'],
+      ['Astro, Qwik, Lit, plain HTML', 'styles, elements and the no-flash script in the layout, root or index.html'],
+    ] as [name, what]}
+      <tr><td>{name}</td><td>{what}</td></tr>
+    {/each}
+  </tbody>
+</table>
+
 <h2>React 19 / Next.js</h2>
 <Code code={`import '@prismora/css/foundation.css';
 import { Button, Input, Switch, toast } from '@prismora/react';
@@ -53,6 +75,21 @@ export default function RootLayout({ children }) {
     </html>
   );
 }`} />
+
+<p>With the Pages Router, global CSS can only be imported in <code>pages/_app.tsx</code>, and the no-flash script goes in <code>pages/_document.tsx</code>:</p>
+<Code code={`// pages/_document.tsx
+import { Html, Head, Main, NextScript } from 'next/document';
+import { noFlashScript } from '@prismora/theme';
+
+export default function Document() {
+  return (
+    <Html lang="en" suppressHydrationWarning>
+      <Head><script dangerouslySetInnerHTML={{ __html: noFlashScript }} /></Head>
+      <body><Main /><NextScript /></body>
+    </Html>
+  );
+}`} />
+<p>React Router 7 (and Remix) and TanStack Start work the same way: import the CSS at the top of <code>app/root.tsx</code> or <code>src/routes/__root.tsx</code> and put the script first in <code>&lt;head&gt;</code>. Preact apps use <code>@prismora/react</code> through <code>preact/compat</code>, which the Preact Vite preset sets up.</p>
 
 <h2>Vue 3 / Nuxt</h2>
 <Code code={`// vite.config.ts
@@ -100,7 +137,9 @@ export default defineNuxtConfig({
 import type {} from '@prismora/solid';  // JSX typings for <pm-*>
 import '@prismora/elements/input';      // register only what you use
 
-<pm-input label="Name" prop:value={name()} on:pm-input={(e) => setName(e.target.value)} />`} />
+<pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />`} />
+
+<p>Solid 1 and Solid 2 are both typed. In SolidStart, register the elements in <code>src/entry-client.tsx</code> (they need a browser) and put <code>&lt;script innerHTML={'{'}noFlashScript{'}'} /&gt;</code> in the document in <code>src/entry-server.tsx</code>.</p>
 
 <h2>Angular</h2>
 <Code code={`import '@prismora/css/foundation.css';
@@ -116,12 +155,13 @@ import { PRISMORA_FORMS } from '@prismora/angular';
   template: \`<pm-input label="Name" [(ngModel)]="name"></pm-input>\`,
 })`} />
 
-<h2>Astro, Qwik, plain HTML, Bun</h2>
+<h2>Astro, Qwik, Lit, plain HTML, Bun</h2>
 <Code code={`---
 import '@prismora/css/foundation.css';
 ---
 <pm-button variant="soft">Works in Astro</pm-button>
 <script>import '@prismora/elements/button';<\/script>`} />
+<p>In Qwik, import <code>@prismora/elements/define</code> (or single elements) inside a <code>useVisibleTask$</code> in <code>src/root.tsx</code> so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
 <p>Without a bundler, use the standalone build, which registers everything: <code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code> with <code>prismora.css</code>.</p>
 
 <h2>Tailwind CSS v4</h2>

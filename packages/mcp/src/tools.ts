@@ -57,7 +57,7 @@ export function getComponent(name: string, framework: Framework = 'html') {
     docs: `${SITE}/components/${(entry?.childOf ?? c.tag).slice(3)}`,
     framework,
     example: demo ? snippet(demo, framework) : undefined,
-    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on:${e.name}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
+    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
   };
 }
 

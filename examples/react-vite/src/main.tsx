@@ -1,6 +1,6 @@
 // 1. Styles, once, before any component: tokens + base (foundation), the fonts of the pairing, then your theme.
 import '@prismora/css/foundation.css';
-import '@prismora/fonts/pairing-inter';
+import '@prismora/fonts/pairing-inter.css';
 import './prismora.theme.css';
 
 // Icons used by name (iconStart="moon") are registered once; import only the ones you use.

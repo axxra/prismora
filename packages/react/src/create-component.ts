@@ -19,7 +19,9 @@ export function createComponent<E extends HTMLElement, P extends object>(
     const rest: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(props)) {
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
-      else if (v === false) continue; // omit false booleans so attributes are absent
+      // Before the element is defined, false would become the attribute "false" (true), so it is omitted. Once defined,
+      // it is passed so the property is set to false (Preact would otherwise set a removed prop to "").
+      else if (v === false && (typeof customElements === 'undefined' || !customElements.get(tag))) continue;
       else rest[k] = v;
     }
     const latest = React.useRef(handlers);

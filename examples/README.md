@@ -11,7 +11,7 @@ binding, events, toasts and the light/dark toggle work, with no console errors.
 | [`vue-vite`](vue-vite) | Vue 3 + Vite | `@prismora/vue` | `v-model` |
 | [`nuxt`](nuxt) | Nuxt 4 | `@prismora/vue` | `v-model` |
 | [`sveltekit`](sveltekit) | SvelteKit (Svelte 5) | `@prismora/svelte` | `bind:value` |
-| [`solid-vite`](solid-vite) | Solid + Vite | `<pm-*>` + `@prismora/solid` typings | `prop:value` + `on:pm-input` |
+| [`solid-vite`](solid-vite) | Solid + Vite | `<pm-*>` + `@prismora/solid` typings | `prop:value` + `onPm-input` |
 | [`angular`](angular) | Angular (standalone, zoneless) | `<pm-*>` + `@prismora/angular` | `[(ngModel)]` |
 | [`astro`](astro) | Astro | `<pm-*>` | DOM events |
 | [`html`](html) | No build step | `prismora.standalone.js` | DOM events |

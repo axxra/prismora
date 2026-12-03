@@ -25,8 +25,12 @@ function reactStyle(css: string): string {
     const key = prop.startsWith('--') ? `'${prop}'` : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
     return `${key}: '${val}'`;
   });
+  // React's style type has no custom properties: cast when the style sets --pm-* variables.
+  if (parts.some((p) => p.startsWith("'--"))) { usesCssProperties = true; return `{{ ${parts.join(', ')} } as CSSProperties}`; }
   return `{{ ${parts.join(', ')} }}`;
 }
+/** Set by reactStyle while rendering one snippet (adds `import type { CSSProperties } from 'react'`). */
+let usesCssProperties = false;
 
 export type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'solid' | 'angular';
 export const FRAMEWORKS: Framework[] = ['html', 'react', 'vue', 'svelte', 'solid', 'angular'];
@@ -712,12 +716,19 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
     const wrap = n.tag.startsWith('pm-') && fw !== 'html' && fw !== 'solid' && fw !== 'angular';
     const name = wrap ? pascalName(n.tag) : n.tag;
     const attrs = n.attrs.map(([k, v]) => {
+      // Array attributes written as comma lists (labels="Jan,Feb") are typed arrays on the wrappers.
+      if (typeof v === 'string' && wrap && !isJson(v) && attrType(n.tag, k) === 'json' && v.includes(',')) {
+        const items = v.split(',').map((x) => x.trim());
+        v = JSON.stringify(items.every((x) => x !== '' && !Number.isNaN(Number(x))) ? items.map(Number) : items);
+      }
       // JSON-valued attributes (e.g. data-table columns/rows) become real values in frameworks.
       if (typeof v === 'string' && isJson(v) && n.tag.startsWith('pm-')) {
         if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camel(k)}={${v}}`;
         if (fw === 'vue' && wrap) return `:${k}='${v}'`;
         return `${k}='${v}'`;
       }
+      // popover="" means auto; JSX typings (Preact's in particular) only accept the keyword.
+      if ((fw === 'react' || fw === 'solid') && k === 'popover' && (v === true || v === '')) v = 'auto';
       if (fw === 'react') {
         const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k;
         if (v === true) return wrap ? key : `${key}=""`;
@@ -763,6 +774,19 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0): string {
   }).join('\n');
 }
 
+/** Icon names the markup uses (pm-icon name, icon / icon-start / icon-end on any element): they must be registered. */
+function usedIcons(nodes: (Node | string)[], acc = new Set<string>()) {
+  for (const n of nodes) {
+    if (typeof n === 'string') continue;
+    for (const [k, v] of n.attrs) {
+      if (typeof v !== 'string' || !/^[a-z0-9-]+$/.test(v)) continue;
+      if ((n.tag === 'pm-icon' && k === 'name') || (n.tag.startsWith('pm-') && ['icon', 'icon-start', 'icon-end'].includes(k))) acc.add(v);
+    }
+    usedIcons(n.children, acc);
+  }
+  return acc;
+}
+
 function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
   for (const n of nodes) {
     if (typeof n === 'string') continue;
@@ -779,27 +803,34 @@ function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
  */
 export function snippet(html: string, fw: Framework, name = 'Demo'): string {
   const nodes = parse(html);
+  usesCssProperties = false;
   const body = render(nodes, fw);
+  const iconNames = [...usedIcons(nodes)].sort().map(camel);
+  // Named icons render only once registered; register exactly the ones used (the rest stay out of the bundle).
+  const iconImports = iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${iconNames.join(', ')} } from '@prismora/icons';`] : [];
+  const iconCall = iconNames.length ? `registerIcons([${iconNames.join(', ')}]);` : '';
+  const iconBlock = (indent = '') => (iconNames.length ? `${[...iconImports, '', iconCall].map((l) => (l ? indent + l : l)).join('\n')}\n` : '');
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   // Import only the elements used, so bundles contain nothing else.
   const imports = [...new Set(tags.map((t) => moduleFor(t) ?? '@prismora/elements/define'))].sort().map((m) => `import '${m}';`);
   switch (fw) {
     case 'html':
-      return `<link rel="stylesheet" href="@prismora/css">\n<script type="module">\n  ${imports.join('\n  ')}\n</script>\n\n${body}`;
+      // Imported through the module script so any bundler (Vite, Parcel, …) resolves the package; a <link href> cannot.
+      return `<script type="module">\n  import '@prismora/css';\n  ${imports.join('\n  ')}\n${iconBlock('  ')}</script>\n\n${body}`;
     case 'react':
-      return `import { ${names} } from '@prismora/react';\n\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `${usesCssProperties ? "import type { CSSProperties } from 'react';\n" : ''}import { ${names} } from '@prismora/react';\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
     case 'vue':
-      return `<script setup lang="ts">\nimport { ${names} } from '@prismora/vue';\n</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
+      return `<script setup lang="ts">\nimport { ${names} } from '@prismora/vue';\n${iconBlock()}</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
     case 'svelte':
-      return `<script lang="ts">\n  import { ${names} } from '@prismora/svelte';\n</script>\n\n${body}`;
+      return `<script lang="ts">\n  import { ${names} } from '@prismora/svelte';\n${iconBlock('  ')}</script>\n\n${body}`;
     case 'angular': {
       // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
       const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
       const template = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').split('\n').map((l) => `    ${l}`).join('\n');
-      return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
+      return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n${iconBlock()}\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
     }
     case 'solid':
-      return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
   }
 }

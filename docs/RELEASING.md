@@ -21,8 +21,22 @@ environment requires a reviewer, and skips packages whose version is already on 
 bun run build && bun run pack          # tarballs in .publish/tarballs/
 ```
 
-Install the tarballs in an empty folder outside the repo with npm (use `overrides` pointing every `@prismora/*` name
-at its tarball), then import them in Node and build one of the `examples/` apps against them.
+Then test them the way users meet them: `tools/test-apps.ts` creates a fresh app with each framework's own starter
+(Vite React/Vue/Svelte/Solid/Preact/Lit/vanilla, Next.js App and Pages Router, React Router 7, TanStack Start, Nuxt,
+SvelteKit, SolidStart, Astro, Qwik, Angular) in `testing/` (git-ignored), runs `prismora init`, `prismora add
+dashboard --write` and `prismora doctor`, writes a small app using the components, builds it for production, serves it
+and drives it in Chrome (inputs, switch, select, dialog, toast, icons, the generated page, dark mode after reload).
+It needs Node + npm on PATH and Chrome. Run it capped, one app or all:
+
+```sh
+# unreleased build: local CLI + local tarballs
+PRISMORA_CLI="node $PWD/packages/cli/dist/prismora.js" PRISMORA_TARBALLS="$PWD/.publish/tarballs" \
+  bun tools/test-apps.ts [react next …] [--fresh] [--stage scaffold|app|build|browser]
+# after a release: what users get from npm
+bun tools/test-apps.ts --fresh
+```
+
+Logs (`init.log`, `add.log`, `doctor.log`, `build.log`) and `screenshot.png` stay in each `testing/<app>/` folder.
 
 ## One-time setup (done for 0.1.0)
 

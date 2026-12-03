@@ -19,7 +19,7 @@
 <Code code={`bun add @prismora/fonts
 
 // every font of one pairing
-import '@prismora/fonts/pairing-inter';
+import '@prismora/fonts/pairing-inter.css';
 // or single fonts
 import '@prismora/fonts/fraunces';
 import '@prismora/fonts/jetbrains-mono';`} />
@@ -64,7 +64,7 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
   <blockquote>Type is a beautiful group of letters, not a group of beautiful letters.</blockquote>
   <h3>What you get</h3>
   <ul><li>Fluid sizes that adapt to the screen</li><li>Variable fonts with every weight in one file</li><li>Pairings you can switch per page or per section</li></ul>
-  <pre><code>import '@prismora/fonts/pairing-editorial';</code></pre>
+  <pre><code>import '@prismora/fonts/pairing-editorial.css';</code></pre>
   <table><thead><tr><th>Token</th><th>Value</th></tr></thead><tbody><tr><td>--pm-measure-normal</td><td>65ch</td></tr><tr><td>--pm-line-height-relaxed</td><td>1.65</td></tr></tbody></table>
 </article>
 

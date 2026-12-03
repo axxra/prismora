@@ -7,7 +7,7 @@ npm install @prismora/fonts
 ```
 
 ```ts
-import '@prismora/fonts/pairing-inter'; // the files of one pairing
+import '@prismora/fonts/pairing-inter.css'; // the files of one pairing
 ```
 
 Pick the pairing in your theme (`typography: { font: 'inter' }`).

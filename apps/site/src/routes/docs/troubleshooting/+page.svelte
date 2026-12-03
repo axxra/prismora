@@ -29,7 +29,7 @@ registerIcons([check, moon, sun]);
 registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 
 <h3>Fonts do not change</h3>
-<p>Set <code>typography.font</code> in <code>prismora.theme.ts</code> and import that pairing's files once: <code>import '@prismora/fonts/pairing-inter'</code>. Without a bundler, the font packages cannot be resolved; use <code>font: 'system'</code> or host the font files yourself.</p>
+<p>Set <code>typography.font</code> in <code>prismora.theme.ts</code> and import that pairing's files once: <code>import '@prismora/fonts/pairing-inter.css'</code>. Without a bundler, the font packages cannot be resolved; use <code>font: 'system'</code> or host the font files yourself.</p>
 
 <h3>I edited prismora.theme.css and my change disappeared</h3>
 <p>That file is generated. Edit <code>prismora.theme.ts</code> and run <code>npx @prismora/cli theme build</code> (the reference apps run it before <code>dev</code> and <code>build</code>). Override individual tokens in your own CSS instead: unlayered CSS always wins over Prismora's layers.</p>
@@ -63,7 +63,7 @@ registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 <p>Add <code>schemas: [CUSTOM_ELEMENTS_SCHEMA]</code> (from <code>@angular/core</code>) to each standalone component that uses <code>&lt;pm-*&gt;</code>, and <code>imports: [FormsModule, ...PRISMORA_FORMS]</code> for <code>ngModel</code>, <code>formControl</code> or <code>formControlName</code>. Bind non-input attributes with <code>[attr.icon-start]</code>.</p>
 
 <h3>Solid: the value does not update</h3>
-<p>Attributes set only the initial value. Bind the live property with <code>prop:value</code> or <code>prop:checked</code>, and listen with <code>on:pm-input</code> or <code>on:pm-change</code>.</p>
+<p>Attributes set only the initial value. Bind the live property with <code>prop:value</code> or <code>prop:checked</code>, and listen with <code>onPm-input</code> or <code>onPm-change</code>.</p>
 
 <h2 id="forms">Forms</h2>
 

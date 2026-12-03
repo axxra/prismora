@@ -20,7 +20,7 @@ bun run dev
 | --- | --- |
 | `prismora.theme.ts` | Your theme: one seed colour plus surface, corners, density and fonts. |
 | `prismora.json` | Project settings for the CLI (framework, theme file, CSS output, pages folder). |
-| `src/main.tsx` | Imports the CSS, registers the elements and icons it uses, then renders `<pm-*>` with `prop:` and `on:` bindings. |
+| `src/main.tsx` | Imports the CSS, registers the elements and icons it uses, then renders `<pm-*>` with `prop:` bindings and `onPm-*` event handlers. |
 | `index.html` | `<html mobile>` and the inline no-flash script. |
 
 Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`prismora theme build`). The `dev` and
@@ -29,7 +29,7 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 ## Solid (Vite) notes
 
 - Set live properties with `prop:value` / `prop:checked` (attributes only set the initial value).
-- Listen to custom events with `on:pm-input`; `onClick` works for native events.
+- Listen to custom events with `onPm-input` (Solid lowercases what follows `on`, so it listens for `pm-input`; works in Solid 1 and 2). `onClick` works for native events.
 - Importing from `@prismora/solid` brings the JSX typings for every `<pm-*>` tag.
 
 ## Use it outside this repository

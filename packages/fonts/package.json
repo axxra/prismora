@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./all.css": "./css/all.css",
+    "./*.css": "./css/*.css",
     "./*": "./css/*.css"
   },
   "files": ["src", "css"],

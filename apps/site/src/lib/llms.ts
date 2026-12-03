@@ -88,7 +88,7 @@ bun add @prismora/css @prismora/elements   # + @prismora/react | vue | svelte | 
 - React: import { Button } from '@prismora/react'; events as camelCase props: pm-change → onPmChange, pm-input → onPmInput.
 - Vue: import { Input } from '@prismora/vue'; v-model on form controls; events @pm-change. Configure isCustomElement: t => t.startsWith('pm-').
 - Svelte 5: import { Input } from '@prismora/svelte'; bind:value / bind:checked; events onPmChange; named slots are snippets: {#snippet footer()}…{/snippet}.
-- Solid: raw tags; prop:value, on:pm-change. import type {} from '@prismora/solid' for JSX typings; import '@prismora/elements/<name>' per element.
+- Solid: raw tags; prop:value, onPm-change. import type {} from '@prismora/solid' for JSX typings; import '@prismora/elements/<name>' per element.
 - Toast: import { toast } from '@prismora/elements/toast' (or any wrapper package); toast({ title, description?, tone?, duration? }).
 
 ## Components

@@ -4,11 +4,11 @@
  * coding agents can drive it without prompts.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  type Change, type InitOptions, KINDS, apply, ask, defaultOptions, detectProject, install, installCommand, isKind, packagesFor, plan,
+  type Change, type InitOptions, CLI_PACKAGE, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind, packagesFor, plan, runCommand,
   themeSource, validSeed,
 } from './init';
 import { PromptCancelled, Prompter } from './prompt';
@@ -89,7 +89,15 @@ async function stripTypes(code: string, file: string): Promise<string> {
   const bun = (globalThis as { Bun?: { Transpiler: new (o: { loader: 'ts' }) => { transformSync(c: string): string } } }).Bun;
   if (bun) return new bun.Transpiler({ loader: 'ts' }).transformSync(code);
   const mod = (await import('node:module')) as { stripTypeScriptTypes?: (c: string) => string };
-  if (mod.stripTypeScriptTypes) return mod.stripTypeScriptTypes(code);
+  if (mod.stripTypeScriptTypes) {
+    // Node marks stripTypeScriptTypes experimental and prints a warning on first use; it is not actionable for users.
+    const emit = process.emitWarning;
+    process.emitWarning = ((w: string | Error, ...rest: unknown[]) => {
+      if (String((w as Error)?.message ?? w).includes('stripTypeScriptTypes')) return;
+      (emit as (...a: unknown[]) => void).call(process, w, ...rest);
+    }) as typeof process.emitWarning;
+    try { return mod.stripTypeScriptTypes(code); } finally { process.emitWarning = emit; }
+  }
   throw new CliError(`Reading ${file} needs Node 22.13+ (or Bun). Use prismora.theme.mjs or .json on older Node.`);
 }
 
@@ -216,21 +224,26 @@ async function init() {
         info(`$ ${installCommand(p.pm)} ${packages.join(' ')}`);
         installed = install(p, packages);
         if (!installed) throw new CliError(`Files are written, but the install failed. Run: ${installCommand(p.pm)} ${packages.join(' ')}`);
+        if (!(CLI_PACKAGE in p.deps)) {
+          info(`$ ${devInstallCommand(p.pm)} ${CLI_PACKAGE}`);
+          if (!install(p, [CLI_PACKAGE], true)) throw new CliError(`Packages are installed, but adding the CLI failed. Run: ${devInstallCommand(p.pm)} ${CLI_PACKAGE}`);
+        }
       }
     }
     const k = KINDS[o.kind];
+    const run = runCommand(p.pm);
     const config = changes.find((c) => c.type === 'create' && /prismora\.theme\.m?[jt]s$/.test(c.file));
     emit({
       framework: o.kind, options: o, packageManager: p.pm, packages, installed, dryRun: !!flags['dry-run'],
       changes: changes.map((c) => (c.type === 'manual' ? c : { type: c.type, file: c.file, summary: c.summary })),
     }, () => [
       flags['dry-run'] ? 'Dry run: nothing was written.' : `✓ Prismora is set up for ${k.label}.`,
-      installed ? '' : `\nInstall: ${installCommand(p.pm)} ${packages.join(' ')}`,
+      installed ? '' : `\nInstall: ${installCommand(p.pm)} ${packages.join(' ')}\n         ${devInstallCommand(p.pm)} ${CLI_PACKAGE}`,
       '\nNext:',
-      `  • Use components: ${k.wrapper && k.fw !== 'html' ? `import { Button } from '${k.wrapper}'` : '<pm-button variant="soft">Save</pm-button>'}`,
-      `  • Start from a template: prismora add dashboard --write   (list: prismora list patterns)`,
-      `  • Change the theme: edit ${config && config.type !== 'manual' ? config.file : configPath()}, then prismora theme build`,
-      `  • Check the setup any time: prismora doctor   ·   ${SITE}/docs/frameworks`,
+      `  • Use components: ${k.wrapper && k.fw !== 'html' && k.fw !== 'solid' ? `import { Button } from '${k.wrapper}'` : '<pm-button variant="soft">Save</pm-button>'}`,
+      `  • Start from a template: ${run} prismora add dashboard --write   (list: ${run} prismora list patterns)`,
+      `  • Change the theme: edit ${config && config.type !== 'manual' ? config.file : configPath()}, then ${run} prismora theme build`,
+      `  • Check the setup any time: ${run} prismora doctor   ·   ${SITE}/docs/frameworks`,
     ].filter(Boolean).join('\n'));
   } finally {
     prompt.close();
@@ -283,6 +296,12 @@ async function theme(sub: string | undefined, args: string[]) {
 }
 
 /* ------------------------------------------------------------------ */
+const rel = (fromFile: string, toFile: string) => {
+  const r = relative(dirname(resolve(fromFile)), resolve(toFile)).replaceAll('\\', '/');
+  return r.startsWith('.') ? r : `./${r}`;
+};
+const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+
 function addCmd(name: string | undefined) {
   if (!name) throw new CliError('Usage: prismora add <component|pattern>');
   const s = settings();
@@ -292,14 +311,18 @@ function addCmd(name: string | undefined) {
   if (PATTERN_IDS.includes(name)) {
     const p = scaffoldPage(name, fw);
     if (flags.json) return emit(p, () => '');
-    info(`${p.title} (${fw}) — ${p.description}\n${p.setup}\n`);
+    // The setup hint is for projects that have not run init yet (init writes prismora.json).
+    info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
     let file = flags.out;
     if (!file && flags.write) {
-      const pascal = name.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+      const pascal = toPascal(name);
       const dir = s.pages ?? 'src/pages';
       // Only when the code matches the project's framework does the file go into its routing folder.
       const byKind: Record<string, string> = {
-        next: join(dir, name, 'page.tsx'), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
+        // App Router: <dir>/<name>/page.tsx; Pages Router (pages/ folder): <dir>/<name>.tsx.
+        next: /(^|\/)pages$/.test(dir) ? join(dir, `${name}.tsx`) : join(dir, name, 'page.tsx'),
+        'react-router': join(dir, `${name}.tsx`), 'tanstack-start': join(dir, `${name}.tsx`), 'solid-start': join(dir, `${name}.tsx`),
+        preact: join(dir, `${pascal}.tsx`), lit: join(dir, `${name}.html`), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
         react: join(dir, `${pascal}.tsx`), solid: join(dir, `${pascal}.tsx`), vue: join(dir, `${pascal}.vue`), svelte: join(dir, `${pascal}.svelte`),
         astro: join(dir, `${name}.html`), angular: join(dir, name, `${name}.component.ts`), html: join(dir, `${name}.html`),
       };
@@ -307,6 +330,43 @@ function addCmd(name: string | undefined) {
       file = KINDS[kind].fw === fw ? byKind[kind] : join(dir, `${pascal}.${ext}`);
       if (file && existsSync(file)) throw new CliError(`${file} already exists; pass -o <file> to choose another path.`);
     }
+    // A written .html page must be a whole document: reuse the project's index.html <head> (theme, no-flash script, styles).
+    if (file && fw === 'html' && file.endsWith('.html')) {
+      const index = ['index.html', 'public/index.html'].map((f) => resolve(f)).find((f) => existsSync(f));
+      const head = index ? readFileSync(index, 'utf8').match(/<head[^>]*>[\s\S]*?<\/head>/i)?.[0] : undefined;
+      const title = `<title>${p.title}</title>`;
+      const docHead = head
+        // The page's own module script registers what it uses; drop index.html's app entry so it does not run twice.
+        ? head.replace(/<title>[\s\S]*?<\/title>/i, title).replace(/\s*<script type="module" src="\/?src\/[^"]*"><\/script>/gi, '')
+        : `<head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    ${title}\n  </head>`;
+      // With a bundler the theme CSS is imported by the entry module (dropped above): import it in this page's script too.
+      const themeCss = s.css && !docHead.includes(basename(s.css)) ? rel(file, s.css) : undefined;
+      const code = themeCss ? p.code.replace("  import '@prismora/css';\n", `  import '@prismora/css';\n  import '${themeCss}';\n`) : p.code;
+      return writeOrPrint(`<!doctype html>\n<html lang="en">\n  ${docHead}\n  <body>\n${code}\n  </body>\n</html>\n`, file);
+    }
+    if (file && KINDS[kind].fw === fw && kind === 'next' && file.endsWith('page.tsx') && p.code.includes('registerIcons(') && !p.code.startsWith("'use client'")) {
+      // App Router pages are Server Components: icons must be registered in the browser, so the page is a client page.
+      return writeOrPrint(`'use client';\n\n${p.code}`, file);
+    }
+    if (file && KINDS[kind].fw === fw && kind === 'tanstack-start') {
+      // TanStack file routes export Route; the router plugin regenerates routeTree.gen.ts on the next dev/build.
+      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? toPascal(name)} });\n`, file);
+    }
+    if (file && KINDS[kind].fw === fw && kind === 'react-router') {
+      writeOrPrint(p.code, file);
+      // React Router 7 lists routes in app/routes.ts: register the new page there.
+      const routes = ['app/routes.ts', 'app/routes.js'].find((f) => existsSync(f));
+      const src = routes ? readFileSync(routes, 'utf8') : '';
+      const entry = `route('${name}', 'routes/${name}.tsx')`;
+      if (routes && !src.includes(`routes/${name}.tsx`) && /\]\s*satisfies\s+RouteConfig/.test(src)) {
+        let next = src.replace(/\n?\]\s*satisfies\s+RouteConfig/, (m) => `,\n  ${entry},${m.startsWith('\n') ? m : `\n${m}`}`).replace(/,\s*,/, ',');
+        next = next.replace(/import\s*\{([^}]*)\}\s*from\s*['"]@react-router\/dev\/routes['"]/, (all, names: string) => (/\broute\b/.test(names) ? all : all.replace(names, `${names.trimEnd()}, route `)));
+        writeFileSync(routes, next);
+        info(`Registered /${name} in ${routes}.`);
+      } else if (!src.includes(`routes/${name}.tsx`)) info(`Add ${entry} to app/routes.ts.`);
+      return;
+    }
+    if (file && kind === 'qwik') info('Qwik: put the markup in a component$ route (src/routes/<name>/index.tsx); the elements work as plain tags there.');
     return writeOrPrint(p.code, file);
   }
   const c = getComponent(name, fw);

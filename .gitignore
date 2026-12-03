@@ -14,3 +14,6 @@ playwright-report/
 .wrangler/
 .claude/settings.local.json
 .publish/
+
+# Local end-to-end testing of the published packages (fresh framework apps made by tools/test-apps.ts; see docs/RELEASING.md)
+testing/

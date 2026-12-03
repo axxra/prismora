@@ -11,7 +11,7 @@ import '@prismora/elements/button';
 import '@prismora/elements/input';
 import '@prismora/solid'; // JSX types for <pm-*>
 
-<pm-input label="Name" prop:value={name()} on:pm-input={(e) => setName(e.target.value)} />
+<pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />
 ```
 
 Documentation: [prismora.design/docs/frameworks](https://prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

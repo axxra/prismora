@@ -116,3 +116,11 @@ declare module 'react' {
     mobile?: '' | 'false' | (string & {}) | boolean;
   }
 }
+
+// Preact (through preact/compat) checks JSX against its own namespace. Ignored where preact is not installed.
+// @ts-ignore Preact only
+declare module 'preact' {
+  interface HTMLAttributes<RefType extends EventTarget = EventTarget> {
+    mobile?: '' | 'false' | (string & {}) | boolean;
+  }
+}

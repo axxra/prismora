@@ -56,6 +56,8 @@ The full Stage 1 plan lives in `docs/PLAN.md`.
 | `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`) |
 | `bun run check` | everything above, in order — run before calling work done |
 | `bun run dev` | docs site dev server |
+| `bun run pack` | compiled packages in `.publish/`, tarballs for npm (see `docs/RELEASING.md`) |
+| `bun tools/test-apps.ts [app…]` | fresh apps from each framework's own starter in `testing/` (git-ignored): init, add, doctor, production build, Chrome test. Not part of `check` (network, ~1 GB per app); run before a release |
 
 When a component API changes: edit `packages/elements/src`, then `bun run build` (manifest + wrappers regenerate),
 update its demo in `packages/elements/src/catalog.ts`. Intentional visual changes: `bun run test:update-screenshots`.

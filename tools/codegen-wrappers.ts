@@ -113,6 +113,14 @@ function react() {
     '  }',
     '}',
     '',
+    '// Preact (through preact/compat) checks JSX against its own namespace. Ignored where preact is not installed.',
+    '// @ts-ignore Preact only',
+    "declare module 'preact' {",
+    '  interface HTMLAttributes<RefType extends EventTarget = EventTarget> {',
+    "    mobile?: '' | 'false' | (string & {}) | boolean;",
+    '  }',
+    '}',
+    '',
   );
   write(join(root, 'packages/react/src/index.ts'), index.join('\n'));
   write(
@@ -137,7 +145,9 @@ export function createComponent<E extends HTMLElement, P extends object>(
     const rest: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(props)) {
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
-      else if (v === false) continue; // omit false booleans so attributes are absent
+      // Before the element is defined, false would become the attribute "false" (true), so it is omitted. Once defined,
+      // it is passed so the property is set to false (Preact would otherwise set a removed prop to "").
+      else if (v === false && (typeof customElements === 'undefined' || !customElements.get(tag))) continue;
       else rest[k] = v;
     }
     const latest = React.useRef(handlers);
@@ -357,17 +367,37 @@ function solid() {
     "export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');",
     "export { toast, type ToastOptions } from '@prismora/elements/toast';",
     '',
-    "declare module 'solid-js' {",
-    '  namespace JSX {',
-    '    interface IntrinsicElements {',
   ];
+  const elements: string[] = [];
   for (const c of comps) {
-    const attrs = c.attributes.map((a) => `        '${a.name}'?: ${tsType(a)};`).join('\n');
+    // HTML attributes are text: numbers may be written as "220", arrays and objects as JSON or comma lists.
+    // prop: sets the property itself, so it keeps the real type.
+    const attrType = (x: ApiAttribute) => (x.type === 'number' ? 'number | string' : x.type === 'json' ? 'string' : tsType(x));
+    const attrs = c.attributes.map((a) => `        '${a.name}'?: ${attrType(a)};`).join('\n');
     const props = c.attributes.map((a) => `        'prop:${a.property}'?: ${tsType(a)};`).join('\n');
-    const events = c.events.map((e) => `        'on:${e.name}'?: (event: CustomEvent) => void;`).join('\n');
-    lines.push(`      '${c.tag}': HTMLAttributes<HTMLElement> & {`, attrs, props, events, '      };');
+    // onPm-input: Solid lowercases what follows `on`, so this listens for pm-input in Solid 1 and 2.
+    // on:pm-input is Solid 1 only (Solid 2 removed the on: namespace); kept for existing code.
+    const events = c.events.map((e) => `        'on${e.name[0]!.toUpperCase()}${e.name.slice(1)}'?: (event: CustomEvent) => void;\n        'on:${e.name}'?: (event: CustomEvent) => void;`).join('\n');
+    elements.push(`      '${c.tag}': HTMLAttributes<HTMLElement> & {`, attrs, props, events, '      };');
   }
-  lines.push('    }', '  }', '}', '');
+  // Solid 1 keeps JSX in solid-js; Solid 2 declares it in @solidjs/web/jsx-runtime. Augmenting both covers either version (an
+  // augmentation of a module that is not installed is ignored by TypeScript).
+  for (const mod of ['solid-js', '@solidjs/web/jsx-runtime']) {
+    lines.push(
+      // This repo builds against Solid 1, where TypeScript rejects augmenting Solid 2's module; apps on Solid 2 resolve it.
+      ...(mod === 'solid-js' ? [] : ['// @ts-ignore Solid 2 only (absent or incompatible with Solid 1)']),
+      `declare module '${mod}' {`,
+      '  namespace JSX {',
+      '    interface IntrinsicElements {',
+      ...elements,
+      '    }',
+      '    // `mobile` (native phone patterns) is a Prismora attribute on any element, e.g. <div class="pm-app" mobile>.',
+      "    interface HTMLAttributes<T> { mobile?: boolean | '' | 'false' }",
+      '  }',
+      '}',
+      '',
+    );
+  }
   write(join(root, 'packages/solid/src/index.ts'), lines.join('\n'));
   write(
     join(root, 'packages/solid/package.json'),
@@ -382,7 +412,7 @@ function solid() {
         exports: { '.': './src/index.ts' },
         peerDependencies: { 'solid-js': '>=1.8' },
         dependencies: { '@prismora/elements': 'workspace:*' },
-        devDependencies: { 'solid-js': '^1.9.0' },
+        devDependencies: { '@solidjs/web': '^2', 'solid-js': '^1.9.0' },
       },
       null,
       2,

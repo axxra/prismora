@@ -46,7 +46,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     files: { 'package.json': pkg({ react: '19', 'react-dom': '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': "import { createRoot } from 'react-dom/client';\n" },
     expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.tsx', 'src/prismora.theme.css'],
     check: (d) => {
-      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter';\nimport './prismora.theme.css';\n");
+      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\n");
       const html = read(d, 'index.html');
       expect(html.indexOf('<script data-prismora>')).toBeGreaterThan(html.indexOf('<meta charset'));
       expect(html).toContain('<html lang="en" mobile>');
@@ -83,7 +83,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     expect: ['app/assets/css/prismora.theme.css', 'nuxt.config.ts', 'prismora.json', 'prismora.theme.ts'],
     check: (d) => {
       const s = read(d, 'nuxt.config.ts');
-      expect(s).toContain("css: ['@prismora/css/foundation.css', '@prismora/fonts/pairing-inter', '~/assets/css/prismora.theme.css'],");
+      expect(s).toContain("css: ['@prismora/css/foundation.css', '@prismora/fonts/pairing-inter.css', '~/assets/css/prismora.theme.css'],");
       expect(s).toContain("script: [{ innerHTML: noFlashScript, tagPosition: 'head' }]");
       expect(s).toContain("htmlAttrs: { mobile: '' }");
       expect(s).toStartWith("import { noFlashScript } from '@prismora/theme';");
@@ -122,7 +122,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     files: { 'package.json': pkg({ '@angular/core': '20' }), 'tsconfig.json': '{}', 'src/index.html': HTML, 'src/styles.css': 'body { margin: 0; }\n', 'src/main.ts': "import { bootstrapApplication } from '@angular/platform-browser';\n" },
     expect: ['prismora.json', 'prismora.theme.ts', 'src/index.html', 'src/main.ts', 'src/prismora.theme.css', 'src/styles.css'],
     check: (d) => {
-      expect(read(d, 'src/styles.css')).toStartWith("@import '@prismora/css/foundation.css';\n@import '@prismora/fonts/pairing-inter';\n@import './prismora.theme.css';\n");
+      expect(read(d, 'src/styles.css')).toStartWith("@import '@prismora/css/foundation.css';\n@import '@prismora/fonts/pairing-inter.css';\n@import './prismora.theme.css';\n");
       expect(read(d, 'src/main.ts')).toStartWith("import '@prismora/elements/define';");
     },
   },
@@ -139,10 +139,95 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
   },
 ];
 
+const DOC = (head: string) => `export function Layout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="en">\n      ${head}\n      <body>{children}</body>\n    </html>\n  );\n}\n`;
+CASES.push(
+  {
+    kind: 'html',
+    // Vite vanilla: one module graph (entry imports), not the standalone build.
+    files: { 'package.json': pkg({ vite: '8' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.ts': "import './style.css';\n" },
+    expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.ts', 'src/prismora.theme.css'],
+    check: (d) => {
+      expect(read(d, 'src/main.ts')).toContain("import './prismora.theme.css';\nimport '@prismora/elements/define';");
+      expect(read(d, 'index.html')).not.toContain('standalone');
+    },
+  },
+  {
+    kind: 'react-router',
+    files: { 'package.json': pkg({ react: '19', 'react-router': '7', '@react-router/dev': '7' }), 'tsconfig.json': '{}', 'app/root.tsx': DOC('<head>\n        <meta charSet="utf-8" />\n      </head>') },
+    expect: ['app/prismora.theme.css', 'app/root.tsx', 'prismora.json', 'prismora.theme.ts'],
+    check: (d) => {
+      const s = read(d, 'app/root.tsx');
+      expect(s).toStartWith("import '@prismora/css/foundation.css';");
+      expect(s).toContain("import './prismora.theme.css';");
+      expect(s).toContain('<html lang="en" suppressHydrationWarning mobile="">');
+      expect(s).toContain('<head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />');
+    },
+  },
+  {
+    kind: 'tanstack-start',
+    files: { 'package.json': pkg({ react: '19', '@tanstack/react-start': '1', '@tanstack/react-router': '1' }), 'tsconfig.json': '{}', 'src/routes/__root.tsx': `// The <head> holds HeadContent.\n${DOC('<head>\n        <HeadContent />\n      </head>')}` },
+    expect: ['prismora.json', 'prismora.theme.ts', 'src/prismora.theme.css', 'src/routes/__root.tsx'],
+    check: (d) => {
+      const s = read(d, 'src/routes/__root.tsx');
+      expect(s).toContain("import '../prismora.theme.css';");
+      // The comment mentioning <head> is left alone; the script goes into the element.
+      expect(s).toContain('// The <head> holds HeadContent.');
+      expect(s).toContain('<head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />\n        <HeadContent />');
+    },
+  },
+  {
+    kind: 'solid-start',
+    files: {
+      'package.json': pkg({ 'solid-js': '1', '@solidjs/start': '2' }), 'tsconfig.json': '{}', 'src/app.tsx': "import './app.css';\n",
+      'src/entry-client.tsx': "import { mount, StartClient } from '@solidjs/start/client';\n",
+      'src/entry-server.tsx': 'export default () => (\n  <html lang="en">\n    <head>\n      <meta charset="utf-8" />\n    </head>\n  </html>\n);\n',
+    },
+    expect: ['prismora.json', 'prismora.theme.ts', 'src/app.tsx', 'src/entry-client.tsx', 'src/entry-server.tsx', 'src/prismora.theme.css'],
+    check: (d) => {
+      expect(read(d, 'src/app.tsx')).toContain("import './prismora.theme.css';");
+      expect(read(d, 'src/entry-client.tsx')).toStartWith("import '@prismora/elements/define';");
+      const server = read(d, 'src/entry-server.tsx');
+      expect(server).toContain('<script innerHTML={noFlashScript} />');
+      expect(server).not.toContain('suppressHydrationWarning');
+    },
+  },
+  {
+    kind: 'qwik',
+    files: {
+      'package.json': pkg({ '@builder.io/qwik': '1', '@builder.io/qwik-city': '1' }), 'tsconfig.json': '{}',
+      'src/root.tsx': "import { component$ } from '@builder.io/qwik';\n\nexport default component$(() => {\n  // Keep the document's <head> and <body>.\n  return (\n    <QwikCityProvider>\n      <head>\n        <meta charset=\"utf-8\" />\n      </head>\n      <body lang=\"en\"><RouterOutlet /></body>\n    </QwikCityProvider>\n  );\n});\n",
+    },
+    expect: ['prismora.json', 'prismora.theme.ts', 'src/prismora.theme.css', 'src/root.tsx'],
+    check: (d) => {
+      const s = read(d, 'src/root.tsx');
+      expect(s).toContain("useVisibleTask$(() => { import('@prismora/elements/define'); }");
+      expect(s).toContain('// Keep the document\'s <head> and <body>.');
+      expect(s).toContain('<head>\n        <script dangerouslySetInnerHTML={noFlashScript} />');
+    },
+  },
+);
+
 describe('prismora init', () => {
-  for (const c of CASES) {
-    test(c.kind, () => {
-      const dir = project(`init-${c.kind}`, c.files);
+  test('Next.js Pages Router: styles in _app, no-flash script in _document', () => {
+    const dir = project('init-next-pages', {
+      'package.json': pkg({ next: '16', react: '19' }), 'tsconfig.json': '{}',
+      'pages/_app.tsx': "import '@/styles/globals.css';\nimport type { AppProps } from 'next/app';\n",
+      'pages/_document.tsx': "import { Html, Head, Main, NextScript } from 'next/document';\n\nexport default function Document() {\n  return (\n    <Html lang=\"en\">\n      <Head />\n      <body>\n        <Main />\n      </body>\n    </Html>\n  );\n}\n",
+    });
+    const r = init(dir);
+    expect(edited(r)).toEqual(['pages/_app.tsx', 'pages/_document.tsx', 'prismora.json', 'prismora.theme.ts', 'styles/prismora.theme.css']);
+    expect(read(dir, 'pages/_app.tsx')).toContain("import '../styles/prismora.theme.css';");
+    const doc = read(dir, 'pages/_document.tsx');
+    expect(doc).toContain('<Html lang="en" suppressHydrationWarning mobile="">');
+    expect(doc).toContain('<Head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />\n      </Head>');
+    expect(edited(init(dir)).filter((f) => !f!.endsWith('prismora.theme.css') && f !== 'prismora.json')).toEqual([]);
+    expect(cli(dir, ['add', 'pricing', '--write']).code).toBe(0);
+    expect(read(dir, 'pages/pricing.tsx')).toContain("from '@prismora/react'");
+  });
+
+  for (const [i, c] of CASES.entries()) {
+    test(`${c.kind} (${Object.keys(c.files).filter((f) => f !== 'package.json' && f !== 'tsconfig.json').join(', ')})`, () => {
+      const dir = project(`init-${i}-${c.kind}`, c.files);
       const r = init(dir);
       expect(r.framework).toBe(c.kind);
       expect(edited(r)).toEqual(c.expect.sort());
@@ -165,7 +250,7 @@ describe('prismora init', () => {
   test('detects the package manager and lists the framework wrapper', () => {
     const dir = project('pm', { 'package.json': pkg({ vue: '3' }), 'pnpm-lock.yaml': '' });
     const r = init(dir, ['--dry-run']);
-    expect(r.packages).toEqual(['@prismora/css', '@prismora/elements', '@prismora/theme', '@prismora/vue', '@prismora/fonts']);
+    expect(r.packages).toEqual(['@prismora/css', '@prismora/elements', '@prismora/theme', '@prismora/icons', '@prismora/vue', '@prismora/fonts']);
     expect(existsSync(join(dir, 'prismora.json'))).toBe(false);
     expect(JSON.parse(cli(dir, ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
   });
@@ -225,9 +310,25 @@ describe('prismora add and doctor', () => {
     const r = cli(dir, ['add', 'sign-in', '--write']);
     expect(r.code, r.err).toBe(0);
     const page = read(dir, 'app/sign-in/page.tsx');
+    // Icons register in the browser, so App Router pages that use them are client pages.
+    if (page.includes('registerIcons(')) expect(page).toStartWith("'use client';");
     expect(page).toContain('export default function SignInPage()');
     expect(page).toContain("from '@prismora/react'");
     expect(cli(dir, ['add', 'sign-in', '--write']).err).toContain('already exists');
+  });
+
+  test('add --write for React Router registers the route; TanStack Start gets a file route', () => {
+    const rr = project('add-rr', { 'package.json': pkg({ react: '19', '@react-router/dev': '7' }), 'app/root.tsx': DOC('<head></head>'), 'app/routes.ts': 'import { type RouteConfig, index } from "@react-router/dev/routes";\n\nexport default [index("routes/home.tsx")] satisfies RouteConfig;\n' });
+    init(rr);
+    expect(cli(rr, ['add', 'pricing', '--write']).code).toBe(0);
+    expect(read(rr, 'app/routes/pricing.tsx')).toContain('export default function PricingPage()');
+    const routes = read(rr, 'app/routes.ts');
+    expect(routes).toContain('import { type RouteConfig, index, route } from "@react-router/dev/routes";');
+    expect(routes).toContain("index(\"routes/home.tsx\"),\n  route('pricing', 'routes/pricing.tsx'),\n] satisfies RouteConfig");
+    const ts = project('add-tss', { 'package.json': pkg({ react: '19', '@tanstack/react-start': '1' }), 'src/routes/__root.tsx': DOC('<head></head>') });
+    init(ts);
+    expect(cli(ts, ['add', 'pricing', '--write']).code).toBe(0);
+    expect(read(ts, 'src/routes/pricing.tsx')).toContain("export const Route = createFileRoute('/pricing')({ component: PricingPage });");
   });
 
   test('add --write for SvelteKit and Vue', () => {

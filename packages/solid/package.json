@@ -15,6 +15,7 @@
     "@prismora/elements": "workspace:*"
   },
   "devDependencies": {
+    "@solidjs/web": "^2",
     "solid-js": "^1.9.0"
   }
 }

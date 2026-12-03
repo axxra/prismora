@@ -1,6 +1,6 @@
 // 1. Styles, once: tokens + base (foundation), the fonts of the pairing, then your generated theme.
 import '@prismora/css/foundation.css';
-import '@prismora/fonts/pairing-inter';
+import '@prismora/fonts/pairing-inter.css';
 import './prismora.theme.css';
 import './app.css';
 
@@ -13,7 +13,7 @@ import '@prismora/elements/input';
 import '@prismora/elements/switch';
 import { registerIcons } from '@prismora/elements/icon';
 import { moon, sun } from '@prismora/icons';
-// JSX typings for <pm-*> (props, prop:value, on:pm-input …) and the toast helper.
+// JSX typings for <pm-*> (props, prop:value, onPm-input …) and the toast helper.
 import { toast } from '@prismora/solid';
 import { ThemeController } from '@prismora/theme';
 import { createSignal, onCleanup } from 'solid-js';
@@ -41,8 +41,8 @@ function App() {
         <h1 class="pm-text-2xl">Profile</h1>
         <pm-card heading="Your details" description="Elements with prop: bindings and on: events.">
           <div class="pm-stack">
-            <pm-input label="Name" prop:value={name()} on:pm-input={(e) => setName((e.target as HTMLInputElement).value)} />
-            <pm-switch prop:checked={on()} on:pm-change={(e) => setOn((e as CustomEvent<{ checked: boolean }>).detail.checked)}>Email notifications</pm-switch>
+            <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName((e.target as HTMLInputElement).value)} />
+            <pm-switch prop:checked={on()} onPm-change={(e) => setOn((e as CustomEvent<{ checked: boolean }>).detail.checked)}>Email notifications</pm-switch>
             <p id="state" class="pm-muted">Hello {name()} · notifications {on() ? 'on' : 'off'} · clicks {clicks()}</p>
           </div>
           <div slot="footer" class="pm-cluster">
