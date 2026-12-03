@@ -2,17 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://prismora.design/schema/prismora.json",
   "title": "Prismora project settings",
-  "description": "Written by `prismora init`; read by `prismora add`, `prismora theme build` and `prismora doctor`.",
+  "description": "Written by `prismora init`; read by `prismora add`, `prismora theme build`, `prismora doctor` and `prismora update`.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },
+    "version": { "description": "Format of this file. Later versions of the CLI use it to migrate older files.", "const": 1 },
     "framework": {
       "description": "Project framework; decides the code syntax and where `prismora add --write` puts pages.",
-      "enum": ["next", "react", "nuxt", "vue", "sveltekit", "svelte", "solid", "astro", "angular", "html"]
+      "enum": ["next", "react-router", "tanstack-start", "react", "preact", "nuxt", "vue", "sveltekit", "svelte", "solid-start", "solid", "qwik", "astro", "angular", "lit", "html"]
     },
     "theme": { "description": "Theme config file (default-exports defineTheme({ seed, … })).", "type": "string" },
     "css": { "description": "Where `prismora theme build` writes the generated theme CSS.", "type": "string" },
-    "pages": { "description": "Folder for pages added with `prismora add <template> --write`.", "type": "string" }
+    "pages": { "description": "Folder for pages added with `prismora add <template> --write`.", "type": "string" },
+    "font": { "description": "Font pairing chosen at init (`system` for none).", "type": "string" },
+    "mode": { "description": "Colour mode set on <html> at init.", "enum": ["system", "light", "dark"] },
+    "mobile": { "description": "Phone layout chosen at init: native-style patterns, or responsive web.", "enum": ["native", "web"] }
   },
   "additionalProperties": true
 }

@@ -24,7 +24,7 @@ function project(name: string, files: Record<string, string>) {
 function cli(cwd: string, args: string[], opts: { input?: string; env?: Record<string, string>; runtime?: string[] } = {}) {
   const r = Bun.spawnSync([...(opts.runtime ?? [process.execPath, BIN]), ...args], {
     cwd, stdin: opts.input === undefined ? 'ignore' : new TextEncoder().encode(opts.input),
-    env: { ...process.env, NO_COLOR: '1', ...opts.env },
+    env: { ...process.env, NO_COLOR: '1', PRISMORA_OFFLINE: '1', npm_config_user_agent: '', ...opts.env },
   });
   return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
 }
@@ -220,7 +220,7 @@ describe('prismora init', () => {
     const doc = read(dir, 'pages/_document.tsx');
     expect(doc).toContain('<Html lang="en" suppressHydrationWarning mobile="">');
     expect(doc).toContain('<Head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />\n      </Head>');
-    expect(edited(init(dir)).filter((f) => !f!.endsWith('prismora.theme.css') && f !== 'prismora.json')).toEqual([]);
+    expect(edited(init(dir))).toEqual([]);
     expect(cli(dir, ['add', 'pricing', '--write']).code).toBe(0);
     expect(read(dir, 'pages/pricing.tsx')).toContain("from '@prismora/react'");
   });
@@ -232,9 +232,9 @@ describe('prismora init', () => {
       expect(r.framework).toBe(c.kind);
       expect(edited(r)).toEqual(c.expect.sort());
       c.check(dir);
-      // Re-running only regenerates the theme CSS: nothing is imported or injected twice.
+      // Re-running changes nothing: no second import or script, and the theme CSS already matches the config.
       const again = init(dir);
-      expect(edited(again).filter((f) => !f!.endsWith('prismora.theme.css') && f !== 'prismora.json')).toEqual([]);
+      expect(edited(again)).toEqual([]);
       for (const f of c.expect) {
         const s = read(dir, f);
         expect(s.split("'@prismora/css/foundation.css'").length, f).toBeLessThanOrEqual(2);
@@ -301,6 +301,115 @@ describe('prismora init', () => {
     expect(read(dir, 'AGENTS.md')).toStartWith('# Team rules\n\n<!-- prismora -->');
     expect(read(dir, 'src/prismora.theme.css')).toContain('data-surface');
   });
+
+  test('re-running keeps the user\'s theme, CSS path and framework', () => {
+    const dir = project('rerun', { 'package.json': pkg({ react: '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
+    init(dir, ['--seed', '#16a34a', '--surface', 'glass', '--css', 'src/styles/theme.css', '--mobile', 'web']);
+    const css = read(dir, 'src/styles/theme.css');
+    // The user edits the config, then runs init again with no flags at all.
+    writeFileSync(join(dir, 'prismora.theme.ts'), read(dir, 'prismora.theme.ts').replace('"glass"', '"outline"'));
+    const again = init(dir);
+    expect(edited(again)).toEqual(['src/styles/theme.css']);
+    expect(existsSync(join(dir, 'src/prismora.theme.css'))).toBe(false);
+    const rebuilt = read(dir, 'src/styles/theme.css');
+    expect(rebuilt).not.toBe(css);
+    // Built from the user's config (their seed), not from the init defaults.
+    const b = cli(dir, ['theme', 'build', '-o', 'check.css']);
+    expect(b.code, b.err).toBe(0);
+    expect(read(dir, 'check.css')).toBe(rebuilt);
+    const settings = JSON.parse(read(dir, 'prismora.json'));
+    expect(settings).toMatchObject({ version: 1, framework: 'react', css: 'src/styles/theme.css', mobile: 'web', theme: 'prismora.theme.ts' });
+    expect(read(dir, 'index.html')).not.toContain(' mobile');
+    expect(edited(init(dir))).toEqual([]);
+  });
+
+  test('without a terminal and without --yes nothing is written', () => {
+    const dir = project('no-tty', { 'package.json': pkg({ react: '19' }), 'src/main.tsx': '\n' });
+    const r = cli(dir, ['init', '--no-install']);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('Would change');
+    expect(r.err).toContain('Pass --yes');
+    expect(existsSync(join(dir, 'prismora.json'))).toBe(false);
+    const j = cli(dir, ['init', '--no-install', '--json']);
+    expect(j.code).toBe(1);
+    expect(JSON.parse(j.out).dryRun).toBe(true);
+    expect(existsSync(join(dir, 'prismora.json'))).toBe(false);
+  });
+
+  test('Windows line endings are kept and files are patched once', () => {
+    const crlf = (t: string) => t.replaceAll('\n', '\r\n');
+    const astro = project('crlf-astro', {
+      'package.json': pkg({ astro: '5' }),
+      'src/layouts/Layout.astro': crlf('---\nconst { title } = Astro.props;\n---\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n  </head>\n  <body><slot /></body>\n</html>\n'),
+    });
+    init(astro);
+    const layout = read(astro, 'src/layouts/Layout.astro');
+    expect(layout.match(/^---\r?$/gm)?.length).toBe(2);
+    expect(layout).toContain("---\r\nimport '@prismora/css/foundation.css';\r\n");
+    expect(layout.replaceAll('\r\n', '')).not.toContain('\n');
+    expect(edited(init(astro))).toEqual([]);
+    const qwik = project('crlf-qwik', {
+      'package.json': pkg({ '@builder.io/qwik': '1' }), 'tsconfig.json': '{}',
+      'src/root.tsx': crlf("import { component$ } from '@builder.io/qwik';\n\nexport default component$(() => {\n  return (\n    <>\n      <head>\n        <meta charset=\"utf-8\" />\n      </head>\n      <body></body>\n    </>\n  );\n});\n"),
+    });
+    init(qwik);
+    expect(read(qwik, 'src/root.tsx')).toContain("useVisibleTask$(() => { import('@prismora/elements/define'); }");
+  });
+
+  test('package manager: parent lockfile, packageManager field, then the tool that ran the CLI', () => {
+    const pm = (dir: string, env: Record<string, string> = {}) => JSON.parse(cli(dir, ['init', '--yes', '--dry-run', '--json'], { env }).out).packageManager;
+    const mono = project('mono', { 'pnpm-lock.yaml': '', 'pnpm-workspace.yaml': "packages:\n  - 'apps/*'\n", 'package.json': '{"name":"mono","private":true}', 'apps/web/package.json': pkg({ vue: '3' }) });
+    expect(pm(join(mono, 'apps/web'))).toBe('pnpm');
+    expect(pm(project('pm-field', { 'package.json': JSON.stringify({ name: 'a', packageManager: 'yarn@4.5.0', dependencies: { react: '19' } }) }))).toBe('yarn');
+    const bare = project('pm-agent', { 'package.json': pkg({ react: '19' }) });
+    expect(pm(bare, { npm_config_user_agent: 'pnpm/9.12.0 npm/? node/v22.11.0 linux x64' })).toBe('pnpm');
+    expect(pm(bare, { npm_config_user_agent: 'bun/1.4.2 npm/? node/v24.0.0 linux x64' })).toBe('bun');
+    expect(pm(bare)).toBe('npm');
+    // A workspace root is not an app: init names the apps instead of scaffolding a page there.
+    const root = cli(mono, ['init', '--yes', '--no-install']);
+    expect(root.code).toBe(1);
+    expect(root.err).toContain('workspace root');
+    expect(root.err).toContain('cd apps/web && pnpm dlx @prismora/cli init');
+    expect(existsSync(join(mono, 'index.html'))).toBe(false);
+  });
+
+  test('a broken package.json is reported by name', () => {
+    const r = cli(project('bad-pkg', { 'package.json': '{ "name": ' }), ['init', '--yes']);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('✗ package.json is not valid JSON');
+  });
+});
+
+describe('prismora command line', () => {
+  const dir = project('flags', {});
+  test('--version, per-command help and unknown flags', () => {
+    expect(cli(dir, ['--version']).out.trim()).toMatch(/^\d+\.\d+\.\d+/);
+    expect(cli(dir, ['init', '--help']).out).toContain('--no-install');
+    expect(cli(dir, ['help', 'doctor']).out).toContain('prismora doctor');
+    expect(cli(dir, ['--help']).out).toContain('prismora update');
+    const r = cli(dir, ['init', '--sede', '#fff']);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("Unknown option '--sede'");
+    expect(r.err).toContain('prismora --help');
+    expect(r.err.trim().split('\n').length).toBe(1);
+    expect(cli(dir, ['nope']).err).toContain('Unknown command');
+  });
+
+  test('--cwd runs in another folder', () => {
+    const app = project('cwd-app', { 'package.json': pkg({ vue: '3' }), 'src/main.ts': '\n' });
+    const r = cli(dir, ['init', '--yes', '--no-install', '--json', '--cwd', app]);
+    expect(r.code, r.err).toBe(0);
+    expect(existsSync(join(app, 'prismora.json'))).toBe(true);
+    expect(cli(dir, ['doctor', '--cwd', join(app, 'missing')]).err).toContain('--cwd: no such folder');
+  });
+
+  test('the prismora.json schema lists every framework init can write', async () => {
+    const { KINDS, SETTINGS_VERSION } = await import('../src/init');
+    const schema = JSON.parse(readFileSync(join(import.meta.dir, '../../../apps/site/static/schema/prismora.json'), 'utf8'));
+    expect(schema.properties.framework.enum).toEqual(Object.keys(KINDS));
+    expect(schema.properties.version.const ?? schema.properties.version.enum?.at(-1)).toBe(SETTINGS_VERSION);
+    for (const k of ['font', 'mode', 'mobile']) expect(schema.properties[k], k).toBeDefined();
+  });
 });
 
 describe('prismora add and doctor', () => {
@@ -350,7 +459,78 @@ describe('prismora add and doctor', () => {
     const checks = JSON.parse(r.out).checks as { level: string; message: string }[];
     expect(checks.find((c) => c.message.startsWith('@prismora/css'))?.level).toBe('fail');
     expect(checks.find((c) => c.message.includes('contrast checks pass'))?.level).toBe('ok');
-    expect(checks.find((c) => c.message === 'src/prismora.theme.css exists')?.level).toBe('ok');
+    expect(checks.find((c) => c.message === 'src/prismora.theme.css is up to date')?.level).toBe('ok');
+    expect(checks.find((c) => c.message.includes('wired in'))?.level).toBe('ok');
+  });
+
+  test('doctor finds unwired files, stale CSS, mixed versions and duplicate copies', () => {
+    const dir = project('doctor-2', { 'package.json': pkg({ react: '19', '@prismora/css': '^0.2.0', '@prismora/elements': '^0.2.0', '@prismora/react': '^0.2.0' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
+    init(dir);
+    const mod = (path: string, version: string) => { mkdirSync(join(dir, 'node_modules', path), { recursive: true }); writeFileSync(join(dir, 'node_modules', path, 'package.json'), JSON.stringify({ name: path.split('node_modules/').at(-1), version })); };
+    for (const n of ['css', 'elements', 'react']) mod(`@prismora/${n}`, '0.2.0');
+    const checks = () => JSON.parse(cli(dir, ['doctor', '--json']).out).checks as { level: string; message: string }[];
+    expect(checks().every((c) => c.level === 'ok')).toBe(true);
+    expect(checks().some((c) => c.message === '3 packages on 0.2.0')).toBe(true);
+    // The entry file loses its imports, the config changes without a rebuild, and one package lags behind.
+    writeFileSync(join(dir, 'src/main.tsx'), '\n');
+    writeFileSync(join(dir, 'prismora.theme.ts'), read(dir, 'prismora.theme.ts').replace('"flat"', '"glass"'));
+    mod('@prismora/react', '0.1.3');
+    let c = checks();
+    expect(c.find((x) => x.message.startsWith('src/main.tsx is not set up'))?.level).toBe('warn');
+    expect(c.find((x) => x.message.includes('out of date'))?.level).toBe('warn');
+    expect(c.find((x) => x.message.startsWith('mixed versions'))?.message).toContain('react 0.1.3');
+    // A second copy of the elements inside another package.
+    mod('@prismora/react', '0.2.0');
+    mod('@prismora/react/node_modules/@prismora/elements', '0.1.3');
+    const r = cli(dir, ['doctor', '--json']);
+    c = JSON.parse(r.out).checks;
+    expect(r.code).toBe(1);
+    expect(c.find((x) => x.message.includes('installed more than once'))?.level).toBe('fail');
+    // A config that cannot be loaded is a failed check, not a crash.
+    writeFileSync(join(dir, 'prismora.theme.ts'), 'export default {');
+    const bad = cli(dir, ['doctor', '--json']);
+    expect(bad.code).toBe(1);
+    expect((JSON.parse(bad.out).checks as { level: string; message: string }[]).some((x) => x.level === 'fail' && x.message.includes('prismora.theme.ts'))).toBe(true);
+  });
+
+  test('JavaScript projects get .jsx pages without TypeScript syntax', () => {
+    const dir = project('add-js', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19' } }), 'index.html': HTML, 'src/main.jsx': '\n' });
+    const r = init(dir);
+    expect(edited(r)).toContain('prismora.theme.mjs');
+    expect(cli(dir, ['add', 'dashboard', '--write']).code).toBe(0);
+    const page = read(dir, 'src/pages/Dashboard.jsx');
+    expect(page).not.toContain('CSSProperties');
+    expect(page).not.toContain('import type');
+    expect(page).toContain("from '@prismora/react'");
+  });
+
+  test('Qwik gets a route file; -o does not replace a file without --force', () => {
+    const dir = project('add-qwik', { 'package.json': pkg({ '@builder.io/qwik': '1' }), 'tsconfig.json': '{}', 'src/root.tsx': "import { component$ } from '@builder.io/qwik';\n\nexport default component$(() => {\n  return (\n    <>\n      <head></head>\n      <body></body>\n    </>\n  );\n});\n" });
+    init(dir);
+    const r = cli(dir, ['add', 'dashboard', '--write']);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toBe('');
+    const route = read(dir, 'src/routes/dashboard/index.tsx');
+    expect(route).toContain("import { component$, useVisibleTask$ } from '@builder.io/qwik';");
+    expect(route).toContain('dangerouslySetInnerHTML={html}');
+    expect(route).toContain('registerIcons([');
+    expect(route).not.toContain('<script');
+    writeFileSync(join(dir, 'keep.html'), 'mine');
+    const o = cli(dir, ['add', 'button', '-o', 'keep.html']);
+    expect(o.code).toBe(1);
+    expect(o.err).toContain('already exists');
+    expect(read(dir, 'keep.html')).toBe('mine');
+    expect(cli(dir, ['add', 'button', '-o', 'keep.html', '--force']).code).toBe(0);
+    expect(read(dir, 'keep.html')).toContain('pm-button');
+    expect(cli(dir, ['add', 'nothing-like-this']).err).toContain('prismora list');
+  });
+
+  test('update --dry-run lists one command per dependency group', () => {
+    const dir = project('update', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19', '@prismora/css': '^0.1.3', '@prismora/elements': '^0.1.3' }, devDependencies: { '@prismora/cli': '^0.1.3' } }), 'pnpm-lock.yaml': '' });
+    const r = JSON.parse(cli(dir, ['update', '--dry-run', '--json']).out);
+    expect(r.commands).toEqual(['pnpm add @prismora/css@latest @prismora/elements@latest', 'pnpm add -D @prismora/cli@latest']);
+    expect(JSON.parse(cli(dir, ['update', '--dry-run', '--json', '--to', '0.2.0']).out).commands[0]).toContain('@prismora/css@0.2.0');
+    expect(cli(project('update-none', { 'package.json': pkg({ react: '19' }) }), ['update']).err).toContain('No @prismora packages');
   });
 });
 

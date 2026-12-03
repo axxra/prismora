@@ -3,14 +3,15 @@
  * `init` asks questions on a terminal; every command also takes flags and prints JSON with --json, so scripts and
  * coding agents can drive it without prompts.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  type Change, type InitOptions, CLI_PACKAGE, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind, packagesFor, plan, runCommand,
-  themeSource, validSeed,
+  type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
+  packagesFor, plan, runCommand, themeSource, validSeed, wiringGaps,
 } from './init';
+import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
 import { EXPORT_FORMATS, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme';
 import {
@@ -18,67 +19,138 @@ import {
   searchTokens, validateMarkup, type Framework,
 } from '@prismora/mcp/tools';
 
-const HELP = `prismora — one seed, every theme
+const HELP = `prismora ${VERSION} — one seed, every theme
 
 Usage
   prismora init                 interactive setup (framework, colour, surface, fonts, files to change)
-  prismora init --yes [options] same, no questions: --framework <${Object.keys(KINDS).join('|')}>
-                                --seed --surface --radius --density --font --mode --mobile --css <file>
-                                --no-install --no-wire --agents --mcp <claude|cursor|vscode> --dry-run
-  prismora theme generate --seed <colour> [--surface s] [--radius r] [--density d] [--harmony h] [--contrast more] [--name n] [-o file]
-  prismora theme build <prismora.theme.ts> [-o file]
+  prismora init --yes [options] same, no questions; see prismora init --help
+  prismora theme generate --seed <colour> [options] [-o file] [--config file]
+  prismora theme build [prismora.theme.ts] [-o file]
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
-  prismora theme export <prismora.theme.ts> --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
-  prismora add <component|pattern> [--framework <fw>] [-o file | --write]
+  prismora theme export [prismora.theme.ts] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]
+  prismora add <component|pattern> [--framework <fw>] [-o file | --write] [--force]
   prismora list [components|patterns]
   prismora tokens <query>
   prismora validate <file...>
   prismora doctor [prismora.theme.ts]
+  prismora update [--to <version>] [--dry-run]
 
-Frameworks: ${FRAMEWORKS.join(', ')}    Patterns: ${PATTERN_IDS.join(', ')}
-Global: --json for machine-readable output.   Docs: ${SITE}/docs`;
+Global: --json machine-readable output · --cwd <dir> run in another folder · --version · <command> --help
+Docs: ${SITE}/docs`;
 
-const { values: flags, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    out: { type: 'string', short: 'o' },
-    seed: { type: 'string' },
-    name: { type: 'string' },
-    secondary: { type: 'string' },
-    surface: { type: 'string' },
-    radius: { type: 'string' },
-    density: { type: 'string' },
-    motion: { type: 'string' },
-    harmony: { type: 'string' },
-    contrast: { type: 'string' },
-    framework: { type: 'string', short: 'f' },
-    format: { type: 'string' },
-    config: { type: 'string' },
-    dir: { type: 'string' },
-    css: { type: 'string' },
-    font: { type: 'string' },
-    mode: { type: 'string' },
-    mobile: { type: 'string' },
-    mcp: { type: 'string' },
-    agents: { type: 'boolean' },
-    'no-agents': { type: 'boolean' },
-    'no-install': { type: 'boolean' },
-    'no-wire': { type: 'boolean' },
-    'dry-run': { type: 'boolean' },
-    write: { type: 'boolean' },
-    yes: { type: 'boolean', short: 'y' },
-    json: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
-  },
-});
+const COMMAND_HELP: Record<string, string> = {
+  init: `prismora init — set Prismora up in this project
+
+  Detects the framework and package manager, shows every file it would change, then writes the theme config and CSS,
+  wires the styles and no-flash script into your app, and installs the packages. Running it again is safe: files
+  that are already wired are skipped, and an existing theme config is kept (the CSS is rebuilt from it).
+
+Options
+  -y, --yes                 no questions; apply with these flags and defaults (needed when there is no terminal)
+  -f, --framework <name>    ${Object.keys(KINDS).join(' | ')}
+      --seed <colour>       brand colour, any CSS colour (default #7c5cff)
+      --surface <s>         flat | outline | gradient | glass | neumorphic
+      --radius <r>          none | sharp | rounded | soft | pill
+      --density <d>         compact | comfortable | spacious
+      --font <f>            system | inter | figtree | jakarta | manrope | grotesk | friendly | editorial
+      --mode <m>            system | light | dark
+      --mobile <m>          native | web (phone layout)
+      --css <file>          where the theme CSS goes;  --dir <folder> puts prismora.theme.css there
+      --no-install          do not run the package manager
+      --no-wire             do not edit app files (prints what to add)
+      --agents, --no-agents add (or skip) Prismora notes in AGENTS.md
+      --mcp <tool>          none | claude | cursor | vscode
+      --dry-run             show the changes, write nothing
+      --json                print the result as JSON`,
+  theme: `prismora theme — generate, build, import and export themes
+
+  prismora theme generate --seed <colour> [--name n] [--secondary colour] [--surface s] [--radius r] [--density d]
+                          [--motion m] [--harmony h] [--contrast more] [-o theme.css] [--config prismora.theme.ts]
+  prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
+  prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
+  prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]`,
+  add: `prismora add <component|pattern> — print or write example code
+
+  -f, --framework <fw>   ${FRAMEWORKS.join(' | ')} (default: this project's framework)
+  -o, --out <file>       write to this file (refuses to replace an existing file without --force)
+      --write            write a pattern into the project's pages folder
+      --force            replace an existing file
+  Patterns: ${PATTERN_IDS.join(', ')}`,
+  list: 'prismora list [components|patterns] — every component (tag, category, summary) or every page pattern',
+  tokens: 'prismora tokens <query> — search design tokens by name, category or value, e.g. prismora tokens "accent hover"',
+  validate: 'prismora validate <file...> — check markup against the component API (unknown tags, attributes and values); exit code 1 on errors',
+  doctor: `prismora doctor [config] — check this project
+
+  Packages installed and on one version, no duplicate copies, styles and elements wired into the app, the no-flash
+  script in place, theme contrast (WCAG 2.2 AA), and the theme CSS up to date with its config. Exit code 1 on failures.
+      --offline   skip the check for a newer release`,
+  update: `prismora update — move every @prismora package in this project to one version, then rebuild the theme CSS
+
+      --to <version>   version or tag to install (default: latest)
+      --dry-run        show the command, change nothing`,
+};
+
+const OPTIONS = {
+  out: { type: 'string', short: 'o' },
+  seed: { type: 'string' },
+  name: { type: 'string' },
+  secondary: { type: 'string' },
+  surface: { type: 'string' },
+  radius: { type: 'string' },
+  density: { type: 'string' },
+  motion: { type: 'string' },
+  harmony: { type: 'string' },
+  contrast: { type: 'string' },
+  framework: { type: 'string', short: 'f' },
+  format: { type: 'string' },
+  config: { type: 'string' },
+  dir: { type: 'string' },
+  css: { type: 'string' },
+  font: { type: 'string' },
+  mode: { type: 'string' },
+  mobile: { type: 'string' },
+  mcp: { type: 'string' },
+  to: { type: 'string' },
+  cwd: { type: 'string' },
+  agents: { type: 'boolean' },
+  'no-agents': { type: 'boolean' },
+  'no-install': { type: 'boolean' },
+  'no-wire': { type: 'boolean' },
+  'dry-run': { type: 'boolean' },
+  write: { type: 'boolean' },
+  force: { type: 'boolean' },
+  offline: { type: 'boolean' },
+  yes: { type: 'boolean', short: 'y' },
+  json: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+} as const;
+type Flags = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
+/** Set by main() from the command line (inside the error handler, so a mistyped flag is one clear line, not a stack trace). */
+let flags: Flags = {};
+let positionals: string[] = [];
+
+function parseCommandLine(args: string[]) {
+  try {
+    const r = parseArgs({ args, allowPositionals: true, options: OPTIONS });
+    flags = r.values;
+    positionals = r.positionals;
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? '';
+    if (!code.startsWith('ERR_PARSE_ARGS')) throw e;
+    throw new CliError(`${(e as Error).message.split('. To specify')[0]!.replace(/\.$/, '')}. Run prismora --help for the options.`);
+  }
+}
 
 class CliError extends Error {}
 const out = (text: string) => process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
 const info = (text: string) => { if (!flags.json) process.stderr.write(`${text}\n`); };
 const emit = (data: unknown, human: () => string) => out(flags.json ? JSON.stringify(data, null, 2) : human());
 
-function writeOrPrint(content: string, file: string | undefined) {
+function writeOrPrint(content: string, file: string | undefined, opts: { keep?: boolean } = {}) {
   if (!file) return out(content);
+  // `keep`: hand-edited files (pages, examples) are never replaced silently; generated output (theme CSS) is.
+  if (opts.keep && !flags.force && existsSync(file)) throw new CliError(`${file} already exists. Pass --force to replace it, or -o <file> to write somewhere else.`);
   mkdirSync(dirname(resolve(file)), { recursive: true });
   writeFileSync(file, content);
   info(`✓ wrote ${file} (${(content.length / 1024).toFixed(1)} KB)`);
@@ -113,7 +185,12 @@ async function loadConfig(file: string): Promise<ThemeConfig> {
   let code = readFileSync(path, 'utf8')
     .replace(/import\s+type\s[^;]+from\s*(['"])@prismora\/theme\1;?/g, '')
     .replace(/import\s*\{\s*defineTheme\s*(,\s*type\s+\w+\s*)*\}\s*from\s*(['"])@prismora\/theme\2;?/, 'const defineTheme = (c) => c;');
-  if (/\.[cm]?tsx?$/.test(path)) code = await stripTypes(code, file);
+  if (/\.[cm]?tsx?$/.test(path)) {
+    try { code = await stripTypes(code, file); } catch (e) {
+      if (e instanceof CliError) throw e;
+      throw new CliError(`Could not load ${file}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
   const temp = join(dirname(path), `.prismora-config-${process.pid}-${Date.now()}.mjs`);
   writeFileSync(temp, code);
   let mod: { default?: ThemeConfig; theme?: ThemeConfig };
@@ -130,13 +207,11 @@ async function loadConfig(file: string): Promise<ThemeConfig> {
 }
 
 /** prismora.json, written by init: framework, theme config, CSS output and pages folder. */
-interface Settings { framework?: string; theme?: string; css?: string; pages?: string }
 function settings(): Settings {
   const f = resolve('prismora.json');
   if (!existsSync(f)) return {};
   try { return JSON.parse(readFileSync(f, 'utf8')); } catch { throw new CliError('prismora.json is not valid JSON.'); }
 }
-const CONFIG_FILES = ['prismora.theme.ts', 'prismora.theme.mts', 'prismora.theme.mjs', 'prismora.theme.js', 'prismora.theme.json'];
 const configPath = (arg?: string) => arg ?? settings().theme ?? CONFIG_FILES.find((f) => existsSync(f)) ?? 'prismora.theme.ts';
 
 function reportAudit(config: ThemeConfig) {
@@ -196,11 +271,27 @@ function describeChanges(changes: Change[]) {
   }).join('\n');
 }
 
+const DLX = { npm: 'npx', pnpm: 'pnpm dlx', yarn: 'yarn dlx', bun: 'bunx' } as const;
+
 async function init() {
   const p = detectProject(process.cwd());
   const given = initFlags();
+  if (p.workspace && !given.kind && p.kind === 'html' && !p.settings.framework) {
+    const apps = p.workspace.apps;
+    throw new CliError(`This folder is a workspace root, not an app. Run init inside the app that will use Prismora${apps.length
+      ? `:\n${apps.map((a) => `  cd ${a} && ${DLX[p.pm]} ${CLI_PACKAGE} init`).join('\n')}`
+      : ` (cd <app folder> && ${DLX[p.pm]} ${CLI_PACKAGE} init)`}\nTo set it up here anyway, pass --framework.`);
+  }
+  // The project's own theme config wins over the init defaults: the CSS is rebuilt from it, never reset.
+  let existing: ThemeConfig | undefined;
+  if (p.themeFile) {
+    try { existing = await loadConfig(p.themeFile); } catch (e) { info(`! ${e instanceof Error ? e.message : String(e)}`); }
+  }
   // Questions only on a terminal (PRISMORA_INTERACTIVE=1 reads answers from piped stdin); --yes and --json never ask.
   const interactive = !flags.yes && !flags.json && (!!process.stdin.isTTY || !!process.env.PRISMORA_INTERACTIVE);
+  // Files are written after a confirmation on the terminal, or with --yes. Anything else is a preview.
+  const unconfirmed = !interactive && !flags.yes && !flags['dry-run'];
+  const preview = !!flags['dry-run'] || unconfirmed;
   const prompt = new Prompter();
   try {
     let o: InitOptions;
@@ -210,15 +301,15 @@ async function init() {
     } else {
       o = defaultOptions(p, given);
     }
-    const changes = plan(p, o);
+    const changes = plan(p, o, existing);
     const packages = packagesFor(o);
     const files = changes.filter((c) => c.type !== 'manual');
-    info(`\n${flags['dry-run'] ? 'Would change' : 'Changes'}:\n${describeChanges(changes)}\n`);
-    if (!flags['dry-run'] && interactive && files.length && !(await prompt.confirm(`Write ${files.length} file${files.length === 1 ? '' : 's'}?`, true))) {
+    info(`\n${preview ? 'Would change' : 'Changes'}:\n${describeChanges(changes)}\n`);
+    if (!preview && interactive && files.length && !(await prompt.confirm(`Write ${files.length} file${files.length === 1 ? '' : 's'}?`, true))) {
       throw new PromptCancelled();
     }
     let installed = false;
-    if (!flags['dry-run']) {
+    if (!preview) {
       apply(p, changes);
       if (o.install && p.hasPkg) {
         info(`$ ${installCommand(p.pm)} ${packages.join(' ')}`);
@@ -234,10 +325,10 @@ async function init() {
     const run = runCommand(p.pm);
     const config = changes.find((c) => c.type === 'create' && /prismora\.theme\.m?[jt]s$/.test(c.file));
     emit({
-      framework: o.kind, options: o, packageManager: p.pm, packages, installed, dryRun: !!flags['dry-run'],
+      framework: o.kind, options: o, packageManager: p.pm, packages, installed, dryRun: preview,
       changes: changes.map((c) => (c.type === 'manual' ? c : { type: c.type, file: c.file, summary: c.summary })),
     }, () => [
-      flags['dry-run'] ? 'Dry run: nothing was written.' : `✓ Prismora is set up for ${k.label}.`,
+      preview ? 'Dry run: nothing was written.' : `✓ Prismora is set up for ${k.label}.`,
       installed ? '' : `\nInstall: ${installCommand(p.pm)} ${packages.join(' ')}\n         ${devInstallCommand(p.pm)} ${CLI_PACKAGE}`,
       '\nNext:',
       `  • Use components: ${k.wrapper && k.fw !== 'html' && k.fw !== 'solid' ? `import { Button } from '${k.wrapper}'` : '<pm-button variant="soft">Save</pm-button>'}`,
@@ -245,6 +336,7 @@ async function init() {
       `  • Change the theme: edit ${config && config.type !== 'manual' ? config.file : configPath()}, then ${run} prismora theme build`,
       `  • Check the setup any time: ${run} prismora doctor   ·   ${SITE}/docs/frameworks`,
     ].filter(Boolean).join('\n'));
+    if (unconfirmed) throw new CliError('Nothing was written: there is no terminal to confirm on. Pass --yes to apply these changes, or --dry-run to preview them.');
   } finally {
     prompt.close();
   }
@@ -301,15 +393,48 @@ const rel = (fromFile: string, toFile: string) => {
   return r.startsWith('.') ? r : `./${r}`;
 };
 const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+/** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
+const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '');
+
+/**
+ * A Qwik route from the HTML page: the markup is rendered as is (the elements are custom elements, registered by
+ * src/root.tsx), and the icons it names are registered in the browser.
+ */
+function qwikRoute(code: string, core: string) {
+  const script = code.match(/^<script type="module">\n([\s\S]*?)<\/script>\n*/);
+  const markup = code.slice(script?.[0].length ?? 0).trim();
+  const icons = script?.[1]?.match(/import \{ ([^}]+) \} from '@prismora\/icons';/)?.[1];
+  const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
+  return `import { component$${icons ? ', useVisibleTask$' : ''} } from '${core}';
+
+// The page is plain HTML: Prismora components are custom elements, so Qwik renders the markup as it is.
+const html = \`\n${html}\n\`;
+
+export default component$(() => {${icons ? `
+  // Icons are registered in the browser, once the document is ready.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(async () => {
+    const { registerIcons } = await import('@prismora/elements/icon');
+    const { ${icons} } = await import('@prismora/icons');
+    registerIcons([${icons}]);
+  }, { strategy: 'document-ready' });` : ''}
+  return <div style="display: contents" dangerouslySetInnerHTML={html} />;
+});
+`;
+}
 
 function addCmd(name: string | undefined) {
   if (!name) throw new CliError('Usage: prismora add <component|pattern>');
   const s = settings();
-  const kind = s.framework && isKind(s.framework) ? s.framework : detectProject(process.cwd()).kind;
+  const project = detectProject(process.cwd());
+  const kind = s.framework && isKind(s.framework) ? s.framework : project.kind;
   const fw = (flags.framework === 'sveltekit' ? 'svelte' : (flags.framework as Framework | undefined)) ?? KINDS[kind].fw;
   if (!FRAMEWORKS.includes(fw)) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
+  // Projects without TypeScript get .jsx pages.
+  const x = project.ts ? 'tsx' : 'jsx';
   if (PATTERN_IDS.includes(name)) {
     const p = scaffoldPage(name, fw);
+    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
     if (flags.json) return emit(p, () => '');
     // The setup hint is for projects that have not run init yet (init writes prismora.json).
     info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
@@ -320,15 +445,20 @@ function addCmd(name: string | undefined) {
       // Only when the code matches the project's framework does the file go into its routing folder.
       const byKind: Record<string, string> = {
         // App Router: <dir>/<name>/page.tsx; Pages Router (pages/ folder): <dir>/<name>.tsx.
-        next: /(^|\/)pages$/.test(dir) ? join(dir, `${name}.tsx`) : join(dir, name, 'page.tsx'),
-        'react-router': join(dir, `${name}.tsx`), 'tanstack-start': join(dir, `${name}.tsx`), 'solid-start': join(dir, `${name}.tsx`),
-        preact: join(dir, `${pascal}.tsx`), lit: join(dir, `${name}.html`), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
-        react: join(dir, `${pascal}.tsx`), solid: join(dir, `${pascal}.tsx`), vue: join(dir, `${pascal}.vue`), svelte: join(dir, `${pascal}.svelte`),
+        next: /(^|[\\/])pages$/.test(dir) ? join(dir, `${name}.${x}`) : join(dir, name, `page.${x}`),
+        'react-router': join(dir, `${name}.${x}`), 'tanstack-start': join(dir, `${name}.${x}`), 'solid-start': join(dir, `${name}.${x}`),
+        preact: join(dir, `${pascal}.${x}`), lit: join(dir, `${name}.html`), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
+        react: join(dir, `${pascal}.${x}`), solid: join(dir, `${pascal}.${x}`), vue: join(dir, `${pascal}.vue`), svelte: join(dir, `${pascal}.svelte`),
         astro: join(dir, `${name}.html`), angular: join(dir, name, `${name}.component.ts`), html: join(dir, `${name}.html`),
+        qwik: join(dir, name, `index.${x}`),
       };
-      const ext = { html: 'html', react: 'tsx', solid: 'tsx', vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
+      const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
       file = KINDS[kind].fw === fw ? byKind[kind] : join(dir, `${pascal}.${ext}`);
-      if (file && existsSync(file)) throw new CliError(`${file} already exists; pass -o <file> to choose another path.`);
+      if (file && existsSync(file) && !flags.force) throw new CliError(`${file} already exists; pass --force to replace it, or -o <file> to choose another path.`);
+    }
+    const keep = { keep: true };
+    if (file && KINDS[kind].fw === fw && kind === 'qwik' && /index\.[jt]sx$/.test(file)) {
+      return writeOrPrint(qwikRoute(p.code, '@qwik.dev/core' in project.deps ? '@qwik.dev/core' : '@builder.io/qwik'), file, keep);
     }
     // A written .html page must be a whole document: reuse the project's index.html <head> (theme, no-flash script, styles).
     if (file && fw === 'html' && file.endsWith('.html')) {
@@ -342,37 +472,41 @@ function addCmd(name: string | undefined) {
       // With a bundler the theme CSS is imported by the entry module (dropped above): import it in this page's script too.
       const themeCss = s.css && !docHead.includes(basename(s.css)) ? rel(file, s.css) : undefined;
       const code = themeCss ? p.code.replace("  import '@prismora/css';\n", `  import '@prismora/css';\n  import '${themeCss}';\n`) : p.code;
-      return writeOrPrint(`<!doctype html>\n<html lang="en">\n  ${docHead}\n  <body>\n${code}\n  </body>\n</html>\n`, file);
+      return writeOrPrint(`<!doctype html>\n<html lang="en">\n  ${docHead}\n  <body>\n${code}\n  </body>\n</html>\n`, file, keep);
     }
-    if (file && KINDS[kind].fw === fw && kind === 'next' && file.endsWith('page.tsx') && p.code.includes('registerIcons(') && !p.code.startsWith("'use client'")) {
+    if (file && KINDS[kind].fw === fw && kind === 'next' && /page\.[jt]sx$/.test(file) && p.code.includes('registerIcons(') && !p.code.startsWith("'use client'")) {
       // App Router pages are Server Components: icons must be registered in the browser, so the page is a client page.
-      return writeOrPrint(`'use client';\n\n${p.code}`, file);
+      return writeOrPrint(`'use client';\n\n${p.code}`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'tanstack-start') {
       // TanStack file routes export Route; the router plugin regenerates routeTree.gen.ts on the next dev/build.
-      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? toPascal(name)} });\n`, file);
+      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? toPascal(name)} });\n`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'react-router') {
-      writeOrPrint(p.code, file);
+      writeOrPrint(p.code, file, keep);
       // React Router 7 lists routes in app/routes.ts: register the new page there.
       const routes = ['app/routes.ts', 'app/routes.js'].find((f) => existsSync(f));
-      const src = routes ? readFileSync(routes, 'utf8') : '';
-      const entry = `route('${name}', 'routes/${name}.tsx')`;
-      if (routes && !src.includes(`routes/${name}.tsx`) && /\]\s*satisfies\s+RouteConfig/.test(src)) {
+      const raw = routes ? readFileSync(routes, 'utf8') : '';
+      const src = raw.replaceAll('\r\n', '\n');
+      const page = `routes/${name}.${x}`;
+      const entry = `route('${name}', '${page}')`;
+      if (routes && !src.includes(page) && /\]\s*satisfies\s+RouteConfig/.test(src)) {
         let next = src.replace(/\n?\]\s*satisfies\s+RouteConfig/, (m) => `,\n  ${entry},${m.startsWith('\n') ? m : `\n${m}`}`).replace(/,\s*,/, ',');
         next = next.replace(/import\s*\{([^}]*)\}\s*from\s*['"]@react-router\/dev\/routes['"]/, (all, names: string) => (/\broute\b/.test(names) ? all : all.replace(names, `${names.trimEnd()}, route `)));
-        writeFileSync(routes, next);
+        writeFileSync(routes, raw.includes('\r\n') ? next.replaceAll('\n', '\r\n') : next);
         info(`Registered /${name} in ${routes}.`);
-      } else if (!src.includes(`routes/${name}.tsx`)) info(`Add ${entry} to app/routes.ts.`);
+      } else if (!src.includes(page)) info(`Add ${entry} to app/routes.ts.`);
       return;
     }
-    if (file && kind === 'qwik') info('Qwik: put the markup in a component$ route (src/routes/<name>/index.tsx); the elements work as plain tags there.');
-    return writeOrPrint(p.code, file);
+    return writeOrPrint(p.code, file, keep);
   }
-  const c = getComponent(name, fw);
+  let c: ReturnType<typeof getComponent>;
+  try { c = getComponent(name, fw); } catch {
+    throw new CliError(`"${name}" is not a component or a pattern. Run prismora list (components) or prismora list patterns.`);
+  }
   if (flags.json) return emit(c, () => '');
   info(`${c.tag} — ${c.description.split('\n')[0]}\nDocs: ${c.docs}\n`);
-  writeOrPrint(c.example ?? `<${c.tag}></${c.tag}>`, flags.out);
+  writeOrPrint(c.example ?? `<${c.tag}></${c.tag}>`, flags.out, { keep: true });
 }
 
 function listCmd(what = 'components') {
@@ -396,13 +530,56 @@ function validateCmd(files: string[]) {
   if (errors) process.exitCode = 1;
 }
 
+/** Folders from `cwd` up to the filesystem root (nearest first, at most 8): node_modules may be hoisted in a workspace. */
+function upDirs(cwd: string) {
+  const dirs = [resolve(cwd)];
+  while (dirs.length < 8 && dirname(dirs.at(-1)!) !== dirs.at(-1)) dirs.push(dirname(dirs.at(-1)!));
+  return dirs;
+}
+
+/** Every installed @prismora package with the versions found (more than one version = duplicate copies). */
+function installedPrismora(cwd: string) {
+  const found = new Map<string, Set<string>>();
+  const add = (name: string, version?: string) => { if (version) found.set(name, (found.get(name) ?? new Set()).add(version)); };
+  const scan = (scope: string) => {
+    if (!existsSync(scope)) return false;
+    for (const n of readdirSync(scope)) {
+      try { add(`@prismora/${n}`, JSON.parse(readFileSync(join(scope, n, 'package.json'), 'utf8')).version); } catch { /* not a package */ }
+      scan(join(scope, n, 'node_modules/@prismora'));
+    }
+    return true;
+  };
+  for (const dir of upDirs(cwd)) {
+    const store = join(dir, 'node_modules/.pnpm');
+    if (existsSync(store)) for (const d of readdirSync(store)) { const m = /^@prismora\+([a-z-]+)@(\d[\w.-]*)/.exec(d); if (m) add(`@prismora/${m[1]}`, m[2]); }
+    if (scan(join(dir, 'node_modules/@prismora'))) break;
+  }
+  return found;
+}
+
+const newer = (a: string, b: string) => {
+  const [x, y] = [a, b].map((v) => v.split('-')[0]!.split('.').map(Number));
+  for (let i = 0; i < 3; i++) if ((x![i] ?? 0) !== (y![i] ?? 0)) return (x![i] ?? 0) > (y![i] ?? 0);
+  return false;
+};
+
+/** The latest released version, or undefined when offline (never an error: this check is a courtesy). */
+async function latestVersion(): Promise<string | undefined> {
+  if (flags.offline || process.env.PRISMORA_OFFLINE || process.env.CI) return undefined;
+  try {
+    const r = await fetch(`https://registry.npmjs.org/${CLI_PACKAGE}/latest`, { signal: AbortSignal.timeout(1500) });
+    return r.ok ? ((await r.json()) as { version?: string }).version : undefined;
+  } catch { return undefined; }
+}
+
 async function doctor(file?: string) {
   const p = detectProject(process.cwd());
   const s = settings();
   const kind = s.framework && isKind(s.framework) ? s.framework : p.kind;
   const d = { deps: p.deps, label: KINDS[kind].label, wrapper: KINDS[kind].wrapper };
   const add = installCommand(p.pm);
-  const checks: { level: 'ok' | 'warn' | 'fail'; message: string }[] = [];
+  const run = runCommand(p.pm);
+  const checks: { level: 'ok' | 'info' | 'warn' | 'fail'; message: string }[] = [];
   for (const p of ['@prismora/css', '@prismora/elements']) {
     checks.push(p in d.deps ? { level: 'ok', message: `${p} installed` } : { level: 'fail', message: `${p} missing — ${add} ${p}` });
   }
@@ -410,28 +587,98 @@ async function doctor(file?: string) {
     const w = d.wrapper;
     checks.push(w in d.deps ? { level: 'ok', message: `${w} installed` } : { level: 'warn', message: `${w} recommended for ${d.label} (typed components) — ${add} ${w}` });
   }
+
+  // Versions: the packages are released together and share registries (icons, toasts), so one version, one copy.
+  const installed = installedPrismora(p.cwd);
+  const runtime = [...installed].filter(([n]) => n !== CLI_PACKAGE && n !== '@prismora/mcp');
+  const dupes = runtime.filter(([, v]) => v.size > 1);
+  for (const [n, v] of dupes) {
+    checks.push({ level: n === '@prismora/elements' ? 'fail' : 'warn', message: `${n} is installed more than once (${[...v].join(', ')}): icons and toasts stop working across copies — ${run} prismora update` });
+  }
+  const versions = new Set(runtime.flatMap(([, v]) => [...v]));
+  if (runtime.length && !dupes.length) {
+    checks.push(versions.size === 1
+      ? { level: 'ok', message: `${runtime.length} packages on ${[...versions][0]}` }
+      : { level: 'warn', message: `mixed versions (${runtime.map(([n, v]) => `${n.slice(10)} ${[...v][0]}`).join(', ')}) — ${run} prismora update` });
+  }
+
+  // Wiring: whatever init would still change in the app files.
+  if (p.hasPkg || existsSync('index.html')) {
+    const gaps = wiringGaps(p, kind);
+    if (gaps.length) for (const g of gaps) checks.push({ level: 'warn', message: `${g.file} is not set up (${g.summary}) — ${run} prismora init` });
+    else checks.push({ level: 'ok', message: 'styles, elements and the no-flash script are wired in' });
+  }
+
   const configFile = file ?? (existsSync(configPath()) ? configPath() : undefined);
   let audit: ReturnType<typeof auditSummary> | undefined;
+  let config: ThemeConfig | undefined;
   if (configFile) {
-    audit = auditSummary(await loadConfig(configFile));
-    checks.push(audit.failures.length
-      ? { level: 'fail', message: `${configFile}: ${audit.failures.length} contrast failures` }
-      : { level: 'ok', message: `${configFile}: all ${audit.checks} contrast checks pass` });
+    try { config = await loadConfig(configFile); } catch (e) {
+      checks.push({ level: 'fail', message: e instanceof Error ? e.message : String(e) });
+    }
+    if (config) {
+      audit = auditSummary(config);
+      checks.push(audit.failures.length
+        ? { level: 'fail', message: `${configFile}: ${audit.failures.length} contrast failures` }
+        : { level: 'ok', message: `${configFile}: all ${audit.checks} contrast checks pass` });
+    }
   } else {
     checks.push({ level: 'warn', message: 'no prismora.theme.ts (default theme in use) — run `prismora init` to customise' });
   }
   if (s.css) {
-    checks.push(existsSync(s.css) ? { level: 'ok', message: `${s.css} exists` } : { level: 'fail', message: `${s.css} missing — run prismora theme build` });
+    if (!existsSync(s.css)) checks.push({ level: 'fail', message: `${s.css} missing — ${run} prismora theme build` });
+    else if (config && readFileSync(s.css, 'utf8').replaceAll('\r\n', '\n') !== buildThemeCss(config)) {
+      checks.push({ level: 'warn', message: `${s.css} is out of date with ${configFile} — ${run} prismora theme build` });
+    } else checks.push({ level: 'ok', message: `${s.css} ${config ? 'is up to date' : 'exists'}` });
   }
-  const icon = { ok: '✓', warn: '!', fail: '✗' };
-  emit({ framework: d.label, checks, audit }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));
+  const current = [...versions][0] ?? VERSION;
+  const latest = await latestVersion();
+  if (latest && newer(latest, current)) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
+
+  const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
+  emit({ framework: d.label, version: current, checks, audit }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));
   if (audit?.failures.length) for (const f of audit.failures.slice(0, 10)) info(`  ${f.theme}/${f.mode}: ${f.fg} on ${f.bg} = ${f.ratio}:1 (needs ${f.required}:1)`);
   if (checks.some((c) => c.level === 'fail')) process.exitCode = 1;
 }
 
+/** Move every @prismora package of this project to one version, then rebuild the theme CSS with the new code. */
+async function update() {
+  const p = detectProject(process.cwd());
+  const pkg = existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> } : {};
+  const mine = (deps?: Record<string, string>) => Object.keys(deps ?? {}).filter((n) => n.startsWith('@prismora/'));
+  const to = flags.to ?? 'latest';
+  const prod = mine(pkg.dependencies).map((n) => `${n}@${to}`);
+  const dev = mine(pkg.devDependencies).map((n) => `${n}@${to}`);
+  if (!prod.length && !dev.length) throw new CliError('No @prismora packages in package.json. Run prismora init first.');
+  const commands = [prod.length ? `${installCommand(p.pm)} ${prod.join(' ')}` : '', dev.length ? `${devInstallCommand(p.pm)} ${dev.join(' ')}` : ''].filter(Boolean);
+  if (flags['dry-run']) return emit({ dryRun: true, to, commands }, () => `Would run:\n${commands.map((c) => `  $ ${c}`).join('\n')}`);
+  for (const [list, isDev] of [[prod, false], [dev, true]] as const) {
+    if (!list.length) continue;
+    info(`$ ${isDev ? devInstallCommand(p.pm) : installCommand(p.pm)} ${list.join(' ')}`);
+    if (!install(p, list, isDev)) throw new CliError(`The install failed. Run it yourself: ${commands.join(' && ')}`);
+  }
+  // The CSS generator ships in @prismora/cli: the freshly installed CLI rebuilds the theme, so its output matches the new packages.
+  const s = settings();
+  let css: string | undefined;
+  if (s.css && p.themeFile) {
+    const [cmd, ...args] = `${runCommand(p.pm)} prismora theme build`.split(' ');
+    const { spawnSync } = await import('node:child_process');
+    if (spawnSync(cmd!, args, { stdio: ['inherit', 2, 2], shell: process.platform === 'win32' }).status === 0) css = s.css;
+    else info(`! The packages are updated, but the theme CSS was not rebuilt. Run: ${runCommand(p.pm)} prismora theme build`);
+  }
+  emit({ updated: [...prod, ...dev], to, commands, css }, () => `✓ Updated ${prod.length + dev.length} packages to ${to}.${css ? ` Rebuilt ${css}.` : ''}\n  Check the changes: ${SITE}/docs/changelog`);
+}
+
 /* ------------------------------------------------------------------ */
-export async function main() {
+export async function main(argv: string[] = process.argv.slice(2)) {
+  parseCommandLine(argv);
+  if (flags.version) return out(VERSION);
+  if (flags.cwd) {
+    try { process.chdir(flags.cwd); } catch { throw new CliError(`--cwd: no such folder: ${flags.cwd}`); }
+  }
   const [cmd, sub, ...rest] = positionals;
+  if (cmd === 'help' && sub && COMMAND_HELP[sub]) return out(COMMAND_HELP[sub]);
+  if (flags.help && cmd && COMMAND_HELP[cmd]) return out(COMMAND_HELP[cmd]);
   if (flags.help || !cmd || cmd === 'help') return out(HELP);
   switch (cmd) {
     case 'init': return init();
@@ -446,6 +693,7 @@ export async function main() {
     }
     case 'validate': return validateCmd([sub, ...rest].filter((x): x is string => !!x));
     case 'doctor': return doctor(sub);
+    case 'update': case 'upgrade': return update();
     default: throw new CliError(`Unknown command "${cmd}". Run prismora --help.`);
   }
 }

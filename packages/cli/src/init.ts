@@ -4,7 +4,8 @@
  * AGENTS.md notes and MCP server config. Every edit is idempotent and skipped when Prismora is already wired in.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/color';
 import { buildThemeCss, noFlashScript, type ThemeConfig } from '@prismora/theme';
@@ -39,6 +40,22 @@ export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[];
 const DETECT_ORDER: Kind[] = ['sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
 export const isKind = (v: string): v is Kind => v in KINDS;
 
+/** prismora.json, written by init: what later commands (add, theme build, doctor, update) need to know. */
+export interface Settings {
+  $schema?: string;
+  /** Format of this file (1 since 0.2.0), so later versions can migrate it. */
+  version?: number;
+  framework?: string;
+  theme?: string;
+  css?: string;
+  pages?: string;
+  font?: string;
+  mode?: InitOptions['mode'];
+  mobile?: InitOptions['mobile'];
+}
+export const SETTINGS_VERSION = 1;
+export const CONFIG_FILES = ['prismora.theme.ts', 'prismora.theme.mts', 'prismora.theme.mjs', 'prismora.theme.js', 'prismora.theme.json'];
+
 export interface Project {
   cwd: string;
   kind: Kind;
@@ -46,18 +63,101 @@ export interface Project {
   hasPkg: boolean;
   ts: boolean;
   deps: Record<string, string>;
+  /** prismora.json from an earlier init ({} when there is none or it cannot be read). */
+  settings: Settings;
+  /** Theme config already in the project (path relative to cwd). */
+  themeFile?: string;
+  /** Set when cwd is a workspace root: folders of the workspace's apps that use a known framework. */
+  workspace?: { apps: string[] };
+  /** Flag the package manager needs to add packages at a workspace root (pnpm -w, yarn 1 -W). */
+  rootFlag?: string;
+}
+
+const readJson = (file: string): Record<string, any> | undefined => {
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return undefined; }
+};
+const kindOf = (deps: Record<string, string>): Kind | undefined =>
+  DETECT_ORDER.find((k) => [KINDS[k].dep!, ...(KINDS[k].also ?? [])].some((d) => d in deps));
+
+/** Folders up from `cwd` (nearest first), at most 8 levels: lockfiles and workspace files live at the repository root. */
+function ancestors(cwd: string) {
+  const dirs = [resolve(cwd)];
+  while (dirs.length < 8) {
+    const up = dirname(dirs.at(-1)!);
+    if (up === dirs.at(-1)) break;
+    dirs.push(up);
+  }
+  return dirs;
+}
+
+const LOCKFILES: [file: string, pm: PackageManager][] = [['bun.lock', 'bun'], ['bun.lockb', 'bun'], ['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['package-lock.json', 'npm']];
+
+/**
+ * The package manager of this project: the nearest lockfile (this folder, then its parents, for workspaces), then
+ * the nearest `packageManager` field, then the tool that started the CLI (`pnpm dlx`, `yarn dlx`, `bunx`), else npm.
+ */
+function detectPm(cwd: string): PackageManager {
+  const dirs = ancestors(cwd);
+  for (const dir of dirs) for (const [file, pm] of LOCKFILES) if (existsSync(join(dir, file))) return pm;
+  for (const dir of dirs) {
+    const m = /^(bun|pnpm|yarn|npm)@/.exec(readJson(join(dir, 'package.json'))?.packageManager ?? '');
+    if (m) return m[1] as PackageManager;
+  }
+  const agent = /^(bun|pnpm|yarn|npm)\//.exec(process.env.npm_config_user_agent ?? '');
+  return (agent?.[1] as PackageManager | undefined) ?? 'npm';
+}
+
+/** Workspace globs of a root package.json / pnpm-workspace.yaml (`apps/*`, `packages/*`), or undefined. */
+function workspaceGlobs(cwd: string, pkg: Record<string, any>): string[] | undefined {
+  const ws = Array.isArray(pkg.workspaces) ? pkg.workspaces : pkg.workspaces?.packages;
+  if (Array.isArray(ws)) return ws;
+  const yaml = join(cwd, 'pnpm-workspace.yaml');
+  if (!existsSync(yaml)) return undefined;
+  return [...readFileSync(yaml, 'utf8').matchAll(/^\s*-\s*['"]?([^'"#\n]+?)['"]?\s*$/gm)].map((m) => m[1]!);
+}
+
+function workspaceApps(cwd: string, globs: string[]) {
+  const apps: string[] = [];
+  for (const g of globs) {
+    if (g.startsWith('!')) continue;
+    const star = g.indexOf('*');
+    const base = star < 0 ? g : g.slice(0, star).replace(/\/$/, '');
+    let dirs: string[] = [];
+    if (star < 0) dirs = [base];
+    else { try { dirs = readdirSync(join(cwd, base), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(base, d.name)); } catch { /* no such folder */ } }
+    for (const d of dirs) {
+      const p = readJson(join(cwd, d, 'package.json'));
+      if (p && kindOf({ ...p.dependencies, ...p.devDependencies })) apps.push(d.replaceAll('\\', '/'));
+    }
+  }
+  return apps;
 }
 
 export function detectProject(cwd: string): Project {
   const pkgPath = join(cwd, 'package.json');
-  const pkg = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, 'utf8')) : {};
+  const hasPkg = existsSync(pkgPath);
+  let pkg: Record<string, any> = {};
+  if (hasPkg) {
+    try { pkg = JSON.parse(readFileSync(pkgPath, 'utf8')); } catch (e) {
+      throw new Error(`package.json is not valid JSON (${e instanceof Error ? e.message : e}). Fix it, then run the command again.`);
+    }
+  }
   const deps: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
-  const kind = DETECT_ORDER.find((k) => [KINDS[k].dep!, ...(KINDS[k].also ?? [])].some((d) => d in deps)) ?? 'html';
   const has = (f: string) => existsSync(join(cwd, f));
-  const pm: PackageManager = has('bun.lock') || has('bun.lockb') ? 'bun' : has('pnpm-lock.yaml') ? 'pnpm' : has('yarn.lock') ? 'yarn'
-    : /^(bun|pnpm|yarn)@/.test(pkg.packageManager ?? '') ? pkg.packageManager.split('@')[0] : 'npm';
-  return { cwd, kind, pm, hasPkg: existsSync(pkgPath), ts: has('tsconfig.json') || 'typescript' in deps, deps };
+  const pm = detectPm(cwd);
+  const globs = hasPkg ? workspaceGlobs(cwd, pkg) : undefined;
+  const settings = (readJson(join(cwd, 'prismora.json')) as Settings | undefined) ?? {};
+  const yarn1 = pm === 'yarn' && has('yarn.lock') && /yarn lockfile v1/.test(readFileSync(join(cwd, 'yarn.lock'), 'utf8').slice(0, 200));
+  return {
+    cwd, kind: kindOf(deps) ?? 'html', pm, hasPkg, ts: has('tsconfig.json') || 'typescript' in deps, deps,
+    settings,
+    themeFile: settings.theme && has(settings.theme) ? settings.theme : CONFIG_FILES.find(has),
+    ...(globs ? { workspace: { apps: workspaceApps(cwd, globs) }, rootFlag: pm === 'pnpm' ? '-w' : yarn1 ? '-W' : undefined } : {}),
+  };
 }
+
+/** A TypeScript theme config can be read back by this runtime (Bun, or Node 22.13+ with type stripping). */
+export const canReadTs = () => !!(globalThis as { Bun?: unknown }).Bun || typeof (nodeModule as { stripTypeScriptTypes?: unknown }).stripTypeScriptTypes === 'function';
 
 export const installCommand = (pm: PackageManager) => ({ bun: 'bun add', pnpm: 'pnpm add', yarn: 'yarn add', npm: 'npm install' })[pm];
 export const devInstallCommand = (pm: PackageManager) => ({ bun: 'bun add -d', pnpm: 'pnpm add -D', yarn: 'yarn add -D', npm: 'npm install -D' })[pm];
@@ -115,18 +215,20 @@ export function defaultCssPath(p: Project, kind: Kind) {
   }
 }
 
+/** Defaults for init. A project that was set up before keeps what prismora.json recorded (framework, CSS path, …). */
 export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): InitOptions {
-  const kind = given.kind ?? p.kind;
+  const s = p.settings;
+  const kind = given.kind ?? (s.framework && isKind(s.framework) ? s.framework : p.kind);
   return {
     kind,
     seed: '#7c5cff',
     surface: 'flat',
     radius: 'rounded',
     density: 'comfortable',
-    font: kind === 'html' ? 'system' : 'inter',
-    mode: 'system',
-    mobile: 'native',
-    css: defaultCssPath(p, kind),
+    font: s.font ?? (kind === 'html' ? 'system' : 'inter'),
+    mode: s.mode ?? 'system',
+    mobile: s.mobile ?? 'native',
+    css: s.css ?? defaultCssPath(p, kind),
     wire: true,
     install: p.hasPkg,
     agents: existsSync(join(p.cwd, 'AGENTS.md')) || existsSync(join(p.cwd, 'CLAUDE.md')),
@@ -154,10 +256,12 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const kind = given.kind ?? await prompt.select('Which framework does this project use?',
     (Object.keys(KINDS) as Kind[]).map((k) => ({ value: k, label: KINDS[k].label, hint: k === p.kind && p.hasPkg ? 'detected' : undefined })), p.kind);
   const d = defaultOptions(p, { ...given, kind });
-  const seed = given.seed ?? await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed });
-  const surface = given.surface ?? await prompt.select('Surface style', SURFACES, d.surface);
-  const radius = given.radius ?? await prompt.select('Corners', (Object.keys(RADIUS_PRESETS) as RadiusPreset[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.radius);
-  const density = given.density ?? await prompt.select('Density', (Object.keys(DENSITY_PRESETS) as Density[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.density);
+  // The project already has a theme config: colour, surface, corners and density come from it, so they are not asked.
+  const keep = !!p.themeFile;
+  const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed }));
+  const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACES, d.surface));
+  const radius = given.radius ?? (keep ? d.radius : await prompt.select('Corners', (Object.keys(RADIUS_PRESETS) as RadiusPreset[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.radius));
+  const density = given.density ?? (keep ? d.density : await prompt.select('Density', (Object.keys(DENSITY_PRESETS) as Density[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.density));
   const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);
   const mode = given.mode ?? await prompt.select('Default colour mode', [
     { value: 'system', label: 'Follow the system', hint: 'light or dark from the OS' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
@@ -241,26 +345,53 @@ function patchHtml(src: string, o: InitOptions, extraHead: string[] = []) {
   return out === src ? undefined : out;
 }
 
-export function plan(p: Project, o: InitOptions): Change[] {
+/**
+ * The changes init would make. `existing` is the project's own theme config, loaded by the caller when `p.themeFile`
+ * is set: the CSS is then built from it (never from the init defaults). When it could not be loaded, pass nothing and
+ * the theme CSS is left as it is.
+ */
+export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change[] {
   const changes: Change[] = [];
-  const read = (f: string) => readFileSync(join(p.cwd, f), 'utf8');
+  // Files are patched as LF text and written back with the line endings they had (CRLF on Windows checkouts).
+  const crlf = new Set<string>();
+  const read = (f: string) => {
+    const text = readFileSync(join(p.cwd, f), 'utf8');
+    if (!text.includes('\r\n')) return text;
+    crlf.add(f);
+    return text.replaceAll('\r\n', '\n');
+  };
   const edit = (file: string, next: string | undefined, summary: string) => {
-    if (next !== undefined && next !== read(file)) changes.push({ type: 'edit', file, content: next, summary });
+    if (next !== undefined && next !== read(file)) changes.push({ type: 'edit', file, content: crlf.has(file) ? next.replaceAll('\n', '\r\n') : next, summary });
   };
   const create = (file: string, content: string, summary: string) => {
     if (!existsSync(join(p.cwd, file))) changes.push({ type: 'create', file, content, summary });
   };
   const manual = (summary: string, code?: string) => changes.push({ type: 'manual', summary, code });
 
-  const config = themeConfig(o);
-  const configFile = p.ts ? 'prismora.theme.ts' : 'prismora.theme.mjs';
-  const existingConfig = first(p.cwd, ['prismora.theme.ts', 'prismora.theme.mts', 'prismora.theme.mjs', 'prismora.theme.js']);
-  if (existingConfig) manual(`Kept your ${existingConfig}; the theme CSS is rebuilt from it.`);
-  else changes.push({ type: 'create', file: configFile, content: themeSource(config, p.ts), summary: 'theme config (edit it, then run prismora theme build)' });
-  changes.push({ type: existsSync(join(p.cwd, o.css)) ? 'edit' : 'create', file: o.css, content: buildThemeCss(config), summary: 'generated theme CSS' });
+  // A .ts config is only written when this runtime can read it back (theme build, doctor); older Node gets .mjs.
+  const configFile = p.ts && canReadTs() ? 'prismora.theme.ts' : 'prismora.theme.mjs';
+  const cssExists = existsSync(join(p.cwd, o.css));
+  if (p.themeFile) {
+    if (existing) {
+      const css = buildThemeCss(existing);
+      if (!cssExists) changes.push({ type: 'create', file: o.css, content: css, summary: `theme CSS built from ${p.themeFile}` });
+      else edit(o.css, css, `theme CSS rebuilt from ${p.themeFile}`);
+      manual(`Kept your ${p.themeFile}: the theme CSS comes from it.`);
+    } else {
+      manual(`Kept your ${p.themeFile}, but it could not be read here, so ${o.css} was left alone. Run prismora theme build to check it.`);
+    }
+  } else {
+    const config = themeConfig(o);
+    changes.push({ type: 'create', file: configFile, content: themeSource(config, configFile.endsWith('.ts')), summary: 'theme config (edit it, then run prismora theme build)' });
+    changes.push({ type: cssExists ? 'edit' : 'create', file: o.css, content: buildThemeCss(config), summary: 'generated theme CSS' });
+  }
+  const existingConfig = p.themeFile;
 
-  const settings = { $schema: 'https://prismora.design/schema/prismora.json', framework: o.kind, theme: existingConfig ?? configFile, css: o.css, pages: defaultPagesDir(p, o.kind) };
-  if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...JSON.parse(read('prismora.json')), ...settings }, null, 2)}\n`, 'project settings for prismora add');
+  const settings: Settings = {
+    $schema: 'https://prismora.design/schema/prismora.json', version: SETTINGS_VERSION, framework: o.kind, theme: existingConfig ?? configFile, css: o.css,
+    pages: p.settings.framework === o.kind && p.settings.pages ? p.settings.pages : defaultPagesDir(p, o.kind), font: o.font, mode: o.mode, mobile: o.mobile,
+  };
+  if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...p.settings, ...settings }, null, 2)}\n`, 'project settings for prismora add');
   else create('prismora.json', `${JSON.stringify(settings, null, 2)}\n`, 'project settings for prismora add');
 
   if (o.wire) wire(p, o, { read, edit, create, manual });
@@ -516,6 +647,18 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
   }
 }
 
+/**
+ * App files that are not wired for Prismora yet (styles import, element registration, no-flash script, custom-element
+ * setting): the edits init would still make, apart from the theme files. Used by `prismora doctor`.
+ */
+export function wiringGaps(p: Project, kind: Kind): { file: string; summary: string }[] {
+  const s = p.settings;
+  const o = defaultOptions(p, { kind, mode: s.mode ?? 'system', mobile: s.mobile ?? 'web', font: s.font ?? 'system', agents: false, mcp: 'none', wire: true });
+  const own = new Set([o.css, 'prismora.json', ...CONFIG_FILES]);
+  // The starter page init creates in an empty folder is an offer, not something missing.
+  return plan(p, o).flatMap((c) => (c.type !== 'manual' && !own.has(c.file) && !(c.type === 'create' && c.file === 'index.html') ? [{ file: c.file, summary: c.summary }] : []));
+}
+
 export function agentsNotes(o: InitOptions, configFile: string) {
   const fw = KINDS[o.kind];
   return `<!-- prismora -->
@@ -555,8 +698,9 @@ export function apply(p: Project, changes: Change[]) {
   }
 }
 
+/** Run the package manager. Its output goes to stderr, so stdout stays clean for `--json`. */
 export function install(p: Project, packages: string[], dev = false) {
   const [cmd, ...args] = (dev ? devInstallCommand(p.pm) : installCommand(p.pm)).split(' ');
-  const r = spawnSync(cmd!, [...args, ...packages], { cwd: p.cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = spawnSync(cmd!, [...args, ...(p.rootFlag ? [p.rootFlag] : []), ...packages], { cwd: p.cwd, stdio: ['inherit', 2, 2], shell: process.platform === 'win32' });
   return r.status === 0;
 }
