@@ -7,7 +7,7 @@ type declarations in `.publish/<dir>/` and packs it (see the comment at the top 
 ## Normal release (GitHub Actions, no token)
 
 ```sh
-bun tools/version.ts 0.2.0            # same version in every package
+bun tools/version.ts 0.2.0            # same version in every package (also refreshes bun.lock)
 git commit -am "Release 0.2.0" && git tag v0.2.0
 git push && git push --tags            # .github/workflows/release.yml builds, tests and publishes
 ```
@@ -33,3 +33,22 @@ at its tarball), then import them in Node and build one of the `examples/` apps 
 2. npmjs.com → each package → Settings → Trusted publishing → GitHub Actions: repository `axxra/prismora`,
    workflow `release.yml`, environment `npm`. Then set "Require two-factor authentication and disallow tokens".
 3. GitHub → repository Settings → Environments → `npm` (optionally with yourself as required reviewer).
+
+## Release history and lessons
+
+- **0.1.0** (2026-12-03): first publish by hand. The npm account stages publishes, so each version waited under
+  Staged Packages until approved on npmjs.com. Staging left a `0.0.0-stage` placeholder on every package; it is not
+  tagged `latest`, so installs never pick it.
+- **0.1.1**: first release through GitHub Actions. This validated trusted publishing for all 15 packages. Each
+  package's trusted publisher has "Allow npm publish" ticked; without it, npm only lets the workflow stage.
+- **0.1.2**: MIT licence field on the framework wrappers. `tools/codegen-wrappers.ts` regenerates their
+  package.json, so fields must be set there, and `tools/pack.ts` refuses packages without a licence or description.
+
+Things to know:
+
+- The CLI is `@prismora/cli` (bin `prismora`). npm refuses the unscoped name `prismora` as too close to `prisma`.
+- After a successful run, npm can take a few minutes before every package page and `latest` tag shows the new version.
+- GitHub Actions does not start at all while the GitHub account has a billing problem; fix it, then re-run the job.
+- bun.lock records workspace versions. `tools/version.ts` runs `bun install` so CI's frozen install passes.
+- Angular: `schemas` must be written as `[CUSTOM_ELEMENTS_SCHEMA]` in the app. Angular's compiler cannot read a schemas
+  constant exported from a compiled library.
