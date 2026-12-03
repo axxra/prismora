@@ -689,6 +689,22 @@ describe('components', () => {
     });
   });
 
+  test('a click that takes focus from an empty required field still lands on its target', async () => {
+    await page.evaluate(() => {
+      const host = Object.assign(document.createElement('main'), { id: 'blur-host' });
+      host.innerHTML = '<pm-input id="blur-field" label="Name of the card holder" required></pm-input><button id="blur-button" type="button">Back</button>';
+      document.body.append(host);
+      host.querySelector('button')!.addEventListener('click', () => { (window as unknown as { clicked?: boolean }).clicked = true; });
+    });
+    try {
+      await page.locator('#blur-field input').click();
+      await page.locator('#blur-button').click();
+      expect(await page.evaluate(() => (window as unknown as { clicked?: boolean }).clicked)).toBe(true);
+      // The message still appears, once the pointer is released.
+      await page.waitForFunction(() => !document.getElementById('blur-field')!.shadowRoot!.querySelector<HTMLElement>('.pm-error')!.hidden);
+    } finally { await page.evaluate(() => document.getElementById('blur-host')!.remove()); }
+  });
+
   test('the hint of a checkbox or switch is small text under the label', async () => {
     const out = await page.evaluate(async () => {
       const host = document.createElement('main');

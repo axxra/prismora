@@ -852,6 +852,135 @@ describe('billing: every control works', () => {
   });
 });
 
+describe('store pages: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+  const count = (page: Page) => prop(page, 'cart-count', 'count');
+
+  test('product: price, stock and quantity follow the choice; cart with undo; reviews filter and grow', async () => {
+    const page = await open('product', 1280, '', 1000);
+    expect(await text(page, 'price')).toBe('$129');
+    await page.locator('[data-ref="size"] pm-segment[value="32"]').click();
+    expect(await text(page, 'price')).toBe('$159');
+    expect(await text(page, 'stock')).toBe('Only 4 left');
+    expect(await prop(page, 'quantity', 'max')).toBe(4);
+    await page.locator('[data-ref="colour"] pm-segment[value="sand"]').click();
+    expect(await text(page, 'stock')).toBe('Out of stock');
+    expect(await prop(page, 'add', 'disabled')).toBe(true);
+    expect(await page.locator('[data-ref="photos"] .pm-art').first().getAttribute('data-tone')).toBe('warning');
+    await page.locator('[data-ref="size"] pm-segment[value="24"]').click();
+    expect(await prop(page, 'add', 'disabled')).toBe(false);
+    await page.locator('[data-ref="add"]').click();
+    expect(await count(page)).toBe(3);
+    await page.locator('.pm-toast').getByRole('button', { name: 'Undo' }).click();
+    expect(await count(page)).toBe(2);
+
+    await page.locator('[data-ref="review-text"]').click();
+    await page.waitForFunction(() => (document.querySelector('[data-ref="tabs"]') as HTMLElement & { selected: number }).selected === 1);
+    const cards = () => page.locator('[data-ref="reviews"] [data-rating]:not([hidden])').count();
+    expect(await cards()).toBe(7);
+    await page.locator('[data-ref="filter"] pm-segment[value="5"]').click();
+    expect(await cards()).toBe(3);
+    await page.locator('[data-ref="filter"] pm-segment[value="low"]').click();
+    expect(await cards()).toBe(2);
+    await page.locator('[data-action="write"]').click();
+    await page.locator('[data-action="send-review"]').click();
+    expect(await prop(page, 'new-rating', 'error')).toBe('Choose a rating.');
+    await page.locator('[data-ref="new-rating"]').evaluate((el) => { (el as HTMLElement & { value: number }).value = 5; });
+    await page.locator('[data-ref="new-name"] input').fill('Ada L.');
+    await page.locator('[data-ref="new-title"] input').fill('Carries everything');
+    await page.locator('[data-ref="new-text"] textarea').fill('Two laptops and a jacket, with room to spare.');
+    await page.locator('[data-action="send-review"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-ref="reviews"] [data-rating]:not([hidden])').length === 8);
+    expect(await text(page, 'review-text')).toContain('from 8 reviews');
+    await done(page);
+  });
+
+  test('cart: totals follow quantity, delivery and a code; remove with undo, save for later, empty', async () => {
+    const page = await open('cart', 1280, '', 1000);
+    expect(await text(page, 'total')).toBe('$227.00');
+    expect(await text(page, 'missing')).toContain('$29.00 more');
+    // --pm-side on the split reaches the summary column (22rem).
+    const side = await page.locator('aside[aria-label="Order summary"]').evaluate((el) => el.getBoundingClientRect().width);
+    expect(side > 350 && side < 360).toBe(true);
+    await page.locator('[data-id="backpack"] [data-quantity]').evaluate((el) => { (el as HTMLElement & { value: string }).value = '2'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await text(page, 'total')).toBe('$350.00');
+    expect(await text(page, 'shipping')).toBe('Free');
+    expect(await count(page)).toBe(5);
+    await page.locator('[data-ref="code"] input').fill('nope');
+    await page.locator('[data-ref="code"] input').press('Enter');
+    expect(await prop(page, 'code', 'error')).toBe('"NOPE" is not a valid code.');
+    await page.locator('[data-ref="code"] input').fill('welcome10');
+    await page.locator('[data-ref="code"] input').press('Enter');
+    expect(await text(page, 'discount')).toBe('−$35.00');
+    expect(await text(page, 'total')).toBe('$315.00');
+    await page.locator('[data-ref="applied-tag"]').getByRole('button').click();
+    expect(await text(page, 'total')).toBe('$350.00');
+    await page.locator('[data-ref="delivery"]').getByRole('radio', { name: /Express/ }).click();
+    expect(await text(page, 'total')).toBe('$362.00');
+
+    await page.locator('[data-id="tag"] [data-action="remove"]').click();
+    expect(await text(page, 'total')).toBe('$348.00');
+    await page.locator('.pm-toast').getByRole('button', { name: 'Undo' }).click();
+    expect(await text(page, 'total')).toBe('$362.00');
+    await page.locator('[data-id="pouches"] [data-action="save"]').click();
+    expect(await page.locator('[data-ref="saved-card"]').isVisible()).toBe(true);
+    expect(await text(page, 'count')).toBe('3 items');
+    await page.locator('[data-ref="saved"] [data-action="restore"]').click();
+    expect(await page.locator('[data-ref="saved-card"]').isVisible()).toBe(false);
+    for (const id of ['backpack', 'pouches', 'tag']) await page.locator(`[data-ref="lines"] [data-id="${id}"] [data-action="remove"]`).click();
+    expect(await page.locator('[data-ref="empty"]').isVisible()).toBe(true);
+    expect(await count(page)).toBe(0);
+    await done(page);
+  });
+
+  test('checkout: each step is checked, delivery changes the total, a valid card places the order', async () => {
+    const page = await open('checkout', 1280, '', 1000);
+    const fill = (name: string, value: string) => page.locator(`[data-field="${name}"] input`).fill(value);
+    const error = (name: string) => page.locator(`[data-field="${name}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+    const step = (n: number) => page.locator(`[data-step="${n}"]`);
+    await step(0).getByRole('button', { name: 'Continue to delivery' }).click();
+    expect(await error('email')).toBe('Enter a full email address.');
+    expect(await step(1).isVisible()).toBe(false);
+    await fill('email', 'ada@lumen.example');
+    await fill('name', 'Ada Lovelace');
+    await fill('address', '12 Analytical Row');
+    await fill('city', 'London');
+    await fill('postcode', 'N1 9GU');
+    await step(0).getByRole('button', { name: 'Continue to delivery' }).click();
+    expect(await step(1).isVisible()).toBe(true);
+    expect(await text(page, 'total')).toBe('$213.00');
+    await page.locator('[data-ref="delivery"]').getByRole('radio', { name: /Express/ }).click();
+    expect(await text(page, 'total')).toBe('$219.00');
+    await step(1).getByRole('button', { name: 'Continue to payment' }).click();
+    expect(await text(page, 'to-name')).toBe('Ada Lovelace');
+    expect(await text(page, 'to-delivery')).toBe('Express delivery');
+    await step(2).getByRole('button', { name: 'Back' }).click();
+    expect(await step(1).isVisible()).toBe(true);
+    await step(1).getByRole('button', { name: 'Continue to payment' }).click();
+    await page.locator('[data-action="edit"]').click();
+    expect(await step(0).isVisible()).toBe(true);
+    expect(await page.locator('[data-field="name"] input').inputValue()).toBe('Ada Lovelace');
+    await step(0).getByRole('button', { name: 'Continue to delivery' }).click();
+    await step(1).getByRole('button', { name: 'Continue to payment' }).click();
+
+    await fill('card-name', 'Ada Lovelace');
+    await fill('card-number', '4111111111111112');
+    await fill('card-exp', '0120');
+    await fill('card-code', '123');
+    await page.locator('[data-ref="pay"]').click();
+    expect(await error('card-number')).toBe('This card number is not valid. Check the digits.');
+    expect(await error('card-exp')).toBe('This card has expired.');
+    await fill('card-number', '4111111111111111');
+    await fill('card-exp', '1230');
+    await page.locator('[data-ref="pay"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    expect(await prop(page, 'done', 'description')).toBe('Order FN-48213. A receipt is on its way to ada@lumen.example.');
+    expect(await page.locator('[data-ref="flow"]').isVisible()).toBe(false);
+    await done(page);
+  });
+});
+
 describe('account pages: every control works', () => {
   const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
   const described = (page: Page) => page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description);

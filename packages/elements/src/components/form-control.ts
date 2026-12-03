@@ -134,8 +134,11 @@ export class PmFormControl extends PmElement {
   }
 
   protected onBlur() {
-    this.#touched = true;
-    this.requestUpdate();
+    const show = () => { this.#touched = true; this.requestUpdate(); };
+    // Focus left because something else is being pressed: the message moves what is below the field, so it
+    // waits for the release. Otherwise the click would miss the button it was aimed at.
+    if (this.ownerDocument.querySelector(':active')) addEventListener('pointerup', () => setTimeout(show), { once: true, capture: true });
+    else show();
   }
 
   /** Field chrome around a control template. */

@@ -13,21 +13,22 @@
   /* Two parts side by side that stack when there is no room (no media query): the first is a sidebar of
      --pm-side width, the rest takes the remaining space and wraps below once it would be narrower than --pm-split-min.
      data-side="end" puts the sidebar second (summaries, order totals). */
-  .pm-split { display: flex; flex-wrap: wrap; align-items: var(--pm-split-align, flex-start); gap: var(--pm-gap, var(--pm-space-6)); }
+  /* --pm-side and --pm-split-min are set on .pm-split and do not inherit (see above), so the parts read copies of them. */
+  .pm-split { display: flex; flex-wrap: wrap; align-items: var(--pm-split-align, flex-start); gap: var(--pm-gap, var(--pm-space-6)); --_side: var(--pm-side, 18rem); --_min: var(--pm-split-min, 55%); }
   .pm-split > * { min-inline-size: 0; }
-  .pm-split > :first-child { flex: 1 1 var(--pm-side, 18rem); }
-  .pm-split > :last-child { flex: 999 1 0; min-inline-size: min(100%, var(--pm-split-min, 55%)); }
-  .pm-split[data-side="end"] > :first-child { flex: 999 1 0; min-inline-size: min(100%, var(--pm-split-min, 55%)); }
-  .pm-split[data-side="end"] > :last-child { flex: 1 1 var(--pm-side, 18rem); min-inline-size: 0; }
+  .pm-split > :first-child { flex: 1 1 var(--_side); }
+  .pm-split > :last-child { flex: 999 1 0; min-inline-size: min(100%, var(--_min)); }
+  .pm-split[data-side="end"] > :first-child { flex: 999 1 0; min-inline-size: min(100%, var(--_min)); }
+  .pm-split[data-side="end"] > :last-child { flex: 1 1 var(--_side); min-inline-size: 0; }
   /* Equal columns that become a single column below --pm-switch-at (container width, not viewport). */
-  .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); }
-  .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--pm-switch-at, 40rem) - 100%) * 999); min-inline-size: 0; }
-  /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
+  .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); --_at: var(--pm-switch-at, 40rem); }
+  .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--_at) - 100%) * 999); min-inline-size: 0; }
   /* Grid options (page level, so not in utilities.css, which every element also carries).
      data-min: narrower or wider columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
   .pm-grid[data-min="sm"] { --pm-grid-min: 12rem; }
   .pm-grid[data-min="lg"] { --pm-grid-min: 20rem; }
   .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
+  /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
   .pm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-field-min, 11rem)), 1fr)); gap: var(--pm-gap, var(--pm-space-4)); align-items: start; }
   /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */
   .pm-scroll-x {
@@ -71,8 +72,6 @@
   .pm-contents { display: contents; }
   /* Stays in view while the page scrolls (order summary, table of contents). */
   .pm-sticky { position: sticky; inset-block-start: var(--pm-sticky-top, var(--pm-space-6)); align-self: start; }
-  /* Grid whose columns stretch to fill the row (KPI rows), or a fixed number that folds on narrow containers. */
-  .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
 
   /* ---------- Page blocks ---------- */
   /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */

@@ -131,56 +131,6 @@ export const notifications: Pattern = {
 </div>`),
 };
 
-export const cart: Pattern = {
-  id: 'cart',
-  title: 'Shopping cart',
-  category: 'Commerce',
-  description: 'Cart lines with quantity steppers, a promo code, delivery choice cards and an order summary that stays in view.',
-  html: `<main class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); padding-block: var(--pm-space-8)">
-  <div class="pm-cluster">
-    <h1 class="pm-text-3xl pm-heading">Your cart</h1>
-    <pm-badge tone="neutral">3 items</pm-badge>
-  </div>
-  <div class="pm-split" data-side="end" style="--pm-side: 21rem">
-    <div class="pm-stack">
-      <pm-card>
-        <pm-list label="Cart items" divided>
-          <pm-list-item heading="Linen overshirt" description="Sand, size M">
-            <pm-image slot="start" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%23d9c7a8'/%3E%3C/svg%3E" alt="" ratio="1/1" style="inline-size: 4rem"></pm-image>
-            <div slot="end" class="pm-cluster"><pm-number-input label="Quantity of linen overshirt" hide-label value="1" min="1" max="9" size="sm" style="inline-size: 7rem"></pm-number-input><span class="pm-weight-semibold pm-tabular">$89.00</span></div>
-          </pm-list-item>
-          <pm-list-item heading="Canvas tote" description="Black">
-            <pm-image slot="start" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%232b2b33'/%3E%3C/svg%3E" alt="" ratio="1/1" style="inline-size: 4rem"></pm-image>
-            <div slot="end" class="pm-cluster"><pm-number-input label="Quantity of canvas tote" hide-label value="2" min="1" max="9" size="sm" style="inline-size: 7rem"></pm-number-input><span class="pm-weight-semibold pm-tabular">$48.00</span></div>
-          </pm-list-item>
-        </pm-list>
-      </pm-card>
-      <pm-radio-group label="Delivery" name="delivery" value="standard" variant="card">
-        <pm-radio value="standard" description="3 to 5 working days, free">Standard</pm-radio>
-        <pm-radio value="express" description="Next working day, $9.00">Express</pm-radio>
-        <pm-radio value="pickup" description="Ready in 2 hours, free">Collect in store</pm-radio>
-      </pm-radio-group>
-    </div>
-    <pm-card heading="Order summary">
-      <div class="pm-stack">
-        <pm-description-list label="Order summary">
-          <pm-description-item label="Subtotal">$137.00</pm-description-item>
-          <pm-description-item label="Delivery">Free</pm-description-item>
-          <pm-description-item label="Tax">$11.30</pm-description-item>
-        </pm-description-list>
-        <pm-divider></pm-divider>
-        <div class="pm-cluster pm-weight-bold pm-text-lg"><span>Total</span><span class="pm-spacer"></span><span class="pm-tabular">$148.30</span></div>
-        <form class="pm-cluster" style="flex-wrap: nowrap; align-items: end">
-          <pm-input label="Promo code" name="promo" size="sm" style="flex: 1"></pm-input>
-          <pm-button type="submit" size="sm" variant="outline" tone="neutral">Apply</pm-button>
-        </form>
-      </div>
-      <pm-button slot="footer" href="/checkout" icon-end="arrow-right" style="flex: 1">Checkout</pm-button>
-    </pm-card>
-  </div>
-</main>`,
-};
-
 export const help: Pattern = {
   id: 'help',
   title: 'Help centre',

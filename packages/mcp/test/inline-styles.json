@@ -11,18 +11,6 @@
     "raw": 0,
     "all": 4
   },
-  "product": {
-    "raw": 10,
-    "all": 14
-  },
-  "cart": {
-    "raw": 8,
-    "all": 9
-  },
-  "checkout": {
-    "raw": 13,
-    "all": 18
-  },
   "article": {
     "raw": 3,
     "all": 7

@@ -101,6 +101,15 @@
     .pm-auth-main > .pm-brand { display: none !important; }
   }
 
+  /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------
+     <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div> */
+  :where(.pm-art) {
+    display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--pm-radius-lg);
+    background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-color-bg-surface)));
+    color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: 5rem;
+    &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); font-size: 1.5rem; }
+  }
+
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
   :where(.pm-logo) {
     display: inline-flex; align-items: center; gap: var(--pm-space-2); padding-inline: var(--pm-space-5);

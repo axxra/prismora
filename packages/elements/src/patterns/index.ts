@@ -2,7 +2,9 @@
  * Page templates: canonical HTML for whole screens (convert to any framework with `snippet()` from `../catalog`).
  * Used by the docs site (/examples), the CLI (`prismora add <id>`) and the MCP server (`scaffold_page`).
  */
-import { checkout, product } from './commerce';
+import { cart } from './cart';
+import { checkout } from './checkout';
+import { product } from './product';
 import { pricing } from './pricing';
 import { landing } from './landing';
 import { article, notFound } from './marketing';
@@ -21,7 +23,7 @@ import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
 import { billing } from './billing';
-import { assistant, cart, changelog, chat, comingSoon, contact, help, notifications, serverError, survey } from './more';
+import { assistant, changelog, chat, comingSoon, contact, help, notifications, serverError, survey } from './more';
 import { team } from './team';
 import type { Pattern } from './types';
 

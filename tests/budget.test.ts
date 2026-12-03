@@ -29,11 +29,13 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
-  ['packages/css/dist/prismora.css', 40],
+  // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
+  ['packages/css/dist/prismora.css', 40.1],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
-  ['packages/css/dist/core.css', 34.7],
+  // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
+  ['packages/css/dist/core.css', 34.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

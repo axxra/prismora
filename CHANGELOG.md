@@ -8,6 +8,13 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ### CLI
 
 #### Fixed
+- `--pm-side` and `--pm-split-min` on `.pm-split`, and `--pm-switch-at` on `.pm-switcher`, were ignored (the
+  parts could not read them): the side column was always 18rem and the switcher always folded at 40rem. They
+  work now. **Check pages that set these**: their columns take the size you asked for.
+- A click that takes focus from an empty required field no longer misses its target. The "required" message used
+  to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
+- The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
+  variant, not only in cards.
 - `prismora init` run a second time no longer resets the theme CSS to the default theme. The CSS is rebuilt from
   your own theme config, and the CSS path, framework and phone layout recorded in `prismora.json` are kept.
 - Node 20 to 22.12: `init` now writes `prismora.theme.mjs` (these versions cannot read a `.ts` config), so
@@ -77,6 +84,13 @@ release.
 - **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
   changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
   by year, opened, paid and downloaded.
+- **Product page, cart and checkout, rebuilt** with a shared store header and footer (`patterns/store.ts`).
+  Product: price, stock and the quantity limit follow colour and size, add to cart with undo, reviews to filter
+  and write. Cart: totals follow quantities, delivery and a discount code, remove with undo, save for later,
+  progress to free delivery, an empty state. Checkout: three checked steps, delivery changes the total, a card
+  form with the card check, a confirmation with the order number.
+- `.pm-art` (site blocks): a tinted placeholder for a product photo, `data-tone` for the colour, `data-size="sm"`
+  for a thumbnail.
 - **Create account, verification, forgot password and new password, rebuilt** in the same frame as sign-in (the
   form beside a brand panel). Create account: checked fields, a password meter, an address that is already taken,
   a confirmation. Verification: the code is checked when complete, wrong codes count down and lock the form, a new
