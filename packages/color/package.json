@@ -1,6 +1,6 @@
 {
   "name": "@prismora/color",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "MIT",
   "description": "OKLCH palette engine: 12-step scales, gamut mapping, WCAG/APCA contrast.",
   "type": "module",

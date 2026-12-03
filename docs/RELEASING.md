@@ -57,6 +57,9 @@ Logs (`init.log`, `add.log`, `doctor.log`, `build.log`) and `screenshot.png` sta
   package's trusted publisher has "Allow npm publish" ticked; without it, npm only lets the workflow stage.
 - **0.1.2**: MIT licence field on the framework wrappers. `tools/codegen-wrappers.ts` regenerates their
   package.json, so fields must be set there, and `tools/pack.ts` refuses packages without a licence or description.
+- **0.1.3**: found by testing 17 fresh framework apps (`tools/test-apps.ts`). Solid 2 typings and `onPm-*` events
+  (Solid 2 removed `on:`); fonts exported as `pairing-*.css`; generated pages register their icons; init supports
+  Next.js Pages Router, React Router, TanStack Start, Preact, SolidStart, Qwik and Lit, and installs `@prismora/cli`.
 
 Things to know:
 

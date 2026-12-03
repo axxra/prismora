@@ -1,6 +1,6 @@
 {
   "name": "@prismora/theme",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "MIT",
   "description": "defineTheme(), CSS theme compiler, exporters, share links and runtime theme controller.",
   "type": "module",

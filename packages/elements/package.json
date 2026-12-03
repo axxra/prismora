@@ -1,6 +1,6 @@
 {
   "name": "@prismora/elements",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "MIT",
   "description": "Prismora web components (Lit). Work in any framework or plain HTML.",
   "type": "module",

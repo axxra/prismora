@@ -1,6 +1,6 @@
 {
   "name": "@prismora/icons",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "license": "MIT",
   "description": "Tree-shakable stroke icons for Prismora (24×24, currentColor, CSS-sizable). One named export per icon.",
   "type": "module",
