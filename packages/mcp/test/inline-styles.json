@@ -23,10 +23,6 @@
     "raw": 5,
     "all": 9
   },
-  "sign-in": {
-    "raw": 5,
-    "all": 6
-  },
   "sign-up": {
     "raw": 3,
     "all": 5
@@ -43,10 +39,6 @@
     "raw": 3,
     "all": 5
   },
-  "pricing": {
-    "raw": 4,
-    "all": 4
-  },
   "product": {
     "raw": 10,
     "all": 14
@@ -59,13 +51,9 @@
     "raw": 13,
     "all": 18
   },
-  "landing": {
-    "raw": 22,
-    "all": 29
-  },
   "article": {
-    "raw": 6,
-    "all": 11
+    "raw": 3,
+    "all": 7
   },
   "changelog": {
     "raw": 2,

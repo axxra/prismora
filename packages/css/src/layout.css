@@ -23,6 +23,11 @@
   .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); }
   .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--pm-switch-at, 40rem) - 100%) * 999); min-inline-size: 0; }
   /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
+  /* Grid options (page level, so not in utilities.css, which every element also carries).
+     data-min: narrower or wider columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
+  .pm-grid[data-min="sm"] { --pm-grid-min: 12rem; }
+  .pm-grid[data-min="lg"] { --pm-grid-min: 20rem; }
+  .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
   .pm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-field-min, 11rem)), 1fr)); gap: var(--pm-gap, var(--pm-space-4)); align-items: start; }
   /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */
   .pm-scroll-x {

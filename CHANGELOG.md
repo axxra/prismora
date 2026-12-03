@@ -57,6 +57,20 @@ release.
 - **Customer 360, rebuilt.** Statistics worked out from the orders (a new order changes them), tabs for overview,
   orders with a status filter, notes and activity, an edit dialog whose values show everywhere, tags that can be
   added and removed, CSV export, and archiving with a way back.
+- **Landing page, rebuilt.** A hero with a live product window made of real components, a logo marquee, features
+  that appear on scroll, steps, counting figures, quotes, questions, and a sign-up form that checks the address and
+  confirms in place. Every list comes from `data.ts`.
+- **Pricing, rebuilt.** The billing period and a team-size slider recalculate the price and the total of every plan
+  (`quote()` in `data.ts`), with a comparison table that becomes cards on a phone, and billing questions.
+- **Sign in, rebuilt.** A form beside a brand panel, checked fields, a failed and a successful attempt with a waiting
+  state, a single sign-on step that knows the company domains, and a check that the device can use passkeys.
+  Replace `check()` in `data.ts` with a request to your server.
+- **Site blocks** (in `prismora.css`, file `components/site.css`) for public pages: `.pm-site-header` (sticky, with
+  the links moving into a menu on narrow screens), `.pm-hero`, `.pm-hero-media` with `.pm-window-bar`, `.pm-logo`,
+  `.pm-feature`, `.pm-quote`, `.pm-cta`, `.pm-site-section`, `.pm-site-footer`, and `.pm-auth` for a form beside a
+  brand panel. The landing, pricing and article pages share one header and footer.
+- `.pm-grid` options: `data-min="sm | lg"` for narrower or wider columns, and `data-fit` so a short row fills the
+  width instead of leaving an empty column.
 - Table columns: `stack: 'title'` makes a cell the heading of the card a row becomes on narrow screens, and
   `stack: 'hide'` leaves a cell out there, so phone cards stay short.
 - **Working templates.** A template is a page plus two files: `data.ts` (typed sample data to replace with your API)

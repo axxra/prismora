@@ -6,69 +6,6 @@ const storeHeader = `<header class="pm-app-bar">
     <pm-indicator count="2" tone="accent" label="{count} items"><pm-button variant="ghost" tone="neutral" icon icon-start="shopping-cart" label="Cart" href="/checkout"></pm-button></pm-indicator>
   </header>`;
 
-export const pricing: Pattern = {
-  id: 'pricing',
-  title: 'Pricing plans',
-  category: 'Commerce',
-  description: 'Plan cards with a monthly or yearly switch, a highlighted plan, a feature comparison and FAQs.',
-  html: `<main class="pm-container pm-stack" style="--pm-gap: var(--pm-space-10); padding-block: var(--pm-space-12)">
-  <div class="pm-stack" style="--pm-gap: var(--pm-space-3); text-align: center; align-items: center">
-    <span class="pm-eyebrow">Pricing</span>
-    <h1 class="pm-text-4xl pm-heading">Plans that grow with you</h1>
-    <p class="pm-lead">Start free. Upgrade when your team does. Cancel any time.</p>
-    <pm-segmented label="Billing period" name="period" value="yearly">
-      <pm-segment value="monthly">Monthly</pm-segment>
-      <pm-segment value="yearly">Yearly · save 20%</pm-segment>
-    </pm-segmented>
-  </div>
-  <div class="pm-grid" style="--pm-grid-min: 18rem; align-items: stretch">
-    <pm-card heading="Starter" description="For side projects and trying things out">
-      <p><span class="pm-text-4xl pm-weight-bold">$0</span> <span class="pm-muted">forever</span></p>
-      <pm-list label="Starter includes">
-        <pm-list-item icon-start="check" heading="3 projects"></pm-list-item>
-        <pm-list-item icon-start="check" heading="2 teammates"></pm-list-item>
-        <pm-list-item icon-start="check" heading="Community support"></pm-list-item>
-      </pm-list>
-      <pm-button slot="footer" variant="outline" tone="neutral" href="/sign-up">Get started</pm-button>
-    </pm-card>
-    <pm-card heading="Pro" description="For growing teams that ship every week" surface="gradient" elevation="4">
-      <pm-badge tone="accent" variant="solid">Most popular</pm-badge>
-      <p><span class="pm-text-4xl pm-weight-bold">$19</span> <span class="pm-muted">per seat / month</span></p>
-      <pm-list label="Pro includes">
-        <pm-list-item icon-start="check" heading="Unlimited projects"></pm-list-item>
-        <pm-list-item icon-start="check" heading="Up to 50 teammates"></pm-list-item>
-        <pm-list-item icon-start="check" heading="Automations and integrations"></pm-list-item>
-        <pm-list-item icon-start="check" heading="Email support, 1 business day"></pm-list-item>
-      </pm-list>
-      <pm-button slot="footer" href="/sign-up">Start 14-day trial</pm-button>
-    </pm-card>
-    <pm-card heading="Business" description="For organisations with security needs">
-      <p><span class="pm-text-4xl pm-weight-bold">$39</span> <span class="pm-muted">per seat / month</span></p>
-      <pm-list label="Business includes">
-        <pm-list-item icon-start="check" heading="Everything in Pro"></pm-list-item>
-        <pm-list-item icon-start="check" heading="SSO, SCIM and audit log"></pm-list-item>
-        <pm-list-item icon-start="check" heading="99.9% uptime SLA"></pm-list-item>
-      </pm-list>
-      <pm-button slot="footer" variant="outline" tone="neutral" href="/sign-up">Contact sales</pm-button>
-    </pm-card>
-  </div>
-  <section class="pm-stack" aria-labelledby="compare-title">
-    <h2 id="compare-title" class="pm-text-2xl pm-heading">Compare plans</h2>
-    <pm-table label="Plan comparison" stack="auto"
-      columns='[{"key":"feature","label":"Feature"},{"key":"starter","label":"Starter","align":"center"},{"key":"pro","label":"Pro","align":"center"},{"key":"business","label":"Business","align":"center"}]'
-      rows='[{"feature":"Projects","starter":"3","pro":"Unlimited","business":"Unlimited"},{"feature":"Teammates","starter":"2","pro":"50","business":"Unlimited"},{"feature":"File storage","starter":"1 GB","pro":"100 GB","business":"1 TB"},{"feature":"Single sign-on","starter":"—","pro":"—","business":"Yes"},{"feature":"Support","starter":"Community","pro":"Email","business":"Priority + phone"}]'></pm-table>
-  </section>
-  <section class="pm-stack" aria-labelledby="faq-title" style="max-inline-size: 48rem; inline-size: 100%; margin-inline: auto">
-    <h2 id="faq-title" class="pm-text-2xl pm-heading">Questions</h2>
-    <pm-accordion>
-      <pm-accordion-item heading="Can I change plans later?">Yes. Upgrades apply immediately; downgrades at the end of the billing period.</pm-accordion-item>
-      <pm-accordion-item heading="Do you offer discounts for non-profits?">Yes, 50% off any paid plan. Contact us with proof of status.</pm-accordion-item>
-      <pm-accordion-item heading="What happens when the trial ends?">You move to Starter unless you add a card. Nothing is deleted.</pm-accordion-item>
-    </pm-accordion>
-  </section>
-</main>`,
-};
-
 export const product: Pattern = {
   id: 'product',
   title: 'Product page',

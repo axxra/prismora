@@ -1,95 +1,5 @@
+import { siteFooter, siteHeader } from './site';
 import type { Pattern } from './types';
-
-const siteHeader = `<header class="pm-app-bar">
-    <a href="/" class="pm-cluster pm-weight-bold" style="color: inherit; text-decoration: none"><pm-icon name="zap" style="color: var(--pm-color-accent-text)"></pm-icon>Lumen</a>
-    <span class="pm-spacer"></span>
-    <nav aria-label="Main" class="pm-cluster" style="--pm-gap: var(--pm-space-1)">
-      <pm-button variant="ghost" tone="neutral" size="sm" href="/pricing">Pricing</pm-button>
-      <pm-button variant="ghost" tone="neutral" size="sm" href="/blog">Blog</pm-button>
-      <pm-button variant="ghost" tone="neutral" size="sm" href="/sign-in">Sign in</pm-button>
-    </nav>
-    <pm-button size="sm" href="/sign-up">Start free</pm-button>
-  </header>`;
-
-const siteFooter = `<footer class="pm-container pm-cluster" style="padding-block: var(--pm-space-8); border-block-start: 1px solid var(--pm-color-border); justify-content: space-between">
-    <span class="pm-text-sm pm-muted">© 2026 Lumen Labs</span>
-    <nav aria-label="Footer" class="pm-cluster pm-text-sm">
-      <a href="/pricing">Pricing</a><a href="/blog">Blog</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-    </nav>
-  </footer>`;
-
-export const landing: Pattern = {
-  id: 'landing',
-  title: 'Landing page',
-  category: 'Marketing',
-  description: 'Product landing page: header, hero with call to action, logos, feature grid, stats, testimonials, final CTA and footer.',
-  html: `<div class="pm-stack" style="--pm-gap: 0">
-  ${siteHeader}
-  <main class="pm-stack" style="--pm-gap: var(--pm-space-16)">
-    <section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); padding-block: var(--pm-space-16) 0; text-align: center; align-items: center" data-animate="slide-up">
-      <pm-tag icon-start="sparkles" tone="accent">New: server-side search</pm-tag>
-      <h1 class="pm-display" style="max-inline-size: 18ch">Plan, ship and measure <span class="pm-gradient-text">in one place</span></h1>
-      <p class="pm-lead" style="max-inline-size: 40rem">Lumen keeps your roadmap, tasks and metrics together, so the whole team sees the same picture from idea to launch.</p>
-      <div class="pm-cluster" style="justify-content: center">
-        <pm-button size="lg" href="/sign-up" icon-end="arrow-right">Start free</pm-button>
-        <pm-button size="lg" variant="outline" tone="neutral" href="/pricing">See pricing</pm-button>
-      </div>
-      <p class="pm-text-sm pm-muted">Free for small teams · no card required</p>
-    </section>
-    <section class="pm-container pm-stack" aria-label="Customers" style="align-items: center; --pm-gap: var(--pm-space-4)">
-      <p class="pm-text-sm pm-muted">Trusted by teams at</p>
-      <div class="pm-cluster pm-muted pm-weight-semibold" style="justify-content: center; --pm-gap: var(--pm-space-8); font-size: var(--pm-font-size-lg)">
-        <span>Northwind</span><span>Globex</span><span>Initech</span><span>Umbrella</span><span>Hooli</span>
-      </div>
-    </section>
-    <section class="pm-container pm-stack" aria-labelledby="features-title" style="--pm-gap: var(--pm-space-8)">
-      <div class="pm-stack" style="--pm-gap: var(--pm-space-2); text-align: center">
-        <span class="pm-eyebrow">Features</span>
-        <h2 id="features-title" class="pm-text-3xl pm-heading">Everything a product team needs</h2>
-      </div>
-      <div class="pm-grid" style="--pm-grid-min: 16rem" data-stagger>
-        <pm-card heading="Roadmaps" description="Plan quarters on a timeline and share them with one link." data-reveal><pm-icon slot="media" name="layout" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-        <pm-card heading="Boards" description="Drag tasks across columns; on phones, swipe through them." data-reveal><pm-icon slot="media" name="columns" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-        <pm-card heading="Metrics" description="Connect your data and watch launches land in real time." data-reveal><pm-icon slot="media" name="bar-chart" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-        <pm-card heading="Automations" description="Move tasks, notify people and close sprints without busywork." data-reveal><pm-icon slot="media" name="zap" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-        <pm-card heading="Security" description="SSO, roles and an audit log on the Business plan." data-reveal><pm-icon slot="media" name="shield-check" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-        <pm-card heading="Works everywhere" description="Web, desktop and phones, with offline drafts." data-reveal><pm-icon slot="media" name="monitor" style="font-size: 2rem; margin: var(--pm-space-4) var(--pm-space-4) 0; color: var(--pm-color-accent-text)"></pm-icon></pm-card>
-      </div>
-    </section>
-    <section class="pm-container" aria-label="Results">
-      <pm-card surface="gradient">
-        <div class="pm-grid" style="--pm-grid-min: 12rem">
-          <pm-stat label="Teams" value="12,000+"></pm-stat>
-          <pm-stat label="Tasks shipped" value="38M"></pm-stat>
-          <pm-stat label="Faster releases" value="2.4×"></pm-stat>
-          <pm-stat label="Uptime" value="99.99%"></pm-stat>
-        </div>
-      </pm-card>
-    </section>
-    <section class="pm-container pm-stack" aria-labelledby="quotes-title" style="--pm-gap: var(--pm-space-6)">
-      <h2 id="quotes-title" class="pm-text-3xl pm-heading" style="text-align: center">Loved by busy teams</h2>
-      <pm-carousel label="Testimonials" per-view="2">
-        <pm-card><p class="pm-lead">“We replaced three tools and our planning meeting got 30 minutes shorter.”</p><div slot="footer" class="pm-cluster"><pm-avatar name="Grace Hopper" size="sm"></pm-avatar><span class="pm-text-sm">Grace Hopper, Head of Product</span></div></pm-card>
-        <pm-card><p class="pm-lead">“The phone app is the first one my team actually opens.”</p><div slot="footer" class="pm-cluster"><pm-avatar name="Alan Turing" size="sm"></pm-avatar><span class="pm-text-sm">Alan Turing, Engineering Lead</span></div></pm-card>
-        <pm-card><p class="pm-lead">“Metrics next to the roadmap changed how we decide what to build.”</p><div slot="footer" class="pm-cluster"><pm-avatar name="Katherine Johnson" size="sm"></pm-avatar><span class="pm-text-sm">Katherine Johnson, Founder</span></div></pm-card>
-      </pm-carousel>
-    </section>
-    <section class="pm-container" aria-labelledby="cta-title" style="padding-block-end: var(--pm-space-12)">
-      <pm-card elevation="3" style="text-align: center">
-        <div class="pm-stack" style="align-items: center; padding-block: var(--pm-space-6)">
-          <h2 id="cta-title" class="pm-text-3xl pm-heading">Ready when you are</h2>
-          <p class="pm-muted">Set up in two minutes. Bring your team when you like.</p>
-          <form class="pm-cluster" method="post" action="/sign-up" style="justify-content: center; inline-size: min(100%, 30rem)">
-            <pm-input type="email" name="email" label="Work email" hide-label placeholder="you@company.com" autocomplete="email" required style="flex: 1 1 14rem"></pm-input>
-            <pm-button type="submit">Start free</pm-button>
-          </form>
-        </div>
-      </pm-card>
-    </section>
-  </main>
-  ${siteFooter}
-</div>`,
-};
 
 export const article: Pattern = {
   id: 'article',
@@ -97,7 +7,7 @@ export const article: Pattern = {
   category: 'Marketing',
   description: 'Long-form article with author, reading time, readable prose, a callout, code, a table of contents and related posts.',
   html: `<div class="pm-stack" style="--pm-gap: 0">
-  ${siteHeader}
+  ${siteHeader('blog')}
   <main class="pm-container" style="padding-block: var(--pm-space-10)">
     <div class="pm-split" data-side="end" style="--pm-side: 15rem; --pm-gap: var(--pm-space-10)">
       <article class="pm-prose" style="margin-inline: auto">

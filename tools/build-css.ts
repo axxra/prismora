@@ -69,7 +69,7 @@ export const ORDER = [
   'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor',
   'chat', 'helpers', 'app', 'app-bar',
   'marquee', 'compare', 'typewriter', 'status', 'collapsible', 'fab',
-  'phone-input', 'cookie-consent', 'kanban',
+  'phone-input', 'cookie-consent', 'kanban', 'site',
 ];
 const onDisk = readdirSync(join(src, 'components')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
 const missing = onDisk.filter((f) => !ORDER.includes(f));

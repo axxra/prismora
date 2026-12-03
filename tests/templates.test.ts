@@ -413,6 +413,114 @@ describe('customer: every control works', () => {
   });
 });
 
+describe('landing: every control works', () => {
+  test('the sign-up form checks the address, confirms in place, and can start over', async () => {
+    const page = await open('landing', 1280);
+    const email = page.locator('[data-ref="email"]');
+    await page.locator('[data-ref="signup"]').getByRole('button', { name: 'Start free' }).click();
+    expect(await email.evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter your work email.');
+    await email.locator('input').fill('ada@');
+    await email.locator('input').press('Enter');
+    expect(await email.evaluate((el) => (el as HTMLElement & { error: string }).error)).toContain('full email address');
+    await email.locator('input').fill('ada@lumen.example');
+    await email.locator('input').press('Enter');
+    expect(await page.locator('[data-ref="signup"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toContain('ada@lumen.example');
+    await page.locator('[data-action="again"]').click();
+    expect(await page.locator('[data-ref="signup"]').isVisible()).toBe(true);
+    expect(await email.locator('input').inputValue()).toBe('');
+    await done(page);
+  });
+
+  test('the page lists come from the data; on a phone the links move into a menu', async () => {
+    const page = await open('landing', 1280);
+    expect(await page.locator('.pm-feature-icon').count()).toBe(9);
+    expect(await page.locator('.pm-quote').count()).toBe(3);
+    expect(await page.locator('pm-accordion-item').count()).toBe(4);
+    expect(await page.locator('.pm-site-nav').isVisible()).toBe(true);
+    expect(await page.locator('.pm-site-menu').isVisible()).toBe(false);
+    await page.locator('pm-accordion-item').first().locator('summary').click();
+    expect(await page.locator('pm-accordion-item').first().innerText()).toContain('Teams of up to five');
+    await done(page);
+
+    const phone = await open('landing', 390, '', 844);
+    expect(await phone.locator('.pm-site-nav').isVisible()).toBe(false);
+    await phone.locator('.pm-site-menu').click();
+    expect(await phone.getByRole('menuitem', { name: 'Pricing' }).isVisible()).toBe(true);
+    await done(phone);
+  });
+});
+
+describe('pricing: every control works', () => {
+  test('the billing period and the team size recalculate every plan', async () => {
+    const page = await open('pricing', 1280);
+    const plan = (id: string) => page.evaluate((i) => { const c = document.querySelector(`[data-plan="${i}"]`)!; return [c.querySelector('[data-price]')!.textContent, c.querySelector('[data-total]')!.textContent]; }, id);
+    expect(await plan('pro')).toEqual(['$15', '$2,160 a year for 12 people']);
+    expect(await plan('starter')).toEqual(['$0', 'For up to 5 people']);
+    await page.locator('[data-ref="period"] pm-segment[value="monthly"]').click();
+    expect(await plan('pro')).toEqual(['$19', '$228 a month for 12 people']);
+    expect(await plan('business')).toEqual(['$39', '$468 a month for 12 people']);
+
+    await page.locator('[data-ref="seats"]').getByRole('slider').focus();
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft');
+    expect(await plan('pro')).toEqual(['$19', '$76 a month for 4 people']);
+    expect(await plan('starter')).toEqual(['$0', '4 people, no cost']);
+    expect(await page.locator('pm-table tbody tr').count()).toBe(10);
+    await done(page);
+  });
+});
+
+describe('sign-in: every control works', () => {
+  const shown = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).isVisible();
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+  const type = (page: Page, ref: string, text: string) => page.locator(`[data-ref="${ref}"] input`).fill(text);
+
+  test('fields are checked, a wrong password fails, a right one signs in', async () => {
+    const page = await open('sign-in', 1280);
+    expect(await page.locator('.pm-auth-aside').isVisible()).toBe(true);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'email')).toBe('Enter your email.');
+    expect(await error(page, 'password')).toBe('Enter your password.');
+    await type(page, 'email', 'ada@lumen.example');
+    await type(page, 'password', 'password');
+    await page.locator('[data-ref="password"] input').press('Enter');
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="error"]')!.hidden);
+    expect(await page.locator('[data-ref="error-text"]').innerText()).toContain('ada@lumen.example');
+    expect(await page.locator('[data-ref="password"] input').inputValue()).toBe('');
+
+    await type(page, 'password', 'correct horse battery');
+    await page.locator('[data-ref="submit"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    expect(await shown(page, 'form')).toBe(false);
+    expect(await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toBe('Signed in as ada@lumen.example.');
+    await done(page);
+  });
+
+  test('single sign-on asks for the email only and knows the company domains; the passkey button reports on the device', async () => {
+    const page = await open('sign-in', 1280);
+    await page.locator('[data-action="sso"]').click();
+    expect(await shown(page, 'password-part')).toBe(false);
+    expect(await page.locator('[data-ref="submit"]').innerText()).toBe('Continue with single sign-on');
+    await type(page, 'email', 'ada@elsewhere.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await page.locator('[data-ref="error-text"]').innerText()).toContain('elsewhere.example is not set up');
+    await page.locator('[data-action="sso"]').click();
+    expect(await shown(page, 'password-part')).toBe(true);
+    await page.locator('[data-action="passkey"]').click();
+    await page.waitForFunction(() => /passkeys/.test(document.querySelector('[data-ref="notice-text"]')!.textContent ?? ''));
+    await page.locator('[data-action="sso"]').click();
+    await type(page, 'email', 'grace@northwind.example');
+    await page.locator('[data-ref="submit"]').click();
+    expect(await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toContain("northwind.example's identity provider");
+    await done(page);
+
+    const phone = await open('sign-in', 390, '', 844);
+    expect(await phone.locator('.pm-auth-aside').isVisible()).toBe(false);
+    expect(await phone.locator('[data-ref="form"]').isVisible()).toBe(true);
+    await done(phone);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();

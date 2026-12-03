@@ -1,37 +1,5 @@
 import type { Pattern } from './types';
 
-export const signIn: Pattern = {
-  id: 'sign-in',
-  title: 'Sign in',
-  category: 'Account',
-  description: 'Sign-in card with email and password, show-password, remember me, passkey and single sign-on options.',
-  html: `<main class="pm-center" style="min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4)">
-  <div class="pm-stack" style="inline-size: min(100%, 26rem); --pm-gap: var(--pm-space-6)">
-    <div class="pm-stack" style="--pm-gap: var(--pm-space-2); text-align: center">
-      <h1 class="pm-text-3xl pm-heading">Welcome back</h1>
-      <p class="pm-muted">Sign in to your workspace.</p>
-    </div>
-    <pm-card elevation="3">
-      <form class="pm-stack" method="post" action="/session">
-        <pm-input label="Email" type="email" name="email" autocomplete="username webauthn" icon-start="mail" required></pm-input>
-        <pm-input label="Password" type="password" name="password" autocomplete="current-password" password-toggle required></pm-input>
-        <div class="pm-cluster" style="justify-content: space-between">
-          <pm-checkbox name="remember" label="Remember me"></pm-checkbox>
-          <a href="/forgot-password" class="pm-text-sm">Forgot password?</a>
-        </div>
-        <pm-button type="submit" size="lg">Sign in</pm-button>
-      </form>
-      <pm-divider>or</pm-divider>
-      <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-        <pm-button variant="outline" tone="neutral" icon-start="key">Sign in with a passkey</pm-button>
-        <pm-button variant="outline" tone="neutral" icon-start="briefcase">Single sign-on (SSO)</pm-button>
-      </div>
-    </pm-card>
-    <p class="pm-text-sm pm-muted" style="text-align: center">New here? <a href="/sign-up">Create an account</a></p>
-  </div>
-</main>`,
-};
-
 export const signUp: Pattern = {
   id: 'sign-up',
   title: 'Create account',

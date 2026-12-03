@@ -2,14 +2,17 @@
  * Page templates: canonical HTML for whole screens (convert to any framework with `snippet()` from `../catalog`).
  * Used by the docs site (/examples), the CLI (`prismora add <id>`) and the MCP server (`scaffold_page`).
  */
-import { checkout, pricing, product } from './commerce';
-import { article, landing, notFound } from './marketing';
+import { checkout, product } from './commerce';
+import { pricing } from './pricing';
+import { landing } from './landing';
+import { article, notFound } from './marketing';
 import { booking, onboarding } from './flows';
 import { inbox, profile, settings } from './app';
 import { board } from './board';
 import { dashboard } from './dashboard';
 import { orders } from './orders';
-import { forgotPassword, resetPassword, signIn, signUp, verify } from './account';
+import { forgotPassword, resetPassword, signUp, verify } from './account';
+import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
 import { assistant, billing, cart, changelog, chat, comingSoon, contact, help, notifications, serverError, survey, team } from './more';

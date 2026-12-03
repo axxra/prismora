@@ -27,9 +27,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 KB (0.2.0): status and result. The other new elements (marquee, compare, typewriter, collapsible, fab, phone
   // input, cookie consent, kanban) keep their CSS with the element: see ELEMENT_ONLY in tools/build-css.ts.
   // +0.3 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
-  ['packages/css/dist/prismora.css', 38.8],
+  // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
+  ['packages/css/dist/prismora.css', 39.9],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
-  ['packages/css/dist/core.css', 33.5],
+  // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
+  ['packages/css/dist/core.css', 34.6],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

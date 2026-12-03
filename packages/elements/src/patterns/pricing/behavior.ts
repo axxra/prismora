@@ -1,0 +1,33 @@
+/**
+ * Behaviour of the pricing page: the billing period and the team size recalculate the price, unit and total of
+ * every plan. Everything else on the page (menu, comparison, questions) works by itself.
+ *
+ * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
+ * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, plan cards by `data-plan`.
+ */
+import { type Period, type PricingData, plans, quote } from './data';
+
+export function setup(root: HTMLElement, data: PricingData): () => void {
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const period = ref<HTMLElement & { value: string }>('period');
+  const seats = ref<HTMLElement & { value: string | number }>('seats');
+
+  const show = () => {
+    const count = Math.max(1, Number(seats.value) || Number(data.seats));
+    for (const plan of plans) {
+      const card = root.querySelector(`[data-plan="${plan.id}"]`);
+      if (!card) continue;
+      const q = quote(plan, (period.value || data.period) as Period, count);
+      card.querySelector('[data-price]')!.textContent = q.price;
+      card.querySelector('[data-unit]')!.textContent = q.unit;
+      card.querySelector('[data-total]')!.textContent = q.total;
+    }
+  };
+  period.addEventListener('pm-change', show, on);
+  seats.addEventListener('pm-input', show, on);
+  seats.addEventListener('pm-change', show, on);
+
+  return () => off.abort();
+}
