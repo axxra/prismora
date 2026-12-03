@@ -1,0 +1,27 @@
+/* Empty state — <div class="pm-empty-state"><span class="pm-empty-state-icon">…</span><h3>…</h3><p>…</p>actions</div> */
+@layer pm.components {
+  :where(.pm-empty-state) {
+    display: grid;
+    justify-items: center;
+    gap: var(--pm-space-2);
+    padding: var(--pm-space-10) var(--pm-space-6);
+    text-align: center;
+    color: var(--pm-color-fg);
+    & :where(.pm-empty-state-icon) {
+      display: grid;
+      place-items: center;
+      inline-size: 3rem;
+      block-size: 3rem;
+      margin-block-end: var(--pm-space-2);
+      border-radius: var(--pm-radius-lg);
+      background: var(--pm-tone-soft);
+      color: var(--pm-tone-text);
+      font-size: 1.5rem;
+    }
+    & :where(.pm-empty-state-title) { font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-empty-state-description) { max-inline-size: 36ch; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(.pm-empty-state-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-3); }
+    & :where(.pm-empty-state-actions:empty) { display: none; }
+  }
+  :where(.pm-empty-state[data-bordered]) { border: 1px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-xl); }
+}

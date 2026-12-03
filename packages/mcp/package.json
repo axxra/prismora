@@ -1,0 +1,18 @@
+{
+  "name": "@prismora/mcp",
+  "version": "0.0.0",
+  "description": "Model Context Protocol server for Prismora: component APIs, tokens, theme generation and markup validation for AI agents.",
+  "type": "module",
+  "bin": { "prismora-mcp": "./src/server.ts" },
+  "exports": {
+    ".": "./src/server.ts",
+    "./tools": "./src/tools.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "@prismora/color": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "zod": "^3.25.0"
+  }
+}

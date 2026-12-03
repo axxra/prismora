@@ -1,0 +1,266 @@
+import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
+import { countLabel, formatCount } from '../count';
+import tabsCss from '../styles/tabs';
+
+/**
+ * Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs.
+ *
+ * Children: `<pm-tab>` (tabs) and `<pm-tab-panel>` (panels), matched by order. Arrow keys, Home/End; selection
+ * follows focus (`activation="manual"`: Enter/Space selects). Horizontal or `orientation="vertical"`. Overflowing
+ * tab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are
+ * skipped. Panels use hidden="until-found" (find-in-page).
+ * @tag pm-tabs
+ * @fires pm-change - detail: { index }
+ * @fires pm-close - Cancelable; by default the tab and its panel are removed. detail: { index, tab }
+ * @example <pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab-panel>…</pm-tab-panel><pm-tab-panel>…</pm-tab-panel></pm-tabs>
+ */
+export class PmTabs extends PmElement {
+  static override componentName = 'tabs';
+  static override styles = [...PmElement.styles, tabsCss,
+    css`
+      :host { display: block; }
+      ::slotted(pm-tab-panel) { display: block; }
+      ::slotted(pm-tab-panel[hidden]:not([hidden='until-found'])) { display: none; }
+      .pm-tabs[data-orientation='vertical'] { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+      .pm-tablist-wrap { position: relative; display: flex; align-items: stretch; min-inline-size: 0; }
+      .pm-tablist-wrap > .pm-tablist { flex: 1; min-inline-size: 0; scroll-behavior: smooth; }
+      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
+      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
+        background: var(--pm-color-bg-canvas, transparent); color: var(--pm-color-fg-muted); cursor: pointer; }
+      .pm-tab-scroll:hover { color: var(--pm-color-fg); }
+      .pm-tab-scroll[hidden] { display: none; }
+      @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
+      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
+      .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
+        background: var(--pm-color-bg-surface);
+        color: var(--pm-color-fg);
+        box-shadow: var(--pm-sf-raise, var(--pm-elevation-1));
+        outline: 1px solid var(--pm-color-border);
+      }
+    `,
+  ];
+  static override properties: PropertyDeclarations = {
+    selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {},
+    _over: { state: true },
+  };
+  declare selected: number;
+  /** Tab list direction. */
+  declare orientation?: 'horizontal' | 'vertical';
+  /** `auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects. */
+  declare activation?: 'auto' | 'manual';
+  declare _over: { start: boolean; end: boolean };
+  #ro?: ResizeObserver;
+  /** Accessible name of the tab list. */
+  declare label?: string;
+  declare variant?: 'line' | 'pills';
+
+  constructor() {
+    super();
+    this.selected = 0;
+    this._over = { start: false, end: false };
+  }
+
+  /** Tab attributes that change what `#sync` renders (count badges, close buttons, disabled state). */
+  #mo?: MutationObserver;
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#mo = new MutationObserver((records) => { if (records.some((r) => (r.target as Element).localName === 'pm-tab')) this.#sync(); });
+    this.#mo.observe(this, { subtree: true, attributes: true, attributeFilter: ['count', 'max', 'show-zero', 'count-label', 'closable', 'disabled'] });
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#mo?.disconnect(); this.#mo = undefined; }
+
+  get #vertical() { return this.orientation === 'vertical'; }
+  #list() { return this.renderRoot.querySelector<HTMLElement>('.pm-tablist'); }
+  #measure = () => {
+    const l = this.#list();
+    if (!l || this.#vertical) { if (this._over.start || this._over.end) this._over = { start: false, end: false }; return; }
+    const max = l.scrollWidth - l.clientWidth;
+    const x = Math.abs(l.scrollLeft);
+    const next = { start: x > 1, end: max - x > 1 };
+    if (next.start !== this._over.start || next.end !== this._over.end) this._over = next;
+  };
+  #scrollBy(dir: -1 | 1) {
+    const l = this.#list();
+    if (!l) return;
+    const rtl = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+    l.scrollBy({ left: dir * rtl * l.clientWidth * 0.75 });
+  }
+  #enabled(i: number) { const t = this.tabs[i]; return !!t && !t.hasAttribute('disabled'); }
+  #step(from: number, dir: number) {
+    const n = this.tabs.length;
+    for (let k = 1; k <= n; k++) { const i = (from + dir * k + n * k) % n; if (this.#enabled(i)) return i; }
+    return from;
+  }
+  /** Close a tab (fires cancelable pm-close; removes tab and panel unless prevented). */
+  close(index: number) {
+    const tab = this.tabs[index];
+    if (!tab) return;
+    if (!this.emit('pm-close', { index, tab }, { cancelable: true })) return;
+    const wasSelected = index === this.selected;
+    const hadFocus = tab.matches(':focus-within');
+    this.panels[index]?.remove();
+    tab.remove();
+    const n = this.tabs.length;
+    if (!n) return;
+    if (index < this.selected || (wasSelected && index >= n)) this.selected = Math.max(0, this.selected - 1);
+    this.#sync();
+    if (wasSelected) this.emit('pm-change', { index: this.selected });
+    if (hadFocus) this.tabs[this.selected]?.focus();
+  }
+
+  get tabs(): HTMLElement[] { return [...this.querySelectorAll<HTMLElement>(':scope > pm-tab')]; }
+  get panels(): HTMLElement[] { return [...this.querySelectorAll<HTMLElement>(':scope > pm-tab-panel')]; }
+
+  override render() {
+    const arrow = (d: -1 | 1) => html`<button type="button" class="pm-tab-scroll" part="scroll-button" tabindex="-1" aria-hidden="true" ?hidden=${d < 0 ? !this._over.start : !this._over.end}
+      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
+    return html`<div class="pm-tabs" data-orientation=${this.#vertical ? 'vertical' : 'horizontal'}>
+      <div class="pm-tablist-wrap">
+        ${arrow(-1)}
+        <div part="tablist" class="pm-tablist" role="tablist" aria-label=${ifDefined(this.label)} aria-orientation=${this.#vertical ? 'vertical' : 'horizontal'}
+          data-variant=${ifDefined(this.variant ?? this.defaultFor('variant'))}
+          @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${this.#measure}>
+          <slot name="tab" @slotchange=${this.#sync}></slot>
+        </div>
+        ${arrow(1)}
+      </div>
+      <div part="panels"><slot @slotchange=${this.#sync}></slot></div>
+    </div>`;
+  }
+
+  override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (changed.has('selected')) this.#sync();
+    const l = this.#list();
+    if (l && !this.#ro && typeof ResizeObserver !== 'undefined') {
+      this.#ro = new ResizeObserver(() => this.#measure());
+      this.#ro.observe(l);
+    }
+    this.#measure();
+  }
+
+  #sync = () => {
+    const tabs = this.tabs;
+    const panels = this.panels;
+    tabs.forEach((tab, i) => {
+      tab.slot = 'tab';
+      tab.classList.add('pm-tab');
+      tab.setAttribute('role', 'tab');
+      tab.id ||= nextId('tab');
+      const on = i === this.selected;
+      tab.setAttribute('aria-selected', String(on));
+      if (!tab.matches(':focus')) tab.tabIndex = on ? 0 : -1;
+      if (tab.hasAttribute('disabled')) tab.setAttribute('aria-disabled', 'true'); else tab.removeAttribute('aria-disabled');
+      const count = tab.getAttribute('count');
+      let badge = tab.querySelector<HTMLElement>(':scope > .pm-tab-count');
+      const text = count === null ? '' : formatCount(Number(count), Number(tab.getAttribute('max') ?? 99));
+      if (text && (text !== '0' || tab.hasAttribute('show-zero'))) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'pm-tab-count';
+          tab.querySelector(':scope > .pm-tab-close')?.before(badge) ?? tab.append(badge);
+        }
+        badge.textContent = text;
+        // Read as part of the tab name ("Inbox 3"); an optional label explains it ("Inbox, 3 unread").
+        const label = tab.getAttribute('count-label');
+        if (label) { badge.setAttribute('aria-hidden', 'true'); tab.setAttribute('aria-description', countLabel(label, Number(count))); }
+        else { badge.removeAttribute('aria-hidden'); tab.removeAttribute('aria-description'); }
+      } else if (badge) { badge.remove(); tab.removeAttribute('aria-description'); }
+      const closable = tab.hasAttribute('closable');
+      let x = tab.querySelector<HTMLElement>(':scope > .pm-tab-close');
+      if (closable && !x) {
+        x = document.createElement('span');
+        x.className = 'pm-tab-close';
+        x.setAttribute('aria-hidden', 'true');
+        x.innerHTML = '<svg viewBox="0 0 24 24" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
+        tab.append(x);
+        tab.setAttribute('aria-keyshortcuts', 'Delete');
+      } else if (!closable && x) { x.remove(); tab.removeAttribute('aria-keyshortcuts'); }
+      const panel = panels[i];
+      if (panel) {
+        panel.id ||= nextId('panel');
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', tab.id);
+        panel.classList.add('pm-tabpanel');
+        if (on) {
+          panel.removeAttribute('hidden');
+          if (!panel.querySelector('a, button, input, select, textarea, [tabindex]')) panel.tabIndex = 0;
+        } else {
+          // until-found keeps hidden panels searchable; plain `hidden` where unsupported.
+          panel.setAttribute('hidden', 'onbeforematch' in HTMLElement.prototype ? 'until-found' : '');
+          panel.removeAttribute('tabindex');
+        }
+        panel.onbeforematch = () => this.select(i);
+      }
+    });
+  };
+
+  select(index: number, focus = false) {
+    const max = this.tabs.length - 1;
+    const next = Math.max(0, Math.min(index, max));
+    if (!this.#enabled(next)) return;
+    if (focus) this.tabs[next]?.focus();
+    if (next === this.selected) return;
+    this.selected = next;
+    if (focus) this.updateComplete.then(() => this.tabs[next]?.focus());
+    this.tabs[next]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.emit('pm-change', { index: next });
+  }
+
+  #onClick = (e: Event) => {
+    const target = e.target as HTMLElement;
+    const tab = target.closest('pm-tab');
+    const i = tab ? this.tabs.indexOf(tab as HTMLElement) : -1;
+    if (i < 0) return;
+    if (target.closest('.pm-tab-close')) { e.stopPropagation(); this.close(i); return; }
+    this.select(i);
+  };
+
+  #onKey = (e: KeyboardEvent) => {
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const tabs = this.tabs;
+    const n = tabs.length;
+    const current = tabs.indexOf((e.target as HTMLElement).closest('pm-tab') as HTMLElement);
+    const from = current >= 0 ? current : this.selected;
+    const map: Record<string, number> = this.#vertical ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+    let to = -1;
+    if (e.key in map) to = this.#step(from, map[e.key]!);
+    else if (e.key === 'Home') to = this.#step(n - 1, 1);
+    else if (e.key === 'End') to = this.#step(0, -1);
+    else if ((e.key === 'Enter' || e.key === ' ') && current >= 0) { e.preventDefault(); this.select(current); return; }
+    else if (e.key === 'Delete' && current >= 0 && tabs[current]!.hasAttribute('closable')) { e.preventDefault(); this.close(current); return; }
+    if (to < 0) return;
+    e.preventDefault();
+    if (this.activation === 'manual') {
+      for (const t of tabs) t.tabIndex = -1;
+      tabs[to]!.tabIndex = 0;
+      tabs[to]!.focus();
+      tabs[to]!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else this.select(to, true);
+  };
+}
+
+/**
+ * A tab in `pm-tabs`; matched to the `pm-tab-panel` at the same index.
+ * @tag pm-tab
+ * @attr {boolean} closable - Show a close button (also closes with Delete).
+ * @attr {boolean} disabled - Skipped by keyboard and not selectable.
+ * @attr {number} count - Count badge after the label (unread, results); hidden at 0 unless `show-zero`.
+ * @attr {number} max - Highest count shown before "+" (default 99).
+ * @attr {boolean} show-zero - Keep the count badge at 0.
+ * @attr {string} count-label - What the count means for screen readers; `{count}` is filled in ("{count} unread").
+ * @slot - Tab label (add an icon or a pm-badge for counts).
+ */
+export class PmTab extends SafeHTMLElement {}
+/**
+ * Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported.
+ * @tag pm-tab-panel
+ * @slot - Panel content.
+ */
+export class PmTabPanel extends SafeHTMLElement {}
+
+defineElement('pm-tabs', PmTabs);
+defineElement('pm-tab', PmTab, [tabsCss]);
+defineElement('pm-tab-panel', PmTabPanel);

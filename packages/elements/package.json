@@ -1,0 +1,41 @@
+{
+  "name": "@prismora/elements",
+  "version": "0.0.0",
+  "description": "Prismora web components (Lit). Work in any framework or plain HTML.",
+  "type": "module",
+  "sideEffects": [
+    "./src/components/*.ts",
+    "./src/define.ts",
+    "./src/registry.ts",
+    "./src/index.ts",
+    "./src/standalone.ts",
+    "./dist/*.js",
+    "./dist/components/*.js"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./define": "./src/define.ts",
+    "./custom-elements.json": "./custom-elements.json",
+    "./catalog": "./src/catalog.ts",
+    "./manifest": "./src/manifest.ts",
+    "./components.json": "./components.json",
+    "./patterns": "./src/patterns.ts",
+    "./base": "./src/base.ts",
+    "./sheet": "./src/sheet.ts",
+    "./*": "./src/components/*.ts",
+    "./toast": "./src/toast.ts"
+  },
+  "customElements": "custom-elements.json",
+  "files": [
+    "components.json",
+    "custom-elements.json",
+    "dist",
+    "src"
+  ],
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/motion": "workspace:*",
+    "lit": "^3",
+    "@lit/reactive-element": "^2.1.0"
+  }
+}

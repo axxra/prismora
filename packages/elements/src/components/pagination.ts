@@ -1,0 +1,118 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import paginationCss from '../styles/pagination';
+
+type Item = number | 'gap';
+
+/** Page numbers to show: first/last `boundaries`, `siblings` around the current page, gaps in between. */
+export function pageItems(page: number, pages: number, siblings = 1, boundaries = 1): Item[] {
+  const set = new Set<number>();
+  for (let i = 1; i <= Math.min(boundaries, pages); i++) set.add(i);
+  for (let i = Math.max(1, pages - boundaries + 1); i <= pages; i++) set.add(i);
+  for (let i = Math.max(1, page - siblings); i <= Math.min(pages, page + siblings); i++) set.add(i);
+  const sorted = [...set].sort((a, b) => a - b);
+  const out: Item[] = [];
+  sorted.forEach((n, i) => {
+    const prev = sorted[i - 1];
+    if (prev !== undefined && n - prev === 2) out.push(prev + 1);
+    else if (prev !== undefined && n - prev > 2) out.push('gap');
+    out.push(n);
+  });
+  return out;
+}
+
+/**
+ * Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`.
+ * @tag pm-pagination
+ * @fires pm-change - Page changed. detail: { page }
+ * @example <pm-pagination page="4" pages="12"></pm-pagination>
+ */
+export class PmPagination extends PmElement {
+  static override componentName = 'pagination';
+  static override styles = [...PmElement.styles, paginationCss, css`:host { display: block; }`];
+  static override properties: PropertyDeclarations = {
+    page: { type: Number, reflect: true },
+    pages: { type: Number },
+    total: { type: Number },
+    pageSize: { type: Number, attribute: 'page-size' },
+    siblings: { type: Number },
+    boundaries: { type: Number },
+    variant: { reflect: true },
+    hrefTemplate: { attribute: 'href-template' },
+    label: {},
+    disabled: { type: Boolean, reflect: true },
+    size: { reflect: true },
+  };
+  /** Current page (1-based). */
+  declare page: number;
+  /** Number of pages (or use `total` + `page-size`). */
+  declare pages?: number;
+  /** Total number of items. */
+  declare total?: number;
+  /** Rows per page, used with `total` to count pages. */
+  declare pageSize: number;
+  /** Pages shown either side of the current one. */
+  declare siblings: number;
+  /** Pages always shown at the start and end. */
+  declare boundaries: number;
+  /** `simple`: Previous · Page x of y · Next. */
+  declare variant: 'full' | 'simple';
+  /** Render links, e.g. "?page={page}". */
+  declare hrefTemplate?: string;
+  declare label: string;
+  /** Every page control is disabled (e.g. while a page loads). */
+  declare disabled: boolean;
+  /** Control size. */
+  declare size?: 'sm' | 'md' | 'lg';
+
+  constructor() {
+    super();
+    this.page = 1;
+    this.pageSize = 10;
+    this.siblings = 1;
+    this.boundaries = 1;
+    this.variant = 'full';
+    this.label = 'Pagination';
+    this.disabled = false;
+  }
+
+  get pageCount(): number {
+    return Math.max(1, this.pages ?? Math.ceil((this.total ?? 0) / Math.max(1, this.pageSize)));
+  }
+
+  /** Go to a page (clamped) and emit pm-change. */
+  goTo(page: number) {
+    const p = Math.min(this.pageCount, Math.max(1, Math.round(page)));
+    if (p === this.page) return;
+    this.page = p;
+    this.emit('pm-change', { page: p });
+  }
+
+  #item(page: number, content: unknown, opts: { label?: string; disabled?: boolean; current?: boolean; dir?: string } = {}) {
+    if (this.disabled) opts = { ...opts, disabled: true };
+    if (this.hrefTemplate && !opts.disabled && !opts.current) {
+      return html`<a class="pm-page" part="page" href=${this.hrefTemplate.replace('{page}', String(page))} aria-label=${opts.label ?? nothing}
+        @click=${() => { this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
+    }
+    return html`<button type="button" class="pm-page" part="page" aria-label=${opts.label ?? nothing}
+      aria-current=${opts.current ? 'page' : nothing} ?disabled=${opts.disabled} @click=${() => !opts.current && this.goTo(page)}>${content}</button>`;
+  }
+
+  override render() {
+    const n = this.pageCount;
+    const page = Math.min(n, Math.max(1, this.page));
+    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
+    const prev = this.#item(page - 1, html`${arrow('prev')}<span>Previous</span>`, { label: 'Previous page', disabled: page <= 1 });
+    const next = this.#item(page + 1, html`<span>Next</span>${arrow('next')}`, { label: 'Next page', disabled: page >= n });
+    const middle = this.variant === 'simple'
+      ? html`<span class="pm-page-status" aria-live="polite">Page ${page} of ${n}</span>`
+      : pageItems(page, n, this.siblings, this.boundaries).map((it) => it === 'gap'
+          ? html`<span class="pm-page-gap" aria-hidden="true">…</span>`
+          : this.#item(it, it, { label: `Page ${it}`, current: it === page }));
+    // Phones: numbers collapse to "Page x of n" (CSS), same markup.
+    const compact = this.variant === 'simple' ? nothing : html`<span class="pm-page-status pm-page-compact" aria-hidden="true">${page} / ${n}</span>`;
+    return html`<nav class="pm-pagination" part="base" aria-label=${this.label} data-size=${this.size ?? nothing}>${prev}${middle}${compact}${next}</nav>`;
+  }
+}
+
+defineElement('pm-pagination', PmPagination);

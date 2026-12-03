@@ -1,0 +1,31 @@
+/* Avatar */
+@layer pm.components {
+  /* ---------- Avatar ---------- */
+  :where(.pm-avatar) {
+    --_size: 2.5rem;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    border-radius: 50%;
+    background: var(--pm-tone-soft);
+    color: var(--pm-tone-text);
+    font-size: calc(var(--_size) * 0.4);
+    font-weight: var(--pm-font-weight-semibold);
+    overflow: hidden;
+    user-select: none;
+    & > :where(img) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  }
+  :where(.pm-avatar[data-size="xs"]) { --_size: 1.5rem; }
+  :where(.pm-avatar[data-size="sm"]) { --_size: 2rem; }
+  :where(.pm-avatar[data-size="lg"]) { --_size: 3rem; }
+  :where(.pm-avatar[data-size="xl"]) { --_size: 4rem; }
+  :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-md); }
+  :where(.pm-avatar-group) {
+    display: inline-flex;
+    & > :where(.pm-avatar) { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); }
+    & > :where(.pm-avatar:not(:first-child)) { margin-inline-start: calc(var(--_size, 2.5rem) * -0.3); }
+  }
+}

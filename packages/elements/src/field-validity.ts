@@ -1,0 +1,69 @@
+/**
+ * Hint, error message and required validation for form-associated elements that build their own field markup
+ * (rating, segmented, toggle group, range slider, file upload). Matches `FormControl`: the same `pm-hint` /
+ * `pm-error` markup and ids for `aria-describedby`, a custom `error` that always shows, and a required/invalid
+ * message that appears only after the user has tried to submit (the form's `invalid` event) or interacted.
+ */
+import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
+import { nextId } from './id';
+
+export interface FieldValidityOptions {
+  hint: () => string | undefined;
+  /** Custom error message; while set, the field is invalid and the message shows. */
+  error: () => string | undefined;
+  /** Required but empty. */
+  missing: () => boolean;
+  /** Message for `missing` (shown and reported to the form). */
+  missingMessage: string;
+  /** Focus target the browser uses when reporting the error. */
+  anchor: () => HTMLElement | null | undefined;
+}
+
+export class FieldValidity implements ReactiveController {
+  readonly id = nextId('fld');
+  readonly hintId = `${this.id}-hint`;
+  readonly errorId = `${this.id}-err`;
+  #touched = false;
+
+  constructor(
+    private readonly host: ReactiveControllerHost & HTMLElement,
+    private readonly internals: ElementInternals,
+    private readonly opts: FieldValidityOptions,
+  ) {
+    host.addController(this);
+  }
+
+  hostConnected() { this.host.addEventListener('invalid', this.#onInvalid); }
+  hostDisconnected() { this.host.removeEventListener('invalid', this.#onInvalid); }
+  hostUpdated() {
+    const msg = this.#problem();
+    const anchor = this.opts.anchor() ?? undefined;
+    if (!msg) this.internals.setValidity({});
+    else if (this.opts.error()) this.internals.setValidity({ customError: true }, msg, anchor);
+    else this.internals.setValidity({ valueMissing: true }, msg, anchor);
+  }
+
+  #onInvalid = () => { this.#touched = true; this.host.requestUpdate(); };
+  #problem() { return this.opts.error() || (this.opts.missing() ? this.opts.missingMessage : ''); }
+
+  /** The user has interacted: show problems from now on. */
+  touch() { if (!this.#touched) { this.#touched = true; this.host.requestUpdate(); } }
+  /** Form reset: hide problems again until the next submit or interaction. */
+  reset() { this.#touched = false; this.host.requestUpdate(); }
+
+  /** Message currently shown (custom errors always; required only after submit/interaction). */
+  get message(): string { return this.opts.error() || (this.#touched ? this.#problem() : ''); }
+  get invalid(): boolean { return !!this.message; }
+  /** Ids for `aria-describedby` on the focusable control(s). */
+  get describedBy(): string | undefined {
+    const ids = [this.opts.hint() ? this.hintId : '', this.message ? this.errorId : ''].filter(Boolean);
+    return ids.length ? ids.join(' ') : undefined;
+  }
+  /** Hint and error lines to render under the control. */
+  messages() {
+    const hint = this.opts.hint();
+    const msg = this.message;
+    return html`${hint ? html`<span class="pm-hint" id=${this.hintId} part="hint">${hint}</span>` : nothing}<span class="pm-error"
+      id=${this.errorId} part="error" ?hidden=${!msg} role=${msg ? 'alert' : nothing}>${msg}</span>`;
+  }
+}

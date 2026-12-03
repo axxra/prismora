@@ -1,0 +1,406 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { defineElement } from '../base';
+import { attachBelow, hidePopup, showPopup } from '../floating';
+import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
+import comboboxCss from '../styles/combobox';
+import inputCss from '../styles/input';
+import listboxCss from '../styles/listbox';
+import tagCss from '../styles/tag';
+import { PmFormControl } from './form-control';
+
+export interface ComboboxOption {
+  value: string;
+  label: string;
+  /** Secondary text shown at the end of the row. */
+  description?: string;
+  /** Group heading. */
+  group?: string;
+  disabled?: boolean;
+}
+
+type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query: string };
+
+/** Loader for server-side search: return options, or raw items that `mapOption` / the `*-key` attributes turn into options. */
+export type ComboboxLoader = Loader<string, unknown>;
+
+const CHEVRON = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
+/**
+ * Combobox / autocomplete: a searchable select.
+ *
+ * Single or `multiple` (selections become tags), `creatable` entries, `clearable` and grouped options. Options come
+ * from child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc
+ * closes, Backspace removes the last tag.
+ *
+ * Server-side search: set `src` to a URL template (`src="/api/users?q={query}"`) and say where the list is in the
+ * JSON (`options-path="data"`) and which fields to use (`value-key="id" label-key="name"`), or set the `loader`
+ * property to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.
+ * Requests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,
+ * and show loading, empty and error (with Retry) states. Selected values keep their labels across searches.
+ * Without either, you can still filter yourself: `filter="none"`, listen for `pm-search` and set `options`.
+ * @tag pm-combobox
+ * @fires pm-search - The query changed. detail: { query }
+ * @fires pm-create - A new entry was created (with `creatable`). detail: { value }
+ * @fires pm-load - Server results arrived. detail: { query, options }
+ * @fires pm-load-error - A server search failed. detail: { query, error }
+ * @example <pm-combobox label="Country" placeholder="Search…"><option value="de">Germany</option><option value="fr">France</option><option value="jp">Japan</option></pm-combobox>
+ */
+export class PmCombobox extends PmFormControl {
+  static override componentName = 'combobox';
+  static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
+  static override properties: PropertyDeclarations = {
+    options: { attribute: false },
+    values: { attribute: false },
+    multiple: { type: Boolean, reflect: true },
+    placeholder: {},
+    creatable: { type: Boolean },
+    clearable: { type: Boolean },
+    filter: {},
+    loading: { type: Boolean },
+    emptyText: { attribute: 'empty-text' },
+    src: {},
+    loader: { attribute: false },
+    mapOption: { attribute: false },
+    optionsPath: { attribute: 'options-path' },
+    valueKey: { attribute: 'value-key' },
+    labelKey: { attribute: 'label-key' },
+    descriptionKey: { attribute: 'description-key' },
+    groupKey: { attribute: 'group-key' },
+    debounce: { type: Number },
+    minChars: { type: Number, attribute: 'min-chars' },
+    _open: { state: true },
+    _query: { state: true },
+    _active: { state: true },
+    _typing: { state: true },
+  };
+  /** Options (alternative to child `<option>` elements). */
+  declare options: ComboboxOption[];
+  /** Selected values with `multiple`. */
+  declare values: string[];
+  declare multiple: boolean;
+  declare placeholder?: string;
+  /** Offer "Create …" for queries that match nothing. */
+  declare creatable: boolean;
+  /** Show a button that clears the value. */
+  declare clearable: boolean;
+  /** `contains` (default), `starts-with`, or `none` (you filter, e.g. server-side on pm-search). */
+  declare filter: 'contains' | 'starts-with' | 'none';
+  /** Show a loading row (async search). */
+  declare loading: boolean;
+  declare emptyText: string;
+  /** Search URL; `{query}` is replaced with the URL-encoded text (e.g. `/api/users?q={query}`). Response: JSON. */
+  declare src?: string;
+  /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
+  declare loader?: ComboboxLoader;
+  /** Turn one server item into an option (default: read the `*-key` fields; strings become value and label). */
+  declare mapOption?: (item: unknown) => ComboboxOption;
+  /** Where the list is in the response, as a dotted path (e.g. `data.items`); empty = the response itself. */
+  declare optionsPath?: string;
+  /** Item field for the value (default `value`, then `id`). */
+  declare valueKey?: string;
+  /** Item field for the label (default `label`, then `name`, then `title`). */
+  declare labelKey?: string;
+  /** Item field for the secondary text (default `description`). */
+  declare descriptionKey?: string;
+  /** Item field for the group heading (default `group`). */
+  declare groupKey?: string;
+  /** Milliseconds to wait after typing before searching the server. */
+  declare debounce: number;
+  /** Characters needed before searching the server (0 = load as soon as it opens). */
+  declare minChars: number;
+  declare _open: boolean;
+  declare _query: string;
+  declare _active: number;
+  declare _typing: boolean;
+  #listId = `${this.controlId}-list`;
+  /** Options seen for selected values, so their labels survive new search results. */
+  #known = new Map<string, ComboboxOption>();
+  #loadedFor?: string;
+  #remote = new RemoteRequest<string, ComboboxOption[]>(this, {
+    debounce: () => this.debounce,
+    run: async (query, ctx) => {
+      const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, { query, q: query }), ctx.signal);
+      const list = pick(data, this.optionsPath);
+      if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at "${this.optionsPath}"` : ''} in the search response`);
+      return list.map((item) => this.mapOption?.(item) ?? this.#toOption(item));
+    },
+    done: (options, query) => {
+      this.#loadedFor = query;
+      this.options = options;
+      this._active = this.#nextEnabled(this.#rows, -1, 1);
+      this.emit('pm-load', { query, options });
+    },
+    failed: (error, query) => this.emit('pm-load-error', { query, error }),
+  });
+  get #isRemote() { return !!(this.loader || this.src); }
+  #toOption(item: unknown): ComboboxOption {
+    if (item == null || typeof item !== 'object') return { value: String(item ?? ''), label: String(item ?? '') };
+    const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
+    const desc = field(item, [this.descriptionKey, 'description']);
+    const group = field(item, [this.groupKey, 'group']);
+    return {
+      value,
+      label: String(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value),
+      ...(desc != null ? { description: String(desc) } : {}),
+      ...(group != null ? { group: String(group) } : {}),
+      ...((item as { disabled?: unknown }).disabled ? { disabled: true } : {}),
+    };
+  }
+  /** Search the server now (e.g. after changing `src`). */
+  search(query = this._query) { if (this.#isRemote) this.#remote.request(query, true); }
+  #mo?: MutationObserver;
+  #detach?: () => void;
+
+  constructor() {
+    super();
+    this.options = [];
+    this.values = [];
+    this.multiple = false;
+    this.creatable = false;
+    this.clearable = false;
+    this.filter = 'contains';
+    this.loading = false;
+    this.emptyText = 'No results';
+    this._open = false;
+    this._query = '';
+    this._active = -1;
+    this._typing = false;
+    this.debounce = 250;
+    this.minChars = 1;
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    if (this.multiple && !this.values.length && this.getAttribute('value')) this.values = this.getAttribute('value')!.split(',').map((v) => v.trim()).filter(Boolean);
+    this.#readChildren();
+    this.#mo = new MutationObserver(() => this.#readChildren());
+    this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
+    this.addEventListener('focusout', this.#onFocusOut);
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); }
+
+  #readChildren() {
+    const opts = [...this.querySelectorAll('option')].map((o) => ({
+      value: o.value,
+      label: o.label || o.textContent?.trim() || o.value,
+      disabled: o.disabled,
+      group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
+      description: o.dataset.description,
+    }));
+    if (opts.length) this.options = opts;
+  }
+
+  override formResetCallback() { super.formResetCallback(); this.values = this.multiple ? (this.getAttribute('value')?.split(',').filter(Boolean) ?? []) : []; this._query = ''; }
+
+  protected override syncFormValue() {
+    if (this.multiple) {
+      const data = new FormData();
+      for (const v of this.values) data.append(this.name ?? 'value', v);
+      this.internals.setFormValue(this.values.length ? data : null);
+    } else this.internals.setFormValue(this.value || null);
+  }
+  protected override syncValidity() {
+    const anchor = this.control ?? undefined;
+    const empty = this.multiple ? !this.values.length : !this.value;
+    if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
+    else if (this.required && empty) this.internals.setValidity({ valueMissing: true }, 'Please choose an option.', anchor);
+    else this.internals.setValidity({});
+  }
+
+  #label(v: string) { return (this.options.find((o) => o.value === v) ?? this.#known.get(v))?.label ?? v; }
+
+  get #rows(): Row[] {
+    const q = this._typing ? this._query.trim().toLowerCase() : '';
+    const match = (o: ComboboxOption) => !q || this.filter === 'none' || this.#isRemote
+      || (this.filter === 'starts-with' ? o.label.toLowerCase().startsWith(q) : o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+    const rows: Row[] = this.options.filter(match).map((option) => ({ kind: 'option', option }));
+    const exact = this.options.some((o) => o.label.toLowerCase() === q || o.value.toLowerCase() === q);
+    if (this.creatable && q && !exact) rows.push({ kind: 'create', query: this._query.trim() });
+    return rows;
+  }
+
+  #isSelected(v: string) { return this.multiple ? this.values.includes(v) : this.value === v; }
+
+  #open() {
+    if (this._open || this.disabled || this.readonly) return;
+    this._open = true;
+    const rows = this.#rows;
+    const sel = rows.findIndex((r) => r.kind === 'option' && this.#isSelected(r.option.value));
+    this._active = sel >= 0 ? sel : this.#nextEnabled(rows, -1, 1);
+    if (this.#isRemote && this.minChars <= 0 && this.#loadedFor === undefined) this.#remote.request('', true);
+  }
+  #close() {
+    if (!this._open) return;
+    this._open = false;
+    this._active = -1;
+    this._typing = false;
+    this._query = '';
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-combobox');
+    if (!popup || !box) return;
+    if (this._open) {
+      showPopup(popup);
+      this.#detach ??= attachBelow(popup, box);
+      this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+    } else {
+      this.#detach?.();
+      this.#detach = undefined;
+      hidePopup(popup);
+    }
+  }
+
+  #nextEnabled(rows: Row[], from: number, dir: 1 | -1): number {
+    for (let i = from + dir, n = 0; n < rows.length; i += dir, n++) {
+      const k = (i + rows.length) % rows.length;
+      const r = rows[k]!;
+      if (r.kind === 'create' || !r.option.disabled) return k;
+    }
+    return -1;
+  }
+
+  #choose(row: Row) {
+    let value: string;
+    if (row.kind === 'create') {
+      value = row.query;
+      if (!this.options.some((o) => o.value === value)) this.options = [...this.options, { value, label: value }];
+      this.emit('pm-create', { value });
+    } else {
+      if (row.option.disabled) return;
+      value = row.option.value;
+      this.#known.set(value, row.option);
+    }
+    if (this.multiple) {
+      this.values = this.values.includes(value) ? this.values.filter((v) => v !== value) : [...this.values, value];
+      this._query = '';
+      this._typing = false;
+      this.emit('pm-change', { value: this.values.join(','), values: this.values });
+    } else {
+      this.value = value;
+      this.#close();
+      this.emit('pm-change', { value });
+    }
+  }
+
+  #remove(v: string) {
+    this.values = this.values.filter((x) => x !== v);
+    this.emit('pm-change', { value: this.values.join(','), values: this.values });
+    this.control?.focus();
+  }
+
+  #clear() {
+    if (this.multiple) this.values = []; else this.value = '';
+    this._query = '';
+    this.emit('pm-change', { value: '', values: [] });
+    this.control?.focus();
+  }
+
+  #onInput(e: Event) {
+    this._query = (e.target as HTMLInputElement).value;
+    this._typing = true;
+    this.emit('pm-search', { query: this._query });
+    if (this.#isRemote) {
+      if (this._query.trim().length >= this.minChars) this.#remote.request(this._query.trim());
+      else { this.#remote.cancel(); this.options = []; this.#loadedFor = undefined; }
+    }
+    if (!this._open) this.#open();
+    this._active = this.#nextEnabled(this.#rows, -1, 1);
+  }
+
+  #onKey(e: KeyboardEvent) {
+    const rows = this.#rows;
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        if (!this._open) this.#open(); else this._active = this.#nextEnabled(rows, this._active, 1);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        if (!this._open) { this.#open(); this._active = this.#nextEnabled(rows, 0, -1); } else this._active = this.#nextEnabled(rows, this._active, -1);
+        break;
+      case 'Enter':
+        if (this._open && rows[this._active]) { e.preventDefault(); this.#choose(rows[this._active]!); }
+        break;
+      case 'Escape':
+        if (this._open) { e.preventDefault(); e.stopPropagation(); this.#close(); }
+        else if (this._query) { this._query = ''; this._typing = false; }
+        break;
+      case 'Backspace':
+        if (this.multiple && !this._query && this.values.length) this.#remove(this.values[this.values.length - 1]!);
+        break;
+      case 'Tab':
+        this.#close();
+        break;
+    }
+  }
+
+  #onFocusOut = (e: FocusEvent) => {
+    if (e.relatedTarget && this.contains(e.relatedTarget as Node)) return;
+    if (e.relatedTarget && this.renderRoot.contains(e.relatedTarget as Node)) return;
+    this.#close();
+    this.onBlur();
+  };
+
+  #highlight(label: string) {
+    const q = this._typing ? this._query.trim() : '';
+    const i = q ? label.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (i < 0) return label;
+    return html`${label.slice(0, i)}<mark>${label.slice(i, i + q.length)}</mark>${label.slice(i + q.length)}`;
+  }
+
+  override render() {
+    const rows = this.#rows;
+    const inputText = this._typing || this.multiple ? this._query : this.value ? this.#label(this.value) : this._query;
+    const hasValue = this.multiple ? this.values.length > 0 : !!this.value;
+    const activeId = this._open && this._active >= 0 ? `${this.#listId}-${this._active}` : undefined;
+    let lastGroup: string | undefined;
+    const list = rows.map((r, i) => {
+      const id = `${this.#listId}-${i}`;
+      if (r.kind === 'create') {
+        return html`<li class="pm-option" role="option" id=${id} aria-selected="false" ?data-active=${i === this._active}
+          @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#choose(r)}>
+          <span class="pm-option-check" aria-hidden="true">+</span><span class="pm-option-label">Create “${r.query}”</span></li>`;
+      }
+      const o = r.option;
+      const header = o.group && o.group !== lastGroup ? html`<li class="pm-listbox-group" role="presentation">${o.group}</li>` : nothing;
+      lastGroup = o.group;
+      return html`${header}<li class="pm-option" role="option" id=${id} aria-selected=${this.#isSelected(o.value) ? 'true' : 'false'}
+        aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this._active}
+        @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i && !o.disabled) this._active = i; }} @click=${() => this.#choose(r)}>
+        <span class="pm-option-check">${CHECK}</span><span class="pm-option-label">${this.#highlight(o.label)}</span>
+        ${o.description ? html`<span class="pm-option-hint">${o.description}</span>` : nothing}</li>`;
+    });
+    const remote = this.#isRemote;
+    const tooShort = remote && this._query.trim().length < this.minChars && !rows.length;
+    const failed = remote && !!this.#remote.error && !this.#remote.pending;
+    const status = this.loading || this.#remote.pending ? 'Loading…' : failed ? "Couldn't load results." : tooShort
+      ? (this.minChars > 1 ? `Type at least ${this.minChars} characters to search` : 'Type to search') : rows.length ? '' : this.emptyText;
+    return this.field(html`<div class="pm-input pm-combobox" part="box" data-size=${ifDefined(this.size)} ?data-invalid=${this.showInvalid} ?data-disabled=${this.disabled}
+        @click=${() => { this.control?.focus(); this.#open(); }}>
+        ${this.multiple ? this.values.map((v) => html`<span class="pm-tag" data-size="sm" part="tag">${this.#label(v)}<button type="button" class="pm-tag-remove"
+          aria-label=${`Remove ${this.#label(v)}`} tabindex="-1" ?disabled=${this.disabled} @click=${(e: Event) => { e.stopPropagation(); this.#remove(v); }}>✕</button></span>`) : nothing}
+        <input data-control part="control" id=${this.controlId} role="combobox" type="text" autocomplete="off" spellcheck="false"
+          .value=${live(inputText)} placeholder=${ifDefined(hasValue && this.multiple ? undefined : this.placeholder)}
+          aria-expanded=${this._open ? 'true' : 'false'} aria-controls=${this.#listId} aria-autocomplete="list" aria-haspopup="listbox" aria-busy=${this.#remote.pending ? 'true' : nothing}
+          aria-activedescendant=${ifDefined(activeId)} aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
+          ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+          @input=${this.#onInput} @keydown=${this.#onKey} />
+        <span class="pm-combobox-icon">${this.clearable && hasValue && !this.disabled
+          ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label="Clear selection" tabindex="-1" @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
+          : CHEVRON}</span>
+      </div>
+      <div class="pm-listbox-popup" popover="manual" part="popup">
+        <ul class="pm-listbox" role="listbox" id=${this.#listId} aria-label=${ifDefined(this.label)} aria-multiselectable=${this.multiple ? 'true' : nothing}>${list}</ul>
+        ${status ? html`<div class="pm-listbox-empty" role="status" ?data-error=${failed}>${status}${failed
+          ? html` <button type="button" class="pm-listbox-retry" @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#remote.retry()}>Retry</button>` : nothing}</div>` : nothing}
+      </div>`);
+  }
+}
+
+defineElement('pm-combobox', PmCombobox);

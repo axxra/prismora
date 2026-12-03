@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "useDefineForClassFields": false, "noImplicitOverride": true },
+  "include": ["src"]
+}

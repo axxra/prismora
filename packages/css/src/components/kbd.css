@@ -1,0 +1,23 @@
+/* Keyboard key — <kbd class="pm-kbd">⌘</kbd> */
+@layer pm.components {
+  :where(.pm-kbd) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.6em;
+    block-size: 1.6em;
+    padding: 0 0.4em;
+    border: 1px solid var(--pm-color-border);
+    border-block-end-width: 2px;
+    border-radius: var(--pm-radius-sm);
+    background: var(--pm-color-bg-subtle);
+    color: var(--pm-color-fg-muted);
+    font-family: var(--pm-font-sans);
+    font-size: var(--pm-font-size-xs);
+    font-weight: var(--pm-font-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  :where(.pm-kbd[data-size="sm"]) { font-size: 0.6875rem; }
+  :where(.pm-kbd[data-size="lg"]) { font-size: var(--pm-font-size-sm); }
+}

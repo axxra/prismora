@@ -1,0 +1,86 @@
+/**
+ * Tree-shaking: real Vite (Rollup) production builds of one-component apps must contain only what they import.
+ * Fixture: playgrounds/treeshake (each entry built on its own).
+ */
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+
+type Out = Record<string, { code: string; bytes: number; gzip: number }>;
+let out: Out;
+beforeAll(async () => {
+  const proc = Bun.spawn(['bun', 'build.ts'], { cwd: join(import.meta.dir, '../playgrounds/treeshake'), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NODE_ENV: 'production' } });
+  if ((await proc.exited) !== 0) throw new Error(await new Response(proc.stderr).text());
+  out = await Bun.file(join(import.meta.dir, '../playgrounds/treeshake/dist/result.json')).json();
+}, 240_000);
+
+/** Strings unique to each component's implementation or CSS. */
+const MARK = {
+  button: 'pm-button',
+  input: '.pm-input',
+  dialog: 'pm-dialog-title',
+  tabs: 'pm-tablist',
+  accordion: 'pm-accordion',
+  slider: 'pm-slider',
+  switch: '"pm-switch"', // tag in defineElement(); CSS of other controls mentions .pm-switch
+  card: 'pm-card-title',
+  menu: '"pm-menu"',
+  avatar: 'pm-avatar',
+  combobox: '.pm-combobox',
+  calendar: '.pm-calendar-grid',
+  dataTable: '.pm-data-table',
+  pagination: '.pm-pagination',
+  command: '.pm-command',
+  tree: '.pm-tree-row',
+  carousel: '.pm-carousel-track',
+  fileUpload: '.pm-dropzone',
+  rating: '.pm-rating-star',
+};
+const has = (entry: string, s: string) => out[entry]!.code.includes(s);
+const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typeof MARK)[]).filter((k) => !keep.includes(k));
+
+const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13 },
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.5 }, // incl. touch-target + 16px-on-touch rules
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 13 },
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14 },
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 14 },
+  // Composite components bring exactly the parts they render.
+  // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
+  // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.5 }, // month/year views, presets, footer, mobile bottom sheet + swipe
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 16 },
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19 }, // + server search (remote.ts, key mapping, retry)
+];
+
+describe('tree-shaking (Vite production builds)', () => {
+  for (const c of CASES) {
+    test(`${c.entry}: only ${c.keep.join(', ')} (≤ ${c.maxGzipKB} KB gzip)`, () => {
+      for (const k of c.keep) expect({ k, present: has(c.entry, MARK[k]) }).toEqual({ k, present: true });
+      const leaked = others(c.keep).filter((k) => has(c.entry, MARK[k]));
+      expect(leaked).toEqual([]);
+      expect(out[c.entry]!.gzip / 1024).toBeLessThanOrEqual(c.maxGzipKB);
+    });
+  }
+
+  test('basic <pm-table> ships none of the advanced data table', () => {
+    expect(has('elements-table', 'pm-table-wrap')).toBe(true);
+    expect(has('elements-table', 'pm-dt-')).toBe(false);
+    expect(has('elements-table', '.pm-data-table')).toBe(false);
+    expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats)
+  });
+
+  test('toast() alone ships no custom elements and no LitElement', () => {
+    expect(has('toast', 'customElements.define')).toBe(false);
+    expect(has('toast', 'litElementVersions')).toBe(false);
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6);
+  });
+
+  test('importing one icon ships one icon', () => {
+    expect(has('icons', 'data-icon')).toBe(true);
+    expect(has('icons', 'M20 14.5A8')).toBe(false); // moon
+    expect(has('icons', 'M4 6h16M4 12h16')).toBe(false); // menu
+    expect(out.icons!.gzip / 1024).toBeLessThanOrEqual(1);
+  });
+});

@@ -1,0 +1,61 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import { PmElement, defineElement } from '../base';
+import iconCss from '../styles/icon';
+
+/** `{ name, body }` — the shape exported by `@prismora/icons` (no runtime dependency on it). */
+export interface IconDefinition { readonly name: string; readonly body: string }
+
+const REGISTRY = new Map<string, string>();
+const listeners = new Set<() => void>();
+
+/**
+ * Make icons available to `<pm-icon name="…">`. Register only what you use (tree-shakable):
+ * `registerIcons([check, trash])` with icons from `@prismora/icons`, or your own `{ name, body }` (24×24 viewBox).
+ */
+export function registerIcons(icons: Iterable<IconDefinition> | Record<string, IconDefinition>): void {
+  const list = Symbol.iterator in Object(icons) ? (icons as Iterable<IconDefinition>) : Object.values(icons);
+  for (const i of list) REGISTRY.set(i.name, i.body);
+  for (const l of listeners) l();
+}
+
+/**
+ * Icon. Renders a registered stroke icon; decorative unless `label` is set.
+ * @tag pm-icon
+ * @csspart svg - The SVG element.
+ * @example <pm-icon name="check" label="Done"></pm-icon>
+ */
+export class PmIcon extends PmElement {
+  static override componentName = 'icon';
+  static override styles = [...PmElement.styles, iconCss, css`:host { display: inline-flex; vertical-align: -0.125em; line-height: 1; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = {
+    name: { reflect: true },
+    label: {},
+    size: { reflect: true },
+    strokeWidth: { type: Number, attribute: 'stroke-width' },
+  };
+  /** Registered icon name (see `registerIcons`). */
+  declare name?: string;
+  /** Accessible name. Omit for decorative icons. */
+  declare label?: string;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** Stroke width (default `--pm-icon-stroke`, 2). */
+  declare strokeWidth?: number;
+
+  #rerender = () => this.requestUpdate();
+  override connectedCallback() { super.connectedCallback(); listeners.add(this.#rerender); }
+  override disconnectedCallback() { super.disconnectedCallback(); listeners.delete(this.#rerender); }
+
+  override render() {
+    const body = this.name ? REGISTRY.get(this.name) : undefined;
+    return html`<span class="pm-icon" data-size=${this.size ?? nothing} role=${this.label ? 'img' : nothing}
+      aria-label=${this.label ?? nothing} aria-hidden=${this.label ? nothing : 'true'}>
+      ${body
+        ? html`<svg part="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+            style="stroke-width: ${this.strokeWidth ?? 'var(--pm-icon-stroke, 2)'}">${unsafeSVG(body)}</svg>`
+        : nothing}
+    </span>`;
+  }
+}
+
+defineElement('pm-icon', PmIcon);

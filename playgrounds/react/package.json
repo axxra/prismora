@@ -1,0 +1,14 @@
+{
+  "name": "@prismora/playground-react",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/react": "workspace:*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": { "@types/react": "^19", "@types/react-dom": "^19", "@vitejs/plugin-react": "^5", "vite": "^7" }
+}

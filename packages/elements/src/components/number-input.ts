@@ -1,0 +1,72 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { defineElement } from '../base';
+import inputCss from '../styles/input';
+import numberCss from '../styles/number-input';
+import { PmFormControl } from './form-control';
+
+/**
+ * Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively.
+ * @tag pm-number-input
+ * @csspart control - The native input.
+ * @example <pm-number-input label="Seats" value="3" min="1" max="50"></pm-number-input>
+ */
+export class PmNumberInput extends PmFormControl {
+  static override componentName = 'number-input';
+  static override styles = [...PmFormControl.styles, inputCss, numberCss, css``];
+  static override properties: PropertyDeclarations = {
+    min: { type: Number }, max: { type: Number }, step: { type: Number }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
+  };
+  declare min?: number;
+  declare max?: number;
+  declare step: number;
+  declare placeholder?: string;
+  /** Hide the − / + buttons. */
+  declare hideButtons: boolean;
+  constructor() { super(); this.step = 1; this.hideButtons = false; }
+
+  get valueAsNumber(): number { return this.value === '' ? Number.NaN : Number(this.value); }
+  set valueAsNumber(n: number) { this.value = Number.isFinite(n) ? String(n) : ''; }
+
+  /** Step by `n` steps (negative steps down), clamped to min/max. */
+  stepBy(n: number) {
+    if (this.disabled || this.readonly) return;
+    const cur = Number.isFinite(this.valueAsNumber) ? this.valueAsNumber : (this.min ?? 0);
+    const decimals = (String(this.step).split('.')[1] ?? '').length;
+    let next = +(cur + n * this.step).toFixed(decimals);
+    if (this.min !== undefined) next = Math.max(this.min, next);
+    if (this.max !== undefined) next = Math.min(this.max, next);
+    if (String(next) === this.value) return;
+    this.value = String(next);
+    this.emit('pm-input', { value: this.value });
+    this.emit('pm-change', { value: this.value });
+  }
+
+  #onKey(e: KeyboardEvent) {
+    if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); this.stepBy(e.key === 'PageUp' ? 10 : -10); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.stepBy(e.key === 'ArrowUp' ? 1 : -1); }
+  }
+
+  override render() {
+    const n = this.valueAsNumber;
+    const atMin = this.min !== undefined && Number.isFinite(n) && n <= this.min;
+    const atMax = this.max !== undefined && Number.isFinite(n) && n >= this.max;
+    const off = this.disabled || this.readonly;
+    return this.field(html`<div class="pm-number" data-size=${this.size ?? nothing}>
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label="Decrease"
+        ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
+      <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
+        name=${ifDefined(this.name)} .value=${live(this.value)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
+        placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
+        style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}
+        ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+        aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
+        @keydown=${this.#onKey} @input=${this.onInput} @change=${this.onChange} @blur=${this.onBlur} />
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label="Increase"
+        ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>+</button>`}
+    </div>`);
+  }
+}
+
+defineElement('pm-number-input', PmNumberInput);

@@ -1,0 +1,142 @@
+/**
+ * Mobile behaviour on a phone viewport with touch (iPhone 13 profile).
+ * Default is responsive web; `mobile` (global, per area or per component) turns on native-style patterns.
+ */
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type Page, chromium, devices } from 'playwright-core';
+import { serve } from './serve';
+
+setDefaultTimeout(20_000);
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let page: Page;
+const errors: string[] = [];
+
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '..'));
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
+  const ctx = await browser.newContext(phone);
+  page = await ctx.newPage();
+  page.setDefaultTimeout(4000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`http://localhost:${server.port}/tests/fixtures/mobile.html`);
+  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+  await page.waitForTimeout(300);
+});
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+const esc = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(250); };
+const box = (js: string) => page.evaluate(js) as Promise<{ sheet: boolean; left: number; bottom: number; width: number; vh: number }>;
+const inShadow = (host: string, sel: string) => `(() => { const el = document.querySelector('${host}').shadowRoot.querySelector('${sel}'); const r = el.getBoundingClientRect();
+  return { sheet: el.hasAttribute('data-sheet'), left: Math.round(r.left), bottom: Math.round(r.bottom), width: Math.round(r.width), vh: innerHeight }; })()`;
+
+describe('mobile on (<html mobile>)', () => {
+  test('date picker opens as a full-width bottom sheet', async () => {
+    await page.locator('#dp [part="trigger"]').tap();
+    await page.waitForTimeout(350);
+    const b = await box(inShadow('#dp', '.popup'));
+    expect(b.sheet).toBe(true);
+    expect(b.left).toBe(0);
+    expect(b.width).toBe(390);
+    expect(Math.abs(b.bottom - b.vh)).toBeLessThanOrEqual(1);
+    await esc();
+  });
+  test('mobile="false" on one component keeps the web dropdown', async () => {
+    await page.locator('#dp-web [part="trigger"]').tap();
+    await page.waitForTimeout(300);
+    expect((await box(inShadow('#dp-web', '.popup'))).sheet).toBe(false);
+    await esc();
+  });
+  test('dialog is a bottom sheet and swipe down closes it', async () => {
+    await page.locator('#open-dlg').tap();
+    await page.waitForTimeout(400);
+    const b = await box(inShadow('#dlg', 'dialog'));
+    expect(b.sheet).toBe(true);
+    expect(Math.abs(b.bottom - b.vh)).toBeLessThanOrEqual(1);
+    await page.evaluate(async () => {
+      const d = document.querySelector('#dlg')!.shadowRoot!.querySelector('dialog')!;
+      const r = d.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      let y = r.top + 12;
+      const ev = (t: string, yy: number) => d.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, clientX: x, clientY: yy, pointerId: 7, button: 0, pointerType: 'touch', isPrimary: true }));
+      ev('pointerdown', y);
+      for (let i = 0; i < 10; i++) { y += 30; ev('pointermove', y); await new Promise((res) => setTimeout(res, 16)); }
+      ev('pointerup', y);
+    });
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => (document.querySelector('#dlg') as unknown as { open: boolean }).open)).toBe(false);
+  });
+  test('mobile-variant="center" keeps a centred dialog', async () => {
+    await page.evaluate(() => (document.querySelector('#dlg-c') as unknown as { show(): void }).show());
+    await page.waitForTimeout(350);
+    expect((await box(inShadow('#dlg-c', 'dialog'))).sheet).toBe(false);
+    await esc();
+  });
+  test('menu opens as an action sheet', async () => {
+    await page.locator('#menu-btn').tap();
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const m = document.querySelector('#menu')!; const b = m.getBoundingClientRect(); return { sheet: m.hasAttribute('data-sheet'), w: Math.round(b.width) }; });
+    expect(r).toEqual({ sheet: true, w: 390 });
+    await esc();
+  });
+  test('nav becomes a bottom tab bar; parents open a sheet; toasts sit above it', async () => {
+    const n = await page.evaluate(() => { const el = document.querySelector('#nav')!; const r = el.getBoundingClientRect(); return { bar: el.hasAttribute('data-bar'), bottom: Math.round(r.bottom), vh: innerHeight }; });
+    expect(n.bar).toBe(true);
+    expect(n.bottom).toBe(n.vh);
+    await page.locator('#nav pm-nav-item[label="More"]').first().locator('button').tap();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.querySelector('#nav pm-nav-item[label="More"]')!.shadowRoot!.querySelector('[popover]')!.matches(':popover-open'))).toBe(true);
+    await esc();
+    await page.locator('#toast-btn').tap();
+    await page.waitForTimeout(400);
+    const t = await page.evaluate(() => {
+      const toast = document.querySelector('.pm-toast')!.getBoundingClientRect();
+      const nav = document.querySelector('#nav')!.getBoundingClientRect();
+      return { above: toast.bottom <= nav.top + 1, width: Math.round(toast.width) };
+    });
+    expect(t.above).toBe(true);
+    expect(t.width).toBeGreaterThan(360);
+  });
+});
+
+describe('responsive web (mobile off)', () => {
+  test('dialog stays a centred web dialog; nav stays a sidebar', async () => {
+    await page.evaluate(() => { (window as unknown as { Prismora: { toast: { dismiss(): void } } }).Prismora.toast?.dismiss?.(); document.documentElement.removeAttribute('mobile'); });
+    await page.evaluate(() => { const n = document.querySelector('#nav')!; n.setAttribute('mobile', 'false'); });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => (document.querySelector('#dlg') as unknown as { show(): void }).show());
+    await page.waitForTimeout(350);
+    expect((await box(inShadow('#dlg', 'dialog'))).sheet).toBe(false);
+    await esc();
+    expect(await page.evaluate(() => document.querySelector('#nav')!.hasAttribute('data-bar'))).toBe(false);
+  });
+  test('data table stacks rows as labelled cards and pagination compacts', async () => {
+    const r = await page.evaluate(() => {
+      const root = document.querySelector('#dt')!.shadowRoot!;
+      const td = root.querySelector('tbody td[data-label]')!;
+      const pg = document.querySelector('#pg')!.shadowRoot!;
+      return {
+        display: getComputedStyle(root.querySelector('tbody tr')!).display,
+        label: getComputedStyle(td, '::before').content,
+        numbers: [...pg.querySelectorAll('.pm-page')].filter((b) => getComputedStyle(b).display !== 'none').length,
+        compact: getComputedStyle(pg.querySelector('.pm-page-compact')!).display,
+      };
+    });
+    expect(r.display).toBe('grid');
+    expect(r.label).toBe('"Name"');
+    expect(r.numbers).toBe(2);
+    expect(r.compact).not.toBe('none');
+  });
+  test('touch targets and 16px inputs on coarse pointers', async () => {
+    const r = await page.evaluate(() => {
+      const input = document.querySelector('#dp')!.shadowRoot!.querySelector('input')!;
+      return { font: parseFloat(getComputedStyle(input).fontSize), h: input.getBoundingClientRect().height };
+    });
+    expect(r.font).toBeGreaterThanOrEqual(16);
+    expect(r.h).toBeGreaterThanOrEqual(43);
+  });
+  test('no console errors', () => { expect(errors).toEqual([]); });
+});

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.svelte-kit/
+build/
+*.log
+.DS_Store
+tests/__screenshots__/*.diff.png
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+*.tsbuildinfo
+.wrangler/
+.claude/settings.local.json

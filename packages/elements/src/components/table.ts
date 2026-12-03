@@ -1,0 +1,116 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, defineElement } from '../base';
+import skeletonCss from '../styles/skeleton';
+import tableCss from '../styles/table';
+import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, watchTemplates, noWrap, parseArray, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
+
+/**
+ * Basic table: columns and rows in, an accessible table out.
+ *
+ * Sortable columns (natural, locale-aware), Intl formatting by column `type`, sticky header, striped/hover rows,
+ * loading skeleton, empty state, and labelled cards in narrow containers. About a third the size of
+ * `<pm-data-table>`; use that for search, filters, selection, paging, pinned/resizable columns, grouping and
+ * editing. For zero JS, style a plain `<table class="pm-table">`.
+ *
+ * Cell content, first match wins: `render(row)` (text, DOM node or Lit template) → a light-DOM `<template
+ * data-cell="key">` with `{{field}}` placeholders (values are escaped; also `{{value}}`, `{{text}}`) →
+ * `format(value, row)` → Intl formatting by `type` (number, currency, percent, bytes, date, datetime, time, boolean)
+ * with `formatOptions`, `prefix`/`suffix` → the plain value (arrays joined, objects as JSON). Headers:
+ * `renderHeader(col)` → `<template data-header="key">` → `label` (always the accessible name). `cellClass`,
+ * `headerClass` and `wrap` style columns.
+ * @tag pm-table
+ * @slot empty - Content when there are no rows.
+ * @fires pm-sort - detail: { key, direction }
+ * @fires pm-row-click - detail: { row, index }
+ * @example <pm-table label="Plans" columns='[{"key":"name","label":"Plan","sortable":true},{"key":"price","label":"Price","type":"currency"}]' rows='[{"name":"Pro","price":12}]'></pm-table>
+ */
+export class PmTable<R extends Row = Row> extends PmElement {
+  static override componentName = 'table';
+  static override styles = [...PmElement.styles, tableCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
+    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
+  static override properties: PropertyDeclarations = {
+    columns: { type: Array }, rows: { type: Array }, label: {}, sort: { type: Object }, striped: { type: Boolean },
+    loading: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, stack: {}, maxHeight: { attribute: 'max-height' },
+    locale: {}, rowClickable: { type: Boolean, attribute: 'row-clickable' }, manual: { type: Boolean },
+  };
+  /** Column definitions: key, label, type, sorting, formatting and rendering. */
+  declare columns: TableColumn<R>[];
+  /** Row objects (or a JSON string). */
+  declare rows: R[];
+  /** Accessible name (caption). */
+  declare label?: string;
+  /** Current sort: `{ key, direction }`. */
+  declare sort?: SortState;
+  declare striped: boolean;
+  declare loading: boolean;
+  declare emptyText: string;
+  /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a scrolling table. */
+  declare stack?: 'auto' | 'never';
+  /** Scroll inside the table past this height (header stays visible), e.g. "24rem". */
+  declare maxHeight?: string;
+  /** BCP 47 locale for number/date formatting (default: the page's). */
+  declare locale?: string;
+  /** Rows are clickable and fire `pm-row-click`. */
+  declare rowClickable: boolean;
+  /** Rows are already sorted (server-side); just emit pm-sort. */
+  declare manual: boolean;
+
+  constructor() {
+    super();
+    this.columns = []; this.rows = []; this.striped = false; this.loading = false; this.emptyText = 'No results'; this.rowClickable = false; this.manual = false;
+  }
+
+  protected override willUpdate(_: PropertyValues<this>) {
+    if (!Array.isArray(this.columns)) this.columns = parseArray(this.columns);
+    if (!Array.isArray(this.rows)) this.rows = parseArray(this.rows);
+  }
+
+  /** Rows in display order. */
+  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns); }
+
+  #toggle(c: TableColumn<R>) {
+    const cur = this.sort?.key === c.key ? this.sort.direction : undefined;
+    this.sort = cur === 'asc' ? { key: c.key, direction: 'desc' } : cur === 'desc' ? undefined : { key: c.key, direction: 'asc' };
+    this.emit('pm-sort', this.sort ?? { key: c.key, direction: undefined });
+  }
+
+  #tplObserver?: MutationObserver;
+  override connectedCallback() { super.connectedCallback(); this.#tplObserver ??= watchTemplates(this); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#tplObserver?.disconnect(); this.#tplObserver = undefined; }
+
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    nameCustomHeaders(this.renderRoot);
+  }
+
+  override render() {
+    const rows = this.sortedRows;
+    const n = this.columns.length;
+    return html`<div class="pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'}>
+      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? 'Table'} style=${this.maxHeight ? `max-block-size:${this.maxHeight}` : nothing}>
+        <table class="pm-table" ?data-striped=${this.striped} data-hover aria-busy=${this.loading ? 'true' : 'false'}>
+          ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
+          <thead><tr>${this.columns.map((c) => {
+            const dir = this.sort?.key === c.key ? this.sort.direction : undefined;
+            const head = headerContent(c, this);
+            const custom = head !== c.label;
+            return html`<th scope="col" class=${c.headerClass ?? nothing} data-align=${alignOf(c) ?? nothing} style=${c.width ? `inline-size:${c.width}` : nothing}
+              data-custom-head=${custom && !c.sortable ? c.label : nothing}
+              aria-sort=${dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : c.sortable ? 'none' : nothing}>${c.sortable
+                ? html`<button type="button" class="pm-sort" data-dir=${dir ?? nothing} data-custom-head=${custom ? c.label : nothing} @click=${() => this.#toggle(c)}>${head}${SORT_ICON(dir)}</button>`
+                : head}</th>`;
+          })}</tr></thead>
+          <tbody>${this.loading && !rows.length
+            ? Array.from({ length: 4 }, () => html`<tr>${Array.from({ length: n }, () => html`<td><span class="pm-skeleton" style="display:block;block-size:0.9em;inline-size:70%"></span></td>`)}</tr>`)
+            : rows.length
+              ? rows.map((r, i) => html`<tr ?data-clickable=${this.rowClickable}
+                  @click=${(e: Event) => { if (this.rowClickable && !(e.target as Element).closest('a,button,input')) this.emit('pm-row-click', { row: r, index: i }); }}>
+                  ${this.columns.map((c) => html`<td class=${cellClassOf(c, r) ?? nothing} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label}>${cellContent(c, r, this.locale, this)}</td>`)}</tr>`)
+              : html`<tr><td colspan=${n || 1} class="pm-table-empty"><slot name="empty">${this.emptyText}</slot></td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+}
+
+defineElement('pm-table', PmTable);

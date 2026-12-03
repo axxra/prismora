@@ -1,0 +1,52 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { PmElement, defineElement } from '../base';
+import buttonCss from '../styles/button';
+import alertCss from '../styles/alert';
+import { namedIcon } from '../named-icon';
+
+/**
+ * Inline alert / callout. Not a live region by default; set `live` for dynamic messages.
+ * @tag pm-alert
+ * @slot icon - Custom icon (default depends on tone).
+ * @slot - Body.
+ * @slot actions - Trailing actions.
+ * @fires pm-dismiss - When the close button is pressed (cancelable).
+ * @example <pm-alert tone="warning" heading="Heads up">Your trial ends in 3 days.</pm-alert>
+ */
+export class PmAlert extends PmElement {
+  static override componentName = 'alert';
+  static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean } };
+  /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
+  declare icon?: string;
+  declare heading?: string;
+  declare variant?: 'soft' | 'solid' | 'outline';
+  /** Show a close button; the alert hides itself and fires `pm-dismiss`. */
+  declare dismissible?: boolean;
+  /** Announce the alert to screen readers when it appears (role="alert"). */
+  declare live?: boolean;
+
+  static icons: Record<string, string> = { success: '✓', warning: '⚠', danger: '⨯', info: 'ℹ', accent: '✦', neutral: '•', secondary: '✦' };
+
+  override render() {
+    const tone = this.tone ?? 'info';
+    return html`<div part="base" class="pm-alert" data-variant=${ifDefined(this.variant)} role=${this.live ? (tone === 'danger' ? 'alert' : 'status') : nothing}>
+      <span class="pm-alert-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : PmAlert.icons[tone]}</slot></span>
+      ${this.heading ? html`<div class="pm-alert-title" part="title">${this.heading}</div>` : nothing}
+      <div class="pm-alert-body" part="body"><slot></slot></div>
+      <div class="pm-alert-actions">
+        <slot name="actions"></slot>
+        ${this.dismissible
+          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label="Dismiss" @click=${this.#dismiss}>✕</button>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
+  #dismiss() {
+    if (this.emit('pm-dismiss')) this.hidden = true;
+  }
+}
+
+defineElement('pm-alert', PmAlert);

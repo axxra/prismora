@@ -1,0 +1,55 @@
+/* Dialog */
+@layer pm.components {
+  /* ---------- Dialog ---------- */
+  :where(.pm-dialog) {
+    inline-size: min(100% - 2rem, var(--pm-dialog-width, 32rem));
+    max-block-size: min(100dvh - 2rem, 48rem);
+    padding: calc(var(--pm-space-6) * var(--pm-density, 1));
+    border-radius: var(--pm-radius-2xl);
+    corner-shape: squircle;
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 0.96;
+      translate: 0 8px;
+      transition-timing-function: var(--pm-ease-spring);
+    }
+    & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
+    & :where(h1, h2, .pm-dialog-title) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & > :where(footer, form[method="dialog"]:last-child) {
+      display: flex;
+      gap: var(--pm-space-2);
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-block-start: var(--pm-space-6);
+    }
+  }
+  :where(.pm-dialog[data-size="sm"]) { --pm-dialog-width: 24rem; }
+  :where(.pm-dialog[data-size="lg"]) { --pm-dialog-width: 48rem; }
+  :where(.pm-dialog[data-size="full"]) { --pm-dialog-width: 100vw; max-block-size: 100dvh; border-radius: 0; }
+  :is(.pm-dialog[open]):where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 1;
+      translate: 0 0;
+      @starting-style { scale: 0.96; translate: 0 8px; }
+    }
+  }
+  /* Phones: bottom sheet (default) or full screen; same markup. */
+  :is(.pm-dialog[open][data-sheet]):where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) { scale: 1; @starting-style { scale: 1; translate: 0 100%; } }
+  }
+  :where(.pm-dialog[data-sheet][data-closing]) { @media (prefers-reduced-motion: no-preference) { scale: 1; translate: 0 100%; } }
+  :where(.pm-dialog[data-fullscreen]) { inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0; padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px)); }
+  :where(.pm-dialog, .pm-drawer):modal { overscroll-behavior: contain; }
+  :where(.pm-dialog, .pm-drawer)::backdrop {
+    background: transparent;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition: background-color var(--pm-duration-moderate), backdrop-filter var(--pm-duration-moderate), display var(--pm-duration-moderate), overlay var(--pm-duration-moderate);
+    transition-behavior: allow-discrete;
+  }
+  :is(.pm-dialog[open], .pm-drawer[open]):where(:not([data-closing]))::backdrop {
+    background: var(--pm-color-overlay);
+    backdrop-filter: blur(var(--pm-blur-sm));
+    @starting-style { background: transparent; backdrop-filter: blur(0); }
+  }
+}

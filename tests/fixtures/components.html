@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Prismora component fixture</title>
+  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 2rem; display: grid; gap: 1.5rem; max-inline-size: 60rem; } section { display: grid; gap: .75rem; }</style>
+</head>
+<body>
+  <main>
+  <h1>Fixture</h1>
+  <form id="f">
+    <pm-segmented id="seg" name="view" label="View" value="grid"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment><pm-segment value="board" disabled>Board</pm-segment><pm-segment value="cal">Calendar</pm-segment></pm-segmented>
+    <pm-input id="inp" label="Search" name="q" clearable show-count maxlength="10"></pm-input>
+    <pm-input id="pw" label="Password" type="password" password-toggle value="secret"></pm-input>
+    <pm-input id="url" label="Website"><span slot="start">https://</span></pm-input>
+    <pm-number-input id="num" label="Seats" name="seats" value="3" min="1" max="5"></pm-number-input>
+    <pm-pin-input id="pin" label="Code" name="code" length="4"></pm-pin-input>
+    <pm-rating id="rate" label="Rate" name="rating" value="2"></pm-rating>
+    <pm-combobox id="cb" label="Country" name="country" placeholder="Search…">
+      <optgroup label="Europe"><option value="de">Germany</option><option value="fr">France</option></optgroup>
+      <optgroup label="Asia"><option value="jp">Japan</option><option value="in">India</option></optgroup>
+    </pm-combobox>
+    <pm-combobox id="cbm" label="Tags" name="tags" multiple creatable value="a"><option value="a">Alpha</option><option value="b">Beta</option></pm-combobox>
+    <pm-date-picker id="dp" label="Due" name="due" min="2026-01-01" max="2026-12-31"></pm-date-picker>
+    <pm-file-upload id="fu" label="Files" name="files" accept="image/*,.pdf" multiple max-files="2"></pm-file-upload>
+    <pm-date-picker id="dpr" label="Period" name="period" range months="2" presets='[{"label":"Last 7 days","value":"-6d/today"},{"label":"This month","value":"month-start/month-end"}]'></pm-date-picker>
+    <pm-color-picker id="cp" label="Colour" name="color" value="#7c5cff" swatches="#0ea5e9,#22c55e"></pm-color-picker>
+    <pm-time-picker id="tp" label="Start" name="start" step="15"></pm-time-picker>
+    <pm-range-slider id="rs" label="Price" name="price" min="0" max="100" step="10" value="20,80" show-value></pm-range-slider>
+    <pm-toggle-group id="tg" label="Style" name="fmt" multiple><pm-toggle value="bold">Bold</pm-toggle><pm-toggle value="italic">Italic</pm-toggle><pm-toggle value="under" disabled>Underline</pm-toggle><pm-toggle value="strike">Strike</pm-toggle></pm-toggle-group>
+  </form>
+  <pm-splitter id="spl" position="40" label="Resize panes" style="block-size: 6rem"><div slot="start">A</div><div slot="end">B</div></pm-splitter>
+  <pm-toolbar id="tb" label="Tools"><button type="button">One</button><button type="button" disabled>Off</button><button type="button">Two</button><button type="button">Three</button></pm-toolbar>
+  <pm-context-menu id="ctx" menu="ctx-menu"><div id="ctx-area" tabindex="0">Context area</div></pm-context-menu>
+  <pm-menu id="ctx-menu"><button role="menuitem">Open</button><button role="menuitem">Delete</button></pm-menu>
+  <pm-nav id="nav" label="Main"><pm-nav-group label="Work"><pm-nav-item href="#home" label="Home"></pm-nav-item><pm-nav-item id="nav-proj" label="Projects"><pm-nav-item href="#web" label="Website" current></pm-nav-item><pm-nav-item href="#app" label="App"></pm-nav-item></pm-nav-item></pm-nav-group></pm-nav>
+  <pm-list id="list" label="People" divided><pm-list-item id="li1" heading="Ada" description="ada@x" interactive value="ada"></pm-list-item><pm-list-item heading="Bo" description="bo@x"><span slot="end">Editor</span></pm-list-item></pm-list>
+  <pm-sortable id="sort" label="Order"><div data-value="a">Alpha</div><div data-value="b">Beta</div><div data-value="c">Gamma</div></pm-sortable>
+  <pm-relative-time id="rt" datetime="2020-01-01T00:00:00Z" locale="en"></pm-relative-time>
+  <pm-calendar id="cal" value="2026-03-10" locale="en-GB"></pm-calendar>
+  <pm-tree id="tree" label="Files">
+    <pm-tree-item label="src"><pm-tree-item label="index.ts" value="src/index.ts"></pm-tree-item><pm-tree-item label="app.ts"></pm-tree-item></pm-tree-item>
+    <pm-tree-item label="README.md"></pm-tree-item>
+  </pm-tree>
+  <pm-breadcrumb id="bc" max="3"><pm-breadcrumb-item href="/">Home</pm-breadcrumb-item><pm-breadcrumb-item href="/a">A</pm-breadcrumb-item><pm-breadcrumb-item href="/b">B</pm-breadcrumb-item><pm-breadcrumb-item href="/c">C</pm-breadcrumb-item><pm-breadcrumb-item>Here</pm-breadcrumb-item></pm-breadcrumb>
+  <pm-pagination id="pg" pages="20" page="1"></pm-pagination>
+  <pm-steps id="steps" current="1" clickable><pm-step label="Account"></pm-step><pm-step label="Profile"></pm-step><pm-step label="Done"></pm-step></pm-steps>
+  <pm-carousel id="car" label="Slides"><div style="block-size:80px;background:#ddd">1</div><div style="block-size:80px;background:#ccc">2</div><div style="block-size:80px;background:#bbb">3</div></pm-carousel>
+  <pm-data-table id="dt" label="People" page-size="2" selectable></pm-data-table>
+  <div><pm-tag id="tag" removable>Design</pm-tag> <pm-kbd>⌘ K</pm-kbd> <pm-icon id="ic" name="star" label="Star"></pm-icon></div>
+  <pm-avatar-group id="ag" max="2"><pm-avatar name="Ada L"></pm-avatar><pm-avatar name="Bo K"></pm-avatar><pm-avatar name="Cy D"></pm-avatar><pm-avatar name="Di E"></pm-avatar></pm-avatar-group>
+  <pm-stat label="Revenue" value="$12k" delta="+4%" trend="up"></pm-stat>
+  <pm-empty-state heading="Nothing here" description="Create one."></pm-empty-state>
+  <pm-timeline><pm-timeline-item heading="Created" time="Mon">x</pm-timeline-item><pm-timeline-item heading="Shipped" time="Tue">y</pm-timeline-item></pm-timeline>
+  <pm-progress variant="circular" value="40" label="Upload" show-value></pm-progress>
+  <pm-divider></pm-divider>
+  <pm-copy-button value="hello"></pm-copy-button>
+  <pm-command id="cmd"><pm-command-item value="new" group="Actions" shortcut="⌘ N">New project</pm-command-item><pm-command-item value="invite" group="Actions" keywords="share">Invite people</pm-command-item><pm-command-item value="settings" group="Pages">Settings</pm-command-item></pm-command>
+  <pm-tabs id="tabs2" label="Docs" activation="manual">
+    <pm-tab>One</pm-tab><pm-tab disabled>Two</pm-tab><pm-tab closable>Three</pm-tab><pm-tab>Four</pm-tab>
+    <pm-tab-panel>P1</pm-tab-panel><pm-tab-panel>P2</pm-tab-panel><pm-tab-panel>P3</pm-tab-panel><pm-tab-panel>P4</pm-tab-panel>
+  </pm-tabs>
+  <pm-tree id="ctree" label="Permissions" selection="checkbox">
+    <pm-tree-item label="Billing" expanded><pm-tree-item label="View invoices" value="inv.view"></pm-tree-item><pm-tree-item label="Pay invoices" value="inv.pay"></pm-tree-item></pm-tree-item>
+    <pm-tree-item label="Reports" value="reports" lazy></pm-tree-item>
+  </pm-tree>
+  <form id="f2"><pm-select id="sel2" name="plan" label="Plan" placeholder="Choose a plan" required><optgroup label="Monthly"><option value="m-pro">Pro</option></optgroup><optgroup label="Yearly"><option value="y-pro">Pro (yearly)</option></optgroup></pm-select>
+  <pm-slider id="sl2" name="size" label="Size" min="0" max="4" value="2" marks='[{"value":0,"label":"XS"},{"value":2,"label":"M"},{"value":4,"label":"XL"}]'></pm-slider>
+  <pm-textarea id="ta2" name="msg" label="Message" maxlength="10" show-count></pm-textarea></form>
+  <pm-avatar id="av2" name="Ada Lovelace" status="online"></pm-avatar>
+  <pm-data-table id="dt2" label="Invoices" selectable searchable column-picker exportable expandable pinned-rows='["INV-9"]' style="max-inline-size: 56rem"></pm-data-table>
+  <pm-table id="bt" label="Plans"></pm-table>
+  <pm-table id="tpl" label="Files" locale="en-US">
+    <template data-header="name"><strong>File</strong> <em>name</em></template>
+    <template data-cell="name"><a href="/files/{{id}}" title="{{text}}">{{name}}</a> <small>{{owner.name}}</small></template>
+  </pm-table>
+  </main>
+  <script type="module">
+    await customElements.whenDefined('pm-data-table');
+    const dt = document.getElementById('dt');
+    dt.columns = [{ key: 'name', label: 'Name', sortable: true }, { key: 'age', label: 'Age', sortable: true, align: 'end' }];
+    dt.rows = [{ id: 1, name: 'Cara', age: 31 }, { id: 2, name: 'abe', age: 9 }, { id: 3, name: 'Bea', age: 100 }];
+    const dt2 = document.getElementById('dt2');
+    dt2.columns = [
+      { key: 'id', label: 'Invoice', sortable: true, pin: 'start' },
+      { key: 'region', label: 'Region', sortable: true, filter: 'select', merge: true },
+      { key: 'customer', label: 'Customer', sortable: true, filter: 'text', group: 'Account', editable: true },
+      { key: 'owner', label: 'Owner', sortable: true, group: 'Account' },
+      { key: 'note', label: 'Note', colSpan: (r) => (r.wide ? 2 : 1) },
+      { key: 'extra', label: 'Extra' },
+      { key: 'amount', label: 'Amount', sortable: true, type: 'number', filter: 'number', aggregate: 'sum', pin: 'end', editable: true },
+    ];
+    dt2.rows = [
+      { id: 'INV-1', region: 'EMEA', customer: 'Acme', owner: 'Ada', note: 'n1', extra: 'x1', amount: 100 },
+      { id: 'INV-2', region: 'EMEA', customer: 'Globex', owner: 'Bo', note: 'spans two', extra: 'hidden', wide: true, amount: 250 },
+      { id: 'INV-3', region: 'APAC', customer: 'Initech', owner: 'Ada', note: 'n3', extra: 'x3', amount: 75 },
+      { id: 'INV-4', region: 'APAC', customer: '=HYPERLINK("x")', owner: 'Cy', note: 'n4', extra: 'x4', amount: 400 },
+      { id: 'INV-9', region: 'AMER', customer: 'Pinned Co', owner: 'Di', note: 'n9', extra: 'x9', amount: 5 },
+    ];
+    dt2.renderDetail = (r) => `Details for ${r.id}`;
+    const bt = document.getElementById('bt');
+    bt.columns = [{ key: 'plan', label: 'Plan', sortable: true }, { key: 'price', label: 'Price', type: 'currency', sortable: true }];
+    bt.rows = [{ plan: 'Team', price: 240 }, { plan: 'Business', price: 1450 }, { plan: 'Starter', price: 0 }];
+    Prismora.registerIcons([{ name: 'star', body: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19l1-5.8-4.3-4.1 5.9-.8z"/>' }]);
+    window.__ready = true;
+  </script>
+</body>
+</html>

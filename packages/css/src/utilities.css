@@ -1,0 +1,94 @@
+/* Utilities: layout primitives, a11y helpers, motion presets, scroll-driven reveals. */
+@layer pm.utilities {
+  /* ---------- Layout primitives ---------- */
+  .pm-stack { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); }
+  .pm-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-gap, var(--pm-space-2)); }
+  .pm-grid {
+    display: grid;
+    gap: var(--pm-gap, var(--pm-space-4));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr));
+  }
+  .pm-container { inline-size: min(100% - 2 * var(--pm-space-4), var(--pm-container, 72rem)); margin-inline: auto; }
+  .pm-center { display: grid; place-items: center; }
+  .pm-spacer { flex: 1; }
+  .pm-divider { border: 0; border-block-start: 1px solid var(--pm-color-border); margin: 0; }
+  .pm-muted { color: var(--pm-color-fg-muted); }
+  .pm-text-sm { font-size: var(--pm-font-size-sm); }
+  .pm-text-xs { font-size: var(--pm-font-size-xs); }
+  .pm-gradient-text {
+    background: linear-gradient(110deg in oklch, var(--pm-color-accent-text), var(--pm-color-secondary-text));
+    background-clip: text;
+    color: transparent;
+    @media (forced-colors: active) { background: none; color: CanvasText; }
+  }
+
+  /* ---------- Accessibility ---------- */
+  .pm-visually-hidden:not(:focus, :active) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Motion presets: data-animate="fade|scale|slide-up|slide-down|blur|pop" ----------
+     Entry animations play on insertion via @starting-style; spatial movement only without reduced motion. */
+  [data-animate] {
+    transition: opacity var(--pm-duration-slow) var(--pm-ease-standard);
+    @starting-style { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--pm-duration-slow) var(--pm-ease-standard),
+        translate var(--pm-duration-slow) var(--pm-ease-spring),
+        scale var(--pm-duration-slow) var(--pm-ease-spring),
+        filter var(--pm-duration-slow) var(--pm-ease-standard);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="scale"] { @starting-style { scale: 0.95; } }
+    [data-animate="pop"] { @starting-style { scale: 0.8; } }
+    [data-animate="slide-up"] { @starting-style { translate: 0 1rem; } }
+    [data-animate="slide-down"] { @starting-style { translate: 0 -1rem; } }
+    [data-animate="blur"] { @starting-style { filter: blur(8px); } }
+    /* Stagger children: uses sibling-index() where available, else a fixed nth-child ladder. */
+    [data-stagger] > * { transition-delay: calc(var(--pm-stagger-i, 0) * 45ms); }
+    [data-stagger] > :nth-child(2) { --pm-stagger-i: 1; }
+    [data-stagger] > :nth-child(3) { --pm-stagger-i: 2; }
+    [data-stagger] > :nth-child(4) { --pm-stagger-i: 3; }
+    [data-stagger] > :nth-child(5) { --pm-stagger-i: 4; }
+    [data-stagger] > :nth-child(6) { --pm-stagger-i: 5; }
+    [data-stagger] > :nth-child(n + 7) { --pm-stagger-i: 6; }
+    @supports (order: sibling-index()) {
+      [data-stagger] > * { --pm-stagger-i: calc(sibling-index() - 1); }
+    }
+  }
+
+  /* ---------- Scroll-driven reveal (progressive; content is fully visible without support) ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-reveal] {
+        animation: pm-reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      [data-parallax] {
+        animation: pm-parallax linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes pm-reveal {
+    from { opacity: 0; translate: 0 2rem; scale: 0.98; }
+  }
+  @keyframes pm-parallax {
+    from { translate: 0 calc(var(--pm-parallax, 40px) * -1); }
+    to { translate: 0 var(--pm-parallax, 40px); }
+  }
+
+  /* View transitions: the theme switcher uses ::view-transition-new(root); keep its blend normal. */
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+}

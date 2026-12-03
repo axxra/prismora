@@ -1,0 +1,17 @@
+/* Toolbar — <div class="pm-toolbar" role="toolbar">…</div> */
+@layer pm.components {
+  :where(.pm-toolbar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pm-space-1);
+    padding: var(--pm-space-1);
+    border: 1px solid var(--pm-color-border);
+    border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 4px);
+    background: var(--pm-sf-bg, var(--pm-color-bg-surface));
+    box-shadow: var(--pm-sf-shadow, none);
+  }
+  :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; }
+  :where(.pm-toolbar[data-plain]) { padding: 0; border: 0; background: none; box-shadow: none; }
+  :where(.pm-toolbar > .pm-toolbar-spacer) { flex: 1; }
+}

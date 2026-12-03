@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="../../packages/brand/favicon.svg"><title>Prismora — HTML kitchen sink (zero JS)</title>
+  <link rel="stylesheet" href="../../packages/css/dist/prismora.css">
+  <style>
+    body { padding: 1.5rem; }
+    .backdrop {
+      background:
+        radial-gradient(circle at 15% 20%, var(--pm-accent-7), transparent 40%),
+        radial-gradient(circle at 85% 70%, var(--pm-secondary-7), transparent 45%),
+        var(--pm-color-bg-canvas);
+      padding: 1.25rem; border-radius: var(--pm-radius-2xl);
+    }
+    .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+    h2 { font-size: var(--pm-font-size-lg); margin-block: 1.5rem .75rem; }
+    .label { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
+  </style>
+</head>
+<body>
+  <template id="sample">
+  </template>
+  <main class="pm-stack" style="--pm-gap: 1rem">
+    <div class="pm-cluster">
+      <h1 style="font-size:var(--pm-font-size-2xl)">Prismora kitchen sink</h1>
+      <span class="pm-badge">v0.0.0</span>
+    </div>
+    <!-- SURFACES (filled by the screenshot script via copy) -->
+    <section data-mode="light" class="backdrop"><div class="row" id="light"></div></section>
+    <section data-mode="dark" class="backdrop"><div class="row" id="dark"></div></section>
+  </main>
+  <script>
+    const card = (surface) => `
+      <div class="pm-card" data-surface="${surface}">
+        <header><span class="label">${surface}</span><div class="pm-card-title">Upgrade plan</div>
+        <p class="pm-card-description">Glass, gradient and neumorphic from one seed.</p></header>
+        <div class="pm-cluster">
+          <button class="pm-button">Solid</button>
+          <button class="pm-button" data-variant="soft">Soft</button>
+          <button class="pm-button" data-variant="outline">Outline</button>
+          <button class="pm-button" data-variant="ghost" data-tone="neutral">Ghost</button>
+        </div>
+        <div class="pm-cluster">
+          <button class="pm-button" data-tone="danger" data-size="sm">Delete</button>
+          <button class="pm-button" data-tone="success" data-variant="soft" data-size="sm">Approve</button>
+          <span class="pm-badge" data-tone="warning">Beta</span>
+          <span class="pm-badge" data-variant="solid" data-tone="info">New</span>
+        </div>
+        <div class="pm-field"><label for="e-${surface}">Email</label>
+          <input id="e-${surface}" class="pm-input" placeholder="you@example.com">
+          <span class="pm-hint">We never share it.</span></div>
+        <select class="pm-select" aria-label="Plan"><option>Pro</option><option>Team</option></select>
+        <div class="pm-cluster">
+          <label class="pm-check-label"><input type="checkbox" class="pm-checkbox" checked> Remember</label>
+          <label class="pm-check-label"><input type="radio" class="pm-radio" name="r-${surface}" checked> A</label>
+          <label class="pm-check-label"><input type="checkbox" switch role="switch" class="pm-switch" checked> On</label>
+        </div>
+        <input type="range" class="pm-slider" aria-label="Volume" value="60" style="--pm-value:60%">
+        <progress class="pm-progress" value="65" max="100"></progress>
+        <div class="pm-alert" data-tone="success"><span class="pm-alert-icon">✓</span><div class="pm-alert-title">Saved</div><div class="pm-alert-body">All changes synced.</div></div>
+      </div>`;
+    for (const id of ['light', 'dark']) document.getElementById(id).innerHTML =
+      ['flat', 'outline', 'gradient', 'glass', 'neumorphic'].map(card).join('');
+  </script>
+</body>
+</html>

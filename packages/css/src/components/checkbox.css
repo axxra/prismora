@@ -1,0 +1,63 @@
+/* Checkbox */
+@layer pm.components {
+  /* ---------- Checkbox & radio (native inputs, custom-drawn for every surface) ---------- */
+  :where(.pm-checkbox, .pm-radio) {
+    --_size: calc(1.125rem * var(--pm-density, 1));
+    appearance: none;
+    flex: none;
+    display: inline-grid;
+    place-content: center;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    margin: 0;
+    border: 1.5px solid var(--pm-sf-control-border, var(--pm-color-border-strong));
+    border-radius: var(--pm-radius-xs);
+    background: var(--pm-sf-control-bg, var(--pm-color-bg-surface));
+    box-shadow: var(--pm-sf-control-shadow, none);
+    color: var(--pm-tone-on-solid);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color var(--pm-duration-fast), border-color var(--pm-duration-fast);
+
+    &::before {
+      content: "";
+      inline-size: 0.7em;
+      block-size: 0.7em;
+      background: currentColor;
+      scale: 0;
+      mask: var(--pm-check-mask) center / contain no-repeat;
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale var(--pm-duration-normal) var(--pm-ease-spring);
+      }
+    }
+    &:is(:checked, :indeterminate) {
+      background: var(--pm-tone-solid);
+      border-color: var(--pm-tone-solid);
+      &::before { scale: 1; }
+    }
+    &:indeterminate::before { mask-image: var(--pm-dash-mask); }
+    &:hover:not(:disabled, :checked) { border-color: var(--pm-tone-border-strong); }
+    &:disabled { opacity: 0.55; cursor: not-allowed; }
+    &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
+  }
+  :where(.pm-radio) {
+    border-radius: 50%;
+    &::before { mask: none; border-radius: 50%; inline-size: 0.45em; block-size: 0.45em; }
+  }
+  :where(:root, :host) {
+    --pm-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5 9.5 18 20 6'/%3E%3C/svg%3E");
+    --pm-dash-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  }
+  /* Label + control row */
+  :where(.pm-check-label) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    font-size: var(--pm-font-size-sm);
+    cursor: pointer;
+    &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }
+  }
+  @media (forced-colors: active) {
+    :where(.pm-checkbox, .pm-radio):checked { background: Highlight; border-color: Highlight; }
+  }
+}

@@ -1,0 +1,182 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import { FieldValidity } from '../field-validity';
+import fieldCss from '../styles/field';
+import toggleCss from '../styles/toggle';
+
+/**
+ * Toggle button group (text formatting, filters, view options).
+ *
+ * Single selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'
+ * values, comma-separated with `multiple`. Arrow keys move between toggles (roving tabindex), Space/Enter toggles.
+ * Form-associated.
+ * @tag pm-toggle-group
+ * @slot - `pm-toggle` elements.
+ * @fires pm-change - Pressed toggles changed. detail: { value, values }
+ * @example <pm-toggle-group label="Text style" multiple value="bold"><pm-toggle value="bold">B</pm-toggle><pm-toggle value="italic">I</pm-toggle></pm-toggle-group>
+ */
+export class PmToggleGroup extends PmElement {
+  static override componentName = 'toggle-group';
+  static formAssociated = true;
+  static override styles = [...PmElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
+  static override properties: PropertyDeclarations = { hint: {}, error: {},
+    value: { reflect: true }, name: { reflect: true }, label: {}, multiple: { type: Boolean }, required: { type: Boolean },
+    size: { reflect: true }, variant: { reflect: true }, orientation: { reflect: true }, disabled: { type: Boolean, reflect: true },
+  };
+  /** Pressed value(s); comma-separated with `multiple`. */
+  declare value: string;
+  declare name?: string;
+  /** Accessible name of the group. */
+  declare label?: string;
+  declare multiple: boolean;
+  /** Single mode: keep one toggle pressed (cannot clear). */
+  declare required: boolean;
+  declare size?: 'sm' | 'md' | 'lg';
+  declare variant?: 'outline' | 'ghost' | 'soft';
+  declare orientation?: 'horizontal' | 'vertical';
+  declare disabled: boolean;
+  /** Help text under the field, linked to it for screen readers. */
+  declare hint?: string;
+  /** Custom error message. Setting it marks the field invalid. */
+  declare error?: string;
+  #internals = this.attachInternals();
+  #field = new FieldValidity(this, this.#internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled,
+    missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
+  });
+  #default = '';
+  constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
+
+  get values(): string[] { return this.value.split(',').map((v) => v.trim()).filter(Boolean); }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#default = this.getAttribute('value') ?? '';
+    this.addEventListener('keydown', this.#onKey);
+    this.addEventListener('click', this.#onClick);
+  }
+  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formStateRestoreCallback(v: string) { this.value = v; }
+  formDisabledCallback(d: boolean) { this.disabled = d; }
+
+  #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }
+
+  override render() {
+    const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.label ?? nothing} data-size=${this.size ?? nothing}
+      aria-describedby=${this.#field.describedBy ?? nothing}
+      data-variant=${this.variant ?? nothing} data-orientation=${this.orientation ?? nothing}><slot @slotchange=${this.#sync}></slot></div>`;
+    return this.hint || this.#field.message ? html`<div class="pm-field" part="field">${group}${this.#field.messages()}</div>` : group;
+  }
+  protected override updated() {
+    this.#sync();
+    if (this.multiple && this.name) {
+      const fd = new FormData();
+      for (const v of this.values) fd.append(this.name, v);
+      this.#internals.setFormValue(fd);
+    } else this.#internals.setFormValue(this.value || null);
+  }
+
+  #sync = () => {
+    const vals = this.values;
+    const ts = this.#toggles();
+    const focusable = ts.find((t) => vals.includes(t.value) && !t.disabled) ?? ts.find((t) => !t.disabled);
+    for (const t of ts) {
+      t.pressed = vals.includes(t.value);
+      t.groupDisabled = this.disabled;
+      t.tabIndex = t === focusable && !this.disabled ? 0 : -1;
+    }
+  };
+
+  #toggle(t: PmToggle) {
+    if (t.disabled || this.disabled) return;
+    const vals = this.values;
+    let next: string[];
+    if (this.multiple) next = vals.includes(t.value) ? vals.filter((v) => v !== t.value) : [...vals, t.value];
+    else next = vals.includes(t.value) ? (this.required ? vals : []) : [t.value];
+    const order = this.#toggles().map((x) => x.value);
+    next.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const value = next.join(',');
+    if (value === this.value) return;
+    this.value = value;
+    this.#field.touch();
+    this.emit('pm-change', { value, values: next });
+  }
+
+  #onClick = (e: Event) => {
+    const t = (e.target as Element).closest?.('pm-toggle');
+    if (t instanceof PmToggle && t.parentElement === this) this.#toggle(t);
+  };
+  #onKey = (e: KeyboardEvent) => {
+    const ts = this.#toggles().filter((t) => !t.disabled);
+    const cur = (e.target as Element).closest?.('pm-toggle') as PmToggle | null;
+    const i = cur ? ts.indexOf(cur) : -1;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[e.key];
+    let next: PmToggle | undefined;
+    if (step) next = ts[(i + step + ts.length) % ts.length];
+    else if (e.key === 'Home') next = ts[0];
+    else if (e.key === 'End') next = ts[ts.length - 1];
+    else if ((e.key === ' ' || e.key === 'Enter') && cur) { e.preventDefault(); this.#toggle(cur); return; }
+    if (!next) return;
+    e.preventDefault();
+    for (const t of ts) t.tabIndex = t === next ? 0 : -1;
+    next.focus();
+  };
+}
+
+/**
+ * One toggle button (aria-pressed). Use inside `pm-toggle-group`, or standalone as an on/off button.
+ * @tag pm-toggle
+ * @slot - Label (text and/or icon). Icon-only toggles need `label`.
+ * @fires pm-change - Standalone toggle changed. detail: { pressed }
+ * @example <pm-toggle label="Bold"><pm-icon name="bold"></pm-icon></pm-toggle>
+ */
+export class PmToggle extends PmElement {
+  static override componentName = 'toggle';
+  static override styles = [...PmElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; }
+    :host(:focus-visible) .pm-toggle { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } .pm-toggle { inline-size: 100%; }`];
+  static override properties: PropertyDeclarations = {
+    value: { reflect: true }, label: {}, pressed: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
+    size: { reflect: true }, variant: { reflect: true }, groupDisabled: { attribute: false },
+  };
+  declare value: string;
+  /** Accessible name for icon-only toggles. */
+  declare label?: string;
+  /** Whether the toggle is on. */
+  declare pressed: boolean;
+  declare disabled: boolean;
+  declare size?: 'sm' | 'md' | 'lg';
+  declare variant?: 'outline' | 'ghost' | 'soft';
+  declare groupDisabled: boolean;
+  constructor() { super(); this.value = ''; this.pressed = false; this.disabled = false; this.groupDisabled = false; }
+  get #standalone() { return !(this.parentElement instanceof PmToggleGroup); }
+  override connectedCallback() {
+    super.connectedCallback();
+    this.setAttribute('role', 'button');
+    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
+    this.addEventListener('click', this.#onClick);
+    this.addEventListener('keydown', this.#onKey);
+  }
+  #onClick = () => {
+    if (!this.#standalone || this.disabled) return;
+    this.pressed = !this.pressed;
+    this.emit('pm-change', { pressed: this.pressed });
+  };
+  #onKey = (e: KeyboardEvent) => {
+    if (this.#standalone && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.click(); }
+  };
+  protected override updated() {
+    this.setAttribute('aria-pressed', String(this.pressed));
+    if (this.label) this.setAttribute('aria-label', this.label);
+    if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');
+    else this.removeAttribute('aria-disabled');
+  }
+  override render() {
+    const group = this.parentElement instanceof PmToggleGroup ? this.parentElement : undefined;
+    return html`<span class="pm-toggle" part="base" data-size=${this.size ?? group?.size ?? nothing} data-variant=${this.variant ?? group?.variant ?? nothing}
+      ?data-pressed=${this.pressed} ?data-disabled=${this.disabled || this.groupDisabled}><slot></slot></span>`;
+  }
+}
+
+defineElement('pm-toggle-group', PmToggleGroup);
+defineElement('pm-toggle', PmToggle);

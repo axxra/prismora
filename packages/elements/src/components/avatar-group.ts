@@ -1,0 +1,52 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import avatarCss from '../styles/avatar';
+
+/**
+ * Overlapping avatars with an overflow count.
+ * @tag pm-avatar-group
+ * @slot - `pm-avatar` elements.
+ * @example <pm-avatar-group max="3"><pm-avatar name="Ada Lovelace"></pm-avatar><pm-avatar name="Alan Turing"></pm-avatar><pm-avatar name="Grace Hopper"></pm-avatar><pm-avatar name="Linus Torvalds"></pm-avatar></pm-avatar-group>
+ */
+export class PmAvatarGroup extends PmElement {
+  static override componentName = 'avatar-group';
+  static override styles = [...PmElement.styles, avatarCss, css`
+    :host { display: inline-flex; }
+    [part='base'] { display: inline-flex; align-items: center; }
+    ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); border-radius: 50%; }
+    ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_size, 2.5rem) * -0.3); }
+    .pm-avatar { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); font-size: 0.8em; }
+  `];
+  static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };
+  /** Show at most this many avatars, then "+N". */
+  declare max?: number;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** Accessible group name, e.g. "Project members". */
+  declare label?: string;
+  declare _extra: number;
+  constructor() { super(); this._extra = 0; }
+
+  override render() {
+    return html`<div part="base" role="group" aria-label=${this.label ?? nothing}>
+      <slot @slotchange=${this.#layout}></slot>
+      ${this._extra > 0
+        ? html`<span class="pm-avatar" data-size=${this.size ?? nothing} part="overflow" role="img" aria-label=${`${this._extra} more`}>+${this._extra}</span>`
+        : nothing}
+    </div>`;
+  }
+
+  protected override updated() { this.#layout(); }
+
+  #layout() {
+    const items = [...this.children] as HTMLElement[];
+    const max = this.max && this.max > 0 ? this.max : items.length;
+    items.forEach((el, i) => {
+      el.hidden = i >= max;
+      if (this.size && !el.hasAttribute('size')) el.setAttribute('size', this.size);
+    });
+    const extra = Math.max(0, items.length - max);
+    if (extra !== this._extra) this._extra = extra;
+  }
+}
+
+defineElement('pm-avatar-group', PmAvatarGroup);

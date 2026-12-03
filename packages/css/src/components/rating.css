@@ -1,0 +1,31 @@
+/* Rating — stars as a radio group */
+@layer pm.components {
+  :where(.pm-rating) {
+    --_size: 1.5rem;
+    display: inline-flex;
+    gap: 2px;
+    color: var(--pm-color-border-strong);
+  }
+  :where(.pm-rating[data-size="sm"]) { --_size: 1.125rem; }
+  :where(.pm-rating[data-size="lg"]) { --_size: 2rem; }
+  :where(.pm-rating-star) {
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--_size) + 0.25rem);
+    block-size: calc(var(--_size) + 0.25rem);
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pm-radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    & svg { inline-size: var(--_size); block-size: var(--_size); }
+    &[data-on] { color: var(--pm-rating-color, var(--pm-color-warning-solid)); }
+    &[data-on] svg { fill: currentColor; }
+    @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-fast) var(--pm-ease-standard), color var(--pm-duration-fast); &:hover { scale: 1.12; } }
+  }
+  :where(.pm-rating[data-readonly]) :where(.pm-rating-star) { cursor: default; scale: 1; }
+  @media (forced-colors: active) { :where(.pm-rating-star[data-on]) { color: Highlight; } }
+}

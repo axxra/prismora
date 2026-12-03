@@ -1,0 +1,13 @@
+{
+  "name": "prismora",
+  "version": "0.0.0",
+  "description": "Prismora CLI: init, theme generate/build/import/export, add components & patterns, doctor.",
+  "type": "module",
+  "bin": { "prismora": "./src/cli.ts" },
+  "exports": { ".": "./src/cli.ts" },
+  "dependencies": {
+    "@prismora/elements": "workspace:*",
+    "@prismora/mcp": "workspace:*",
+    "@prismora/theme": "workspace:*"
+  }
+}

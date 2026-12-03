@@ -1,0 +1,29 @@
+/* Stat / KPI — <div class="pm-stat"><span class="pm-stat-label">…</span><span class="pm-stat-value">…</span><span class="pm-stat-delta" data-trend="up">…</span></div> */
+@layer pm.components {
+  :where(.pm-stat) {
+    display: grid;
+    gap: var(--pm-space-1);
+    min-inline-size: 0;
+    & :where(.pm-stat-label) { display: flex; align-items: center; gap: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(.pm-stat-value) { font-family: var(--pm-font-display); font-size: var(--pm-font-size-3xl); font-weight: var(--pm-font-weight-bold); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    & :where(.pm-stat-footer) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
+    & :where(.pm-stat-delta) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2em;
+      padding: 0.1em 0.45em;
+      border-radius: var(--pm-radius-sm);
+      font-weight: var(--pm-font-weight-semibold);
+      font-variant-numeric: tabular-nums;
+      background: var(--pm-color-neutral-soft);
+      color: var(--pm-color-fg);
+    }
+    /* The arrow follows the direction; colour says good or bad. `data-inverse` (costs, churn, latency) makes down good. */
+    & :where(.pm-stat-delta:is([data-trend="up"]:not([data-inverse]), [data-trend="down"][data-inverse])) { background: var(--pm-color-success-soft); color: var(--pm-color-success-text); }
+    & :where(.pm-stat-delta:is([data-trend="down"]:not([data-inverse]), [data-trend="up"][data-inverse])) { background: var(--pm-color-danger-soft); color: var(--pm-color-danger-text); }
+    & :where(.pm-stat-delta[data-trend="up"])::before { content: "↑"; content: "↑" / ""; }
+    & :where(.pm-stat-delta[data-trend="down"])::before { content: "↓"; content: "↓" / ""; }
+  }
+  :where(.pm-stat[data-size="sm"]) :where(.pm-stat-value) { font-size: var(--pm-font-size-2xl); }
+  :where(.pm-stat[data-size="lg"]) :where(.pm-stat-value) { font-size: var(--pm-font-size-4xl); }
+}

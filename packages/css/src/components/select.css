@@ -1,0 +1,58 @@
+/* Select */
+@layer pm.components {
+  /* ---------- Select (customizable select as progressive enhancement) ---------- */
+  :where(.pm-select) {
+    padding-inline-end: calc(var(--_px) + 1.5em);
+    cursor: pointer;
+    appearance: none;
+    background-image: var(--pm-chevron);
+    background-repeat: no-repeat;
+    background-position: right var(--_px) center;
+    background-size: 1em;
+    &:dir(rtl) { background-position: left var(--_px) center; }
+  }
+  :where(:root, :host) { --pm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+
+  @supports (appearance: base-select) {
+    :where(.pm-select),
+    :where(.pm-select)::picker(select) { appearance: base-select; }
+    :where(.pm-select) {
+      background-image: none;
+      padding-inline-end: var(--_px);
+      display: flex;
+      align-items: center;
+      &::picker-icon {
+        color: var(--pm-color-fg-muted);
+        @media (prefers-reduced-motion: no-preference) {
+          transition: rotate var(--pm-duration-normal) var(--pm-ease-standard);
+        }
+      }
+      &:open::picker-icon { rotate: 180deg; }
+    }
+    :where(.pm-select)::picker(select) {
+      margin-block: var(--pm-space-1);
+      padding: var(--pm-space-1);
+      border: 1px solid var(--pm-sf-border, var(--pm-color-border));
+      border-radius: var(--pm-radius-lg);
+      background: var(--pm-sf-image, none), var(--pm-sf-bg, var(--pm-color-bg-surface));
+      backdrop-filter: var(--pm-sf-backdrop, none);
+      box-shadow: var(--pm-elevation-4);
+      color: var(--pm-color-fg);
+      opacity: 1;
+      transition: opacity var(--pm-duration-normal), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
+      transition-behavior: allow-discrete;
+      @starting-style { opacity: 0; }
+    }
+    :where(.pm-select) option {
+      display: flex;
+      gap: var(--pm-space-2);
+      align-items: center;
+      padding: var(--pm-space-2) var(--pm-space-3);
+      border-radius: var(--pm-radius-sm);
+      cursor: pointer;
+      &:is(:hover, :focus-visible) { background: var(--pm-color-bg-hover); outline: none; }
+      &:checked { font-weight: var(--pm-font-weight-semibold); }
+      &::checkmark { color: var(--pm-color-accent-text); }
+    }
+  }
+}

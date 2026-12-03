@@ -1,0 +1,184 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { PmElement, nextId, defineElement } from '../base';
+import { closeTopLayer } from '../top-layer';
+import overlayCss from '../styles/overlay';
+import buttonCss from '../styles/button';
+import dialogCss from '../styles/dialog';
+import sheetCss from '../styles/sheet';
+import { COMPACT_QUERY, enableSheetDrag, isMobile } from '../sheet';
+
+/**
+ * Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).
+ *
+ * Open with `el.show()`, the `open` attribute, or an invoker: `<button commandfor="id" command="--open">`.
+ * Responsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html
+ * mobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant="center"` keeps it
+ * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
+ * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
+ * @tag pm-dialog
+ * @slot - Body.
+ * @slot footer - Actions.
+ * @fires pm-open - Opened.
+ * @fires pm-close - Closed. detail: { returnValue }
+ * @csspart dialog - The native `<dialog>` box (size, padding, background).
+ * @example <pm-dialog id="confirm" heading="Delete project?" description="This cannot be undone.">…</pm-dialog>
+ */
+export class PmDialog extends PmElement {
+  static override componentName = 'dialog';
+  static override styles = [...PmElement.styles, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
+  static override properties: PropertyDeclarations = {
+    open: { type: Boolean, reflect: true },
+    heading: {},
+    description: {},
+    size: { reflect: true },
+    dismiss: { reflect: true },
+    mobile: {},
+    mobileVariant: { attribute: 'mobile-variant', reflect: true },
+    _compact: { state: true },
+  };
+  declare open: boolean;
+  declare heading?: string;
+  declare description?: string;
+  declare size?: 'sm' | 'md' | 'lg' | 'full';
+  /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
+  declare dismiss: 'any' | 'closerequest' | 'none';
+  /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
+  declare mobile?: string;
+  declare mobileVariant?: 'sheet' | 'center' | 'fullscreen';
+  declare _compact: boolean;
+  #mq?: MediaQueryList;
+  #undrag?: () => void;
+  #onMq = () => { this._compact = !!this.#mq?.matches && isMobile(this); };
+  /** True when this dialog renders as a bottom sheet right now. */
+  protected get sheet() { return this._compact && (this.mobileVariant ?? 'sheet') === 'sheet'; }
+  protected side?: string;
+  protected cls = 'pm-dialog';
+  #titleId = nextId('dlg-title');
+  #descId = nextId('dlg-desc');
+
+  constructor() {
+    super();
+    this.open = false;
+    this._compact = false;
+    this.dismiss = 'closerequest';
+    // Invoker commands: <button commandfor="my-dialog" command="--open|--close|--toggle">
+    this.addEventListener('command', (e) => {
+      const cmd = (e as Event & { command?: string }).command;
+      if (cmd === '--open' || cmd === 'show-modal') this.show();
+      else if (cmd === '--close' || cmd === 'close' || cmd === 'request-close') this.close();
+      else if (cmd === '--toggle') this.open ? this.close() : this.show();
+    });
+  }
+
+  get dialog() {
+    return this.renderRoot?.querySelector('dialog') ?? null;
+  }
+
+  show() { this.#onMq(); this.open = true; }
+  async close(returnValue = '') {
+    const d = this.dialog;
+    if (!d?.open) { this.open = false; return; }
+    await closeTopLayer(d, () => d.close(returnValue));
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    if (typeof matchMedia === 'function') {
+      this.#mq ??= matchMedia(COMPACT_QUERY);
+      this.#mq.addEventListener('change', this.#onMq);
+      this.#onMq();
+    }
+  }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#mq?.removeEventListener('change', this.#onMq);
+    this.#undrag?.();
+    this.#undrag = undefined;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has('mobile')) this.#onMq();
+  }
+
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    const d = this.dialog;
+    if (d && !this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.close(), { enabled: () => this.dismiss !== 'none' });
+    if (!d || !changed.has('open')) return;
+    if (this.open && !d.open) {
+      d.showModal();
+      this.emit('pm-open');
+    } else if (!this.open && d.open) {
+      void this.close();
+    }
+  }
+
+  #hasFooter = false;
+  #onFooterSlot = (e: Event) => {
+    const has = (e.target as HTMLSlotElement).assignedElements().length > 0;
+    if (has !== this.#hasFooter) { this.#hasFooter = has; this.requestUpdate(); }
+  };
+
+  #onClose = () => {
+    const d = this.dialog;
+    this.open = false;
+    this.emit('pm-close', { returnValue: d?.returnValue ?? '' });
+    if (d) d.returnValue = '';
+  };
+
+  #onCancel = (e: Event) => {
+    if (this.dismiss === 'none') { e.preventDefault(); return; }
+    e.preventDefault();
+    void this.close();
+  };
+
+  #onPointer = (() => {
+    let downOutside = false;
+    const outside = (e: PointerEvent) => {
+      const r = this.dialog!.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    return {
+      down: (e: PointerEvent) => { downOutside = this.dismiss === 'any' && outside(e); },
+      up: (e: PointerEvent) => { if (downOutside && outside(e)) void this.close(); },
+    };
+  })();
+
+  override render() {
+    return html`<dialog
+      part="dialog"
+      class=${this.cls}
+      data-size=${ifDefined(this.size)}
+      data-side=${ifDefined(this.side)}
+      ?data-sheet=${this.sheet}
+      ?data-fullscreen=${this._compact && this.mobileVariant === 'fullscreen'}
+      aria-labelledby=${ifDefined(this.heading ? this.#titleId : undefined)}
+      aria-describedby=${ifDefined(this.description ? this.#descId : undefined)}
+      closedby=${this.dismiss}
+      @close=${this.#onClose}
+      @cancel=${this.#onCancel}
+      @pointerdown=${this.#onPointer.down}
+      @pointerup=${this.#onPointer.up}
+    >
+      ${this.heading || this.description
+        ? html`<header style="padding-inline-end:${this.dismiss === 'none' ? '0' : '2.25rem'}">
+            ${this.heading ? html`<h1 class="pm-dialog-title" id=${this.#titleId} part="title">${this.heading}</h1>` : nothing}
+            ${this.description ? html`<p class="pm-dialog-description" id=${this.#descId}>${this.description}</p>` : nothing}
+          </header>`
+        : nothing}
+      ${this.dismiss === 'none'
+        ? nothing
+        : html`<button type="button" part="close" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
+            aria-label="Close" style="position:absolute;inset-block-start:var(--pm-space-3);inset-inline-end:var(--pm-space-3)"
+            @click=${() => void this.close()}>✕</button>`}
+      <slot></slot>
+      <footer part="footer" ?hidden=${!this.#hasFooter} style="display:flex;gap:var(--pm-space-2);justify-content:flex-end;flex-wrap:wrap;margin-block-start:var(--pm-space-6)">
+        <slot name="footer" @slotchange=${this.#onFooterSlot}></slot>
+      </footer>
+    </dialog>`;
+  }
+}
+
+defineElement('pm-dialog', PmDialog);

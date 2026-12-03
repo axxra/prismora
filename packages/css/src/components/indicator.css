@@ -1,0 +1,53 @@
+/* Indicator — a count or dot on the corner of an icon, button or avatar.
+   <span class="pm-indicator"><button …>…</button><span class="pm-indicator-badge" aria-hidden="true">3</span></span> */
+@layer pm.components {
+  :where(.pm-indicator) { position: relative; display: inline-flex; vertical-align: middle; }
+  :where(.pm-indicator-badge) {
+    --_s: 1.15rem;
+    --_x: 35%;
+    --_y: -35%;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--_s);
+    block-size: var(--_s);
+    padding-inline: 0.3em;
+    border-radius: var(--pm-radius-full);
+    background: var(--pm-tone-solid);
+    color: var(--pm-tone-on-solid);
+    /* A ring in the page colour separates the badge from what it sits on. */
+    box-shadow: 0 0 0 2px var(--pm-color-bg-canvas);
+    font-size: calc(var(--_s) * 0.62);
+    font-weight: var(--pm-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    translate: var(--_x) var(--_y);
+    &:dir(rtl) { --_x: -35%; }
+    &[hidden] { display: none; }
+    &[data-dot] { --_s: 0.6rem; padding: 0; min-inline-size: var(--_s); }
+    &[data-size="sm"] { --_s: 1rem; }
+    &[data-size="lg"] { --_s: 1.35rem; }
+    &[data-dot][data-size="sm"] { --_s: 0.5rem; }
+    &[data-dot][data-size="lg"] { --_s: 0.75rem; }
+    &[data-pulse]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--pm-tone-solid);
+      animation: pm-indicator-pulse 1.6s var(--pm-ease-out, ease-out) infinite;
+      z-index: -1;
+    }
+    @media (prefers-reduced-motion: reduce) { &[data-pulse]::after { animation: none; } }
+    @media (forced-colors: active) { border: 1px solid CanvasText; }
+  }
+  :where(.pm-indicator[data-placement="top-start"]) > :where(.pm-indicator-badge) { inset-inline: 0 auto; --_x: -35%; &:dir(rtl) { --_x: 35%; } }
+  :where(.pm-indicator[data-placement="bottom-end"]) > :where(.pm-indicator-badge) { inset-block: auto 0; --_y: 35%; }
+  :where(.pm-indicator[data-placement="bottom-start"]) > :where(.pm-indicator-badge) { inset-block: auto 0; inset-inline: 0 auto; --_y: 35%; --_x: -35%; &:dir(rtl) { --_x: 35%; } }
+  @keyframes pm-indicator-pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: 2.2; } }
+}

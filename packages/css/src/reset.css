@@ -1,0 +1,18 @@
+/* Targeted reset: no `*` selectors, so web components and lower layers stay overridable. */
+@layer pm.reset {
+  :where(html) {
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    interpolate-size: allow-keywords;
+  }
+  :where(body) { margin: 0; min-block-size: 100dvh; }
+  :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }
+  :where(ul[role="list"], ol[role="list"]) { list-style: none; margin: 0; padding: 0; }
+  :where(img, picture, video, canvas, svg) { display: block; max-inline-size: 100%; block-size: auto; }
+  :where(input, button, textarea, select) { font: inherit; letter-spacing: inherit; }
+  :where(button) { color: inherit; }
+  :where(textarea:not([rows])) { min-block-size: 6em; }
+  :where([class^="pm-"], [class*=" pm-"]),
+  :where([class^="pm-"], [class*=" pm-"])::before,
+  :where([class^="pm-"], [class*=" pm-"])::after { box-sizing: border-box; }
+}

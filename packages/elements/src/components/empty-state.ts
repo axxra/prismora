@@ -1,0 +1,37 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import emptyStateCss from '../styles/empty-state';
+import { namedIcon } from '../named-icon';
+
+/**
+ * Empty state: what to do when there is nothing to show yet.
+ * @tag pm-empty-state
+ * @slot icon - Illustration or icon.
+ * @slot - Actions (buttons).
+ * @example <pm-empty-state heading="No projects yet" description="Create your first project to get started."><pm-button>New project</pm-button></pm-empty-state>
+ */
+export class PmEmptyState extends PmElement {
+  static override componentName = 'empty-state';
+  static override styles = [...PmElement.styles, emptyStateCss, css`:host { display: block; }`];
+  static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, headingLevel: { type: Number, attribute: 'heading-level' }, description: {}, bordered: { type: Boolean, reflect: true } };
+  /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
+  declare icon?: string;
+  declare heading?: string;
+  /** Heading level for the document outline (default 2). */
+  declare headingLevel?: number;
+  declare description?: string;
+  /** Dashed outline (drop zones, empty panels). */
+  declare bordered: boolean;
+  constructor() { super(); this.bordered = false; }
+  override render() {
+    const hasIcon = !!this.icon || !!this.querySelector('[slot="icon"]');
+    return html`<div class="pm-empty-state" part="base" ?data-bordered=${this.bordered}>
+      ${hasIcon ? html`<span class="pm-empty-state-icon" part="icon"><slot name="icon">${namedIcon(this.icon)}</slot></span>` : nothing}
+      ${this.heading ? html`<div class="pm-empty-state-title" part="heading" role="heading" aria-level=${Math.min(6, Math.max(1, this.headingLevel ?? 2))}>${this.heading}</div>` : nothing}
+      ${this.description ? html`<p class="pm-empty-state-description" part="description">${this.description}</p>` : nothing}
+      <div class="pm-empty-state-actions" part="actions"><slot></slot></div>
+    </div>`;
+  }
+}
+
+defineElement('pm-empty-state', PmEmptyState);

@@ -1,0 +1,18 @@
+/* Spinner */
+@layer pm.components {
+  /* ---------- Spinner: <span class="pm-spinner" role="status" aria-label="Loading"> ---------- */
+  :where(.pm-spinner) {
+    --_size: 1.25em;
+    display: inline-block;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    border-radius: 50%;
+    border: 2.5px solid color-mix(in oklab, var(--pm-tone-solid) 25%, transparent);
+    border-block-start-color: var(--pm-tone-solid);
+    animation: pm-spin 0.75s linear infinite;
+    /* Reduced motion: keep a slow rotation so busy state is still communicated */
+    @media (prefers-reduced-motion: reduce) { animation-duration: 2.4s; }
+  }
+  :where(.pm-spinner[data-size="sm"]) { --_size: 1em; }
+  :where(.pm-spinner[data-size="lg"]) { --_size: 2em; }
+}

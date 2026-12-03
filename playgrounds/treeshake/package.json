@@ -1,0 +1,20 @@
+{
+  "name": "@prismora/playground-treeshake",
+  "private": true,
+  "type": "module",
+  "description": "Builds one-component apps with Vite (Rollup) to prove unused components, CSS and icons are not bundled.",
+  "dependencies": {
+    "@prismora/elements": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/react": "workspace:*",
+    "@prismora/svelte": "workspace:*",
+    "@prismora/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6",
+    "react": "^19.2.0",
+    "svelte": "^5",
+    "vite": "^7",
+    "vue": "^3.5.0"
+  }
+}

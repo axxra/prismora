@@ -1,0 +1,10 @@
+{
+  "name": "@prismora/tokens",
+  "version": "0.0.0",
+  "description": "Primitive design tokens (space, radius, type, elevation, z, blur).",
+  "type": "module",
+  "sideEffects": false,
+  
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "dist"]
+}

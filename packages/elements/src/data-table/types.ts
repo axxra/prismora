@@ -1,0 +1,66 @@
+/** Public types of `<pm-data-table>`: column definitions, saved view state and render items. */
+import type { Row, SortState, TableColumn } from '../table-core';
+
+export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
+  /** Filter control in the header's filter row. `number` accepts `>10`, `<=5`, `10..20`, `!=0`. */
+  filter?: 'text' | 'select' | 'number' | false;
+  /** Choices for `filter: 'select'` and the cell editor (default: the column's distinct values). */
+  options?: (string | { value: string; label: string })[];
+  /** Custom filter test. */
+  filterFn?: (row: R, query: string) => boolean;
+  /** Freeze the column at the start or end edge while scrolling sideways. */
+  pin?: 'start' | 'end';
+  /** Start hidden (users can show it from the Columns menu). */
+  hidden?: boolean;
+  /** Allow hiding from the Columns menu (default true). */
+  hideable?: boolean;
+  /** Drag the header edge to resize (default true). */
+  resizable?: boolean;
+  /** Minimum width in px when resizing (default 56). */
+  minWidth?: number;
+  /** Header group: consecutive columns with the same group share a merged header cell. */
+  group?: string;
+  /** Merge consecutive equal cells vertically (rowspan). Pass a function to decide what "equal" means. */
+  merge?: boolean | ((a: R, b: R) => boolean);
+  /** Merge this cell across the next N-1 columns for a row (colspan). */
+  colSpan?: (row: R) => number;
+  /** Footer summary over all filtered rows. */
+  aggregate?: 'sum' | 'avg' | 'min' | 'max' | 'count' | ((rows: R[]) => unknown);
+  /** Inline editing (double-click, Enter or F2). Commits fire a cancelable `pm-cell-edit`. */
+  editable?: boolean | ((row: R) => boolean);
+  /** Value written by `toCsv()` (default: the raw value). */
+  exportValue?: (row: R) => unknown;
+}
+
+/** Everything a user can change; save it (or set `persist`) to restore their view. */
+export interface DataTableState {
+  sorts: SortState[];
+  filters: Record<string, string>;
+  filter: string;
+  hidden: string[];
+  pins: Record<string, 'start' | 'end' | null>;
+  widths: Record<string, number>;
+  order: string[];
+  groupBy?: string;
+  pageSize: number;
+}
+
+/** A row to render, or a group header (with its rows) when `group-by` is set. */
+export type DataTableItem<R> = { type: 'group'; value: string; first: R; count: number; rows: R[] } | { type: 'row'; row: R };
+
+/** What a server needs to return one page: sent to `loader`, or turned into `src` URL parameters. */
+export interface DataTableQuery {
+  /** 1-based page. */
+  page: number;
+  /** Rows per page (0 = no paging). */
+  pageSize: number;
+  /** Global search text. */
+  filter: string;
+  /** Per-column filter text by column key. */
+  filters: Record<string, string>;
+  /** Sort levels, most important first. */
+  sorts: SortState[];
+}
+
+/** A page of rows, with the total row count on the server (for paging). A bare array means "these are all the rows". */
+export type DataTableResult<R> = R[] | { rows: R[]; total?: number };

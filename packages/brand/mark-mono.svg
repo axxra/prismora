@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="pm-mono-t">
+  <title id="pm-mono-t">Prismora</title>
+  <defs><clipPath id="pm-mono-clip"><path d="M34.70 9.79 L56.30 48.21 Q59 53 53.50 53.00 L10.50 53.00 Q5 53 7.70 48.21 L29.30 9.79 Q32 5 34.70 9.79Z"/></clipPath></defs>
+  <g clip-path="url(#pm-mono-clip)" fill="currentColor">
+    <path d="M32 0 L0 58 L32 39.5 Z" fill-opacity=".55"/>
+    <path d="M32 0 L64 58 L32 39.5 Z"/>
+    <path d="M0 58 L64 58 L32 39.5 Z" fill-opacity=".78"/>
+  </g>
+  <path d="M51 6 Q51.6 10.4 56 11 Q51.6 11.6 51 16 Q50.4 11.6 46 11 Q50.4 10.4 51 6 Z" fill="currentColor"/>
+</svg>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" mobile>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Adaptive fixture</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 1rem 1rem 6rem; display: grid; gap: 1rem; }</style>
+</head>
+<body>
+  <pm-toaster position="bottom-end"></pm-toaster>
+  <pm-date-picker id="dp" label="Date" value="2026-12-02"></pm-date-picker>
+  <pm-time-picker id="tp" label="Time" value="09:30"></pm-time-picker>
+  <pm-date-picker id="dp-web" label="Web-style date" mobile="false" value="2026-12-02"></pm-date-picker>
+  <pm-color-picker id="cp" label="Color" value="#7c5cff"></pm-color-picker>
+  <pm-button id="open-dlg">Open dialog</pm-button>
+  <pm-dialog id="dlg" heading="Delete project?" description="This cannot be undone.">
+    <p>All files in this project will be removed.</p>
+    <pm-button slot="footer" variant="ghost">Cancel</pm-button><pm-button slot="footer" tone="danger">Delete</pm-button>
+  </pm-dialog>
+  <pm-dialog id="dlg-c" heading="Centred" mobile-variant="center"><p>Stays centred on phones.</p></pm-dialog>
+  <button class="pm-button" id="menu-btn" popovertarget="menu">Actions</button>
+  <pm-menu id="menu"><button role="menuitem">Edit</button><button role="menuitem">Duplicate</button><button role="menuitem">Archive</button><button role="menuitem">Delete</button></pm-menu>
+  <pm-pagination id="pg" total="200" page-size="10" page="5"></pm-pagination>
+  <pm-data-table id="dt" label="People" selectable></pm-data-table>
+  <pm-button id="toast-btn" data-toast='{"title":"Saved","description":"Profile updated.","tone":"success"}'>Toast</pm-button>
+  <pm-nav id="nav" label="App">
+    <pm-nav-item href="#home" label="Home" current><pm-icon slot="icon" name="home"></pm-icon></pm-nav-item>
+    <pm-nav-item href="#search" label="Search"><pm-icon slot="icon" name="search"></pm-icon></pm-nav-item>
+    <pm-nav-item label="More"><pm-icon slot="icon" name="menu"></pm-icon>
+      <pm-nav-item href="#settings" label="Settings"></pm-nav-item><pm-nav-item href="#help" label="Help"></pm-nav-item>
+    </pm-nav-item>
+    <pm-nav-item href="#me" label="Profile"><pm-icon slot="icon" name="user"></pm-icon></pm-nav-item>
+  </pm-nav>
+  <script type="module">
+    await customElements.whenDefined('pm-data-table');
+    const svg = (d) => `<path d="${d}"/>`;
+    Prismora.registerIcons([{ name: 'home', body: svg('M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z') }, { name: 'search', body: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>' },
+      { name: 'menu', body: svg('M4 7h16M4 12h16M4 17h16') }, { name: 'user', body: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>' }]);
+    const dt = document.getElementById('dt');
+    dt.columns = [{ key: 'name', label: 'Name', sortable: true }, { key: 'role', label: 'Role' }, { key: 'email', label: 'Email' }];
+    dt.rows = [{ id: 1, name: 'Ada Lovelace', role: 'Admin', email: 'ada@example.com' }, { id: 2, name: 'Grace Hopper', role: 'Editor', email: 'grace@example.com' }];
+    document.getElementById('open-dlg').addEventListener('click', () => document.getElementById('dlg').show());
+    window.__ready = true;
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+import '@prismora/elements/table';

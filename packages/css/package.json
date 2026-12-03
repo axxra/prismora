@@ -1,0 +1,17 @@
+{
+  "name": "@prismora/css",
+  "version": "0.0.0",
+  "description": "Prismora layered CSS: reset, base, themes, surfaces, components and utilities. Zero JS.",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "exports": {
+    ".": "./dist/prismora.css",
+    "./core.css": "./dist/core.css",
+    "./foundation.css": "./dist/foundation.css",
+    "./theme.css": "./dist/theme.css",
+    "./typography.css": "./dist/typography.css",
+    "./components/*": "./dist/components/*",
+    "./src/*": "./src/*"
+  },
+  "files": ["dist", "src"]
+}

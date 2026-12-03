@@ -1,0 +1,22 @@
+/* Badge */
+@layer pm.components {
+  /* ---------- Badge ---------- */
+  :where(.pm-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.2em 0.6em;
+    border: 1px solid transparent;
+    border-radius: var(--pm-radius-full);
+    background: var(--pm-tone-soft);
+    color: var(--pm-tone-text);
+    font-size: var(--pm-font-size-xs);
+    font-weight: var(--pm-font-weight-semibold);
+    line-height: 1.3;
+    white-space: nowrap;
+    & > :where(.pm-badge-dot) { inline-size: 0.5em; block-size: 0.5em; border-radius: 50%; background: currentColor; }
+  }
+  :where(.pm-badge[data-variant="solid"]) { background: var(--pm-sf-solid-image, none), var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
+  :where(.pm-badge[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); }
+  :where(.pm-badge[data-size="lg"]) { font-size: var(--pm-font-size-sm); }
+}

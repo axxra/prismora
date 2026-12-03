@@ -1,0 +1,92 @@
+import { type Gamut, type Oklch, type Rgb, gamutMap, oklchToRgb, rgbToOklch } from './convert';
+
+const round = (v: number, d: number) => {
+  const p = 10 ** d;
+  return Math.round(v * p) / p;
+};
+
+/**
+ * Parse a CSS colour string into OKLCH.
+ * Supports: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba(), oklch(), hsl().
+ */
+export function parseColor(input: string): Oklch {
+  const s = input.trim().toLowerCase();
+
+  if (s.startsWith('#')) {
+    let hex = s.slice(1);
+    if (hex.length === 3 || hex.length === 4) hex = [...hex].map((ch) => ch + ch).join('');
+    if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/.test(hex)) throw new Error(`Invalid hex colour: ${input}`);
+    const n = (i: number) => Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    const alpha = hex.length === 8 ? n(6) : undefined;
+    return rgbToOklch([n(0), n(2), n(4)], 'srgb', alpha);
+  }
+
+  const fn = /^(oklch|rgba?|hsla?)\((.*)\)$/.exec(s);
+  if (!fn) throw new Error(`Unsupported colour: ${input}`);
+  const [, name, body = ''] = fn;
+  const [main = '', alphaPart] = body.split('/');
+  const parts = main.replace(/,/g, ' ').trim().split(/\s+/);
+  const alphaRaw = alphaPart?.trim() ?? (parts.length === 4 ? parts[3] : undefined);
+  const alpha = alphaRaw === undefined ? undefined : num(alphaRaw, 1);
+
+  if (name === 'oklch') {
+    const l = num(parts[0] ?? '0', 1);
+    const c = num(parts[1] ?? '0', 0.4);
+    const h = parts[2] === 'none' ? 0 : Number.parseFloat(parts[2] ?? '0');
+    return alpha === undefined ? { l, c, h } : { l, c, h, alpha };
+  }
+  if (name === 'rgb' || name === 'rgba') {
+    const rgb = parts.slice(0, 3).map((p) => frac(p, 255)) as Rgb;
+    return rgbToOklch(rgb, 'srgb', alpha);
+  }
+  // hsl
+  const h = Number.parseFloat(parts[0] ?? '0');
+  const sat = frac(parts[1] ?? '0', 100);
+  const lig = frac(parts[2] ?? '0', 100);
+  return rgbToOklch(hslToRgb(h, sat, lig), 'srgb', alpha);
+}
+
+/** Parse a number or percentage; percentages map 100% -> `scale`. */
+function num(token: string, scale: number): number {
+  return token.endsWith('%') ? (Number.parseFloat(token) / 100) * scale : Number.parseFloat(token);
+}
+
+/** Parse a number or percentage into a 0..1 fraction; bare numbers are divided by `max`. */
+function frac(token: string, max: number): number {
+  return token.endsWith('%') ? Number.parseFloat(token) / 100 : Number.parseFloat(token) / max;
+}
+
+function hslToRgb(h: number, s: number, l: number): Rgb {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0), f(8), f(4)];
+}
+
+/** Gamut-mapped, clipped, gamma-encoded sRGB channels 0..1. */
+export function toSrgb(color: Oklch): Rgb {
+  return oklchToRgb(gamutMap(color, 'srgb'), 'srgb').map((v) =>
+    Math.min(1, Math.max(0, v)),
+  ) as Rgb;
+}
+
+/** Hex string (sRGB, gamut mapped). */
+export function toHex(color: Oklch): string {
+  const hex = toSrgb(color)
+    .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
+    .join('');
+  const a = color.alpha;
+  return `#${hex}${a !== undefined && a < 1 ? Math.round(a * 255).toString(16).padStart(2, '0') : ''}`;
+}
+
+/** CSS `oklch()` string, gamut-mapped to the target gamut. */
+export function toOklchString(color: Oklch, gamut: Gamut = 'p3'): string {
+  const m = gamutMap(color, gamut);
+  const a = color.alpha;
+  const alpha = a !== undefined && a < 1 ? ` / ${round(a, 3)}` : '';
+  return `oklch(${round(m.l * 100, 2)}% ${round(m.c, 4)} ${round(m.h, 2)}${alpha})`;
+}
+
+export function withAlpha(color: Oklch, alpha: number): Oklch {
+  return { ...color, alpha };
+}

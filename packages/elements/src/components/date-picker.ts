@@ -1,0 +1,227 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { defineElement } from '../base';
+import { attachBelow, hidePopup, showPopup } from '../floating';
+import { enableSheetDrag } from '../sheet';
+import sheetCss from '../styles/sheet';
+import inputCss from '../styles/input';
+import listboxCss from '../styles/listbox';
+import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
+import { PmFormControl } from './form-control';
+
+/**
+ * Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.
+ *
+ * The popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.
+ * Value is always "YYYY-MM-DD" (or "start/end" with `range`), submitted with forms.
+ * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
+ * @tag pm-date-picker
+ * @example <pm-date-picker label="Due date" min="2026-01-01"></pm-date-picker>
+ */
+export class PmDatePicker extends PmFormControl {
+  static override componentName = 'date-picker';
+  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, css`
+    .popup { padding: var(--pm-space-3); }
+    .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
+    .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
+    .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
+    .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
+    .body { display: flex; gap: var(--pm-space-3); }
+    .presets { display: grid; align-content: start; gap: 2px; padding-inline-end: var(--pm-space-3); border-inline-end: 1px solid var(--pm-color-border); min-inline-size: 9rem; }
+    .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
+    .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-color-bg-hover); }
+    .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
+    .presets button:focus-visible, .foot button:focus-visible { outline: 2px solid var(--pm-color-ring); }
+    .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: 1px solid var(--pm-color-border); }
+    .foot button { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
+    .foot button:disabled { opacity: .4; cursor: not-allowed; }
+    @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
+  `];
+  static override properties: PropertyDeclarations = {
+    min: {}, max: {}, locale: {}, range: { type: Boolean }, placeholder: {}, isDateDisabled: { attribute: false },
+    months: { type: Number }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
+    _open: { state: true }, _text: { state: true },
+  };
+  declare min?: string;
+  declare max?: string;
+  declare locale?: string;
+  declare range: boolean;
+  declare placeholder?: string;
+  declare isDateDisabled?: (iso: string) => boolean;
+  /** Months shown side by side in the popup (1–3). */
+  declare months?: number;
+  /**
+   * Quick picks beside the calendar: [{ label, value }]. Values are ISO dates or relative tokens (`today`, `-7d`,
+   * `+1w`, `-3m`, `-1y`, `month-start`, `month-end`, `year-start`, `year-end`), joined with "/" for ranges.
+   */
+  declare presets?: { label: string; value: string }[];
+  /** Hide the Today / Clear footer. */
+  declare hideFooter: boolean;
+  declare _open: boolean;
+  declare _text?: string;
+  #detach?: () => void;
+  constructor() { super(); this.range = false; this._open = false; this.hideFooter = false; }
+
+  /** Resolve a preset token ("today", "-7d", "month-start", ISO…) to an ISO date. */
+  static resolveDate(token: string, today = todayISO()): string | undefined {
+    const t = token.trim();
+    if (parseISODate(t)) return t;
+    const d = parseISODate(today)!;
+    const y = d.getUTCFullYear(); const m = d.getUTCMonth();
+    if (t === 'today') return today;
+    if (t === 'month-start') return toISODate(new Date(Date.UTC(y, m, 1)));
+    if (t === 'month-end') return toISODate(new Date(Date.UTC(y, m + 1, 0)));
+    if (t === 'year-start') return toISODate(new Date(Date.UTC(y, 0, 1)));
+    if (t === 'year-end') return toISODate(new Date(Date.UTC(y, 11, 31)));
+    const r = t.match(/^([+-]\d+)([dwmy])$/);
+    if (!r) return undefined;
+    const n = +r[1]!;
+    if (r[2] === 'd' || r[2] === 'w') return toISODate(new Date(d.getTime() + n * (r[2] === 'w' ? 7 : 1) * 864e5));
+    const months = r[2] === 'y' ? n * 12 : n;
+    const last = new Date(Date.UTC(y, m + months + 1, 0)).getUTCDate();
+    return toISODate(new Date(Date.UTC(y, m + months, Math.min(d.getUTCDate(), last))));
+  }
+  #resolve(v: string) {
+    const parts = v.split('/').map((p) => PmDatePicker.resolveDate(p));
+    if (parts.some((p) => !p)) return undefined;
+    return this.range ? (parts.length === 2 ? (parts as string[]).sort().join('/') : undefined) : parts[0];
+  }
+  #setValue(v: string, closeIt = true) {
+    this._text = undefined;
+    if (v !== this.value) { this.value = v; this.emit('pm-change', { value: v }); }
+    if (closeIt) this.close(true);
+  }
+
+  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en-US'; }
+  #fmt(iso?: string) {
+    const d = parseISODate(iso);
+    return d ? new Intl.DateTimeFormat(this.#locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
+  }
+  get #display() {
+    if (!this.value) return '';
+    if (!this.range) return this.#fmt(this.value);
+    const [a, b] = this.value.split('/');
+    return b ? `${this.#fmt(a)} – ${this.#fmt(b)}` : this.#fmt(a);
+  }
+
+  /** Parse "2026-12-02" or the locale's numeric order (e.g. 12/2/2026, 2.12.2026). */
+  #parse(text: string): string | undefined {
+    const t = text.trim();
+    if (parseISODate(t)) return t;
+    const nums = t.split(/[^\d]+/).filter(Boolean).map(Number);
+    if (nums.length !== 3) return undefined;
+    const order = new Intl.DateTimeFormat(this.#locale, { timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2000, 0, 2)))
+      .filter((p) => p.type === 'year' || p.type === 'month' || p.type === 'day').map((p) => p.type);
+    const get = (k: string) => nums[order.indexOf(k as never)]!;
+    let y = get('year');
+    if (y < 100) y += 2000;
+    const iso = `${String(y).padStart(4, '0')}-${String(get('month')).padStart(2, '0')}-${String(get('day')).padStart(2, '0')}`;
+    return parseISODate(iso) ? iso : undefined;
+  }
+
+  protected override syncValidity() {
+    const c = this.control;
+    if (!c) return;
+    const [a, b] = this.value.split('/');
+    let msg = '';
+    if (this.error) msg = this.error;
+    else if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = 'Enter a valid date.';
+    else if (this.required && !this.value) msg = '';
+    else if (a && ((this.min && a < this.min) || (this.max && (b || a) > this.max))) msg = `Choose a date between ${this.#fmt(this.min) || '…'} and ${this.#fmt(this.max) || '…'}.`;
+    if (msg) this.internals.setValidity({ customError: true }, msg, c);
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, 'Please choose a date.', c);
+    else this.internals.setValidity({});
+  }
+
+  #commitText() {
+    if (this._text === undefined || this.range) return;
+    const t = this._text.trim();
+    if (!t) { if (this.value) { this.value = ''; this.emit('pm-change', { value: '' }); } this._text = undefined; return; }
+    const iso = this.#parse(t);
+    if (iso) {
+      this._text = undefined;
+      if (iso !== this.value) { this.value = iso; this.emit('pm-change', { value: iso }); }
+    }
+  }
+
+  open() { if (!this.disabled && !this.readonly) this._open = true; }
+  close(focus = false) { this._open = false; if (focus) this.control?.focus(); }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    const popup = this.renderRoot.querySelector<HTMLElement>('.popup');
+    const anchor = this.renderRoot.querySelector<HTMLElement>('.pm-input-group');
+    if (!popup || !anchor) return;
+    if (this._open) {
+      showPopup(popup);
+      if (!this.#detach) {
+        const off = attachBelow(popup, anchor, { matchWidth: false, sheet: true });
+        const drag = enableSheetDrag(popup, () => this.close(true));
+        this.#detach = () => { off(); drag(); };
+      }
+      if (changed.has('_open')) this.updateComplete.then(() => (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.renderRoot.querySelector<HTMLElement>('.pm-day[tabindex="0"]')?.focus());
+    } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
+
+  #onCal(e: CustomEvent<{ value: string }>) {
+    e.stopPropagation();
+    this.value = e.detail.value;
+    this._text = undefined;
+    this.emit('pm-change', { value: this.value });
+    if (!this.range || /\/\d/.test(this.value)) this.close(true);
+  }
+
+  #popup() {
+    const presets = (this.presets ?? []).map((p) => ({ ...p, iso: this.#resolve(p.value) })).filter((p) => p.iso);
+    const today = todayISO();
+    const todayOk = !((this.min && today < this.min) || (this.max && today > this.max) || this.isDateDisabled?.(today));
+    return html`<div class="body">
+        ${presets.length ? html`<div class="presets" role="group" aria-label="Quick picks">${presets.map((p) => html`<button type="button"
+          aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso!)}>${p.label}</button>`)}</div>` : nothing}
+        <div>
+          <pm-calendar .value=${this.value} .min=${this.min} .max=${this.max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
+            .isDateDisabled=${this.isDateDisabled} @pm-change=${this.#onCal}></pm-calendar>
+          ${this.hideFooter ? nothing : html`<div class="foot">
+            <button type="button" ?disabled=${!todayOk} @click=${() => {
+              if (this.range) (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.showDate(today);
+              else this.#setValue(today);
+            }}>${this.range ? 'Go to today' : 'Today'}</button>
+            <button type="button" ?disabled=${!this.value} @click=${() => this.#setValue('', false)}>Clear</button>
+          </div>`}
+        </div>
+      </div>`;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has('presets') && typeof this.presets === 'string') {
+      try { this.presets = JSON.parse(this.presets); } catch { this.presets = []; }
+    }
+  }
+
+  override render() {
+    return this.field(html`<div class="pm-input-group">
+        <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
+          .value=${live(this._text ?? this.#display)} placeholder=${ifDefined(this.placeholder)}
+          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
+          @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
+          aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="dialog" aria-expanded=${this._open ? 'true' : 'false'}
+          @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
+          @click=${() => { if (this.range) this.open(); }}
+          @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.open(); } else if (e.key === 'Enter') this.#commitText(); }} />
+        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.disabled || this.readonly}
+          @click=${() => (this._open ? this.close() : this.open())}>
+          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        </button>
+      </div>
+      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? `Choose ${this.label}` : 'Choose date'}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(true); } }}
+        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.close(); }); }}>
+        ${this._open ? this.#popup() : nothing}
+      </div>`);
+  }
+}
+
+defineElement('pm-date-picker', PmDatePicker);

@@ -1,0 +1,86 @@
+import { html, nothing, type PropertyDeclarations } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { SafeHTMLElement, defineElement } from '../base';
+import { PmFormControl } from './form-control';
+import checkboxCss from '../styles/checkbox';
+
+/**
+ * Radio group. Declare choices as `<pm-radio value="x">Label</pm-radio>` children; the group renders
+ * native radios in one shadow root so arrow-key navigation and `name` grouping work natively.
+ * @tag pm-radio-group
+ * @example <pm-radio-group label="Plan" name="plan" value="pro"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
+ */
+export class PmRadioGroup extends PmFormControl {
+  static override styles = [...PmFormControl.styles, checkboxCss];
+  static override componentName = 'radio-group';
+  static override properties: PropertyDeclarations = { orientation: { reflect: true } };
+  declare orientation: 'vertical' | 'horizontal';
+  #items: { value: string; label: string; disabled: boolean }[] = [];
+  #observer?: MutationObserver;
+
+  constructor() {
+    super();
+    this.orientation = 'vertical';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#read();
+    this.#observer = new MutationObserver(() => { this.#read(); this.requestUpdate(); });
+    this.#observer.observe(this, { childList: true, subtree: true, characterData: true });
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#observer?.disconnect();
+  }
+  #read() {
+    this.#items = [...this.querySelectorAll('pm-radio')].map((r) => ({
+      value: r.getAttribute('value') ?? '',
+      label: r.textContent?.trim() ?? '',
+      disabled: r.hasAttribute('disabled'),
+    }));
+  }
+
+  protected override get control() {
+    return this.renderRoot?.querySelector<HTMLInputElement>('input') ?? null;
+  }
+
+  override render() {
+    const name = this.controlId;
+    return html`<fieldset class="pm-field" part="field" style="border:0;margin:0;padding:0;min-inline-size:0"
+      aria-describedby=${ifDefined(this.describedBy())}>
+      ${this.label ? html`<legend class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} part="label"
+            style="padding:0;margin-block-end:var(--pm-space-1-5);font-size:var(--pm-font-size-sm);font-weight:var(--pm-font-weight-medium)">${this.label}</legend>` : nothing}
+      <div class=${this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack'} style="--pm-gap:var(--pm-space-2)">
+        ${this.#items.map(
+          (it, i) => html`<label class="pm-check-label">
+            <input type="radio" class="pm-radio" name=${name} value=${it.value}
+              .checked=${live(it.value === this.value)}
+              ?disabled=${this.disabled || it.disabled}
+              ?required=${this.required && i === 0}
+              @change=${() => { this.value = it.value; this.onChange(); }} />
+            <span>${it.label}</span></label>`,
+        )}
+      </div>
+      ${this.hint ? html`<span class="pm-hint" id=${`${this.controlId}-hint`}>${this.hint}</span>` : nothing}
+    </fieldset>`;
+  }
+}
+
+/**
+ * Choice declaration for `pm-radio-group` (renders nothing itself).
+ * @tag pm-radio
+ * @attr {string} value - Value submitted when chosen.
+ * @attr {boolean} disabled - Disable this choice.
+ * @slot - Choice label (text).
+ */
+export class PmRadio extends SafeHTMLElement {
+  constructor() {
+    super();
+    this.hidden = true;
+  }
+}
+
+defineElement('pm-radio-group', PmRadioGroup);
+defineElement('pm-radio', PmRadio);

@@ -1,0 +1,54 @@
+/* Accordion */
+@layer pm.components {
+  /* ---------- Accordion: <details name="group" class="pm-accordion-item"> ---------- */
+  :where(.pm-accordion) {
+    display: grid;
+    border: 1px solid var(--pm-sf-border, var(--pm-color-border));
+    border-radius: var(--pm-radius-lg);
+    background: var(--pm-sf-image, none), var(--pm-sf-bg, var(--pm-color-bg-surface));
+    backdrop-filter: var(--pm-sf-backdrop, none);
+    overflow: clip;
+  }
+  :where(.pm-accordion-item) {
+    &:not(:last-child) { border-block-end: 1px solid var(--pm-color-border); }
+    & > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--pm-space-3);
+      padding: calc(var(--pm-space-4) * var(--pm-density, 1));
+      font-weight: var(--pm-font-weight-medium);
+      cursor: pointer;
+      list-style: none;
+      &::-webkit-details-marker { display: none; }
+      &::after {
+        content: "";
+        flex: none;
+        inline-size: 1em;
+        block-size: 1em;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+        color: var(--pm-color-fg-muted);
+        @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-moderate) var(--pm-ease-standard); }
+      }
+      &:hover { background: var(--pm-color-bg-hover); }
+      &:focus-visible { outline-offset: -2px; }
+    }
+    &[open] > summary::after { rotate: 180deg; }
+    & > summary[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+    /* Smooth open/close with ::details-content + interpolate-size (progressive). */
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      @media (prefers-reduced-motion: no-preference) {
+        transition: block-size var(--pm-duration-moderate) var(--pm-ease-standard), content-visibility var(--pm-duration-moderate);
+        transition-behavior: allow-discrete;
+      }
+    }
+    &[open]::details-content { block-size: auto; }
+    & > :where(:not(summary)) {
+      padding: 0 calc(var(--pm-space-4) * var(--pm-density, 1)) calc(var(--pm-space-4) * var(--pm-density, 1));
+      color: var(--pm-color-fg-muted);
+    }
+  }
+}

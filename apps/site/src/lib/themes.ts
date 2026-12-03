@@ -1,0 +1,19 @@
+import type { ThemeConfig } from '@prismora/theme';
+
+/** The site's own theme: the default seed plus showcase themes selectable in the header. */
+export const SITE_THEME: ThemeConfig = {
+  name: 'prismora-site',
+  seed: '#7c5cff',
+  harmony: 'analogous',
+  surface: 'flat',
+  themes: {
+    ocean: { seed: '#0ea5e9', harmony: 'analogous' },
+    sunset: { seed: '#f97316', harmony: 'analogous', secondary: '#e11d48' },
+    forest: { seed: '#16a34a', harmony: 'analogous', neutralChroma: 0.01 },
+    rose: { seed: '#e11d48', harmony: 'split' },
+    midnight: { seed: '#8b5cf6', scheme: 'dark', secondary: '#22d3ee', neutralChroma: 0.03 },
+    mono: { seed: '#3f3f46', harmony: 'mono', neutralChroma: 0 },
+  },
+};
+
+export const THEME_NAMES = ['default', ...Object.keys(SITE_THEME.themes ?? {})];

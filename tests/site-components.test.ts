@@ -1,0 +1,91 @@
+/**
+ * Every component page on the static docs build (apps/site/build): the live demo is visible, page errors fail
+ * the test, playground controls start in sync with the demo markup, and every control can be changed without
+ * breaking the demo.
+ */
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type Page, chromium } from 'playwright-core';
+import { CATALOG } from '../packages/elements/src/catalog';
+import { serve } from './serve';
+
+// Elements whose demo is closed or off-screen until opened by a trigger that the same demo also renders.
+const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu']);
+
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let page: Page;
+const errors: string[] = [];
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '../apps/site/build'));
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+});
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+/** Size of the demo's own elements, and of everything in the stage. */
+const measure = (tag: string) => page.evaluate((t) => {
+  const stage = document.querySelector('.demo-content')!;
+  const own = [...stage.querySelectorAll(t)].map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
+  const r = stage.getBoundingClientRect();
+  return { own, stage: { w: Math.round(r.width), h: Math.round(r.height) }, text: (stage.textContent ?? '').trim().length + stage.querySelectorAll('*').length };
+}, tag);
+
+/** Attributes written on the demo's first opening tag. */
+function demoAttrs(demo: string, tag: string) {
+  const m = demo.match(new RegExp(`<${tag}((?:\\s+[\\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\\s*>`));
+  const out = new Map<string, string | true>();
+  for (const a of m?.[1]?.matchAll(/([\w:-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g) ?? []) out.set(a[1]!, a[2] ?? a[3] ?? true);
+  return out;
+}
+
+describe('every component page', () => {
+  for (const entry of CATALOG.filter((e) => !e.childOf)) {
+    const tag = entry.tag;
+    test(tag, async () => {
+      errors.length = 0;
+      await page.goto(`http://localhost:${server.port}/components/${tag.slice(3)}`);
+      await page.waitForFunction((t) => !!document.querySelector(`.demo-content ${t}`) && customElements.get(t), tag, { timeout: 5000 });
+      await page.waitForTimeout(250);
+
+      const first = await measure(tag);
+      expect(first.stage.h, `${tag}: stage is empty`).toBeGreaterThan(8);
+      if (!OPENED_BY_TRIGGER.has(tag)) {
+        expect(first.own.some((s) => s.w > 8 && s.h > 8), `${tag}: demo element has no size ${JSON.stringify(first.own)}`).toBe(true);
+      }
+
+      // Playground controls start from the demo's attributes.
+      const attrs = demoAttrs(entry.demo, tag);
+      for (const name of entry.playground ?? []) {
+        const ctl = page.locator(`#pg-${name}`);
+        if (!(await ctl.count())) continue; // free-text attributes have no control
+        const kind = await ctl.evaluate((e) => (e as HTMLInputElement).type);
+        if (kind === 'checkbox') {
+          expect(await ctl.isChecked(), `${tag}: "${name}" checkbox should match the demo`).toBe(attrs.has(name) && attrs.get(name) !== 'false');
+          await ctl.click();
+          await page.waitForTimeout(120);
+          const on = await ctl.isChecked();
+          expect(await page.locator(`.demo-content ${tag}`).first().evaluate((e, n) => e.hasAttribute(n), name), `${tag}: toggling "${name}" changes the element`).toBe(on);
+          await ctl.click();
+          await page.waitForTimeout(120);
+        } else if (kind === 'select-one') {
+          const v = attrs.get(name);
+          if (typeof v === 'string') expect(await ctl.inputValue(), `${tag}: "${name}" select should match the demo`).toBe(v);
+          const options = await ctl.locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
+          for (const o of options) {
+            await ctl.selectOption(o);
+            await page.waitForTimeout(80);
+            expect(await page.locator(`.demo-content ${tag}`).first().getAttribute(name), `${tag}: ${name}=${o}`).toBe(o);
+          }
+          await ctl.selectOption(typeof v === 'string' ? v : '');
+          await page.waitForTimeout(80);
+        }
+      }
+      const after = await measure(tag);
+      if (!OPENED_BY_TRIGGER.has(tag)) expect(after.own.some((s) => s.w > 8 && s.h > 8), `${tag}: demo vanished after using the controls`).toBe(true);
+      expect(errors, `${tag}: page errors`).toEqual([]);
+    }, 30_000);
+  }
+});

@@ -1,0 +1,319 @@
+/**
+ * Site + theme generator end-to-end on the static build (apps/site/build).
+ */
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type Page, chromium } from 'playwright-core';
+import { importThemeUrl } from '../packages/mcp/src/tools';
+import { serve } from './serve';
+
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let base: string;
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '../apps/site/build'));
+  base = `http://localhost:${server.port}`;
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+});
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+async function open(path: string, phone = false) {
+  const ctx = await browser.newContext(phone
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+    : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(base + path);
+  await page.waitForTimeout(700);
+  return { page, errors, close: () => ctx.close() };
+}
+const seedField = (p: Page) => p.locator('.cf input.pm-input').first();
+const accentBg = (p: Page) => p.evaluate(() =>
+  getComputedStyle(document.querySelector('.pane pm-button')!.shadowRoot!.querySelector('.pm-button')!).backgroundColor);
+
+describe('site', () => {
+  test('component page: playground changes markup and code', async () => {
+    const { page, errors, close } = await open('/components/button');
+    try {
+      await page.selectOption('#pg-variant', 'outline');
+      await page.waitForTimeout(200);
+      expect(await page.locator('pre.code').first().textContent()).toContain('variant="outline"');
+      await page.locator('.fw-tab', { hasText: 'React' }).click();
+      expect(await page.locator('pre.code').first().textContent()).toContain("from '@prismora/react'");
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('header theme switch restyles the site; component stage keeps its own theme', async () => {
+    const { page, errors, close } = await open('/components/button');
+    try {
+      const accent = (sel: string) => page.evaluate((s) => getComputedStyle(document.querySelector(s)!).getPropertyValue('--pm-color-accent-solid'), sel);
+      const site0 = await accent('html');
+      const stage0 = await accent('.stage');
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      await page.selectOption('#set-theme', 'rose');
+      await page.waitForTimeout(300);
+      expect(await accent('html')).not.toBe(site0);
+      expect(await accent('.stage')).toBe(stage0);
+      await page.selectOption('#stage-theme', 'forest');
+      await page.waitForTimeout(300);
+      expect(await accent('.stage')).not.toBe(stage0);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('display settings: every option applies at once, survives a reload (before first paint) and resets', async () => {
+    const { page, errors, close } = await open('/components/button');
+    try {
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      const panel = page.locator('#site-settings');
+      expect(await panel.evaluate((e) => e.matches(':popover-open'))).toBe(true);
+      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: 'native' };
+      for (const [k, v] of Object.entries(want)) await panel.locator(`#set-${k}`).selectOption(v);
+      await panel.getByRole('radio', { name: 'Dark' }).check();
+      await page.waitForTimeout(400);
+      const attrs = () => page.evaluate(() => {
+        const d = document.documentElement;
+        return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
+          textSize: d.dataset.textSize, motion: d.dataset.motion, mobile: d.getAttribute('mobile'), font: getComputedStyle(d).fontSize };
+      });
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: '', font: '18px' };
+      expect(await attrs()).toEqual(applied);
+      // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
+      expect(await panel.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
+      expect(await page.locator('.site-header').evaluate((e) => e.hasAttribute('data-surface'))).toBe(false);
+      // Reload: the inline head script restores everything before the app loads.
+      await page.goto(base + '/docs', { waitUntil: 'commit' });
+      await page.waitForSelector('html[data-theme]', { state: 'attached' });
+      expect(await attrs()).toEqual(applied);
+      await page.waitForTimeout(700);
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      expect(await page.locator('#set-radius').inputValue()).toBe('pill');
+      expect(await page.locator('#set-theme').inputValue()).toBe('ocean');
+      await page.getByRole('button', { name: 'Reset to defaults' }).click();
+      await page.waitForTimeout(400);
+      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, mobile: null, font: '16px' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('phone: header menu, docs and component sidebars, settings sheet; no sideways scrolling', async () => {
+    for (const mobile of ['web', 'native'] as const) {
+      const { page, errors, close } = await open('/components/table', true);
+      try {
+        await page.evaluate((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile);
+        await page.reload();
+        await page.waitForTimeout(700);
+        const open_ = (id: string) => page.locator(`#${id}`).evaluate((e) => e.matches(':popover-open'));
+        if (mobile === 'web') {
+          // Web: a menu button opens a slide-in panel.
+          expect(await page.locator('#site-menu').isVisible()).toBe(false);
+          await page.getByRole('button', { name: 'Menu', exact: true }).tap();
+          await page.waitForTimeout(300);
+          expect(await open_('site-menu')).toBe(true);
+          expect((await page.locator('#site-menu').boundingBox())!.x).toBe(0);
+        } else {
+          // Native: no menu button; the main nav is a bottom tab bar with icons, current tab highlighted.
+          expect(await page.getByRole('button', { name: 'Menu', exact: true }).count()).toBe(0);
+          const bar = (await page.locator('#site-menu').boundingBox())!;
+          expect(Math.round(bar.y + bar.height)).toBe(844);
+          expect(Math.round(bar.width)).toBe(390);
+          expect(await page.locator('#site-menu a[aria-current="page"] .nav-short').textContent()).toBe('Components');
+          expect(await page.locator('#site-menu a .nav-ico svg').count()).toBe(5);
+          // Page content is not hidden behind the bar.
+          expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
+        }
+        await page.locator('#site-menu').getByRole('link', { name: 'Docs' }).tap();
+        await page.waitForURL('**/docs');
+        await page.waitForTimeout(300);
+        expect(await open_('site-menu')).toBe(false);
+        // Docs sidebar: slide-in panel (web) or bottom sheet (native)
+        await page.getByRole('button', { name: 'Docs menu' }).tap();
+        await page.waitForTimeout(400);
+        expect(await open_('doc-menu')).toBe(true);
+        const side = (await page.locator('#doc-menu').boundingBox())!;
+        if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
+        else { expect(side.x).toBe(0); expect(side.width).toBeLessThan(390); }
+        await page.locator('#doc-menu a').nth(1).tap();
+        await page.waitForTimeout(500);
+        expect(await open_('doc-menu')).toBe(false);
+        // Component sidebar: filter, then follow a link
+        await page.goto(base + '/components/data-table');
+        await page.waitForTimeout(700);
+        await page.getByRole('button', { name: 'Components', exact: true }).tap();
+        await page.waitForTimeout(300);
+        await page.locator('#comp-filter').fill('tree');
+        await page.locator('#doc-menu a', { hasText: 'Tree' }).first().tap();
+        await page.waitForURL('**/components/tree');
+        await page.waitForTimeout(300);
+        expect(await open_('doc-menu')).toBe(false);
+        // Settings is a bottom sheet
+        await page.getByRole('button', { name: 'Display settings' }).tap();
+        await page.waitForTimeout(400);
+        const box = (await page.locator('#site-settings').boundingBox())!;
+        expect(Math.round(box.y + box.height)).toBe(844);
+        expect(Math.round(box.width)).toBe(390);
+        await page.keyboard.press('Escape');
+        // Nothing on these pages scrolls sideways on a phone.
+        for (const path of ['/', '/docs', '/docs/mobile', '/components', '/components/data-table', '/components/table', '/components/tabs', '/generator', '/examples']) {
+          await page.goto(base + path);
+          await page.waitForTimeout(500);
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          expect(over, `${mobile} ${path} overflows by ${over}px`).toBeLessThanOrEqual(0);
+        }
+        // Every example screen fits too.
+        const examples = page.locator('.seg input[type="radio"]');
+        for (let i = 0; i < await examples.count(); i++) {
+          await examples.nth(i).check();
+          await page.waitForTimeout(250);
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          expect(over, `${mobile} example ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
+        }
+        expect(errors, mobile).toEqual([]);
+      } finally { await close(); }
+    }
+  }, 90_000);
+
+  test('fonts: self-hosted fonts load; pairings switch families; typography page and prose', async () => {
+    const { page, errors, close } = await open('/docs/typography');
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      const loaded = await page.evaluate(async () => {
+        await Promise.all(['Inter Variable', 'Fraunces Variable', 'Source Serif 4 Variable', 'JetBrains Mono Variable', 'Nunito Variable']
+          .map((f) => document.fonts.load(`16px "${f}"`)));
+        return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
+      });
+      for (const f of ['Inter Variable', 'Fraunces Variable', 'Source Serif 4 Variable', 'JetBrains Mono Variable', 'Nunito Variable']) expect(loaded).toContain(f);
+      // Fonts are served from this site, never a third party.
+      const fontUrls = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.woff2?($|\?)/.test(n)));
+      expect(fontUrls.length).toBeGreaterThan(0);
+      for (const u of fontUrls) expect(new URL(u).origin).toBe(base);
+      // Body text uses Inter by default; a pairing card switches every role.
+      expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Inter Variable/);
+      const card = (id: string, sel: string) => page.locator(`.pair[data-font="${id}"] ${sel}`).evaluate((e) => getComputedStyle(e).fontFamily);
+      expect(await card('grotesk', '.pm-heading')).toMatch(/^"?Space Grotesk Variable/);
+      expect(await card('grotesk', '.pm-font-body')).toMatch(/^"?DM Sans Variable/);
+      expect(await card('system', '.pm-heading')).toMatch(/^ui-sans-serif/);
+      expect(await card('friendly', 'code')).toMatch(/^"?Fira Code Variable/);
+      // Prose sample: editorial reads in serif with Fraunces headings; controls change size and measure.
+      await page.locator('.controls select').first().selectOption('editorial');
+      const prose = page.locator('article.pm-prose');
+      expect(await prose.locator('p').nth(1).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Source Serif 4 Variable/);
+      expect(await prose.locator('h2').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Fraunces Variable/);
+      const w0 = await prose.evaluate((e) => getComputedStyle(e).maxInlineSize);
+      await page.locator('.controls select').nth(2).selectOption('narrow');
+      expect(await prose.evaluate((e) => getComputedStyle(e).maxInlineSize)).not.toBe(w0);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('component descriptions render Markdown lists and emphasis', async () => {
+    const { page, errors, close } = await open('/components/data-table');
+    try {
+      // Short summary as the intro; the feature list renders as a real list in the Overview section.
+      expect((await page.locator('.lead').first().textContent())!.length).toBeLessThanOrEqual(200);
+      const desc = page.locator('#overview + .desc');
+      expect(await desc.locator('ul > li').count()).toBeGreaterThan(3);
+      expect(await desc.locator('li strong').first().textContent()).toBe('Find');
+      expect(await page.locator('main').textContent()).not.toContain('**');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('header: blurs what scrolls under it and stays readable (desktop and phone web)', async () => {
+    for (const phone of [false, true]) {
+      const { page, errors, close } = await open('/components/steps', phone);
+      try {
+        const h = await page.locator('.site-header').evaluate((e) => {
+          const c = getComputedStyle(e);
+          const alpha = c.backgroundColor.match(/\/\s*([\d.]+)\)/)?.[1];
+          return { blur: c.backdropFilter, alpha: alpha === undefined ? 1 : +alpha };
+        });
+        expect(h.blur, `phone=${phone}`).toContain('blur');
+        expect(h.alpha, `phone=${phone}`).toBeGreaterThanOrEqual(0.8);
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
+  test('light / dark / system switch sets the colour mode', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      await page.getByRole('radio', { name: 'Dark' }).check();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+      await page.getByRole('radio', { name: /^System/ }).check();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBeUndefined();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('dialog opens from a pm-button invoker and closes with its close button', async () => {
+    const { page, errors, close } = await open('/components/dialog');
+    try {
+      await page.locator('.demo-content pm-button', { hasText: 'Open dialog' }).click();
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true);
+      await page.locator('#demo-dialog').getByRole('button', { name: 'Close' }).click();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(false);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+});
+
+describe('theme generator', () => {
+  test('seed change restyles the preview; share URL round-trips; export equals CLI/MCP output', async () => {
+    const { page, errors, close } = await open('/generator');
+    try {
+      const before = await accentBg(page);
+      await seedField(page).fill('#0ea5e9');
+      await page.waitForTimeout(700);
+      expect(await accentBg(page)).not.toBe(before);
+
+      const url = await page.evaluate(() => location.href);
+      expect(url).toContain('#t=1.');
+      const fresh = await open(url.replace(base, ''));
+      expect(await seedField(fresh.page).inputValue()).toBe('#0ea5e9');
+      await fresh.close();
+
+      await page.locator('pm-button[commandfor="export-dlg"]').click();
+      await page.waitForTimeout(500);
+      const exported = (await page.locator('.exp pre').textContent())!;
+      const viaMcp = await importThemeUrl(url);
+      expect(exported).toBe(viaMcp.css);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  }, 30000);
+
+  test('image extraction sets the seed; auto-fix repairs a bad pin', async () => {
+    const { page, errors, close } = await open('/generator');
+    try {
+      await page.evaluate(async () => {
+        const c = document.createElement('canvas'); c.width = 60; c.height = 60;
+        const x = c.getContext('2d')!; x.fillStyle = '#e11d48'; x.fillRect(0, 0, 60, 45); x.fillStyle = '#facc15'; x.fillRect(0, 45, 60, 15);
+        const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
+        const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
+        const input = document.querySelector<HTMLInputElement>('.drop input[type=file]')!;
+        input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await page.waitForTimeout(700);
+      expect((await seedField(page).inputValue()).toLowerCase()).toBe('#e11d48');
+
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+      await page.selectOption('#pin-role', 'neutral');
+      await page.selectOption('#pin-step', '12');
+      await page.locator('.cf', { hasText: 'Colour' }).last().locator('input.pm-input').fill('#bbbbbb');
+      await page.getByRole('button', { name: /^Pin neutral-12/ }).click();
+      await page.waitForTimeout(400);
+      expect(await page.locator('.report .pm-badge').first().textContent()).toContain('failing');
+      await page.getByRole('button', { name: 'Auto-fix' }).click();
+      await page.waitForTimeout(400);
+      expect(await page.locator('.report .pm-badge').first().textContent()).toContain('pass');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  }, 30000);
+});

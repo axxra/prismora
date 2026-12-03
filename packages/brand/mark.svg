@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="pm-mark-t">
+  <title id="pm-mark-t">Prismora</title>
+  <defs>
+    <clipPath id="pm-mark-clip"><path d="M34.70 9.79 L56.30 48.21 Q59 53 53.50 53.00 L10.50 53.00 Q5 53 7.70 48.21 L29.30 9.79 Q32 5 34.70 9.79Z"/></clipPath>
+    <linearGradient id="pm-mark-l" x1="20" y1="10" x2="18" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe0f1"/><stop offset="0.5" stop-color="#f08bd0"/><stop offset="1" stop-color="#b07cff"/></linearGradient>
+    <linearGradient id="pm-mark-r" x1="34" y1="8" x2="56" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a48bff"/><stop offset="1" stop-color="#4a2bd9"/></linearGradient>
+    <linearGradient id="pm-mark-b" x1="6" y1="53" x2="58" y2="45" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7c5cff"/><stop offset="0.5" stop-color="#3f8dff"/><stop offset="1" stop-color="#2fd6e8"/></linearGradient>
+  </defs>
+  <g clip-path="url(#pm-mark-clip)">
+    <path d="M32 0 L0 58 L32 39.5 Z" fill="url(#pm-mark-l)"/>
+    <path d="M32 0 L64 58 L32 39.5 Z" fill="url(#pm-mark-r)"/>
+    <path d="M0 58 L64 58 L32 39.5 Z" fill="url(#pm-mark-b)"/>
+    <path d="M32 39.5 L32 4 M32 39.5 L6 53 M32 39.5 L58 53" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+  <path d="M51 6 Q51.6 10.4 56 11 Q51.6 11.6 51 16 Q50.4 11.6 46 11 Q50.4 10.4 51 6 Z" fill="#ffd34d"/>
+</svg>

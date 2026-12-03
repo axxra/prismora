@@ -1,0 +1,18 @@
+/* PIN / one-time code — one box per character */
+@layer pm.components {
+  :where(.pm-pin) { display: flex; gap: var(--pm-space-2); max-inline-size: 100%; }
+  /* Cells shrink on narrow screens (never below a comfortable 2rem touch target) instead of overflowing. */
+  :where(.pm-pin-cell) {
+    flex: 0 1 var(--pm-control-height-lg);
+    min-inline-size: 2rem;
+    block-size: calc(var(--pm-control-height-lg) * 1.15);
+    padding: 0;
+    text-align: center;
+    font-size: var(--pm-font-size-xl);
+    font-weight: var(--pm-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--pm-tone-solid);
+  }
+  :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell) { flex-basis: var(--pm-control-height-md); block-size: var(--pm-control-height-md); font-size: var(--pm-font-size-md); }
+  :where(.pm-pin-sep) { align-self: center; color: var(--pm-color-fg-muted); }
+}

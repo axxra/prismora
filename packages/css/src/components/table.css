@@ -1,0 +1,92 @@
+/* Table — plain <table class="pm-table"> (zero JS), plus the frame shared by <pm-table> and <pm-data-table> */
+@layer pm.components {
+  /* ---------- Table ---------- */
+  :where(.pm-table) {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--pm-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    & :where(th, td) {
+      padding: calc(var(--pm-space-2) * var(--pm-density, 1)) var(--pm-space-3);
+      border-block-end: 1px solid var(--pm-color-border);
+      text-align: start;
+      vertical-align: middle;
+    }
+    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-xs); }
+    & :where(th[data-align="end"], td[data-align="end"]) { text-align: end; }
+    & :where(th[data-align="center"], td[data-align="center"]) { text-align: center; }
+    & :where(td[data-nowrap]) { white-space: nowrap; }
+    & :where(td[data-align="end"]) { font-variant-numeric: tabular-nums; }
+    & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
+    & :where(tbody tr) { --_row: transparent; background: var(--_row); }
+    &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-color-bg-subtle); }
+    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-color-bg-hover); }
+    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); }
+    & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
+  }
+
+  /* ---------- Frame: border, scroll area, sticky header ---------- */
+  :where(.pm-table-wrap) {
+    position: relative;
+    border: 1px solid var(--pm-color-border);
+    border-radius: var(--pm-radius-lg);
+    background: var(--pm-color-bg-surface);
+    overflow: hidden;
+  }
+  :where(.pm-table-scroll) {
+    overflow: auto;
+    max-block-size: var(--pm-table-max-height, var(--pm-data-table-max-height, none));
+    overscroll-behavior-inline: contain;
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+  }
+  :where(.pm-table-wrap) :where(.pm-table) {
+    & :where(thead) { position: sticky; inset-block-start: 0; z-index: 3; }
+    & :where(thead th) { background: var(--pm-color-bg-subtle); white-space: nowrap; }
+  }
+  :where(.pm-sort) {
+    min-block-size: 1.5rem; /* WCAG 2.5.8 target size */
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-1);
+    margin-inline: calc(var(--pm-space-1) * -1);
+    padding: 2px var(--pm-space-1);
+    border: 0;
+    border-radius: var(--pm-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    &:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); }
+    & :where(svg) { opacity: 0.35; }
+    &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }
+  }
+
+  /* ---------- Narrow containers (phones, side panels): rows become labelled cards ---------- */
+  :where(.pm-table-wrap[data-stack="auto"]) { container: pm-table / inline-size; }
+  @container pm-table (width < 36rem) {
+    :where(.pm-table-wrap) :where(.pm-table) {
+      display: block;
+      & :where(caption) { display: block; }
+      & :where(thead) { display: block; position: static; border-block-end: 1px solid var(--pm-color-border); }
+      & :where(thead tr) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-1) var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-3); }
+      & :where(thead th) { position: static; padding: 0; border: 0; background: none; inline-size: auto !important; }
+      & :where(tbody, tfoot) { display: grid; }
+      & :where(tbody tr, tfoot tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: 1px solid var(--pm-color-border); position: relative; background: var(--_row); }
+      & :where(tbody tr:last-child) { border-block-end: 0; }
+      & :where(tbody td, tfoot td) {
+        display: grid;
+        grid-template-columns: minmax(6rem, 40%) 1fr;
+        gap: var(--pm-space-3);
+        padding: 0;
+        border: 0;
+        text-align: start;
+        position: static;
+        background: none;
+      }
+      & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); align-self: center; }
+      & :where(tbody td.pm-table-empty) { display: block; }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@prismora/solid",
+  "version": "0.0.0",
+  "description": "SolidJS JSX typings for Prismora web components (generated).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "solid-js": ">=1.8"
+  },
+  "dependencies": {
+    "@prismora/elements": "workspace:*"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.0"
+  }
+}

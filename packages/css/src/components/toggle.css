@@ -1,0 +1,41 @@
+/* Toggle & toggle group — <div class="pm-toggle-group" role="group"><button class="pm-toggle" aria-pressed="true">…</button>…</div> */
+@layer pm.components {
+  :where(.pm-toggle-group) { display: inline-flex; gap: 2px; }
+  :where(.pm-toggle-group[data-orientation="vertical"]) { flex-direction: column; }
+  :where(.pm-toggle) {
+    --_h: var(--pm-control-height-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-inline-size: var(--_h);
+    min-block-size: var(--_h);
+    padding-inline: var(--pm-space-2-5, 0.625rem);
+    border: 1px solid var(--pm-color-border-strong);
+    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    background: var(--pm-sf-control-bg, var(--pm-color-bg-surface));
+    color: var(--pm-color-fg-muted);
+    font: inherit;
+    font-size: var(--pm-font-size-sm);
+    font-weight: var(--pm-font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    &[data-size="sm"] { --_h: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
+    &[data-size="lg"] { --_h: var(--pm-control-height-lg); padding-inline: var(--pm-space-3); font-size: var(--pm-font-size-md); }
+    &[data-variant="ghost"] { border-color: transparent; background: transparent; }
+    &[data-variant="soft"] { border-color: transparent; background: var(--pm-color-bg-muted); }
+    &:hover:not([data-pressed], [aria-pressed="true"], [data-disabled], :disabled) { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+    &:is([data-pressed], [aria-pressed="true"]) {
+      border-color: var(--pm-tone-border-strong, var(--pm-tone-border));
+      background: var(--pm-tone-soft);
+      color: var(--pm-tone-text);
+    }
+    &:is([data-disabled], :disabled) { opacity: 0.5; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), color var(--pm-duration-fast) var(--pm-ease-standard);
+    }
+  }
+  @media (forced-colors: active) { :where(.pm-toggle:is([data-pressed], [aria-pressed="true"])) { outline: 2px solid Highlight; outline-offset: -3px; } }
+}

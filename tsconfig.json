@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "tools/**/*.ts"
+  ],
+  "exclude": [
+    "packages/react",
+    "packages/vue",
+    "packages/svelte",
+    "packages/solid",
+    "packages/angular",
+    "packages/mcp",
+    "packages/cli"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@prismora/color",
+  "version": "0.0.0",
+  "description": "OKLCH palette engine: 12-step scales, gamut mapping, WCAG/APCA contrast.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "dist"]
+}

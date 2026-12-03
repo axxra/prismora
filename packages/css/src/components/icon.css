@@ -1,0 +1,18 @@
+/* Icon — <span class="pm-icon"><svg …></svg></span>; 24×24 stroke icons sized by font-size */
+@layer pm.components {
+  :where(.pm-icon) {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--pm-icon-size, 1em);
+    block-size: var(--pm-icon-size, 1em);
+    flex: none;
+    color: inherit;
+    vertical-align: -0.125em;
+    & > svg { inline-size: 100%; block-size: 100%; }
+  }
+  :where(.pm-icon[data-size="xs"]) { --pm-icon-size: 0.75rem; }
+  :where(.pm-icon[data-size="sm"]) { --pm-icon-size: 1rem; }
+  :where(.pm-icon[data-size="md"]) { --pm-icon-size: 1.25rem; }
+  :where(.pm-icon[data-size="lg"]) { --pm-icon-size: 1.5rem; }
+  :where(.pm-icon[data-size="xl"]) { --pm-icon-size: 2rem; }
+}

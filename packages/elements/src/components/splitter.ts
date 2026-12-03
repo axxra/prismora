@@ -1,0 +1,90 @@
+import { css, html, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import splitterCss from '../styles/splitter';
+
+/**
+ * Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support
+ * (±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).
+ * @tag pm-splitter
+ * @slot start - First pane.
+ * @slot end - Second pane.
+ * @fires pm-resize - Position changed. detail: { position } (percent of the first pane)
+ * @example <pm-splitter position="30" label="Sidebar"><nav slot="start">…</nav><main slot="end">…</main></pm-splitter>
+ */
+export class PmSplitter extends PmElement {
+  static override componentName = 'splitter';
+  static override styles = [...PmElement.styles, splitterCss, css`:host { display: block; min-block-size: 12rem; } .pm-splitter { block-size: 100%; }`];
+  static override properties: PropertyDeclarations = {
+    position: { type: Number, reflect: true }, min: { type: Number }, max: { type: Number },
+    orientation: { reflect: true }, label: {}, disabled: { type: Boolean, reflect: true },
+  };
+  /** Size of the first pane in percent. */
+  declare position: number;
+  declare min: number;
+  declare max: number;
+  /** horizontal = side by side (vertical bar); vertical = stacked. */
+  declare orientation: 'horizontal' | 'vertical';
+  /** Accessible name of the separator (names the first pane). */
+  declare label?: string;
+  declare disabled: boolean;
+  #restore = 50;
+  constructor() { super(); this.position = 50; this.min = 10; this.max = 90; this.orientation = 'horizontal'; this.disabled = false; }
+
+  #set(p: number) {
+    const v = Math.round(Math.min(this.max, Math.max(this.min, p)) * 10) / 10;
+    if (v === this.position) return;
+    this.position = v;
+    this.emit('pm-resize', { position: v });
+  }
+
+  #onPointer(e: PointerEvent) {
+    if (this.disabled || e.button !== 0) return;
+    const bar = e.currentTarget as HTMLElement;
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-splitter')!;
+    bar.setPointerCapture(e.pointerId);
+    const vert = this.orientation === 'vertical';
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const move = (ev: PointerEvent) => {
+      const r = box.getBoundingClientRect();
+      const p = vert ? (ev.clientY - r.top) / r.height : rtl ? (r.right - ev.clientX) / r.width : (ev.clientX - r.left) / r.width;
+      this.#set(p * 100);
+    };
+    const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); box.removeAttribute('data-dragging'); };
+    box.setAttribute('data-dragging', '');
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+    bar.addEventListener('pointercancel', up);
+    e.preventDefault();
+    bar.focus();
+  }
+
+  #onKey(e: KeyboardEvent) {
+    if (this.disabled) return;
+    const step = e.shiftKey ? 10 : 1;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const vert = this.orientation === 'vertical';
+    const dec = vert ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+    const inc = vert ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
+    if (e.key === dec) this.#set(this.position - step);
+    else if (e.key === inc) this.#set(this.position + step);
+    else if (e.key === 'Home') this.#set(this.min);
+    else if (e.key === 'End') this.#set(this.max);
+    else if (e.key === 'Enter') {
+      if (this.position > this.min) { this.#restore = this.position; this.#set(this.min); } else this.#set(this.#restore);
+    } else return;
+    e.preventDefault();
+  }
+
+  override render() {
+    return html`<div class="pm-splitter" part="base" data-orientation=${this.orientation} style=${`--_pos: ${this.position}%`}>
+      <div class="pm-splitter-pane" part="start"><slot name="start"></slot></div>
+      <div class="pm-splitter-bar" part="separator" role="separator" tabindex=${this.disabled ? -1 : 0}
+        aria-orientation=${this.orientation === 'vertical' ? 'horizontal' : 'vertical'} aria-label=${this.label ?? 'Resize'}
+        aria-valuenow=${this.position} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-disabled=${this.disabled ? 'true' : 'false'}
+        @pointerdown=${this.#onPointer} @keydown=${this.#onKey}></div>
+      <div class="pm-splitter-pane" part="end"><slot name="end"></slot></div>
+    </div>`;
+  }
+}
+
+defineElement('pm-splitter', PmSplitter);

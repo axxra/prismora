@@ -1,0 +1,76 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import tagCss from '../styles/tag';
+import { namedIcon } from '../named-icon';
+
+/**
+ * Tag / chip. Static label, removable token, or toggleable filter chip (`selectable`).
+ * @tag pm-tag
+ * @slot - Label.
+ * @slot start - Leading icon or avatar.
+ * @fires pm-remove - Remove button pressed (call `event.preventDefault()` to keep the tag). detail: { value }
+ * @fires pm-change - Filter chip toggled. detail: { selected, value }
+ * @csspart base - The tag.
+ * @example <pm-tag tone="success" removable>Design</pm-tag>
+ */
+export class PmTag extends PmElement {
+  static override componentName = 'tag';
+  static override styles = [...PmElement.styles, tagCss, css`:host { display: inline-flex; vertical-align: middle; max-inline-size: 100%; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true },
+    variant: { reflect: true },
+    size: { reflect: true },
+    removable: { type: Boolean, reflect: true },
+    selectable: { type: Boolean, reflect: true },
+    selected: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    value: {},
+  };
+  /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
+  declare iconStart?: string;
+  declare variant?: 'soft' | 'solid' | 'outline';
+  declare size?: 'sm' | 'md' | 'lg';
+  /** Shows a remove button; removes the tag unless `pm-remove` is cancelled. */
+  declare removable: boolean;
+  /** Toggleable filter chip (button with aria-pressed). */
+  declare selectable: boolean;
+  declare selected: boolean;
+  declare disabled: boolean;
+  /** Value reported in events (defaults to the text). */
+  declare value?: string;
+
+  constructor() {
+    super();
+    this.removable = false;
+    this.selectable = false;
+    this.selected = false;
+    this.disabled = false;
+  }
+
+  get #value() { return this.value ?? this.textContent?.trim() ?? ''; }
+
+  override render() {
+    const variant = this.variant ?? this.defaultFor('variant');
+    const inner = html`<slot name="start">${namedIcon(this.iconStart)}</slot><span class="pm-tag-label"><slot></slot></span>`;
+    if (this.selectable) {
+      return html`<button type="button" class="pm-tag" part="base" data-variant=${variant ?? nothing} data-size=${this.size ?? nothing}
+        aria-pressed=${this.selected ? 'true' : 'false'} ?disabled=${this.disabled} @click=${this.#toggle}>${inner}</button>`;
+    }
+    return html`<span class="pm-tag" part="base" data-variant=${variant ?? nothing} data-size=${this.size ?? nothing}>
+      ${inner}
+      ${this.removable
+        ? html`<button type="button" class="pm-tag-remove" part="remove" aria-label=${`Remove ${this.#value}`} ?disabled=${this.disabled} @click=${this.#remove}>✕</button>`
+        : nothing}
+    </span>`;
+  }
+
+  #toggle() {
+    this.selected = !this.selected;
+    this.emit('pm-change', { selected: this.selected, value: this.#value });
+  }
+
+  #remove() {
+    if (this.emit('pm-remove', { value: this.#value })) this.remove();
+  }
+}
+
+defineElement('pm-tag', PmTag);

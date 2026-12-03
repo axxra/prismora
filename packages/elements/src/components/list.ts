@@ -1,0 +1,173 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, defineElement } from '../base';
+import listCss from '../styles/list';
+import { namedIcon } from '../named-icon';
+
+/**
+ * List of rows (settings, inboxes, contacts, search results). Rows have leading media, a heading, a description and
+ * trailing meta or actions. `divided` adds separators, `bordered` a frame.
+ * @tag pm-list
+ * @slot - `pm-list-item` elements.
+ * @example <pm-list bordered divided><pm-list-item heading="Ada Lovelace" description="ada@example.com"></pm-list-item></pm-list>
+ */
+export class PmList extends PmElement {
+  static override componentName = 'list';
+  static override styles = [...PmElement.styles, listCss, css`:host { display: block; }`];
+  static override properties: PropertyDeclarations = { divided: { type: Boolean, reflect: true }, bordered: { type: Boolean, reflect: true }, label: {} };
+  /** Lines between rows. */
+  declare divided: boolean;
+  /** Border around the list. */
+  declare bordered: boolean;
+  /** Accessible name of the list. */
+  declare label?: string;
+  constructor() { super(); this.divided = false; this.bordered = false; }
+  override render() {
+    return html`<div class="pm-list" part="base" role="list" aria-label=${this.label ?? nothing} ?data-divided=${this.divided} ?data-bordered=${this.bordered}><slot></slot></div>`;
+  }
+}
+
+/**
+ * One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.
+ *
+ * Swipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens
+ * the row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on
+ * swiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /
+ * `close()` control it from code.
+ * @tag pm-list-item
+ * @slot swipe-start - Actions revealed by swiping toward the end (e.g. Archive, Mark read).
+ * @slot swipe-end - Actions revealed by swiping toward the start (e.g. Delete).
+ * @fires pm-swipe - The row opened to a side (or closed: side is null). detail: { side }
+ * @slot start - Leading avatar, icon or checkbox.
+ * @slot - Extra content under the description.
+ * @slot end - Trailing meta, badge or actions.
+ * @fires pm-select - An interactive row was activated. detail: { value }
+ * @example <pm-list-item heading="Notifications" description="Email and push"><pm-switch slot="end" label="Notifications" hide-label></pm-switch></pm-list-item>
+ */
+export class PmListItem extends PmElement {
+  static override componentName = 'list-item';
+  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: 1px solid var(--pm-color-border); }`];
+  static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
+    heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
+    open: { reflect: true }, _drag: { state: true },
+  };
+  /** Which swipe actions are showing: `start`, `end`, or none. */
+  declare open?: 'start' | 'end' | null;
+  declare _drag?: number;
+  /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
+  declare iconStart?: string;
+  /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
+  declare iconEnd?: string;
+  declare heading?: string;
+  declare description?: string;
+  /** Make the whole row a link. */
+  declare href?: string;
+  declare value?: string;
+  /** Make the whole row a button. */
+  declare interactive: boolean;
+  declare selected: boolean;
+  declare disabled: boolean;
+  constructor() { super(); this.interactive = false; this.selected = false; this.disabled = false; }
+  override connectedCallback() {
+    super.connectedCallback();
+    this.setAttribute('role', 'listitem');
+    this.addEventListener('focusin', this.#onFocus);
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); document.removeEventListener('pointerdown', this.#outside, true); }
+
+  /** Hide the swipe actions. */
+  close() { this.open = null; }
+  get #hasSwipe() { return !!this.querySelector(':scope > [slot="swipe-start"], :scope > [slot="swipe-end"]'); }
+  /** +1 in left-to-right text, -1 in right-to-left (swipe offsets are logical). */
+  get #dir() { return getComputedStyle(this).direction === 'rtl' ? -1 : 1; }
+  #width(side: 'start' | 'end') { return this.renderRoot.querySelector<HTMLElement>(`.pm-list-actions[data-side="${side}"]`)?.offsetWidth ?? 0; }
+  #onFocus = (e: FocusEvent) => {
+    const slot = (e.target as Element).closest?.('[slot^="swipe-"]')?.getAttribute('slot');
+    if (slot === 'swipe-start' || slot === 'swipe-end') this.open = slot === 'swipe-start' ? 'start' : 'end';
+  };
+  #outside = (e: Event) => { if (!e.composedPath().includes(this)) this.close(); };
+  #start?: { x: number; y: number; base: number; id: number; swiping: boolean };
+  #onDown = (e: PointerEvent) => {
+    this.#swiped = false;
+    if (e.pointerType === 'mouse' || this.disabled || !e.isPrimary) return;
+    const base = this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0;
+    this.#start = { x: e.clientX, y: e.clientY, base, id: e.pointerId, swiping: false };
+  };
+  #onMove = (e: PointerEvent) => {
+    const s = this.#start;
+    if (!s || e.pointerId !== s.id) return;
+    const dx = (e.clientX - s.x) * this.#dir, dy = e.clientY - s.y;
+    if (!s.swiping) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { this.#start = undefined; return; } // scrolling the page
+      if (Math.abs(dx) < 8) return;
+      s.swiping = true;
+      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* pointer already released */ }
+    }
+    const max = this.#width('start'), min = -this.#width('end');
+    let x = s.base + dx;
+    // Rubber band past the actions.
+    if (x > max) x = max + (x - max) / 4; else if (x < min) x = min + (x - min) / 4;
+    this._drag = x;
+  };
+  #onUp = (e: PointerEvent) => {
+    const s = this.#start;
+    this.#start = undefined;
+    if (!s?.swiping || this._drag === undefined) return;
+    const x = this._drag;
+    this._drag = undefined;
+    const next = x > this.#width('start') / 2 && this.#width('start') ? 'start' : -x > this.#width('end') / 2 && this.#width('end') ? 'end' : null;
+    this.open = next;
+    // A swipe is not a tap: keep the row's link or button from activating (cleared by the next press).
+    this.#swiped = e.type === 'pointerup';
+  };
+  #swiped = false;
+  #onClick = {
+    handleEvent: (e: Event) => {
+      if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; }
+      if ((e.target as Element).closest?.('[slot^="swipe-"]')) queueMicrotask(() => this.close());
+      // A tap on an open row closes it instead of activating it.
+      else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); }
+    },
+    capture: true,
+  };
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (!changed.has('open')) return;
+    if (this.open) {
+      // One open row per list.
+      for (const other of this.parentElement?.querySelectorAll<PmListItem>(':scope > pm-list-item[open]') ?? []) if (other !== this) other.close();
+      document.addEventListener('pointerdown', this.#outside, true);
+    } else document.removeEventListener('pointerdown', this.#outside, true);
+    if (changed.get('open') !== undefined || this.open) this.emit('pm-swipe', { side: this.open ?? null });
+  }
+  #activate() { if (!this.disabled) this.emit('pm-select', { value: this.value ?? this.heading }); }
+  override render() {
+    const divided = this.parentElement?.hasAttribute('divided');
+    const hasStart = !!this.iconStart || !!this.querySelector(':scope > [slot="start"]');
+    const body = html`<span class="pm-list-start" part="start" ?hidden=${!hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${namedIcon(this.iconStart)}</slot></span>
+      <span class="pm-list-body">
+        ${this.heading ? html`<span class="pm-list-heading" part="heading">${this.heading}</span>` : nothing}
+        ${this.description ? html`<span class="pm-list-desc" part="description">${this.description}</span>` : nothing}
+        <slot></slot>
+      </span>`;
+    const end = html`<span class="pm-list-end" part="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>`;
+    const cls = 'pm-list-main';
+    const main = this.href && !this.disabled
+      ? html`<a class=${cls} href=${this.href} aria-current=${this.selected ? 'page' : nothing}>${body}</a>`
+      : this.interactive
+        ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
+        : html`<div class=${cls}>${body}</div>`;
+    const row = html`<div class="pm-list-item" part="base" ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+      ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
+    if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
+    const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);
+    return html`<div class="pm-list-swipe" part="swipe" ?data-divided=${divided} ?data-dragging=${this._drag !== undefined}
+        style="--_x: ${offset}px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>
+      <div class="pm-list-actions" part="actions-start" data-side="start"><slot name="swipe-start" @slotchange=${() => this.requestUpdate()}></slot></div>
+      <div class="pm-list-actions" part="actions-end" data-side="end"><slot name="swipe-end" @slotchange=${() => this.requestUpdate()}></slot></div>
+      ${row}
+    </div>`;
+  }
+}
+
+defineElement('pm-list', PmList);
+defineElement('pm-list-item', PmListItem);

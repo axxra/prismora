@@ -1,0 +1,38 @@
+/* Segmented control — <div class="pm-segmented" role="radiogroup"><button role="radio" aria-checked="true">…</button>…</div> */
+@layer pm.components {
+  :where(.pm-segmented) {
+    --_h: var(--pm-control-height-md);
+    position: relative;
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
+    background: var(--pm-color-bg-muted);
+    isolation: isolate;
+  }
+  :where(.pm-segmented[data-size="sm"]) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(.pm-segmented[data-size="lg"]) { --_h: var(--pm-control-height-lg); }
+  :where(.pm-segmented[data-full]) { display: flex; & > * { flex: 1; } }
+  :where(.pm-segment) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-block-size: calc(var(--_h) - 6px);
+    padding-inline: var(--pm-space-3);
+    border: 0;
+    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    background: transparent;
+    color: var(--pm-color-fg-muted);
+    font: inherit;
+    font-weight: var(--pm-font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
+    &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); }
+    &:is([aria-checked="true"], [data-checked]) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1), 0 0 0 1px var(--pm-color-border); }
+    &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
+  }
+  :where([data-surface="neumorphic"]) :where(.pm-segmented) { background: var(--pm-sf-bg); box-shadow: var(--pm-sf-inset, inset 2px 2px 4px var(--pm-shadow-color-soft)); }
+  @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
+}

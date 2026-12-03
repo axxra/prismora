@@ -1,0 +1,84 @@
+import { nextId, SafeHTMLElement, defineElement } from '../base';
+import { fallbackPosition } from '../position';
+import overlayCss from '../styles/overlay';
+import popoverCss from '../styles/popover';
+import tooltipCss from '../styles/tooltip';
+
+/**
+ * Tooltip for a trigger referenced by `for`.
+ *
+ * Uses `popover="hint"` + interest (hover/focus/long-press), hoverable and Esc-dismissible (WCAG 1.4.13). Sets
+ * `aria-describedby` (or `aria-labelledby` for icon-only triggers without a name).
+ * @tag pm-tooltip
+ * @attr {string} for - id of the trigger element.
+ * @slot - Tooltip text.
+ * @example <button id="bold" aria-label="Bold">B</button><pm-tooltip for="bold">Bold (⌘B)</pm-tooltip>
+ */
+export class PmTooltip extends SafeHTMLElement {
+  #trigger: HTMLElement | null = null;
+  #showTimer = 0;
+  #hideTimer = 0;
+  static get observedAttributes() { return ['for']; }
+
+  connectedCallback() {
+    this.classList.add('pm-tooltip');
+    if (!this.id) this.id = nextId('tip');
+    this.setAttribute('role', 'tooltip');
+    const probe = document.createElement('div');
+    probe.setAttribute('popover', 'hint');
+    this.setAttribute('popover', (probe as HTMLElement & { popover?: string }).popover === 'hint' ? 'hint' : 'manual');
+    this.addEventListener('pointerenter', () => clearTimeout(this.#hideTimer));
+    this.addEventListener('pointerleave', () => this.#scheduleHide());
+    queueMicrotask(() => this.#wire());
+  }
+  disconnectedCallback() { this.#unwire(); }
+  attributeChangedCallback() { if (this.isConnected) { this.#unwire(); this.#wire(); } }
+
+  #wire() {
+    const id = this.getAttribute('for');
+    const root = this.getRootNode() as Document | ShadowRoot;
+    this.#trigger = id ? (root.getElementById?.(id) ?? document.getElementById(id)) : (this.previousElementSibling as HTMLElement | null);
+    const t = this.#trigger;
+    if (!t) return;
+    const name = (t.getAttribute('aria-label') ?? t.textContent ?? '').trim();
+    const text = (this.textContent ?? '').trim();
+    if (!name && !t.hasAttribute('aria-labelledby')) t.setAttribute('aria-labelledby', this.id);
+    else if (name !== text && !t.hasAttribute('aria-describedby')) t.setAttribute('aria-describedby', this.id);
+    t.addEventListener('pointerenter', this.#scheduleShow);
+    t.addEventListener('pointerleave', this.#scheduleHide);
+    t.addEventListener('focusin', this.#showNow);
+    t.addEventListener('focusout', this.#scheduleHide);
+    t.addEventListener('keydown', this.#onKey);
+  }
+  #unwire() {
+    const t = this.#trigger;
+    if (!t) return;
+    t.removeEventListener('pointerenter', this.#scheduleShow);
+    t.removeEventListener('pointerleave', this.#scheduleHide);
+    t.removeEventListener('focusin', this.#showNow);
+    t.removeEventListener('focusout', this.#scheduleHide);
+    t.removeEventListener('keydown', this.#onKey);
+  }
+  #scheduleShow = () => {
+    clearTimeout(this.#hideTimer);
+    this.#showTimer = window.setTimeout(this.#showNow, 350);
+  };
+  #scheduleHide = () => {
+    clearTimeout(this.#showTimer);
+    this.#hideTimer = window.setTimeout(() => this.#hide(), 150);
+  };
+  #showNow = () => {
+    clearTimeout(this.#hideTimer);
+    if (!this.#trigger || this.matches(':popover-open')) return;
+    try {
+      (this as HTMLElement & { showPopover(o?: { source?: Element }): void }).showPopover({ source: this.#trigger });
+    } catch {
+      this.showPopover();
+    }
+    fallbackPosition(this, this.#trigger, this.dataset.side === 'bottom' ? 'bottom' : 'top');
+  };
+  #hide() { if (this.matches(':popover-open')) this.hidePopover(); }
+  #onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.#hide(); };
+}
+
+defineElement('pm-tooltip', PmTooltip, [overlayCss, popoverCss, tooltipCss]);

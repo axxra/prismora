@@ -1,0 +1,57 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { PmElement, type Size, defineElement } from '../base';
+import avatarCss from '../styles/avatar';
+
+/**
+ * Avatar with image + initials fallback.
+ * @tag pm-avatar
+ * @example <pm-avatar name="Ada Lovelace" src="/ada.jpg"></pm-avatar>
+ */
+export class PmAvatar extends PmElement {
+  static override componentName = 'avatar';
+  static override styles = [...PmElement.styles, avatarCss, css`:host { display: inline-flex; vertical-align: middle; position: relative; }
+    .pm-avatar-status { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: 28%; block-size: 28%; min-inline-size: 8px; min-block-size: 8px;
+      border-radius: 50%; border: 2px solid var(--pm-color-bg-surface); background: var(--pm-color-neutral-solid, gray); }
+    .pm-avatar-status[data-status='online'] { background: var(--pm-color-success-solid); }
+    .pm-avatar-status[data-status='away'] { background: var(--pm-color-warning-solid); }
+    .pm-avatar-status[data-status='busy'] { background: var(--pm-color-danger-solid); }
+    .pm-avatar-status[data-status='offline'] { background: var(--pm-color-bg-surface); box-shadow: inset 0 0 0 2px var(--pm-color-border-strong); }
+    @media (forced-colors: active) { .pm-avatar-status { forced-color-adjust: none; } }`];
+  static override properties: PropertyDeclarations = { src: {}, name: {}, size: { reflect: true }, shape: { reflect: true }, status: { reflect: true }, _failed: { state: true } };
+  /** Presence dot: online, away, busy or offline (included in the accessible name). */
+  declare status?: 'online' | 'away' | 'busy' | 'offline';
+  /** Image URL; falls back to initials from `name` if it fails to load. */
+  declare src?: string;
+  /** Full name: used for alt text and initials. */
+  declare name?: string;
+  declare size?: Size;
+  declare shape?: 'circle' | 'square';
+  declare _failed: boolean;
+
+  constructor() {
+    super();
+    this._failed = false;
+  }
+
+  get initials() {
+    return (this.name ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join('');
+  }
+
+  override render() {
+    const img = this.src && !this._failed;
+    return html`<span part="base" class="pm-avatar" data-size=${ifDefined(this.size)} data-shape=${ifDefined(this.shape)}
+      role="img" aria-label=${ifDefined(this.name ? (this.status ? `${this.name} (${this.status})` : this.name) : this.status)}>
+      ${img
+        ? html`<img src=${this.src!} alt="" loading="lazy" decoding="async" @error=${() => { this._failed = true; }} />`
+        : html`<span aria-hidden="true">${this.initials || '?'}</span>`}
+    </span>${this.status ? html`<span class="pm-avatar-status" part="status" data-status=${this.status} aria-hidden="true"></span>` : nothing}`;
+  }
+}
+
+defineElement('pm-avatar', PmAvatar);

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="../../packages/brand/favicon.svg"><title>Prismora — Web Components</title>
+  <link rel="stylesheet" href="../../packages/css/dist/prismora.css">
+  <script>
+    window.__errors = [];
+    addEventListener('error', (e) => window.__errors.push(e.message));
+    addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason)));
+  </script>
+  <script type="module" src="../../packages/elements/dist/prismora.standalone.js"></script>
+  <style>
+    body { padding: 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    section { padding: 1.25rem; border-radius: var(--pm-radius-2xl);
+      background: radial-gradient(circle at 10% 10%, var(--pm-accent-6), transparent 45%), radial-gradient(circle at 90% 90%, var(--pm-secondary-6), transparent 45%), var(--pm-color-bg-canvas); }
+  </style>
+</head>
+<body>
+  <section data-mode="light" class="pm-stack demo"></section>
+  <section data-mode="dark" class="pm-stack demo"></section>
+  <pre id="errors" style="grid-column: 1 / -1"></pre>
+  <template id="tpl">
+    <pm-card heading="Create project" description="Web components, same tokens, any framework." surface="glass">
+      <div class="pm-stack" style="--pm-gap: .9rem">
+        <pm-input label="Project name" name="name" required placeholder="Acme dashboard" hint="Lowercase, no spaces."></pm-input>
+        <pm-select label="Region" name="region"><option value="eu">Europe</option><option value="us" selected>United States</option></pm-select>
+        <pm-radio-group label="Plan" name="plan" value="pro" orientation="horizontal">
+          <pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio><pm-radio value="team">Team</pm-radio>
+        </pm-radio-group>
+        <div class="pm-cluster"><pm-checkbox checked>Private</pm-checkbox><pm-switch checked>Analytics</pm-switch></div>
+        <pm-slider label="Seats" value="12" max="50" show-value></pm-slider>
+        <pm-tabs label="Details" variant="pills">
+          <pm-tab>Overview</pm-tab><pm-tab>Members</pm-tab><pm-tab>Billing</pm-tab>
+          <pm-tab-panel><p class="pm-muted pm-text-sm">Overview panel content.</p></pm-tab-panel>
+          <pm-tab-panel><p class="pm-muted pm-text-sm">Members.</p></pm-tab-panel>
+          <pm-tab-panel><p class="pm-muted pm-text-sm">Billing.</p></pm-tab-panel>
+        </pm-tabs>
+        <pm-alert tone="warning" heading="Trial ends soon">Upgrade to keep your history.</pm-alert>
+        <div class="pm-cluster">
+          <pm-avatar name="Ada Lovelace"></pm-avatar><pm-avatar name="Grace Hopper" tone="secondary"></pm-avatar>
+          <pm-badge tone="success" dot>Active</pm-badge><pm-spinner size="sm"></pm-spinner>
+          <pm-progress value="70" label="Setup" style="flex:1"></pm-progress>
+        </div>
+        <pm-accordion single>
+          <pm-accordion-item heading="What is a surface?" open>Surfaces are token sets: flat, outline, gradient, glass and neumorphic.</pm-accordion-item>
+          <pm-accordion-item heading="Can I nest themes?">Yes — set data-theme or data-mode on any element.</pm-accordion-item>
+        </pm-accordion>
+      </div>
+      <pm-button-group slot="footer" label="Actions">
+        <pm-button variant="outline" tone="neutral">Cancel</pm-button>
+        <pm-button>Create</pm-button>
+      </pm-button-group>
+    </pm-card>
+  </template>
+  <script>
+    for (const s of document.querySelectorAll('.demo')) s.append(document.getElementById('tpl').content.cloneNode(true));
+    setTimeout(() => { document.getElementById('errors').textContent = 'errors: ' + JSON.stringify(window.__errors); }, 1500);
+  </script>
+</body>
+</html>

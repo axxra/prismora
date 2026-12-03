@@ -1,0 +1,31 @@
+// Bundles @prismora/elements for browsers (ESM). Lit is kept external for npm consumers
+// and bundled into a standalone CDN-style build for plain HTML.
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = join(import.meta.dir, '../packages/elements');
+const shared = { target: 'browser' as const, format: 'esm' as const, minify: true, sourcemap: 'linked' as const };
+
+const npm = await Bun.build({
+  ...shared,
+  // One entry per component so `@prismora/elements/<name>` ships only that element.
+  entrypoints: [
+    join(root, 'src/index.ts'),
+    join(root, 'src/define.ts'),
+    join(root, 'src/toast.ts'),
+    ...readdirSync(join(root, 'src/components')).map((f) => join(root, 'src/components', f)),
+  ],
+  outdir: join(root, 'dist'),
+  external: ['lit', 'lit/*', '@lit/*', '@prismora/*'],
+  splitting: true,
+});
+const standalone = await Bun.build({
+  ...shared,
+  entrypoints: [join(root, 'src/standalone.ts')],
+  outdir: join(root, 'dist'),
+  naming: 'prismora.standalone.js',
+});
+for (const r of [npm, standalone]) if (!r.success) { console.error(r.logs); process.exit(1); }
+const size = (await Bun.file(join(root, 'dist/prismora.standalone.js')).arrayBuffer()).byteLength;
+const gz = Bun.gzipSync(new Uint8Array(await Bun.file(join(root, 'dist/prismora.standalone.js')).arrayBuffer())).length;
+console.log(`elements: standalone ${(size / 1024).toFixed(1)} KB (${(gz / 1024).toFixed(1)} KB gzip)`);

@@ -1,0 +1,66 @@
+@layer pm.base {
+  :where(html) {
+    color: var(--pm-color-fg);
+    background: var(--pm-color-bg-canvas);
+    font-family: var(--pm-font-sans);
+    font-size: 100%;
+    line-height: var(--pm-line-height-normal);
+    accent-color: var(--pm-color-accent-solid);
+    scrollbar-color: var(--pm-color-border-strong) transparent;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* User text size: every rem-based token (type, space, controls) scales with the root size. */
+  :where(html[data-text-size="sm"]) { font-size: 93.75%; }
+  :where(html[data-text-size="lg"]) { font-size: 112.5%; }
+  :where(html[data-text-size="xl"]) { font-size: 125%; }
+  :where(h1, h2, h3, h4) {
+    font-family: var(--pm-font-display);
+    line-height: var(--pm-line-height-tight);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :where(h1) { font-size: var(--pm-font-size-4xl); font-weight: var(--pm-font-weight-bold); }
+  :where(h2) { font-size: var(--pm-font-size-3xl); font-weight: var(--pm-font-weight-bold); }
+  :where(h3) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-semibold); }
+  :where(h4) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
+  :where(p, li) { text-wrap: pretty; }
+  :where(a) { color: var(--pm-color-accent-text); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+  :where(a:hover) { text-decoration-thickness: 0.14em; }
+  :where(code, kbd, samp, pre) { font-family: var(--pm-font-mono); font-size: 0.92em; }
+  :where(hr) { border: 0; border-block-start: 1px solid var(--pm-color-border); margin-block: var(--pm-space-6); }
+  ::selection { background: var(--pm-color-selection); }
+
+  /* One consistent, high-contrast focus ring (≥ 3:1) for every interactive element. */
+  :where(:focus-visible) {
+    outline: 2px solid var(--pm-color-ring);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Touch & mobile ---------- */
+  /* Native-size hit targets on touch screens (44 px, Apple HIG / Material 48 dp ≈ 44 CSS px). */
+  @media (pointer: coarse) {
+    :where(:root) { --pm-touch-min: 2.75rem; --pm-touch-min-sm: 2.25rem; }
+    /* iOS zooms into fields with text under 16 px; keep form text at 16 px on touch screens. */
+    :where(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { font-size: max(1rem, 1em); }
+  }
+  /* No 300 ms double-tap delay and no grey tap flash on controls; content still pinch-zooms. */
+  :where(a, button, input, select, textarea, label, summary, [role="button"], [tabindex]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Notch / home-indicator safe areas (needs <meta name="viewport" content="…, viewport-fit=cover">). */
+  :where(:root) {
+    --pm-safe-top: env(safe-area-inset-top, 0px);
+    --pm-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --pm-safe-left: env(safe-area-inset-left, 0px);
+    --pm-safe-right: env(safe-area-inset-right, 0px);
+  }
+  /* Scroll chaining stops at overlays, so the page behind a sheet does not move. */
+  :where(dialog, [popover]) { overscroll-behavior: contain; }
+
+  /* Hidden popovers before any polyfill loads. */
+  @supports not selector(:popover-open) {
+    [popover]:not(.\:popover-open) { display: none; }
+  }
+}

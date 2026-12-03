@@ -1,0 +1,38 @@
+/** UI text; override any of it with the `strings` property (e.g. for translations). `{n}`-style placeholders are filled in. */
+export const DATA_TABLE_STRINGS = {
+  search: 'Search',
+  empty: 'No results',
+  selectAll: 'Select all rows on this page',
+  selectRow: 'Select row',
+  selected: '{n} selected',
+  selectAllMatching: 'Select all {n}',
+  clearSelection: 'Clear selection',
+  columns: 'Columns',
+  resetColumns: 'Reset columns',
+  exportCsv: 'Export CSV',
+  sortAsc: 'Sort ascending',
+  sortDesc: 'Sort descending',
+  clearSort: 'Clear sort',
+  pinStart: 'Pin to start',
+  pinEnd: 'Pin to end',
+  unpin: 'Unpin',
+  hide: 'Hide column',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+  groupBy: 'Group by this column',
+  ungroup: 'Remove grouping',
+  columnActions: '{label} column actions',
+  filter: 'Filter {label}',
+  all: 'All',
+  resize: 'Resize {label}',
+  expand: 'Show details',
+  total: 'Total',
+  range: '{from}–{to} of {total}',
+  pages: '{label} pages',
+  loadError: "Couldn't load data.",
+  retry: 'Retry',
+};
+export type DataTableStrings = typeof DATA_TABLE_STRINGS;
+
+/** Fill `{name}` placeholders in a UI string. */
+export const fillString = (s: string, v: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));

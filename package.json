@@ -1,0 +1,41 @@
+{
+  "name": "prismora",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "playgrounds/*"
+  ],
+  "scripts": {
+    "test": "bun test packages",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/elements --noEmit && tsc -p packages/mcp && bun run typecheck:wrappers",
+    "build": "bun run build:brand && bun run build:css && bun run build:elements && bun run manifest && bun run codegen",
+    "build:css": "bun tools/build-css.ts",
+    "build:brand": "bun tools/build-brand.ts",
+    "build:elements": "bun tools/build-elements.ts",
+    "manifest": "cd packages/elements && cem analyze --litelement --globs 'src/components/*.ts' --globs src/base.ts --outdir . && cd ../.. && bun tools/manifest.ts",
+    "codegen": "bun tools/codegen-wrappers.ts",
+    "typecheck:wrappers": "tsc -p packages/react && tsc -p packages/vue && tsc -p packages/solid && tsc -p packages/angular && cd packages/svelte && bunx svelte-check --tsconfig tsconfig.json --threshold error",
+    "test:e2e": "bun test tests",
+    "build:apps": "for p in react vue solid astro sveltekit; do (cd playgrounds/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
+    "test:update-screenshots": "UPDATE_SNAPSHOTS=1 bun test tests/visual.test.ts",
+    "check": "bun run build && bun run typecheck && bun run test && bun run build:apps && bun run test:e2e",
+    "dev": "cd apps/site && bun run dev"
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@prismora/color": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/motion": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "@prismora/tokens": "workspace:*",
+    "@types/bun": "latest",
+    "@types/pngjs": "^6.0.5",
+    "axe-core": "^4.14.1",
+    "pixelmatch": "^8.0.0",
+    "playwright-core": "^1.65.2",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.9.0"
+  }
+}

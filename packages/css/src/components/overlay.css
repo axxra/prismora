@@ -1,0 +1,31 @@
+/* Shared top-layer surface and enter/exit (dialog, drawer, popover, menu, tooltip, toast) */
+@layer pm.components {
+  /* Shared top-layer surface */
+  :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-toast) {
+    border: 1px solid var(--pm-sf-border);
+    background: var(--pm-sf-image), var(--pm-sf-bg);
+    backdrop-filter: var(--pm-sf-backdrop);
+    -webkit-backdrop-filter: var(--pm-sf-backdrop);
+    color: var(--pm-color-fg);
+    box-shadow: var(--pm-sf-shadow), var(--pm-elevation-4);
+  }
+  /* Overlays always need an opaque-enough fill even when the page surface is "outline". */
+  :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-toast)[data-surface="outline"],
+  :where([data-surface="outline"]) :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-toast) {
+    background: var(--pm-color-bg-surface);
+  }
+
+  /* Shared enter/exit for top-layer elements (guide: animate-to-from-top-layer) */
+  :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-tooltip, .pm-toast) {
+    opacity: 0;
+    transition-property: opacity, translate, scale, display, overlay;
+    transition-duration: var(--pm-duration-moderate);
+    transition-timing-function: var(--pm-ease-standard);
+    transition-behavior: allow-discrete;
+    @media (prefers-reduced-motion: reduce) { transition-duration: var(--pm-duration-fast); }
+  }
+  :is(.pm-dialog[open], .pm-drawer[open], :is(.pm-popover, .pm-menu, .pm-tooltip, .pm-toast):is(:popover-open, .\:popover-open)):where(:not([data-closing])) {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+  }
+}

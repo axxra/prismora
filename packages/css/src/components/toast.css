@@ -1,0 +1,81 @@
+/* Toast */
+@layer pm.components {
+  /* ---------- Toast: popover="manual" inside a labelled region ---------- */
+  :where(.pm-toaster) {
+    position: fixed;
+    z-index: var(--pm-z-toast);
+    inset-block-end: var(--pm-space-4);
+    inset-inline-end: var(--pm-space-4);
+    display: grid;
+    gap: var(--pm-space-2);
+    inline-size: min(24rem, 100vw - 2rem);
+    pointer-events: none;
+    & > * { pointer-events: auto; }
+  }
+  :where(.pm-toast) {
+    position: static;
+    inset: auto;
+    margin: 0;
+    display: none;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--pm-space-1) var(--pm-space-3);
+    align-items: start;
+    inline-size: 100%;
+    padding: var(--pm-space-4);
+    border-radius: var(--pm-radius-lg);
+    font-size: var(--pm-font-size-sm);
+    &:is(:popover-open, .\:popover-open) { display: grid; }
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 12px;
+      transition-timing-function: var(--pm-ease-spring);
+    }
+    & > :where(.pm-toast-icon) { color: var(--pm-tone-text); }
+    & > :where(.pm-toast-title) { font-weight: var(--pm-font-weight-semibold); }
+    & > :where(.pm-toast-body) { grid-column: 2; color: var(--pm-color-fg-muted); }
+    & > :where(.pm-toast-close) { grid-column: 3; grid-row: 1; }
+  }
+  :is(.pm-toast):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 0;
+      @starting-style { translate: 0 12px; }
+    }
+  }
+  /* Toast placed in the top layer: stacked by JS offsets (--pm-toast-offset) at the toaster's position. */
+  :where(.pm-toast[popover]) {
+    --_gap: var(--pm-space-4);
+    position: fixed;
+    inset: auto var(--_gap) calc(var(--_gap) + max(var(--pm-safe-bottom, 0px), var(--pm-bottom-inset, 0px)) + var(--pm-toast-offset, 0px)) auto;
+    inline-size: min(24rem, 100vw - 2rem);
+    touch-action: pan-y;
+    user-select: none;
+    @media (prefers-reduced-motion: no-preference) { transition-property: translate, opacity, inset, display, overlay; }
+  }
+  :where(.pm-toast[data-position^="top"]) {
+    inset-block: calc(var(--_gap) + var(--pm-safe-top, 0px) + var(--pm-toast-offset, 0px)) auto;
+    @media (prefers-reduced-motion: no-preference) { translate: 0 -12px; }
+  }
+  :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_gap) auto; }
+  :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
+  :is(.pm-toast[data-position^="top"]):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) { @starting-style { translate: 0 -12px; } }
+  }
+  :where(.pm-toast[data-swiping]) { transition: none; cursor: grabbing; }
+  :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }
+  :where(.pm-toast) > :where(.pm-toast-body[hidden]) { display: none; }
+  :where(.pm-toast-spinner) {
+    display: inline-block;
+    inline-size: 1.05em;
+    block-size: 1.05em;
+    border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+    border-block-start-color: currentColor;
+    border-radius: 50%;
+    vertical-align: -0.15em;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-toast-spin 0.8s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { animation: pm-toast-spin 2.4s linear infinite; }
+  }
+  @keyframes pm-toast-spin { to { rotate: 1turn; } }
+  /* Phones: full width with a small gutter (centred by restack()). */
+  @media (width < 40rem) {
+    :where(.pm-toast[popover][data-position$="center"]) { --_gap: var(--pm-space-2); inline-size: calc(100vw - 2 * var(--pm-space-2)); }
+  }
+}

@@ -1,0 +1,88 @@
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement } from '../base';
+import { FieldValidity } from '../field-validity';
+import fieldCss from '../styles/field';
+import ratingCss from '../styles/rating';
+
+const STAR = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg>`;
+
+/**
+ * Star rating. Radio-group keyboard behaviour; form-associated; `readonly` for display.
+ * @tag pm-rating
+ * @fires pm-change - Value changed. detail: { value }
+ * @example <pm-rating label="Rate this product" value="4"></pm-rating>
+ */
+export class PmRating extends PmElement {
+  static override componentName = 'rating';
+  static formAssociated = true;
+  static override styles = [...PmElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } :host([hidden]) { display: none; } .pm-field { justify-items: start; }`];
+  static override properties: PropertyDeclarations = {
+    value: { type: Number, reflect: true }, max: { type: Number }, name: { reflect: true }, label: {}, size: { reflect: true },
+    readonly: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, clearable: { type: Boolean }, _hover: { state: true },
+    hint: {}, error: {}, required: { type: Boolean, reflect: true },
+  };
+  declare value: number;
+  declare max: number;
+  declare name?: string;
+  declare label: string;
+  declare size?: 'sm' | 'md' | 'lg';
+  declare readonly: boolean;
+  declare disabled: boolean;
+  /** Choosing the current value again clears it. */
+  declare clearable: boolean;
+  /** Help text under the field, linked to it for screen readers. */
+  declare hint?: string;
+  /** Custom error message. Setting it marks the field invalid. */
+  declare error?: string;
+  /** The form cannot be submitted until a value is chosen. */
+  declare required: boolean;
+  declare _hover: number;
+  #internals = this.attachInternals();
+  #field = new FieldValidity(this, this.#internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled,
+    missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
+  });
+  #default = 0;
+  constructor() { super(); this.value = 0; this.max = 5; this.label = 'Rating'; this.readonly = false; this.disabled = false; this.clearable = false; this.required = false; this._hover = 0; }
+
+  override connectedCallback() { super.connectedCallback(); this.#default = Number(this.getAttribute('value') ?? 0); }
+  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formStateRestoreCallback(v: string) { this.value = Number(v); }
+  formDisabledCallback(d: boolean) { this.disabled = d; }
+  protected override updated() { this.#internals.setFormValue(this.value ? String(this.value) : null); }
+
+  #set(v: number, focus = false) {
+    if (this.readonly || this.disabled) return;
+    const next = this.clearable && v === this.value ? 0 : Math.max(0, Math.min(this.max, v));
+    if (next !== this.value) { this.value = next; this.#field.touch(); this.emit('pm-change', { value: next }); }
+    if (focus) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+  }
+
+  #onKey(e: KeyboardEvent) {
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const d = { ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1 }[e.key];
+    if (d) { e.preventDefault(); this.#set(Math.max(1, this.value + d), true); }
+    else if (e.key === 'Home') { e.preventDefault(); this.#set(1, true); }
+    else if (e.key === 'End') { e.preventDefault(); this.#set(this.max, true); }
+  }
+
+  override render() {
+    const shown = this._hover || this.value;
+    if (this.readonly) {
+      return html`<span class="pm-rating" part="base" data-readonly data-size=${this.size ?? nothing} role="img" aria-label=${`${this.label}: ${this.value} out of ${this.max}`}>
+        ${Array.from({ length: this.max }, (_, i) => html`<span class="pm-rating-star" ?data-on=${i < this.value}>${STAR}</span>`)}</span>`;
+    }
+    const focusIndex = Math.max(0, this.value - 1);
+    const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${this.label} data-size=${this.size ?? nothing}
+        aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.#field.invalid ? 'true' : nothing}
+        aria-describedby=${this.#field.describedBy ?? nothing}
+        aria-disabled=${this.disabled ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
+      ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
+        aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${`${i + 1} star${i ? 's' : ''}`} tabindex=${i === focusIndex ? 0 : -1}
+        ?data-on=${i < shown} ?disabled=${this.disabled} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
+    </div>`;
+    return this.hint || this.#field.message ? html`<div class="pm-field" part="field">${group}${this.#field.messages()}</div>` : group;
+  }
+}
+
+defineElement('pm-rating', PmRating);

@@ -1,0 +1,136 @@
+# Prismora — contributor & agent guide
+
+Prismora is a framework-agnostic design system: one seed color is refracted into
+full light/dark/custom themes, five surface styles, and a motion system, delivered
+as layered CSS + Lit web components + generated framework wrappers.
+
+The full Stage 1 plan lives in `docs/PLAN.md`.
+
+## Toolchain
+- **Bun only** (no Node/pnpm on the dev machine). Use `bun install`, `bun test`, `bun run <script>`, `bunx <bin>`.
+- TypeScript strict. Shared config: `tsconfig.base.json`.
+
+## Layout
+| Path | Package | Purpose |
+|---|---|---|
+| `packages/color` | `@prismora/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
+| `packages/tokens` | `@prismora/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
+| `packages/css` | `@prismora/css` | Layered CSS: reset, base, themes, surfaces, components, utilities |
+| `packages/motion` | `@prismora/motion` | Motion tokens, spring `linear()` easings, presets |
+| `packages/theme` | `@prismora/theme` | `defineTheme()` / `createTheme()`, switcher, no-FOUC script |
+| `packages/elements` | `@prismora/elements` | Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns` |
+| `packages/{react,vue,svelte,solid,angular}` | `@prismora/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand |
+| `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name |
+| `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
+| `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
+| `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
+| `packages/cli` | `prismora` | CLI: init, theme generate/build/import/export, add, list, tokens, validate, doctor |
+| `apps/site` | — | SvelteKit (adapter-static) docs, showcase, online theme generator |
+| `playgrounds/*` | — | Integration apps: html, react, vue, solid, astro, sveltekit |
+| `tests/` | — | Browser tests: frameworks, a11y (axe), visual, site/generator, site-wide crawl, size budgets |
+
+### Inside `packages/elements/src`
+| Path | Holds |
+|---|---|
+| `components/<name>.ts` | One custom element per file (its public entry point, `@prismora/elements/<name>`) |
+| `<feature>/` (e.g. `data-table/`) | A large element's internals: `types.ts`, `strings.ts`, `icons.ts` and DOM-free `logic.ts` with unit tests. Keep the element file to state, events and rendering |
+| `base.ts`, `form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
+| `field-validity.ts` | Hint / error / required for form controls that build their own markup (not `FormControl`): same markup, ids and timing |
+| `named-icon.ts` | `icon` / `icon-start` / `icon-end` attributes: a registered icon rendered as the slot's fallback |
+| `remote.ts` | Server data for any element: `RemoteRequest` (debounce, abort, stale-response guard, loading/pending/error, retry), `buildUrl`, `fetchJson`, `pick`, `field` |
+| `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
+| `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
+| `catalog.ts`, `patterns.ts` | Demo markup, framework snippets and page patterns (DOM-free) |
+| `styles/` | **Generated** from `packages/css` by `tools/build-css.ts`; never edit |
+
+## Commands
+| Command | Does |
+|---|---|
+| `bun run build` | brand → CSS → elements → manifest → wrapper codegen |
+| `bun run typecheck` | all packages, MCP/CLI and every wrapper (svelte-check included) |
+| `bun run test` | unit tests (`packages/*/test`) |
+| `bun run build:apps` | builds the 5 framework playgrounds and the site |
+| `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`) |
+| `bun run check` | everything above, in order — run before calling work done |
+| `bun run dev` | docs site dev server |
+
+When a component API changes: edit `packages/elements/src`, then `bun run build` (manifest + wrappers regenerate),
+update its demo in `packages/elements/src/catalog.ts`. Intentional visual changes: `bun run test:update-screenshots`.
+
+## Tree-shaking architecture (keep it intact)
+- One element (or parent + children) per file in `packages/elements/src/components/<name>.ts`; it calls
+  `defineElement(tag, Class)` at the bottom, so importing `@prismora/elements/<name>` registers exactly that element.
+- Component CSS lives in `packages/css/src/components/<name>.css`, one file per component. Add the name to `ORDER` in
+  `tools/build-css.ts` (the build fails otherwise); it generates `packages/elements/src/styles/<name>.ts` for shadow roots.
+  Elements import only the stylesheets they render (`foundation` comes from `PmElement`).
+- Light-DOM elements pass their CSS to `defineElement(tag, Class, [css])` so it is adopted by the document on first use.
+- `toast.ts`, `id.ts`, `register.ts`, `floating.ts` must stay free of Lit and of side effects (the toast budget test checks it).
+- New elements: add to `registry.ts` (`TAGS`) and `index.ts`, add a catalog entry (the MCP test fails if one is missing),
+  and cover behaviour in `tests/components.test.ts` (fixture: `tests/fixtures/components.html`).
+- Icons: one named export each in `packages/icons/src/icons.ts`; never import `@prismora/icons/all` from library code.
+- Typography: families are roles (`--pm-font-sans` UI, `-display` headings, `-serif`, `-mono`, `-body` long-form text). Use tokens and `.pm-*` text utilities; never hard-code font names in components. A new pairing goes in `FONT_PAIRINGS` and its `packages/fonts/css/pairing-<id>.css` (the fonts test checks they match).
+- `tests/treeshake.test.ts` builds real Vite bundles per import and enforces per-import budgets.
+
+## CSS conventions (from Modern Web Guidance)
+- Token prefix `--pm-`. Tiers: primitive → semantic → UI → component.
+- Layer order: `@layer pm.reset, pm.base, pm.tokens, pm.themes, pm.surfaces, pm.components, pm.utilities;`
+- Use `:where()` to keep specificity flat; no BEM; no `*` global resets; logical properties.
+- Generate palettes in JS (`@prismora/color`). Do **not** derive tints with CSS relative-color lightness;
+  runtime tints use `color-mix(in oklab, …)` — never `in oklch` when mixing with white/black/gray.
+- Contrast: text ≥ 4.5:1, UI boundaries/state indicators ≥ 3:1. Provide `@media (forced-colors: active)` fallbacks.
+- Web components are themed via inherited custom properties, `::part`, and `:state()`. Never `:host-context()`.
+- Motion: animate `transform`/`opacity`; handle `prefers-reduced-motion` per rule (nest the media query);
+  never globally zero animation durations; always preserve the final state.
+
+## Mobile (one markup, two modes)
+- Default is responsive web. `mobile` (attribute on `<html>`, an area or a component; `setMobile(true)` in JS) turns on native-style patterns on phones. Resolve it with `isMobile(el)` / `isCompact(el)` from `packages/elements/src/sheet.ts`, never read `matchMedia` directly in a component.
+- Bottom sheets use `[data-sheet]` (`sheet.css`) and `enableSheetDrag()`; component-specific phone layouts use `mobile-variant`.
+- Never add separate mobile components; adapt the existing one. Touch gestures (`pm-list-item` swipe actions,
+  `pm-pull-refresh`, sheet drag) always have a non-gesture path: focus, an invoker command or a method.
+- `tests/mobile.test.ts` covers both modes on an iPhone profile.
+
+## Browser support policy
+- Baseline **Widely available** features: use freely.
+- Newly available / limited features are **progressive enhancement only**, each with a fallback:
+  customizable select (`appearance: base-select`), anchor positioning, container style queries,
+  scroll-driven animations, `sibling-index()`, `corner-shape`, `interpolate-size`.
+- Fallbacks must be lightweight custom CSS/JS (no polyfill dependencies) unless agreed otherwise.
+
+## Component API contract (every component)
+`variant` (solid|soft|outline|ghost|link) · `tone` (accent|neutral|success|warning|danger|info) ·
+`size` (xs|sm|md|lg|xl) · `surface` (flat|outline|gradient|glass|neumorphic) · `radius` · `density` · `motion`.
+Same names in HTML attributes, CSS `data-*` class API, and every framework wrapper.
+Icons by name: `icon-start` / `icon-end` where a component has start/end slots, `icon` where it has one icon
+slot (`pm-button`'s boolean `icon` means icon-only). Every form control has `label`, `hint`, `error`, `required`,
+`disabled` and a form value; interactive components have `disabled`.
+
+Server data (`remote.ts`): elements that list or search data take `src` (URL template, `{query}` / `{value}`
+placeholders, JSON response) **or** a `loader` property (`async (query, { signal }) => data`), a `*-path` attribute
+for where the list sits in the response, `*-key` attributes for field names, and a `map*` property for full
+control. They debounce typing, abort superseded requests, ignore stale responses, show loading / error + Retry,
+and fire `pm-load` / `pm-load-error`. Today: combobox, command, data-table (server paging/sort/filter, `total-path`),
+select (options once) and tree (lazy children). Never fetch in a component without `RemoteRequest` or an abort signal.
+
+Counts: `count`, `max` (default 99 → "99+"), hidden at 0 unless `show-zero`, and `count-label` / `label` with
+`{count}` for screen readers; the visual badge is `aria-hidden`. Use `pm-indicator` to put a count or dot on any
+icon, button or avatar.
+
+Rules that tests enforce:
+- Elements must stay importable without a DOM (SSR): extend `SafeHTMLElement`/`PmElement`, never bare `HTMLElement`; touch `document` only inside methods.
+- Inherited tokens that use `var()` resolve where they are declared: anything derived from colours must be
+  re-declared in every theme scope (`buildThemeCss` does this for `--pm-tone-*` and elevations).
+- Svelte 5 wrappers take named slots as snippet props (`{#snippet footer()}`), because Svelte drops `slot="…"` through components.
+- Every page must pass axe (WCAG 2.2 AA), including 24×24 px minimum targets.
+- Docs come from JSDoc (`packages/elements/test/docs.test.ts`): the first paragraph is a one-sentence summary
+  (20–200 chars) used as the page intro, in llms.txt and in tooltips; details go in later paragraphs. Every
+  attribute, event, slot and CSS part needs a description; attributes shared through base classes are described
+  there (or in `SHARED_DOCS` in `tools/manifest.ts`). Enum attribute values are read from string-literal type
+  aliases in the source; arrays and objects are typed `json` with their TypeScript type.
+- Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
+  no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.
+
+## Resource-safety notes
+- `packages/mcp` registers tools through a loosely typed `tool()` alias. Do not switch back to the SDK's generic
+  `server.registerTool` typing: its zod-shape inference makes `tsc` use more than 3 GB of RAM and can freeze dev machines.
+  Inputs are still validated at runtime by the zod schemas.
+- Run heavy checks one at a time (typecheck, site build, browser tests), not in parallel.

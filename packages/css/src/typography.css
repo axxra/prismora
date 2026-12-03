@@ -1,0 +1,154 @@
+/* Typography: long-form prose and text utilities. Families, sizes, weights, leading, tracking and measure are
+   tokens (--pm-font-*, --pm-font-size-*, --pm-font-weight-*, --pm-line-height-*, --pm-tracking-*, --pm-measure-*);
+   switch every family at once with data-font="<pairing>" on any element. */
+@layer pm.components {
+  /* ---------- Prose: <article class="pm-prose"> for Markdown/CMS output ---------- */
+  :where(.pm-prose) {
+    max-inline-size: var(--pm-prose-measure, var(--pm-measure-normal));
+    font-family: var(--pm-font-body);
+    font-size: var(--pm-prose-size, var(--pm-font-size-md));
+    line-height: var(--pm-line-height-relaxed);
+    color: var(--pm-color-fg);
+    overflow-wrap: break-word;
+    hyphens: auto;
+
+    & > :where(* + *) { margin-block-start: 1.1em; }
+    & :where(h1, h2, h3, h4, h5, h6) {
+      font-family: var(--pm-font-display);
+      line-height: var(--pm-line-height-tight);
+      letter-spacing: var(--pm-tracking-tight);
+      text-wrap: balance;
+      scroll-margin-block-start: 5rem;
+    }
+    & :where(h1) { font-size: var(--pm-font-size-4xl); font-weight: var(--pm-font-weight-bold); }
+    & :where(h2) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); margin-block-start: 2em; }
+    & :where(h3) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); margin-block-start: 1.6em; }
+    & :where(h4, h5, h6) { font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); margin-block-start: 1.4em; }
+    & :where(h1, h2, h3, h4, h5, h6) + :where(*) { margin-block-start: 0.6em; }
+    & :where(p, li) { text-wrap: pretty; }
+    & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
+    & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-color-fg); }
+    & :where(a) { color: var(--pm-color-accent-text); text-decoration-line: underline; text-underline-offset: 0.2em; }
+    & :where(ul, ol) { padding-inline-start: 1.4em; }
+    & :where(li + li, li > ul, li > ol) { margin-block-start: 0.4em; }
+    & :where(li::marker) { color: var(--pm-color-fg-muted); }
+    & :where(ol > li::marker) { font-variant-numeric: tabular-nums; }
+    & :where(blockquote) {
+      margin-inline: 0;
+      padding-inline-start: 1em;
+      border-inline-start: 3px solid var(--pm-color-accent-border);
+      color: var(--pm-color-fg-muted);
+      font-style: italic;
+    }
+    & :where(hr) { border: 0; border-block-start: 1px solid var(--pm-color-border); margin-block: 2.5em; }
+    & :where(code):not(:where(pre *)) {
+      padding: 0.12em 0.36em;
+      border-radius: var(--pm-radius-xs, 4px);
+      background: var(--pm-color-bg-muted);
+      font-family: var(--pm-font-mono);
+      font-size: 0.88em;
+    }
+    & :where(pre) {
+      padding: 1em 1.2em;
+      border: 1px solid var(--pm-color-border);
+      border-radius: var(--pm-radius-lg);
+      background: var(--pm-color-bg-subtle);
+      font-family: var(--pm-font-mono);
+      font-size: 0.85em;
+      line-height: var(--pm-line-height-normal);
+      overflow-x: auto;
+      tab-size: 2;
+    }
+    & :where(kbd) {
+      padding: 0.1em 0.4em;
+      border: 1px solid var(--pm-color-border-strong);
+      border-block-end-width: 2px;
+      border-radius: var(--pm-radius-sm);
+      font-family: var(--pm-font-sans);
+      font-size: 0.85em;
+    }
+    & :where(mark) { background: var(--pm-color-warning-soft); color: inherit; padding-inline: 0.15em; border-radius: 2px; }
+    & :where(abbr[title]) { text-decoration: underline dotted; cursor: help; }
+    & :where(img, video, svg, canvas, iframe) { max-inline-size: 100%; block-size: auto; border-radius: var(--pm-radius-md); }
+    & :where(figure) { margin-inline: 0; }
+    & :where(figcaption) { margin-block-start: 0.6em; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; }
+    & :where(table) { inline-size: 100%; border-collapse: collapse; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+    & :where(th, td) { padding: 0.55em 0.7em; border-block-end: 1px solid var(--pm-color-border); text-align: start; vertical-align: top; }
+    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
+    & :where(dt) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(dd) { margin-inline-start: 1.2em; color: var(--pm-color-fg-muted); }
+    & :where(details) { padding: 0.6em 0.9em; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); }
+    & :where(summary) { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }
+
+    &:where([data-size="sm"]) { --pm-prose-size: var(--pm-font-size-sm); }
+    &:where([data-size="lg"]) { --pm-prose-size: var(--pm-font-size-lg); }
+    &:where([data-measure="narrow"]) { --pm-prose-measure: var(--pm-measure-narrow); }
+    &:where([data-measure="wide"]) { --pm-prose-measure: var(--pm-measure-wide); }
+    &:where([data-measure="none"]) { --pm-prose-measure: none; }
+    /* Narrow screens: tables scroll inside the text column instead of widening the page. */
+    @media (width < 40rem) { & :where(table) { display: block; overflow-x: auto; } }
+  }
+}
+
+@layer pm.utilities {
+  /* ---------- Families ---------- */
+  .pm-font-sans { font-family: var(--pm-font-sans); }
+  .pm-font-serif { font-family: var(--pm-font-serif); }
+  .pm-font-display { font-family: var(--pm-font-display); }
+  .pm-font-mono { font-family: var(--pm-font-mono); }
+  .pm-font-body { font-family: var(--pm-font-body); }
+
+  /* ---------- Sizes (fluid: larger steps shrink slightly on small screens) ---------- */
+  .pm-text-2xs { font-size: calc(var(--pm-font-size-xs) * 0.9); }
+  .pm-text-md { font-size: var(--pm-font-size-md); }
+  .pm-text-lg { font-size: var(--pm-font-size-lg); }
+  .pm-text-xl { font-size: var(--pm-font-size-xl); }
+  .pm-text-2xl { font-size: var(--pm-font-size-2xl); line-height: var(--pm-line-height-snug); }
+  .pm-text-3xl { font-size: var(--pm-font-size-3xl); line-height: var(--pm-line-height-tight); }
+  .pm-text-4xl { font-size: var(--pm-font-size-4xl); line-height: var(--pm-line-height-tight); }
+  .pm-text-5xl { font-size: var(--pm-font-size-5xl); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tighter); }
+  /* Headings by look, independent of the element (keep h1–h6 for document structure). */
+  .pm-display { font-family: var(--pm-font-display); font-size: var(--pm-font-size-5xl); font-weight: var(--pm-font-weight-bold); line-height: 1.05; letter-spacing: var(--pm-tracking-tighter); text-wrap: balance; }
+  .pm-heading { font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-semibold); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
+  .pm-lead { font-size: var(--pm-font-size-lg); line-height: var(--pm-line-height-relaxed); color: var(--pm-color-fg-muted); text-wrap: pretty; }
+  .pm-eyebrow { font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-widest); text-transform: uppercase; color: var(--pm-color-accent-text); }
+  .pm-caption { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+
+  /* ---------- Weight, style, leading, tracking ---------- */
+  .pm-weight-regular { font-weight: var(--pm-font-weight-regular); }
+  .pm-weight-medium { font-weight: var(--pm-font-weight-medium); }
+  .pm-weight-semibold { font-weight: var(--pm-font-weight-semibold); }
+  .pm-weight-bold { font-weight: var(--pm-font-weight-bold); }
+  .pm-italic { font-style: italic; }
+  .pm-leading-tight { line-height: var(--pm-line-height-tight); }
+  .pm-leading-snug { line-height: var(--pm-line-height-snug); }
+  .pm-leading-normal { line-height: var(--pm-line-height-normal); }
+  .pm-leading-relaxed { line-height: var(--pm-line-height-relaxed); }
+  .pm-tracking-tight { letter-spacing: var(--pm-tracking-tight); }
+  .pm-tracking-wide { letter-spacing: var(--pm-tracking-wide); }
+  .pm-uppercase { text-transform: uppercase; letter-spacing: var(--pm-tracking-wider); }
+
+  /* ---------- Colour, alignment, wrapping ---------- */
+  .pm-text-fg { color: var(--pm-color-fg); }
+  .pm-text-accent { color: var(--pm-color-accent-text); }
+  .pm-text-success { color: var(--pm-color-success-text); }
+  .pm-text-warning { color: var(--pm-color-warning-text); }
+  .pm-text-danger { color: var(--pm-color-danger-text); }
+  .pm-text-start { text-align: start; }
+  .pm-text-center { text-align: center; }
+  .pm-text-end { text-align: end; }
+  .pm-balance { text-wrap: balance; }
+  .pm-pretty { text-wrap: pretty; }
+  .pm-nowrap { white-space: nowrap; }
+  .pm-measure { max-inline-size: var(--pm-measure-normal); }
+  .pm-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+  .pm-line-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--pm-lines, 2);
+    line-clamp: var(--pm-lines, 2);
+    overflow: hidden;
+  }
+  .pm-tabular { font-variant-numeric: tabular-nums; }
+  .pm-slashed-zero { font-variant-numeric: slashed-zero; }
+}

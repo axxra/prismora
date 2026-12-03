@@ -1,0 +1,164 @@
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, nextId, type Size } from '../base';
+import fieldCss from '../styles/field';
+
+export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+/**
+ * Form-associated base: label/hint/error wiring, validity mirroring, form reset/restore.
+ * @fires pm-input - On every value change while editing. detail: { value }
+ * @fires pm-change - When the value is committed. detail: { value }
+ * Label, hint and error render inside the same shadow root as the control so ARIA ids resolve.
+ */
+export class PmFormControl extends PmElement {
+  static formAssociated = true;
+  static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
+  static override styles = [...PmElement.styles, fieldCss,
+    css`
+      :host { display: block; }
+      :host([hidden]) { display: none; }
+    `,
+  ];
+
+  static override properties: PropertyDeclarations = {
+    name: { reflect: true },
+    value: {},
+    label: {},
+    hint: {},
+    error: {},
+    size: { reflect: true },
+    required: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readonly: { type: Boolean, reflect: true },
+    hideLabel: { type: Boolean, attribute: 'hide-label' },
+  };
+
+  /** Form field name: the value is submitted under it. */
+  declare name?: string;
+  /** Current value (submitted with the form). */
+  declare value: string;
+  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  declare label?: string;
+  /** Help text under the field, linked to it for screen readers. */
+  declare hint?: string;
+  /** Custom error message. Setting it marks the control invalid. */
+  declare error?: string;
+  /** Control size. */
+  declare size?: Size;
+  /** The form cannot be submitted until this has a value. */
+  declare required: boolean;
+  /** Not interactive and not submitted. */
+  declare disabled: boolean;
+  /** Focusable and submitted, but not editable. */
+  declare readonly: boolean;
+  /** Hide the label visually; it stays the accessible name. */
+  declare hideLabel: boolean;
+
+  protected internals = this.attachInternals();
+  protected controlId = nextId('ctl');
+  #defaultValue = '';
+  #touched = false;
+
+  constructor() {
+    super();
+    this.value = '';
+    this.required = false;
+    this.disabled = false;
+    this.readonly = false;
+    this.hideLabel = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#defaultValue = this.getAttribute('value') ?? '';
+    if (!this.value) this.value = this.#defaultValue;
+  }
+
+  protected get control(): NativeControl | null {
+    return this.renderRoot?.querySelector<NativeControl>('[data-control]') ?? null;
+  }
+
+  get form() { return this.internals.form; }
+  get validity() { return this.internals.validity; }
+  get validationMessage() { return this.internals.validationMessage; }
+  checkValidity() { return this.internals.checkValidity(); }
+  reportValidity() { this.#touched = true; this.requestUpdate(); return this.internals.reportValidity(); }
+  override focus(options?: FocusOptions) { this.control?.focus(options); }
+
+  formResetCallback() {
+    this.value = this.#defaultValue;
+    this.#touched = false;
+  }
+  formStateRestoreCallback(state: string) { this.value = state; }
+  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    this.syncFormValue();
+    this.syncValidity();
+  }
+
+  protected syncFormValue() {
+    this.internals.setFormValue(this.value, this.value);
+  }
+
+  protected syncValidity() {
+    const c = this.control;
+    if (!c) return;
+    if (this.error) {
+      this.internals.setValidity({ customError: true }, this.error, c);
+    } else if (!c.validity.valid) {
+      // Browsers can report an invalid state before they have a message (e.g. a control inside a hidden or
+      // re-rendering subtree); setValidity throws on an empty message, so fall back to a generic one.
+      this.internals.setValidity(c.validity, c.validationMessage || (c.validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.'), c);
+    } else {
+      this.internals.setValidity({});
+    }
+  }
+
+  protected get showInvalid() {
+    return Boolean(this.error) || (this.#touched && !this.internals.validity.valid);
+  }
+
+  protected onInput(e: Event) {
+    this.value = (e.target as NativeControl).value;
+    this.emit('pm-input', { value: this.value });
+  }
+
+  protected onChange() {
+    this.#touched = true;
+    this.requestUpdate();
+    this.emit('pm-change', { value: this.value });
+  }
+
+  protected onBlur() {
+    this.#touched = true;
+    this.requestUpdate();
+  }
+
+  /** Field chrome around a control template. */
+  protected field(control: unknown) {
+    const hintId = `${this.controlId}-hint`;
+    const errId = `${this.controlId}-err`;
+    const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
+    return html`<div class="pm-field" part="field">
+      ${this.label
+        ? html`<label for=${this.controlId} part="label" class=${this.hideLabel ? 'pm-visually-hidden' : ''}
+            >${this.label}</label
+          >`
+        : nothing}
+      ${control}
+      ${this.hint ? html`<span class="pm-hint" id=${hintId} part="hint">${this.hint}</span>` : nothing}
+      <span class="pm-error" id=${errId} part="error" ?hidden=${!message} role=${message ? 'alert' : nothing}
+        >${message}</span
+      >
+    </div>`;
+  }
+
+  protected describedBy() {
+    const ids = [];
+    if (this.hint) ids.push(`${this.controlId}-hint`);
+    if (this.showInvalid) ids.push(`${this.controlId}-err`);
+    return ids.length ? ids.join(' ') : undefined;
+  }
+}

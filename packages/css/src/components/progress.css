@@ -1,0 +1,37 @@
+/* Progress */
+@layer pm.components {
+  /* ---------- Progress ---------- */
+  :where(.pm-progress) {
+    --_h: 0.5rem;
+    appearance: none;
+    inline-size: 100%;
+    block-size: var(--_h);
+    border: 0;
+    border-radius: 999px;
+    background: var(--pm-color-bg-active);
+    color: var(--pm-tone-solid);
+    overflow: hidden;
+    box-shadow: var(--pm-sf-control-shadow, none);
+    &::-webkit-progress-bar { background: transparent; }
+    &::-webkit-progress-value {
+      background: var(--pm-sf-solid-image, none), var(--pm-tone-solid);
+      border-radius: 999px;
+      @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-slow) var(--pm-ease-standard); }
+    }
+    &::-moz-progress-bar { background: var(--pm-tone-solid); border-radius: 999px; }
+    /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */
+    &:indeterminate {
+      background: linear-gradient(90deg, transparent, var(--pm-tone-solid), transparent) 0 0 / 40% 100% no-repeat, var(--pm-color-bg-active);
+      animation: pm-progress-slide 1.2s var(--pm-ease-standard) infinite;
+      @media (prefers-reduced-motion: reduce) { animation-duration: 6s; }
+      &::-webkit-progress-value { background: transparent; }
+      &::-moz-progress-bar { background: transparent; }
+    }
+  }
+  :where(.pm-progress[data-size="sm"]) { --_h: 0.25rem; }
+  :where(.pm-progress[data-size="lg"]) { --_h: 0.75rem; }
+  @keyframes pm-progress-slide {
+    from { background-position: -40% 0, 0 0; }
+    to { background-position: 140% 0, 0 0; }
+  }
+}

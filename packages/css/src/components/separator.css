@@ -1,0 +1,19 @@
+/* Separator — <div class="pm-separator" role="separator">optional label</div> */
+@layer pm.components {
+  :where(.pm-separator) {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-3);
+    color: var(--pm-color-fg-muted);
+    font-size: var(--pm-font-size-xs);
+    &::before, &::after { content: ""; flex: 1; border-block-start: 1px solid var(--pm-color-border); }
+    &:is(:empty, [data-empty]) { gap: 0; }
+    &:is(:empty, [data-empty])::after { display: none; }
+  }
+  :where(.pm-separator[aria-orientation="vertical"]) {
+    flex-direction: column;
+    align-self: stretch;
+    min-block-size: 1em;
+    &::before, &::after { border-block-start: 0; border-inline-start: 1px solid var(--pm-color-border); }
+  }
+}

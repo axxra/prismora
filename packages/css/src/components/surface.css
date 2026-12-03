@@ -1,0 +1,21 @@
+/* Surface */
+@layer pm.components {
+  /* ---------- Surface container (applies the active surface style) ---------- */
+  :where(.pm-surface, .pm-card) {
+    border: 1px solid var(--pm-sf-border);
+    border-radius: var(--pm-radius-xl);
+    background: var(--pm-sf-image), var(--pm-sf-bg);
+    box-shadow: var(--pm-sf-shadow);
+    backdrop-filter: var(--pm-sf-backdrop);
+    -webkit-backdrop-filter: var(--pm-sf-backdrop);
+    color: var(--pm-color-fg);
+    corner-shape: squircle;
+  }
+  /* Elevation override */
+  :where([data-elevation="0"]) { --pm-sf-shadow: none; }
+  :where([data-elevation="1"]) { --pm-sf-shadow: var(--pm-elevation-1); }
+  :where([data-elevation="2"]) { --pm-sf-shadow: var(--pm-elevation-2); }
+  :where([data-elevation="3"]) { --pm-sf-shadow: var(--pm-elevation-3); }
+  :where([data-elevation="4"]) { --pm-sf-shadow: var(--pm-elevation-4); }
+  :where([data-elevation="5"]) { --pm-sf-shadow: var(--pm-elevation-5); }
+}

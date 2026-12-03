@@ -1,0 +1,54 @@
+/* Slider */
+@layer pm.components {
+  /* ---------- Slider: <input type="range" class="pm-slider"> ---------- */
+  :where(.pm-slider) {
+    --_track: 6px;
+    --_thumb: 1.1rem;
+    --_fill: var(--pm-value, 50%);
+    &[data-size="xs"], &[data-size="sm"] { --_track: 4px; --_thumb: 0.9rem; }
+    &[data-size="lg"], &[data-size="xl"] { --_track: 8px; --_thumb: 1.4rem; }
+    appearance: none;
+    inline-size: 100%;
+    block-size: var(--_thumb);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    accent-color: var(--pm-tone-solid);
+
+    &::-webkit-slider-runnable-track {
+      block-size: var(--_track);
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--pm-tone-solid) var(--_fill), var(--pm-color-bg-active) var(--_fill));
+      box-shadow: var(--pm-sf-control-shadow, none);
+    }
+    &::-moz-range-track {
+      block-size: var(--_track);
+      border-radius: 999px;
+      background: var(--pm-color-bg-active);
+    }
+    &::-moz-range-progress { block-size: var(--_track); border-radius: 999px; background: var(--pm-tone-solid); }
+    &::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: var(--_thumb);
+      block-size: var(--_thumb);
+      margin-block-start: calc((var(--_track) - var(--_thumb)) / 2);
+      border: 2px solid var(--pm-tone-solid);
+      border-radius: 50%;
+      background: var(--pm-color-bg-surface);
+      box-shadow: var(--pm-sf-raise, var(--pm-elevation-1));
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale var(--pm-duration-normal) var(--pm-ease-spring);
+      }
+    }
+    &::-moz-range-thumb {
+      inline-size: var(--_thumb);
+      block-size: var(--_thumb);
+      border: 2px solid var(--pm-tone-solid);
+      border-radius: 50%;
+      background: var(--pm-color-bg-surface);
+    }
+    &:active::-webkit-slider-thumb { scale: 1.15; }
+    &:focus-visible { outline-offset: 4px; }
+    &:disabled { opacity: 0.55; cursor: not-allowed; }
+  }
+}

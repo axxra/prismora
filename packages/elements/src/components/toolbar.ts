@@ -1,0 +1,73 @@
+import { SafeHTMLElement, defineElement } from '../base';
+import toolbarCss from '../styles/toolbar';
+
+const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, pm-button, pm-toggle, pm-copy-button, [tabindex]';
+
+/**
+ * Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.
+ *
+ * Uses role="toolbar"; Home/End jump to the ends.
+ *
+ * Light DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider
+ * orientation="vertical">`.
+ * @tag pm-toolbar
+ * @attr {string} label - Accessible name of the toolbar.
+ * @attr {'horizontal' | 'vertical'} orientation - Arrow-key direction and layout.
+ * @slot - Controls.
+ * @example <pm-toolbar label="Formatting"><pm-button variant="ghost">Bold</pm-button><pm-button variant="ghost">Italic</pm-button></pm-toolbar>
+ */
+export class PmToolbar extends SafeHTMLElement {
+  static observedAttributes = ['label', 'orientation'];
+  connectedCallback() {
+    this.classList.add('pm-toolbar');
+    this.setAttribute('role', 'toolbar');
+    this.attributeChangedCallback();
+    this.addEventListener('keydown', this.#onKey);
+    this.addEventListener('focusin', this.#onFocus);
+    queueMicrotask(() => this.#reset());
+  }
+  disconnectedCallback() { this.removeEventListener('keydown', this.#onKey); this.removeEventListener('focusin', this.#onFocus); }
+  attributeChangedCallback() {
+    const l = this.getAttribute('label');
+    if (l) this.setAttribute('aria-label', l);
+    this.setAttribute('aria-orientation', this.getAttribute('orientation') === 'vertical' ? 'vertical' : 'horizontal');
+  }
+  /** Enabled controls in order (nested inputs inside composite children are skipped). */
+  get items(): HTMLElement[] {
+    return [...this.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) =>
+      !el.matches(':disabled, [disabled], [aria-disabled="true"]') && el.closest('pm-toolbar') === this
+      && !el.parentElement?.closest(FOCUSABLE.replace(', [tabindex]', '')) && el.getAttribute('role') !== 'toolbar');
+  }
+  #reset() {
+    const items = this.items;
+    const cur = items.find((i) => i.tabIndex === 0) ?? items[0];
+    for (const i of items) i.tabIndex = i === cur ? 0 : -1;
+  }
+  #onFocus = (e: FocusEvent) => {
+    const items = this.items;
+    const t = items.find((i) => i === e.target || i.contains(e.target as Node));
+    if (t) for (const i of items) i.tabIndex = i === t ? 0 : -1;
+  };
+  #onKey = (e: KeyboardEvent) => {
+    if (e.defaultPrevented) return;
+    const t = e.target as HTMLElement;
+    if (t.matches('input:not([type=checkbox]):not([type=radio]), textarea, select') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    const items = this.items;
+    const i = items.findIndex((x) => x === t || x.contains(t));
+    if (i < 0) return;
+    const vert = this.getAttribute('orientation') === 'vertical';
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const next = vert ? { ArrowDown: 1, ArrowUp: -1 }[e.key] : { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
+    let j: number | undefined;
+    if (next) j = (i + next + items.length) % items.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = items.length - 1;
+    if (j === undefined) return;
+    e.preventDefault();
+    for (const x of items) x.tabIndex = -1;
+    items[j]!.tabIndex = 0;
+    items[j]!.focus();
+  };
+}
+
+defineElement('pm-toolbar', PmToolbar, [toolbarCss]);

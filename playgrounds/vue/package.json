@@ -1,0 +1,13 @@
+{
+  "name": "@prismora/playground-vue",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/vue": "workspace:*",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": { "@vitejs/plugin-vue": "^6", "vite": "^7" }
+}

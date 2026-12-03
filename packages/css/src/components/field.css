@@ -1,0 +1,26 @@
+/* Field */
+@layer pm.components {
+  /* ---------- Field wrapper: label, hint, error ---------- */
+  :where(.pm-field) {
+    display: grid;
+    gap: var(--pm-space-1-5);
+    & > :where(label, .pm-label) {
+      font-size: var(--pm-font-size-sm);
+      font-weight: var(--pm-font-weight-medium);
+    }
+    & :where(.pm-hint) { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+    & :where(.pm-error) {
+      display: flex;
+      gap: 0.4em;
+      align-items: center;
+      font-size: var(--pm-font-size-xs);
+      color: var(--pm-color-danger-text);
+      /* Not colour alone: an icon marks the error (WCAG 1.4.1). */
+      &::before { content: "⚠"; content: "⚠" / ""; }
+      &:is([hidden], :empty) { display: none; }
+    }
+    &:not(:has(:user-invalid, [aria-invalid="true"])) :where(.pm-error[data-auto]) { display: none; }
+  }
+  :where(.pm-label[data-required])::after,
+  :where(.pm-field:has(:required) > label)::after { content: " *"; content: " *" / ""; color: var(--pm-color-danger-text); }
+}

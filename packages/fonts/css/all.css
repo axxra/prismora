@@ -1,0 +1,13 @@
+/* Every bundled font (docs and font pickers). Browsers still download only faces a page uses. */
+@import './inter.css';
+@import './figtree.css';
+@import './plus-jakarta-sans.css';
+@import './manrope.css';
+@import './dm-sans.css';
+@import './nunito.css';
+@import './space-grotesk.css';
+@import './fraunces.css';
+@import './source-serif-4.css';
+@import './lora.css';
+@import './jetbrains-mono.css';
+@import './fira-code.css';

@@ -1,0 +1,67 @@
+import { html, nothing, type PropertyDeclarations } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { defineElement } from '../base';
+import { PmFormControl } from './form-control';
+import inputCss from '../styles/input';
+
+/**
+ * Multi-line text input that grows with content (between `rows` and `max-rows`). `show-count` adds a live
+ * character counter (announced politely near the limit). Ctrl/⌘+Enter submits the form.
+ * @tag pm-textarea
+ * @example <pm-textarea label="Message" rows="4"></pm-textarea>
+ */
+export class PmTextarea extends PmFormControl {
+  static override styles = [...PmFormControl.styles, inputCss];
+  static override componentName = 'textarea';
+  static override properties: PropertyDeclarations = {
+    placeholder: {}, rows: { type: Number }, maxlength: { type: Number }, maxRows: { type: Number, attribute: 'max-rows' },
+    showCount: { type: Boolean, attribute: 'show-count' }, autocomplete: {},
+  };
+  declare placeholder?: string;
+  /** Visible lines before it starts to grow. */
+  declare rows?: number;
+  declare maxlength?: number;
+  /** Stop growing after this many lines (then scroll). */
+  declare maxRows?: number;
+  /** Show "n / max" under the field. */
+  declare showCount: boolean;
+  declare autocomplete?: string;
+
+  constructor() { super(); this.showCount = false; }
+
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.internals.form) { e.preventDefault(); this.internals.form.requestSubmit(); }
+  };
+
+  override render() {
+    const n = this.value.length;
+    const near = !!this.maxlength && n >= this.maxlength * 0.9;
+    return this.field(html`<textarea
+      data-control
+      part="control"
+      class="pm-input"
+      id=${this.controlId}
+      name=${ifDefined(this.name)}
+      .value=${live(this.value)}
+      placeholder=${ifDefined(this.placeholder)}
+      rows=${ifDefined(this.rows)}
+      style=${this.maxRows ? `max-block-size: calc(${this.maxRows}lh + 1rem)` : nothing}
+      maxlength=${ifDefined(this.maxlength)}
+      autocomplete=${ifDefined(this.autocomplete)}
+      ?required=${this.required}
+      ?disabled=${this.disabled}
+      ?readonly=${this.readonly}
+      aria-invalid=${this.showInvalid ? 'true' : nothing}
+      aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}
+      @input=${this.onInput}
+      @change=${this.onChange}
+      @blur=${this.onBlur}
+      @keydown=${this.#onKey}
+    ></textarea>
+    ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && n >= this.maxlength}
+      aria-live=${near ? 'polite' : 'off'}>${this.maxlength ? `${n} / ${this.maxlength}` : n}</span>` : nothing}`);
+  }
+}
+
+defineElement('pm-textarea', PmTextarea);

@@ -1,0 +1,118 @@
+/**
+ * Adaptive layout helpers shared by overlays (no Lit, no side effects).
+ * One component, one markup: on phone-sized viewports overlays become bottom sheets that can be swiped down.
+ */
+
+/** Phone-sized viewport (matches the `width < 40rem` breakpoint used in the CSS). */
+export const COMPACT_QUERY = '(width < 40rem)';
+
+/** Phone-sized viewport (responsive layouts apply here whatever the `mobile` setting). */
+export function isPhone(): boolean {
+  return typeof matchMedia === 'function' && matchMedia(COMPACT_QUERY).matches;
+}
+
+let globalMobile = false;
+/**
+ * Native-style mobile patterns for the whole app (default off = responsive web only). Same as `<html mobile>`.
+ * When on, phones get bottom sheets for pickers, dialogs and menus, swipe-to-close and a bottom tab bar;
+ * desktop is unchanged. Per area or component: `mobile` (on) / `mobile="false"` (off) on it or any ancestor
+ * (crosses shadow roots).
+ */
+export function setMobile(on: boolean) { globalMobile = on; }
+
+/** Native mobile patterns enabled for `el` (nearest `mobile` attribute up the composed tree, else the global). */
+export function isMobile(el?: Element | null): boolean {
+  let n: Node | null | undefined = el;
+  while (n) {
+    if (n instanceof Element && n.hasAttribute('mobile')) {
+      const v = n.getAttribute('mobile')!;
+      return !(v === 'false' || v === 'off' || v === 'web');
+    }
+    n = n.parentNode ?? (n as ShadowRoot).host;
+  }
+  return globalMobile;
+}
+
+/** Phone viewport and native mobile patterns enabled for `el`. */
+export function isCompact(el?: Element | null): boolean {
+  return isPhone() && isMobile(el);
+}
+
+/**
+ * Drag a bottom sheet down to dismiss it (pointer/touch). Starts from the grab handle area (top 2.5rem), or
+ * anywhere while the sheet's content is scrolled to the top. Releasing past 30% of its height, or flicking down
+ * quickly, calls `onDismiss`; otherwise it springs back. Returns a cleanup function.
+ */
+export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts: { enabled?: () => boolean } = {}): () => void {
+  let startY = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let velocity = 0;
+  let dragging = false;
+  let pointer = -1;
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const scrollTopOf = (target: EventTarget | null) => {
+    let el = target as HTMLElement | null;
+    while (el && el !== sheet) {
+      if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') return el.scrollTop;
+      el = el.parentElement;
+    }
+    return sheet.scrollTop;
+  };
+
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || !sheet.hasAttribute('data-sheet') || (opts.enabled && !opts.enabled())) return;
+    const path = e.composedPath() as Element[];
+    if (path.some((n) => n instanceof Element && n.matches?.('input, textarea, select, [contenteditable], [role="slider"], input[type=range]'))) return;
+    const r = sheet.getBoundingClientRect();
+    const onHandle = e.clientY - r.top < 40;
+    if (!onHandle && scrollTopOf(path[0] ?? null) > 0) return;
+    startY = lastY = e.clientY;
+    lastT = e.timeStamp;
+    velocity = 0;
+    pointer = e.pointerId;
+    dragging = false;
+  };
+  const move = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    const dy = e.clientY - startY;
+    if (!dragging) {
+      if (dy < 6) { if (dy < -6) pointer = -1; return; }
+      dragging = true;
+      sheet.setAttribute('data-dragging', '');
+      try { sheet.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+    }
+    const dt = Math.max(1, e.timeStamp - lastT);
+    velocity = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastT = e.timeStamp;
+    sheet.style.translate = `0 ${Math.max(0, dy)}px`;
+    e.preventDefault();
+  };
+  const up = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = -1;
+    if (!dragging) return;
+    dragging = false;
+    sheet.removeAttribute('data-dragging');
+    const dy = e.clientY - startY;
+    const dismiss = dy > sheet.offsetHeight * 0.3 || (velocity > 0.6 && dy > 24);
+    if (dismiss) {
+      if (!reduced()) sheet.style.translate = '0 100%';
+      setTimeout(() => { sheet.style.translate = ''; onDismiss(); }, reduced() ? 0 : 180);
+    } else {
+      sheet.style.translate = '';
+    }
+  };
+  sheet.addEventListener('pointerdown', down);
+  sheet.addEventListener('pointermove', move);
+  sheet.addEventListener('pointerup', up);
+  sheet.addEventListener('pointercancel', up);
+  return () => {
+    sheet.removeEventListener('pointerdown', down);
+    sheet.removeEventListener('pointermove', move);
+    sheet.removeEventListener('pointerup', up);
+    sheet.removeEventListener('pointercancel', up);
+  };
+}

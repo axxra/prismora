@@ -1,0 +1,49 @@
+/**
+ * @prismora/icons — 24×24 stroke icons. Each icon is a named export, so your bundle contains only
+ * the icons you import:
+ *
+ *   import { icon, check, trash } from '@prismora/icons';
+ *   el.innerHTML = icon(trash, { label: 'Delete' });
+ *
+ * Need lookup by name (CMS content, icon pickers)? `import { iconByName } from '@prismora/icons/all'`
+ * (ships the whole set). Icons inherit `currentColor`, size to `1em`, and read `--pm-icon-stroke` (default 2).
+ */
+import type { IconData } from './types';
+
+export * from './icons';
+export type { IconData };
+
+export interface IconOptions {
+  /** CSS size (default `1em`). */
+  size?: string | number;
+  /** Accessible name. Omit for decorative icons (aria-hidden). */
+  label?: string;
+  /** Extra class names. */
+  class?: string;
+  /** Stroke width override. */
+  strokeWidth?: number;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** SVG markup for an icon (safe for innerHTML / SSR). */
+export function icon(data: IconData, opts: IconOptions = {}): string {
+  if (!data?.body) throw new Error('icon(): pass icon data, e.g. icon(check). For names use iconByName from @prismora/icons/all.');
+  const size = typeof opts.size === 'number' ? `${opts.size}px` : (opts.size ?? '1em');
+  const a11y = opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true" focusable="false"';
+  const sw = opts.strokeWidth ?? 'var(--pm-icon-stroke, 2)';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${data.name}" style="stroke-width:${sw};flex:none" ${a11y}>${data.body}</svg>`;
+}
+
+/** Same as `icon()` but returns an SVGElement (browser only). */
+export function iconElement(data: IconData, opts: IconOptions = {}): SVGSVGElement {
+  const t = document.createElement('template');
+  t.innerHTML = icon(data, opts);
+  return t.content.firstElementChild as SVGSVGElement;
+}
+
+/** CSS `mask-image` value, for icons in pure CSS (e.g. `mask: var(--x) center / contain no-repeat`). */
+export function iconDataUrl(data: IconData, strokeWidth = 2): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${data.body}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
