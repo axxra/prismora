@@ -1,0 +1,198 @@
+import { SafeHTMLElement, defineElement } from '../base';
+import { type AppSize, appSize, onAppSize } from '../app/layout';
+import { isMobile, onMobileChange } from '../sheet';
+import appCss from '../styles/app';
+import appBarCss from '../styles/app-bar';
+import type { NavPresentation, PmNav } from './nav';
+
+/** How the shell shows its navigation now. */
+export type AppNav = 'sidebar' | 'icons' | 'rail' | 'drawer' | 'bar' | 'top' | 'none';
+export interface AppLayoutDetail { size: AppSize; native: boolean; nav: AppNav }
+
+const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', icons: 'icons', rail: 'rail', drawer: 'list', bar: 'bar', top: 'top', none: 'list' };
+
+/**
+ * App shell: navigation, top bar, page and an optional detail pane, laid out for the screen it is on.
+ *
+ * One markup gives a sidebar on desktops, an icon rail on tablets and a drawer on phones. With native mode on
+ * (`mobile` here or on an ancestor, or `setMobile(true)`), touch devices get app patterns instead: a bottom tab bar
+ * on phones and a labelled rail on tablets. Desktops look the same in both modes.
+ *
+ * Light DOM: the shell never moves or wraps your elements, so it is safe in every framework. Regions are plain
+ * children, found by class: `aside.pm-app-side` (brand, `pm-nav`, `.pm-app-side-footer`), `.pm-app-main` (holding
+ * `pm-app-bar` and `main.pm-app-content`) and an optional `aside.pm-app-detail`.
+ * @tag pm-app
+ * @attr {'sidebar' | 'rail' | 'top'} layout - Navigation on desktops: a sidebar (default), a labelled rail, or a row above the page.
+ * @attr {boolean} collapsible - Let people fold the sidebar to icons (`toggleNav()`, or the bar's menu button).
+ * @attr {boolean} collapsed - The sidebar is folded to icons.
+ * @attr {string} persist - Remember `collapsed` under this name (local storage).
+ * @attr {boolean} mobile - Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out).
+ * @attr {'bar' | 'drawer' | 'none'} mobile-nav - Navigation on native phones: tab bar (default), drawer, or none.
+ * @attr {'rail' | 'sidebar' | 'drawer'} tablet-nav - Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer.
+ * @attr {number} max-tabs - Most tabs in the phone tab bar (default 5); further items go under "More".
+ * @attr {boolean} detail-open - Show the detail pane (`showDetail()` / `hideDetail()`).
+ * @fires pm-layout-change - The size class, mode or navigation changed. detail: { size, native, nav }
+ * @fires pm-collapse - The sidebar was folded or unfolded. detail: { collapsed }
+ * @fires pm-nav-toggle - The drawer opened or closed. detail: { open }
+ * @fires pm-detail-toggle - The detail pane opened or closed. detail: { open }
+ * @slot - `aside.pm-app-side`, `.pm-app-main` and optionally `aside.pm-app-detail`.
+ * @example <pm-app mobile><aside class="pm-app-side" aria-label="Workspace"><pm-nav label="Main"><pm-nav-item href="/" label="Home" icon="home" current></pm-nav-item></pm-nav></aside><div class="pm-app-main"><pm-app-bar nav-toggle></pm-app-bar><main class="pm-app-content"><h1>Home</h1></main></div></pm-app>
+ */
+export class PmApp extends SafeHTMLElement {
+  static observedAttributes = ['layout', 'collapsible', 'collapsed', 'persist', 'mobile', 'mobile-nav', 'tablet-nav', 'max-tabs', 'detail-open'];
+  #size: AppSize = 'desktop';
+  #native = false;
+  #nav: AppNav = 'sidebar';
+  #off: (() => void)[] = [];
+  #children?: MutationObserver;
+  #returnFocus: HTMLElement | null = null;
+  #detailWasOpen = false;
+
+  /** Size class of the screen: `phone`, `tablet` or `desktop`. */
+  get size(): AppSize { return this.#size; }
+  /** Native app patterns are in use (native mode on a phone or tablet). */
+  get native(): boolean { return this.#native; }
+  /** How the navigation is shown now. */
+  get nav(): AppNav { return this.#nav; }
+  /** What `toggleNav()` does here: open a `drawer`, `collapse` the sidebar, or nothing (`null`). */
+  get navToggle(): 'drawer' | 'collapse' | null {
+    if (this.#nav === 'drawer' || (this.#nav === 'icons' && this.#size === 'tablet')) return 'drawer';
+    return this.#size === 'desktop' && this.hasAttribute('collapsible') && (this.#nav === 'sidebar' || this.#nav === 'icons') ? 'collapse' : null;
+  }
+  /** The drawer is open. */
+  get navOpen(): boolean { try { return !!this.#side?.matches(':popover-open'); } catch { return false; } }
+  get collapsed(): boolean { return this.hasAttribute('collapsed'); }
+  set collapsed(v: boolean) { this.toggleAttribute('collapsed', v); }
+  get detailOpen(): boolean { return this.hasAttribute('detail-open'); }
+  set detailOpen(v: boolean) { this.toggleAttribute('detail-open', v); }
+
+  get #side() { return this.querySelector<HTMLElement>(':scope > .pm-app-side'); }
+  get #detail() { return this.querySelector<HTMLElement>(':scope > .pm-app-detail'); }
+  get #navs() { return [...this.querySelectorAll<PmNav>(':scope > .pm-app-side pm-nav')].filter((n) => n.closest('pm-app') === this); }
+  get #key() { const k = this.getAttribute('persist'); return k ? `pm-app:${k}` : null; }
+
+  connectedCallback() {
+    this.classList.add('pm-app');
+    // Restore the folded sidebar before the first layout, so the page does not jump.
+    try { if (this.#key && localStorage.getItem(this.#key) === '1') this.setAttribute('collapsed', ''); } catch { /* storage unavailable */ }
+    this.#off = [onAppSize(() => this.#sync()), onMobileChange(() => this.#sync())];
+    this.addEventListener('toggle', this.#onToggle, true);
+    this.addEventListener('keydown', this.#onKey);
+    // Regions and the nav may arrive after the shell (frameworks render children later). Only the shell's own
+    // children and the sidebar are watched: changes inside the page must not cost anything here.
+    this.#children = new MutationObserver(() => { this.#watch(); this.#sync(); });
+    this.#watch();
+    this.#sync();
+  }
+  disconnectedCallback() {
+    for (const off of this.#off) off();
+    this.#off = [];
+    this.#children?.disconnect();
+    this.removeEventListener('toggle', this.#onToggle, true);
+    this.removeEventListener('keydown', this.#onKey);
+  }
+  attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    if (!this.isConnected || old === value) return;
+    if (name === 'collapsed') {
+      try { if (this.#key) localStorage.setItem(this.#key, value === null ? '0' : '1'); } catch { /* storage unavailable */ }
+      this.#emit('pm-collapse', { collapsed: value !== null });
+    }
+    if (name === 'detail-open') this.#detailChanged();
+    this.#sync();
+  }
+
+  #watch() {
+    this.#children?.disconnect();
+    this.#children?.observe(this, { childList: true });
+    const side = this.#side;
+    if (side) this.#children?.observe(side, { childList: true, subtree: true });
+  }
+
+  /** Open or close the drawer, or fold and unfold the sidebar: whichever this screen has. */
+  toggleNav() {
+    const what = this.navToggle;
+    if (what === 'collapse') this.collapsed = !this.collapsed;
+    else if (what === 'drawer') { try { this.#side?.togglePopover(); } catch { /* popover unsupported */ } }
+  }
+  /** Show the detail pane (a third column on desktops, an end drawer on tablets, a full screen on phones). */
+  showDetail() { this.detailOpen = true; }
+  hideDetail() { this.detailOpen = false; }
+
+  #resolve(): AppNav {
+    const layout = this.getAttribute('layout') ?? 'sidebar';
+    if (this.#size === 'phone') {
+      const m = this.getAttribute('mobile-nav');
+      if (m === 'none') return 'none';
+      return this.#native && m !== 'drawer' ? 'bar' : 'drawer';
+    }
+    if (this.#size === 'tablet') {
+      const t = this.getAttribute('tablet-nav') ?? 'rail';
+      if (t === 'drawer') return 'drawer';
+      if (layout === 'top') return 'top';
+      if (t === 'sidebar') return 'sidebar';
+      return this.#native ? 'rail' : 'icons';
+    }
+    if (layout === 'top' || layout === 'rail') return layout;
+    return this.collapsed && this.hasAttribute('collapsible') ? 'icons' : 'sidebar';
+  }
+
+  #sync() {
+    const size = appSize();
+    const native = size !== 'desktop' && isMobile(this);
+    this.#size = size;
+    this.#native = native;
+    const nav = this.#resolve();
+    const changed = this.dataset.size !== size || this.hasAttribute('data-native') !== native || this.dataset.nav !== nav;
+    this.#nav = nav;
+    this.dataset.size = size;
+    this.toggleAttribute('data-native', native);
+    this.dataset.nav = nav;
+    const side = this.#side;
+    // The drawer is the sidebar itself, shown as a popover: Esc and a tap outside close it.
+    if (side && !side.hasAttribute('popover') && (nav === 'drawer' || nav === 'icons')) side.setAttribute('popover', 'auto');
+    if (side && this.navOpen && nav !== 'drawer' && !(nav === 'icons' && size === 'tablet')) { try { side.hidePopover(); } catch { /* not open */ } }
+    const presentation = this.navOpen ? 'list' : NAV_PRESENTATION[nav];
+    const max = this.getAttribute('max-tabs');
+    for (const n of this.#navs) {
+      if (n.presentation !== presentation) n.presentation = presentation;
+      if (max !== null && n.maxTabs !== Number(max)) n.maxTabs = Number(max);
+    }
+    if (changed) this.#emit('pm-layout-change', { size, native, nav } satisfies AppLayoutDetail);
+  }
+
+  #onToggle = (e: Event) => {
+    if (e.target !== this.#side) return;
+    const open = (e as ToggleEvent).newState === 'open';
+    this.toggleAttribute('data-nav-open', open);
+    this.#sync();
+    this.#emit('pm-nav-toggle', { open });
+  };
+
+  /** The detail pane covers the page on phones and on tablets in web mode: there it takes and returns focus. */
+  get #detailCovers() { return this.#size === 'phone' || (this.#size === 'tablet' && !this.#native); }
+  #detailChanged() {
+    const open = this.detailOpen;
+    if (open === this.#detailWasOpen) return;
+    this.#detailWasOpen = open;
+    const pane = this.#detail;
+    if (open && pane && this.#detailCovers) {
+      this.#returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      if (!pane.hasAttribute('tabindex')) pane.tabIndex = -1;
+      queueMicrotask(() => pane.focus({ preventScroll: true }));
+    } else if (!open && this.#returnFocus) {
+      if (this.#returnFocus.isConnected) this.#returnFocus.focus({ preventScroll: true });
+      this.#returnFocus = null;
+    }
+    this.#emit('pm-detail-toggle', { open });
+  }
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !this.detailOpen || !this.#detailCovers) return;
+    if (!this.#detail?.contains(e.target as Node)) return;
+    e.preventDefault();
+    this.hideDetail();
+  };
+
+  #emit(name: string, detail: unknown) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
+}
+
+defineElement('pm-app', PmApp, [appCss, appBarCss]);

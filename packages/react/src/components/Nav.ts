@@ -17,6 +17,12 @@ export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   autoCurrent?: boolean;
   /** Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`. */
   mobileVariant?: 'bar' | 'sidebar' | 'none';
+  /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
+  presentation?: 'list' | 'icons' | 'rail' | 'top' | 'bar';
+  /** Most tabs in the tab bar (default 5). With more top-level items the last tab is "More". */
+  maxTabs?: number;
+  /** Label of the overflow tab (default "More"). */
+  moreLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

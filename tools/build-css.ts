@@ -20,14 +20,37 @@ const src = join(pkg, 'src');
 const dist = join(pkg, 'dist');
 mkdirSync(join(dist, 'components'), { recursive: true });
 
-const read = (f: string) => readFileSync(join(src, f), 'utf8');
+/**
+ * Source comments explain the CSS to people who edit it; they are not shipped. They were a fifth of the compressed
+ * size, in the CSS files and again inside every element's stylesheet string, which no bundler can strip.
+ * Quoted strings are left alone, and lines that held only a comment are removed.
+ */
+export function stripComments(css: string): string {
+  let out = '';
+  let quote = '';
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i]!;
+    if (quote) {
+      out += c;
+      if (c === '\\') out += css[++i] ?? '';
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") { quote = c; out += c; }
+    else if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end < 0 ? css.length : end + 1;
+    } else out += c;
+  }
+  return out.replace(/[ \t]+$/gm, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n');
+}
+
+const read = (f: string) => stripComments(readFileSync(join(src, f), 'utf8'));
 
 /** Tone context: data-tone sets inherited --pm-tone-* tokens consumed by every component. */
 function toneCss(): string {
   const decl = (role: string) => toneDeclarations(role).join(' ');
   const rules = [`:where(:root, [data-theme]) { ${decl('accent')} }`];
   for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${decl(role)} }`);
-  return `/* Tone context (generated) */\n@layer pm.components {\n  ${rules.join('\n  ')}\n}\n`;
+  return `@layer pm.components {\n  ${rules.join('\n  ')}\n}\n`;
 }
 
 /** Cascade order (all selectors are zero-specificity :where(), so source order matters). New files go here. */
@@ -42,7 +65,7 @@ export const ORDER = [
   'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'range-slider', 'sortable',
   'sheet', 'indicator', 'pull-refresh',
   'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor',
-  'chat', 'helpers',
+  'chat', 'helpers', 'app', 'app-bar',
 ];
 const onDisk = readdirSync(join(src, 'components')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
 const missing = onDisk.filter((f) => !ORDER.includes(f));

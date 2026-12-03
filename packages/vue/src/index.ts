@@ -3,6 +3,8 @@
 export { Accordion } from './components/Accordion';
 export { AccordionItem } from './components/AccordionItem';
 export { Alert } from './components/Alert';
+export { App } from './components/App';
+export { AppBar } from './components/AppBar';
 export { Avatar } from './components/Avatar';
 export { AvatarGroup } from './components/AvatarGroup';
 export { BackToTop } from './components/BackToTop';

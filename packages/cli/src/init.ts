@@ -640,7 +640,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
         `<script type="module" src="${nm('@prismora/elements/dist/prismora.standalone.js')}"></script>`,
       ];
       if (f) edit(f, patchHtml(read(f), o, head), 'styles, elements and no-flash script');
-      else create('index.html', `<!doctype html>\n<html lang="en"${htmlAttrs(o).map((a) => ` ${a}`).join('')}>\n  <head>\n    <meta charset="utf-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <title>App</title>\n    ${NOFLASH_HTML}\n    ${head.join('\n    ')}\n  </head>\n  <body>\n    <main class="pm-container pm-stack" style="padding-block: 2rem">\n      <h1>Hello Prismora</h1>\n      <pm-button>It works</pm-button>\n    </main>\n  </body>\n</html>\n`, 'starter page');
+      else create('index.html', `<!doctype html>\n<html lang="en"${htmlAttrs(o).map((a) => ` ${a}`).join('')}>\n  <head>\n    <meta charset="utf-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n    <title>App</title>\n    ${NOFLASH_HTML}\n    ${head.join('\n    ')}\n  </head>\n  <body>\n    <main class="pm-container pm-stack" style="padding-block: 2rem">\n      <h1>Hello Prismora</h1>\n      <pm-button>It works</pm-button>\n    </main>\n  </body>\n</html>\n`, 'starter page');
       if (o.font !== 'system') manual('Web fonts need a bundler (@prismora/fonts imports Fontsource packages); without one, the system font stack is used.');
       break;
     }

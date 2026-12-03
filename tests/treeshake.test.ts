@@ -38,19 +38,20 @@ const MARK = {
 const has = (entry: string, s: string) => out[entry]!.code.includes(s);
 const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typeof MARK)[]).filter((k) => !keep.includes(k));
 
+// Budgets were lowered by 0.6 to 1.6 KB in 0.2.0, when source comments stopped shipping inside the stylesheets.
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
-  { entry: 'elements-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.3 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.8 }, // +0.1 for shared.ts (see elements-input)
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 14 },
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.2 },
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.7 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 11.6 },
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.2 }, // +0.1 for shared.ts (see elements-input)
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 12.5 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.5 }, // month/year views, presets, footer, mobile bottom sheet + swipe
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 16 },
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19.1 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input)
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 30.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.2 }, // month/year views, presets, footer, mobile bottom sheet + swipe
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 14.8 },
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 18.3 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -68,13 +69,13 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('elements-table', 'pm-dt-')).toBe(false);
     expect(has('elements-table', '.pm-data-table')).toBe(false);
     expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.1); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(13.5); // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {
     expect(has('toast', 'customElements.define')).toBe(false);
     expect(has('toast', 'litElementVersions')).toBe(false);
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6.1); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(5.7); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

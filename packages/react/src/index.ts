@@ -4,6 +4,8 @@
 export { Accordion, type AccordionProps } from './components/Accordion';
 export { AccordionItem, type AccordionItemProps } from './components/AccordionItem';
 export { Alert, type AlertProps } from './components/Alert';
+export { App, type AppProps } from './components/App';
+export { AppBar, type AppBarProps } from './components/AppBar';
 export { Avatar, type AvatarProps } from './components/Avatar';
 export { AvatarGroup, type AvatarGroupProps } from './components/AvatarGroup';
 export { BackToTop, type BackToTopProps } from './components/BackToTop';

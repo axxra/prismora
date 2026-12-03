@@ -82,10 +82,13 @@
     <h2 id="preview-title" class="pm-visually-hidden">Live preview</h2>
     <div class="toolbar">
       <div class="devices"><Segmented name="device" label="Device" bind:value={device} options={DEVICES} /></div>
-      <Segmented name="mobile" label="Phone layout" bind:value={options.mobile} options={[
-        { value: 'native', label: 'Native', title: 'Bottom sheets, swipe gestures and a tab bar on phones' },
-        { value: 'web', label: 'Web', title: 'Responsive web layout: the sidebar opens from a menu button' },
-      ]} />
+      <!-- Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. -->
+      <div class="layout-mode" data-device={device}>
+        <Segmented name="mobile" label="Layout" bind:value={options.mobile} options={[
+          { value: 'native', label: 'Native app', title: 'Tab bar or rail, back button, bottom sheets, pinned actions and swipe gestures' },
+          { value: 'web', label: 'Responsive web', title: 'Menu drawer or icon sidebar, breadcrumbs and centred dialogs' },
+        ]} />
+      </div>
       <span class="pm-spacer"></span>
       <Segmented name="mode" label="Colour mode" bind:value={options.mode} onchange={() => (modePicked = true)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn">
@@ -127,7 +130,17 @@
         {/if}
       {/key}
     </div>
-    <p class="pm-text-xs pm-muted hint">{device === 'phone' ? 'Native and Web are two phone layouts of the same markup.' : 'Native and Web differ below 640 px: choose Phone, or open full screen on your phone.'}</p>
+    <p class="pm-text-xs pm-muted hint">
+      {#if device === 'desktop'}
+        Desktops have one layout. On phones and tablets the same markup can also lay itself out like a native app:
+        <button type="button" class="hint-link" onclick={() => (device = 'phone')}>preview on a phone</button> or
+        <button type="button" class="hint-link" onclick={() => (device = 'tablet')}>a tablet</button>.
+      {:else if device === 'tablet'}
+        Native app: a labelled rail and a back button. Responsive web: an icon sidebar that opens over the page.
+      {:else}
+        Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu drawer and breadcrumbs.
+      {/if}
+    </p>
   </section>
 
   <section class="pm-stack" aria-labelledby="code-title">
@@ -198,8 +211,11 @@
   .home { position: absolute; inset: auto 0 6px 0; margin-inline: auto; inline-size: 34%; block-size: 4px; border-radius: 4px; background: color-mix(in oklab, var(--pm-color-fg) 45%, transparent); pointer-events: none; }
   .device[data-device='tablet'] .home { inline-size: 18%; }
   .hint { margin: 0; }
-  /* Narrow screens are already a phone: no device switch, the preview uses the real width. */
+  .hint-link { padding: 0; border: 0; background: none; color: var(--pm-color-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
+  .layout-mode[data-device='desktop'] { display: none; }
+  /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */
   @media (width < 52rem) {
+    .layout-mode[data-device='desktop'] { display: block; }
     .devices, .hint { display: none; }
     .stage { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
   }

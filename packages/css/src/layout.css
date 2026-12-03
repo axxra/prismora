@@ -1,5 +1,5 @@
-/* Page layout: split, switcher, scroll lanes and the app shell. Page-level only (never adopted by component
-   shadow roots), so single-element bundles stay small. */
+/* Page layout: split, switcher and scroll lanes. Page-level only (never adopted by component shadow roots), so
+   single-element bundles stay small. The app shell is in components/app.css. */
 /* Layout variables apply only where they are set: a gap or column size on an outer stack must not leak into the
    stacks, clusters and grids nested inside it. (Browsers without @property inherit them, as before.) */
 @property --pm-gap { syntax: "*"; inherits: false; }
@@ -39,75 +39,24 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
 
-  /* ---------- App shell: <div class="pm-app" mobile> <aside class="pm-app-side">…<pm-nav></aside>
-     <div class="pm-app-main"><header class="pm-app-bar">…</header><main class="pm-app-content">…</main></div></div>
-     Sidebar on wide screens; on phones only the nav stays and pm-nav (with mobile) becomes the bottom tab bar. ---------- */
-  .pm-app {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    min-block-size: 100dvh;
-    background: var(--pm-color-bg-canvas);
-    color: var(--pm-color-fg);
-  }
-  .pm-app-side {
-    position: sticky;
-    inset-block-start: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--pm-space-4);
-    inline-size: var(--pm-app-side, 16rem);
-    block-size: 100dvh;
-    padding: var(--pm-space-4) var(--pm-space-3);
-    overflow-y: auto;
-    border-inline-end: 1px solid var(--pm-color-border);
-    background: var(--pm-color-bg-subtle);
-  }
-  .pm-app-main { display: flex; flex-direction: column; min-inline-size: 0; }
-  .pm-app-bar {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--pm-z-sticky);
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-    min-block-size: 3.5rem;
-    padding-inline: var(--pm-space-4);
-    border-block-end: 1px solid var(--pm-color-border);
-    background: color-mix(in oklab, var(--pm-color-bg-canvas) 88%, transparent);
-    backdrop-filter: blur(12px);
-    @supports not (backdrop-filter: blur(1px)) { background: var(--pm-color-bg-canvas); }
-  }
-  .pm-app-content { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); padding: var(--pm-space-6) var(--pm-space-4); inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; }
-  .pm-app-content > * { min-inline-size: 0; }
-  /* The sidebar may carry `popover` (so phones can open it as a drawer): on wide screens it stays in the page. */
-  .pm-app-side:where([popover]) { inset: auto; inset-block-start: 0; margin: 0; border-width: 0; border-inline-end-width: 1px; color: inherit; }
-  /* Menu button for the drawer: <pm-button class="pm-app-menu" popovertarget="app-side">; phones without a tab bar only. */
-  .pm-app-menu { display: none; }
+  /* Brand lockup: a mark and a name (<a class="pm-brand"><pm-icon></pm-icon><span class="pm-brand-name">Acme</span></a>). */
+  .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2.5rem; padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
+  .pm-brand > :where(pm-icon, svg, img):first-child { flex: none; color: var(--pm-color-accent-text); }
+  /* The page's main actions. In the flow on wide screens; in native mode on phones it is pinned to the bottom edge,
+     above the tab bar, so the primary action is always in reach of a thumb. data-pinned pins it in web mode too. */
+  .pm-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
   @media (width < 40rem) {
-    .pm-app { grid-template-columns: minmax(0, 1fr); }
-    .pm-app-content { padding-block: var(--pm-space-4); }
-    /* Native mobile (pm-nav became the bottom tab bar): only the nav stays. */
-    .pm-app:has(pm-nav[data-bar]) .pm-app-side { display: contents; }
-    .pm-app:has(pm-nav[data-bar]) .pm-app-side > :not(pm-nav) { display: none; }
-    .pm-app:has(pm-nav[data-bar]) .pm-app-main { padding-block-end: calc(4.5rem + env(safe-area-inset-bottom)); }
-    /* Responsive web: the sidebar is an off-canvas drawer, opened by .pm-app-menu. */
-    .pm-app:not(:has(pm-nav[data-bar])) {
-      & .pm-app-menu { display: inline-flex; }
-      & .pm-app-side:not(:popover-open) { display: none; }
-      & .pm-app-side:popover-open {
-        position: fixed;
-        inset-inline: 0 auto;
-        inline-size: min(100% - 3rem, 20rem);
-        max-block-size: none;
-        background: var(--pm-color-bg-surface);
-        box-shadow: var(--pm-elevation-4);
-        &::backdrop { background: var(--pm-color-overlay); }
-        @media (prefers-reduced-motion: no-preference) {
-          transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
-          @starting-style { translate: -100% 0; }
-          &:dir(rtl) { @starting-style { translate: 100% 0; } }
-        }
-      }
+    :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) .pm-action-bar:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *),
+    .pm-action-bar[data-pinned] {
+      position: sticky;
+      inset-block-end: max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px));
+      z-index: var(--pm-z-sticky);
+      margin-inline: calc(-1 * var(--pm-space-4));
+      padding: var(--pm-space-3) var(--pm-space-4) max(var(--pm-space-3), var(--pm-safe-bottom, 0px) - var(--pm-bottom-inset, 0px));
+      border-block-start: 1px solid var(--pm-color-border);
+      background: color-mix(in oklab, var(--pm-color-bg-surface) 90%, transparent);
+      backdrop-filter: blur(var(--pm-blur-md, 12px));
+      & > * { flex: 1 1 0; }
     }
   }
 }

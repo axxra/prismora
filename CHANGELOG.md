@@ -37,6 +37,50 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   you when a newer release exists (`--offline` skips that).
 - `--version`, `--cwd <dir>`, `--force` and help per command (`prismora init --help`).
 
+### App shell and native mode
+
+#### Added
+- **`<pm-app>`**: an app shell element. One markup gives a sidebar on desktops (foldable to icons and remembered with
+  `collapsible` and `persist`, or `layout="rail"` or `"top"`), an icon sidebar on tablets and a drawer on phones. With
+  native mode on, tablets get a labelled rail and phones a bottom tab bar. An optional detail pane
+  (`aside.pm-app-detail`, `showDetail()`) is a third column, an end drawer or a full screen, depending on the screen.
+  It never moves your elements, so it works in every framework.
+- **`<pm-app-bar>`**: the bar above the page. Menu button (`nav-toggle`) that opens the drawer or folds the sidebar,
+  back button (`back`), search and action slots. In native mode the page's `<h1>` is the large title and moves into
+  the bar as you scroll, the back button replaces breadcrumbs, and on phones search gets its own row.
+- **Native mode now changes tablets**, not only phones, and is described as what it is: a mode for touch devices.
+  Desktops are identical in both modes.
+- `pm-nav`: `presentation="list | icons | rail | top | bar"`, and `max-tabs` (default 5): further items go under a
+  "More" tab that opens a sheet. Parents open a flyout in the rail, icon and top presentations.
+- `.pm-action-bar`: a page's main actions, pinned above the tab bar on native phones (with or without the shell).
+  `.pm-brand`: a brand mark with a name.
+- `@prismora/elements/native`: `autoNative()` (native layouts only when the page is installed or in a native shell),
+  `isStandalone()`, `syncThemeColor()`, `trackKeyboard()` (`--pm-keyboard-inset`), `onBack()` and `haptic()`.
+- `@prismora/elements/app-transition`: `viewTransition(update, 'push' | 'pop' | 'tab')` for page changes that slide
+  and cross-fade like an app, on view transitions with a plain fallback.
+- `appSize()` and `onAppSize()`: the size class of the screen (`phone`, `tablet`, `desktop`).
+- `window.Prismora` (script-tag build) also has `VERSION` and the helpers above.
+
+#### Changed
+- `setMobile(true)` also sets the `mobile` attribute on `<html>`, so plain CSS can follow the mode.
+- The application templates use `<pm-app>` and `<pm-app-bar>`. The class names (`.pm-app`, `.pm-app-side`,
+  `.pm-app-main`, `.pm-app-bar`, `.pm-app-content`, `.pm-app-menu`) keep working without the elements and give the
+  responsive web layout.
+- The sidebar background now reaches the end of pages taller than the screen.
+- The app shell styles moved from `foundation.css` to `components/app.css` (still in `prismora.css` and `core.css`).
+  **Migration:** if you load `foundation.css` alone and use the `.pm-app` classes without `<pm-app>`, also import
+  `@prismora/css/components/app.css` and `app-bar.css`.
+
+#### Fixed
+- A nav with groups and a tab bar had a list role around items that were not list items.
+
+### Size
+
+#### Changed
+- Source comments no longer ship in the CSS files or inside the elements' stylesheets. `prismora.css` went from
+  43.5 KB to 37.4 KB gzip **including** the new app shell, `foundation.css` from 12.2 KB to 9.9 KB, and every
+  per-element import is 0.6 to 1.6 KB smaller (one button with Lit: 11 KB).
+
 ### Icons
 
 #### Added
@@ -56,6 +100,10 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ### Site
 - Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
+- Template pages: the "Native app | Responsive web" choice shows with the Phone and Tablet previews, where it
+  changes the layout, and the Desktop preview says why and links to both.
+- The Mobile guide is rewritten around the web and native layouts of each screen size, the app shell, the helpers
+  and the ways to ship as an app.
 
 ### Packages
 
@@ -94,6 +142,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - `bun run pack` now imports every packed entry in Node without a DOM (what a server-rendered app does at start-up) and
   type-checks the packed declarations with `skipLibCheck` off.
 - Behaviour tests for dialog, tooltip, checkbox, switch, card, button group, skeleton and spinner.
+- `tests/app.test.ts`: the app shell at phone, tablet and desktop widths in web and native mode (layout, drawer, tab
+  bar and "More", collapsing title, pinned actions, detail pane, focus), with axe checks of every state.
 - `ROADMAP.md` replaces the old plan document; build output of the example apps is no longer committed.
 
 ## 0.1.3 (2026-12-03)

@@ -403,6 +403,310 @@
       "examples": []
     },
     {
+      "tag": "pm-app",
+      "className": "PmApp",
+      "module": "@prismora/elements/app",
+      "description": "App shell: navigation, top bar, page and an optional detail pane, laid out for the screen it is on.\n\nOne markup gives a sidebar on desktops, an icon rail on tablets and a drawer on phones. With native mode on\n(`mobile` here or on an ancestor, or `setMobile(true)`), touch devices get app patterns instead: a bottom tab bar\non phones and a labelled rail on tablets. Desktops look the same in both modes.\n\nLight DOM: the shell never moves or wraps your elements, so it is safe in every framework. Regions are plain\nchildren, found by class: `aside.pm-app-side` (brand, `pm-nav`, `.pm-app-side-footer`), `.pm-app-main` (holding\n`pm-app-bar` and `main.pm-app-content`) and an optional `aside.pm-app-detail`.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "layout",
+          "property": "layout",
+          "type": "enum",
+          "values": [
+            "sidebar",
+            "rail",
+            "top"
+          ],
+          "description": "Navigation on desktops: a sidebar (default), a labelled rail, or a row above the page."
+        },
+        {
+          "name": "collapsible",
+          "property": "collapsible",
+          "type": "boolean",
+          "description": "Let people fold the sidebar to icons (`toggleNav()`, or the bar's menu button)."
+        },
+        {
+          "name": "collapsed",
+          "property": "collapsed",
+          "type": "boolean",
+          "description": "The sidebar is folded to icons."
+        },
+        {
+          "name": "persist",
+          "property": "persist",
+          "type": "string",
+          "description": "Remember `collapsed` under this name (local storage)."
+        },
+        {
+          "name": "mobile",
+          "property": "mobile",
+          "type": "boolean",
+          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out)."
+        },
+        {
+          "name": "mobile-nav",
+          "property": "mobile-nav",
+          "type": "enum",
+          "values": [
+            "bar",
+            "drawer",
+            "none"
+          ],
+          "description": "Navigation on native phones: tab bar (default), drawer, or none."
+        },
+        {
+          "name": "tablet-nav",
+          "property": "tablet-nav",
+          "type": "enum",
+          "values": [
+            "rail",
+            "sidebar",
+            "drawer"
+          ],
+          "description": "Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer."
+        },
+        {
+          "name": "max-tabs",
+          "property": "max-tabs",
+          "type": "number",
+          "description": "Most tabs in the phone tab bar (default 5); further items go under \"More\"."
+        },
+        {
+          "name": "detail-open",
+          "property": "detail-open",
+          "type": "boolean",
+          "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-layout-change",
+          "description": "The size class, mode or navigation changed. detail: { size, native, nav }"
+        },
+        {
+          "name": "pm-collapse",
+          "description": "The sidebar was folded or unfolded. detail: { collapsed }"
+        },
+        {
+          "name": "pm-nav-toggle",
+          "description": "The drawer opened or closed. detail: { open }"
+        },
+        {
+          "name": "pm-detail-toggle",
+          "description": "The detail pane opened or closed. detail: { open }"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "`aside.pm-app-side`, `.pm-app-main` and optionally `aside.pm-app-detail`."
+        }
+      ],
+      "parts": [],
+      "methods": [
+        "toggleNav",
+        "showDetail",
+        "hideDetail"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-app-bar",
+      "className": "PmAppBar",
+      "module": "@prismora/elements/app-bar",
+      "description": "App bar: the sticky bar above a page, with the menu button, a back button, the page title, search and actions.\n\nIn native mode on phones and tablets it behaves like an app's navigation bar: the page's own `<h1>` is the large\ntitle, and its text fades into the bar once the heading has scrolled away; `back` shows a back button; the search\nfield moves to its own row. On the web and on desktops it is a plain toolbar row.\n\nWorks inside `<pm-app>` (its menu button then opens the drawer or folds the sidebar) and on its own.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "heading",
+          "property": "heading",
+          "type": "string",
+          "description": "Title text. Default: the text of the page's `<h1>`."
+        },
+        {
+          "name": "back",
+          "property": "back",
+          "type": "string",
+          "description": "Show a back button. With a URL it is a link; empty, it goes back in history."
+        },
+        {
+          "name": "show-back",
+          "property": "showBack",
+          "type": "enum",
+          "values": [
+            "native",
+            "always"
+          ],
+          "description": "When the back button shows: on touch layouts in native mode (`native`, default) or `always`."
+        },
+        {
+          "name": "nav-toggle",
+          "property": "navToggle",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show the menu button where the shell has something to open or fold."
+        },
+        {
+          "name": "title-mode",
+          "property": "titleMode",
+          "type": "enum",
+          "values": [
+            "auto",
+            "inline",
+            "large",
+            "none"
+          ],
+          "description": "`auto` (default): in native mode on touch layouts the title appears when the page heading scrolls away;\nelsewhere the bar has no title unless `heading` is set. `inline`: always shown. `large`: always the collapsing\nbehaviour. `none`: never."
+        },
+        {
+          "name": "menu-label",
+          "property": "menuLabel",
+          "type": "string",
+          "description": "Accessible name of the menu button (default \"Menu\")."
+        },
+        {
+          "name": "back-label",
+          "property": "backLabel",
+          "type": "string",
+          "description": "Accessible name of the back button (default \"Back\")."
+        },
+        {
+          "name": "mobile",
+          "property": "mobile",
+          "type": "string",
+          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-back",
+          "description": "The back button was used. Cancel it to handle navigation yourself."
+        },
+        {
+          "name": "pm-nav-toggle",
+          "description": "The menu button was used outside a `pm-app` (inside one, the shell fires it)."
+        }
+      ],
+      "slots": [
+        {
+          "name": "start",
+          "description": "After the menu and back buttons (a workspace switcher, a logo)."
+        },
+        {
+          "name": "",
+          "description": "Next to the title (tabs, a status)."
+        },
+        {
+          "name": "search",
+          "description": "A search field."
+        },
+        {
+          "name": "end",
+          "description": "Actions at the end (notifications, account menu)."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The bar."
+        },
+        {
+          "name": "title",
+          "description": "The title in the bar."
+        },
+        {
+          "name": "nav-toggle",
+          "description": "The menu button."
+        },
+        {
+          "name": "back",
+          "description": "The back button."
+        }
+      ],
+      "methods": [],
+      "examples": []
+    },
+    {
       "tag": "pm-avatar",
       "className": "PmAvatar",
       "module": "@prismora/elements/avatar",
@@ -8103,7 +8407,7 @@
       "tag": "pm-nav",
       "className": "PmNav",
       "module": "@prismora/elements/nav",
-      "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents). With native mobile on\n(`mobile` here or on an ancestor, or `setMobile(true)`), the same markup becomes a bottom tab bar on phones:\ntop-level items, icons over labels, safe-area aware; parents open their sub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.",
+      "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents). With native mobile on\n(`mobile` here or on an ancestor, or `setMobile(true)`), the same markup becomes a bottom tab bar on phones:\ntop-level items, icons over labels, safe-area aware; parents open their sub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.\n\nA tab bar shows at most `max-tabs` tabs (default 5): with more top-level items, the last tab is \"More\" and opens\nthe rest in a sheet. Inside `<pm-app>` the shell chooses the presentation (sidebar, icon rail, labelled rail,\ntop row or tab bar) for the screen; set `presentation` yourself to use one of them anywhere.",
       "formAssociated": false,
       "attributes": [
         {
@@ -8142,6 +8446,31 @@
             "none"
           ],
           "description": "Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`."
+        },
+        {
+          "name": "presentation",
+          "property": "presentation",
+          "type": "enum",
+          "values": [
+            "list",
+            "icons",
+            "rail",
+            "top",
+            "bar"
+          ],
+          "description": "Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones."
+        },
+        {
+          "name": "max-tabs",
+          "property": "maxTabs",
+          "type": "number",
+          "description": "Most tabs in the tab bar (default 5). With more top-level items the last tab is \"More\"."
+        },
+        {
+          "name": "more-label",
+          "property": "moreLabel",
+          "type": "string",
+          "description": "Label of the overflow tab (default \"More\")."
         },
         {
           "name": "tone",
@@ -8512,7 +8841,9 @@
         }
       ],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "activate"
+      ],
       "examples": []
     },
     {

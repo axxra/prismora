@@ -31,7 +31,7 @@ in [`examples/`](examples). For scripts and agents, pass the answers as flags
 npm install @prismora/css @prismora/elements @prismora/theme   # + @prismora/react | vue | svelte | solid | angular
 ```
 ```js
-import '@prismora/css/foundation.css';   // tokens, theme, base (≈7 KB gzip)
+import '@prismora/css/foundation.css';   // tokens, theme, base (≈10 KB gzip)
 import '@prismora/elements/card';        // import only the elements you use;
 import '@prismora/elements/input';       // each brings its own CSS
 import '@prismora/elements/button';

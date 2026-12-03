@@ -32,8 +32,9 @@ const formData = () => page.evaluate(() => Object.fromEntries(new FormData(docum
 /** Count events `name` on element `id` from now on, keeping the last detail. */
 const record = (id: string, name: string) => page.evaluate(([i, n]) => {
   const w = window as unknown as Bag;
+  const fresh = !(`n_${i}_${n}` in w);
   w[`n_${i}_${n}`] = 0;
-  document.getElementById(i!)!.addEventListener(n!, (e) => { w[`n_${i}_${n}`] = (w[`n_${i}_${n}`] as number) + 1; w[`d_${i}_${n}`] = (e as CustomEvent).detail; });
+  if (fresh) document.getElementById(i!)!.addEventListener(n!, (e) => { w[`n_${i}_${n}`] = (w[`n_${i}_${n}`] as number) + 1; w[`d_${i}_${n}`] = (e as CustomEvent).detail; });
 }, [id, name]);
 const count = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`n_${i}_${n}`], [id, name]) as Promise<number>;
 const detail = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`d_${i}_${n}`], [id, name]);
@@ -134,6 +135,8 @@ describe('basics', () => {
     expect([...visited].filter((v) => v.startsWith('dlg')).length).toBeGreaterThanOrEqual(3);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    // The close event comes a task after the dialog closes.
+    await page.waitForFunction(() => (window as unknown as Bag)['n_dlg_pm-close'] === 1);
     expect(await count('dlg', 'pm-close')).toBe(1);
     expect(await prop('dlg', 'open')).toBe(false);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('open-dlg');
@@ -144,7 +147,8 @@ describe('basics', () => {
     await page.evaluate(() => (document.getElementById('dlg') as unknown as { show(): void }).show());
     await page.waitForFunction(() => document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
     await page.evaluate(() => (document.getElementById('dlg') as unknown as { close(v: string): Promise<void> }).close('deleted'));
-    await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    // The close event comes a task after the dialog closes: wait for it, not for the closed state.
+    await page.waitForFunction(() => (window as unknown as Bag)['n_dlg_pm-close'] === 1);
     expect(await detail('dlg', 'pm-close')).toEqual({ returnValue: 'deleted' });
 
     await page.evaluate(() => document.getElementById('dlg')!.setAttribute('open', ''));
@@ -152,6 +156,7 @@ describe('basics', () => {
     await page.locator('#dlg').locator('button[aria-label]').first().click();
     await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
     await page.waitForFunction(() => !document.getElementById('dlg')!.hasAttribute('open'));
+    await page.waitForFunction(() => (window as unknown as Bag)['n_dlg_pm-close'] === 2);
     // The return value does not leak into the next close.
     expect(await detail('dlg', 'pm-close')).toEqual({ returnValue: '' });
   });

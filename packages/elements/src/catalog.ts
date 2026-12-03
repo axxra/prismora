@@ -635,6 +635,35 @@ export default defineTheme({
     <pm-nav-item href="#settings" label="Settings"><pm-icon slot="icon" name="settings"></pm-icon></pm-nav-item>
   </pm-nav-group>
 </pm-nav>` },
+  { tag: 'pm-app', category: 'Navigation', playground: ['layout', 'collapsible', 'collapsed', 'tablet-nav', 'mobile-nav'],
+    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+  <aside class="pm-app-side" aria-label="Workspace" style="block-size: 26rem">
+    <span class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
+    <pm-nav label="Main">
+      <pm-nav-item href="#home" label="Overview" icon="home" current></pm-nav-item>
+      <pm-nav-item href="#orders" label="Orders" icon="box" count="12" count-label="{count} new"></pm-nav-item>
+      <pm-nav-item href="#customers" label="Customers" icon="users"></pm-nav-item>
+      <pm-nav-item href="#reports" label="Reports" icon="bar-chart"></pm-nav-item>
+      <pm-nav-item href="#settings" label="Settings" icon="settings"></pm-nav-item>
+    </pm-nav>
+  </aside>
+  <div class="pm-app-main">
+    <pm-app-bar nav-toggle data-static>
+      <pm-input slot="search" type="search" label="Search" hide-label placeholder="Search" icon-start="search" size="sm"></pm-input>
+      <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications"></pm-button>
+    </pm-app-bar>
+    <main class="pm-app-content">
+      <h2 class="pm-heading">Overview</h2>
+      <p class="pm-muted">The menu button folds the sidebar here. On a tablet it opens the sidebar over the page, and on a phone the sidebar is a drawer, or a tab bar in native mode.</p>
+    </main>
+  </div>
+</pm-app>` },
+  { tag: 'pm-app-bar', category: 'Navigation', playground: ['heading', 'title-mode', 'show-back', 'nav-toggle'],
+    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+  <pm-badge tone="success" variant="soft">Paid</pm-badge>
+  <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="share" label="Share"></pm-button>
+  <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="more-horizontal" label="More actions"></pm-button>
+</pm-app-bar>` },
   { tag: 'pm-pull-refresh', category: 'Navigation', playground: ['threshold', 'disabled', 'refreshing'],
     demo: `<div class="pm-card" style="inline-size: min(100%, 26rem); padding: 0; overflow: hidden">
 <div class="pm-cluster" style="justify-content: space-between; padding: var(--pm-space-3) var(--pm-space-4); border-block-end: 1px solid var(--pm-color-border)">

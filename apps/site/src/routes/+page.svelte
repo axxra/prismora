@@ -144,7 +144,7 @@ import { check } from '@prismora/icons';`} />
         <tr><td><code>Button</code> from <code>@prismora/react</code></td><td>≈ 12 KB</td></tr>
         <tr><td><code>toast</code></td><td>≈ 4 KB</td></tr>
         <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
-        <tr><td><code>foundation.css</code></td><td>≈ 7 KB</td></tr>
+        <tr><td><code>foundation.css</code></td><td>≈ 10 KB</td></tr>
       </tbody>
     </table>
   </div>

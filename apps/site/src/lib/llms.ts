@@ -9,7 +9,7 @@ export const RULES = `## Rules for agents
 - Use Prismora components (<pm-*> or @prismora/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
 - Shared attributes: variant (solid|soft|outline|ghost|link), tone (accent|secondary|neutral|success|warning|danger|info), size (xs|sm|md|lg|xl),
   surface (flat|outline|gradient|glass|neumorphic), radius (none|sharp|rounded|soft|pill), density (compact|comfortable|spacious), motion (none|reduced|full).
-- Mobile: one markup for phone and desktop. Responsive by default; add mobile to <html> (or an area/component) for bottom sheets, swipe-to-close and a bottom tab bar on phones. mobile="false" opts out.
+- Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.
 - tone/surface/radius/density/motion are contextual: set data-tone, data-surface… on a container and descendants inherit them.
 - Every form control needs label="…". Icon-only buttons need label="…".
 - Load the foundation once: import '@prismora/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
@@ -24,7 +24,8 @@ export const RULES = `## Rules for agents
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
 - Whole screens: start from a template (\`npx @prismora/cli add <template> --framework <fw>\` or the MCP tool scaffold_page), then replace the sample data.
-- Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; app shell: pm-app, pm-app-side, pm-app-main, pm-app-bar, pm-app-content.`;
+- Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; page actions: pm-action-bar (pinned above the tab bar on native phones); brand lockup: pm-brand.
+- App shell: <pm-app> with aside.pm-app-side (pm-brand, pm-nav, .pm-app-side-footer), div.pm-app-main (<pm-app-bar>, main.pm-app-content) and optional aside.pm-app-detail. It picks sidebar, icon rail, labelled rail, drawer, tab bar or top row from the screen size and the mobile mode (layout, collapsible, persist, tablet-nav, mobile-nav, max-tabs; showDetail(), toggleNav()).`;
 
 export function llmsIndex(): string {
   const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');

@@ -1297,6 +1297,968 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/app-bar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "App bar: the sticky bar above a page, with the menu button, a back button, the page title, search and actions.\n\nIn native mode on phones and tablets it behaves like an app's navigation bar: the page's own `<h1>` is the large\ntitle, and its text fades into the bar once the heading has scrolled away; `back` shows a back button; the search\nfield moves to its own row. On the web and on desktops it is a plain toolbar row.\n\nWorks inside `<pm-app>` (its menu button then opens the drawer or folds the sidebar) and on its own.",
+          "name": "PmAppBar",
+          "cssParts": [
+            {
+              "description": "The bar.",
+              "name": "base"
+            },
+            {
+              "description": "The title in the bar.",
+              "name": "title"
+            },
+            {
+              "description": "The menu button.",
+              "name": "nav-toggle"
+            },
+            {
+              "description": "The back button.",
+              "name": "back"
+            }
+          ],
+          "slots": [
+            {
+              "description": "After the menu and back buttons (a workspace switcher, a logo).",
+              "name": "start"
+            },
+            {
+              "description": "Next to the title (tabs, a status).",
+              "name": ""
+            },
+            {
+              "description": "A search field.",
+              "name": "search"
+            },
+            {
+              "description": "Actions at the end (notifications, account menu).",
+              "name": "end"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'app-bar'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title text. Default: the text of the page's `<h1>`.",
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "back",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Show a back button. With a URL it is a link; empty, it goes back in history.",
+              "attribute": "back",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "showBack",
+              "privacy": "public",
+              "type": {
+                "text": "'native' | 'always' | undefined"
+              },
+              "description": "When the back button shows: on touch layouts in native mode (`native`, default) or `always`.",
+              "attribute": "show-back"
+            },
+            {
+              "kind": "field",
+              "name": "navToggle",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the menu button where the shell has something to open or fold.",
+              "default": "false",
+              "attribute": "nav-toggle",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "titleMode",
+              "privacy": "public",
+              "type": {
+                "text": "'auto' | 'inline' | 'large' | 'none' | undefined"
+              },
+              "description": "`auto` (default): in native mode on touch layouts the title appears when the page heading scrolls away;\nelsewhere the bar has no title unless `heading` is set. `inline`: always shown. `large`: always the collapsing\nbehaviour. `none`: never.",
+              "attribute": "title-mode"
+            },
+            {
+              "kind": "field",
+              "name": "menuLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the menu button (default \"Menu\").",
+              "attribute": "menu-label"
+            },
+            {
+              "kind": "field",
+              "name": "backLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the back button (default \"Back\").",
+              "attribute": "back-label"
+            },
+            {
+              "kind": "field",
+              "name": "mobile",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out).",
+              "attribute": "mobile"
+            },
+            {
+              "kind": "field",
+              "name": "_size",
+              "privacy": "public",
+              "type": {
+                "text": "AppSize"
+              },
+              "default": "'desktop'",
+              "attribute": "_size"
+            },
+            {
+              "kind": "field",
+              "name": "_native",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_native"
+            },
+            {
+              "kind": "field",
+              "name": "_scrolled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_scrolled"
+            },
+            {
+              "kind": "field",
+              "name": "_pageTitle",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_pageTitle"
+            },
+            {
+              "kind": "field",
+              "name": "_hasSearch",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_hasSearch"
+            },
+            {
+              "kind": "field",
+              "name": "#off",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void)[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#io",
+              "privacy": "private",
+              "type": {
+                "text": "IntersectionObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#watched",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#app",
+              "privacy": "private",
+              "type": {
+                "text": "PmApp | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#collapsing",
+              "privacy": "private",
+              "description": "The collapsing title is in use: the bar shows the title only after the page heading has left the screen.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#pageHeading",
+              "privacy": "private",
+              "description": "The page's heading: the first `<h1>` of the shell's page, or of the document.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBack",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The back button was used. Cancel it to handle navigation yourself.",
+              "name": "pm-back"
+            },
+            {
+              "description": "The menu button was used outside a `pm-app` (inside one, the shell fires it).",
+              "name": "pm-nav-toggle"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "heading",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title text. Default: the text of the page's `<h1>`.",
+              "fieldName": "heading"
+            },
+            {
+              "name": "back",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Show a back button. With a URL it is a link; empty, it goes back in history.",
+              "fieldName": "back"
+            },
+            {
+              "name": "show-back",
+              "type": {
+                "text": "'native' | 'always' | undefined"
+              },
+              "description": "When the back button shows: on touch layouts in native mode (`native`, default) or `always`.",
+              "fieldName": "showBack"
+            },
+            {
+              "name": "nav-toggle",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the menu button where the shell has something to open or fold.",
+              "default": "false",
+              "fieldName": "navToggle"
+            },
+            {
+              "name": "title-mode",
+              "type": {
+                "text": "'auto' | 'inline' | 'large' | 'none' | undefined"
+              },
+              "description": "`auto` (default): in native mode on touch layouts the title appears when the page heading scrolls away;\nelsewhere the bar has no title unless `heading` is set. `inline`: always shown. `large`: always the collapsing\nbehaviour. `none`: never.",
+              "fieldName": "titleMode"
+            },
+            {
+              "name": "menu-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the menu button (default \"Menu\").",
+              "fieldName": "menuLabel"
+            },
+            {
+              "name": "back-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the back button (default \"Back\").",
+              "fieldName": "backLabel"
+            },
+            {
+              "name": "mobile",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out).",
+              "fieldName": "mobile"
+            },
+            {
+              "name": "_size",
+              "type": {
+                "text": "AppSize"
+              },
+              "default": "'desktop'",
+              "fieldName": "_size"
+            },
+            {
+              "name": "_native",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_native"
+            },
+            {
+              "name": "_scrolled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_scrolled"
+            },
+            {
+              "name": "_pageTitle",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_pageTitle"
+            },
+            {
+              "name": "_hasSearch",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_hasSearch"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-app-bar",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmAppBar",
+          "declaration": {
+            "name": "PmAppBar",
+            "module": "src/components/app-bar.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/app.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "App shell: navigation, top bar, page and an optional detail pane, laid out for the screen it is on.\n\nOne markup gives a sidebar on desktops, an icon rail on tablets and a drawer on phones. With native mode on\n(`mobile` here or on an ancestor, or `setMobile(true)`), touch devices get app patterns instead: a bottom tab bar\non phones and a labelled rail on tablets. Desktops look the same in both modes.\n\nLight DOM: the shell never moves or wraps your elements, so it is safe in every framework. Regions are plain\nchildren, found by class: `aside.pm-app-side` (brand, `pm-nav`, `.pm-app-side-footer`), `.pm-app-main` (holding\n`pm-app-bar` and `main.pm-app-content`) and an optional `aside.pm-app-detail`.",
+          "name": "PmApp",
+          "slots": [
+            {
+              "description": "`aside.pm-app-side`, `.pm-app-main` and optionally `aside.pm-app-detail`.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "#size",
+              "privacy": "private",
+              "type": {
+                "text": "AppSize"
+              },
+              "default": "'desktop'"
+            },
+            {
+              "kind": "field",
+              "name": "#native",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#nav",
+              "privacy": "private",
+              "type": {
+                "text": "AppNav"
+              },
+              "default": "'sidebar'"
+            },
+            {
+              "kind": "field",
+              "name": "#off",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void)[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#children",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#returnFocus",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#detailWasOpen",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "AppSize"
+              },
+              "description": "Size class of the screen: `phone`, `tablet` or `desktop`.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "native",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Native app patterns are in use (native mode on a phone or tablet).",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "nav",
+              "type": {
+                "text": "AppNav"
+              },
+              "description": "How the navigation is shown now.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "navToggle",
+              "type": {
+                "text": "'drawer' | 'collapse' | null"
+              },
+              "description": "What `toggleNav()` does here: open a `drawer`, `collapse` the sidebar, or nothing (`null`).",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "navOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The drawer is open.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "collapsed",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "detailOpen",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#side",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#detail",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#navs",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#key",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "toggleNav",
+              "description": "Open or close the drawer, or fold and unfold the sidebar: whichever this screen has."
+            },
+            {
+              "kind": "method",
+              "name": "showDetail",
+              "description": "Show the detail pane (a third column on desktops, an end drawer on tablets, a full screen on phones)."
+            },
+            {
+              "kind": "method",
+              "name": "hideDetail"
+            },
+            {
+              "kind": "method",
+              "name": "#resolve",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "AppNav"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#sync",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onToggle",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#detailCovers",
+              "privacy": "private",
+              "description": "The detail pane covers the page on phones and on tablets in web mode: there it takes and returns focus.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#detailChanged",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              }
+            },
+            {
+              "description": "The size class, mode or navigation changed. detail: { size, native, nav }",
+              "name": "pm-layout-change"
+            },
+            {
+              "description": "The sidebar was folded or unfolded. detail: { collapsed }",
+              "name": "pm-collapse"
+            },
+            {
+              "description": "The drawer opened or closed. detail: { open }",
+              "name": "pm-nav-toggle"
+            },
+            {
+              "description": "The detail pane opened or closed. detail: { open }",
+              "name": "pm-detail-toggle"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "layout",
+              "type": {
+                "text": "'sidebar' | 'rail' | 'top'"
+              },
+              "description": "Navigation on desktops: a sidebar (default), a labelled rail, or a row above the page."
+            },
+            {
+              "name": "collapsible",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Let people fold the sidebar to icons (`toggleNav()`, or the bar's menu button)."
+            },
+            {
+              "name": "collapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The sidebar is folded to icons."
+            },
+            {
+              "name": "persist",
+              "type": {
+                "text": "string"
+              },
+              "description": "Remember `collapsed` under this name (local storage)."
+            },
+            {
+              "name": "mobile",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out)."
+            },
+            {
+              "name": "mobile-nav",
+              "type": {
+                "text": "'bar' | 'drawer' | 'none'"
+              },
+              "description": "Navigation on native phones: tab bar (default), drawer, or none."
+            },
+            {
+              "name": "tablet-nav",
+              "type": {
+                "text": "'rail' | 'sidebar' | 'drawer'"
+              },
+              "description": "Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer."
+            },
+            {
+              "name": "max-tabs",
+              "type": {
+                "text": "number"
+              },
+              "description": "Most tabs in the phone tab bar (default 5); further items go under \"More\"."
+            },
+            {
+              "name": "detail-open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+            }
+          ],
+          "superclass": {
+            "name": "SafeHTMLElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-app",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmApp",
+          "declaration": {
+            "name": "PmApp",
+            "module": "src/components/app.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/avatar-group.ts",
       "declarations": [
         {
@@ -29989,7 +30951,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents). With native mobile on\n(`mobile` here or on an ancestor, or `setMobile(true)`), the same markup becomes a bottom tab bar on phones:\ntop-level items, icons over labels, safe-area aware; parents open their sub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.",
+          "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents). With native mobile on\n(`mobile` here or on an ancestor, or `setMobile(true)`), the same markup becomes a bottom tab bar on phones:\ntop-level items, icons over labels, safe-area aware; parents open their sub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.\n\nA tab bar shows at most `max-tabs` tabs (default 5): with more top-level items, the last tab is \"More\" and opens\nthe rest in a sheet. Inside `<pm-app>` the shell chooses the presentation (sidebar, icon rail, labelled rail,\ntop row or tab bar) for the screen; set `presentation` yourself to use one of them anywhere.",
           "name": "PmNav",
           "slots": [
             {
@@ -30011,6 +30973,46 @@
                 "name": "PmElement",
                 "module": "src/base.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "presentation",
+              "privacy": "public",
+              "type": {
+                "text": "NavPresentation | undefined"
+              },
+              "description": "Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones.",
+              "attribute": "presentation",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "maxTabs",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Most tabs in the tab bar (default 5). With more top-level items the last tab is \"More\".",
+              "attribute": "max-tabs"
+            },
+            {
+              "kind": "field",
+              "name": "moreLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the overflow tab (default \"More\").",
+              "attribute": "more-label"
+            },
+            {
+              "kind": "field",
+              "name": "mode",
+              "type": {
+                "text": "NavPresentation"
+              },
+              "description": "The presentation in use now.",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -30109,12 +31111,74 @@
             },
             {
               "kind": "field",
+              "name": "#top",
+              "privacy": "private",
+              "type": {
+                "text": "PmNavItem[]"
+              },
+              "description": "Top-level items in document order (items directly in the nav or in its groups).",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#overflow",
+              "privacy": "private",
+              "type": {
+                "text": "PmNavItem[]"
+              },
+              "description": "Items that do not fit the tab bar: everything after the first `max-tabs - 1` when there are more than `max-tabs`.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#ownsInset",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "MouseEvent"
+                  }
+                },
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "PmNavItem"
+                  }
+                }
+              ],
+              "description": "A link in the \"More\" sheet follows the item it stands for, so the app's own click handlers and router see it."
+            },
+            {
+              "kind": "method",
+              "name": "#moreLink",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "unknown"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "PmNavItem"
+                  }
+                },
+                {
+                  "name": "depth",
+                  "default": "0"
+                }
+              ]
             },
             {
               "kind": "field",
@@ -30320,6 +31384,30 @@
               },
               "default": "false",
               "fieldName": "_bar"
+            },
+            {
+              "name": "presentation",
+              "type": {
+                "text": "NavPresentation | undefined"
+              },
+              "description": "Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones.",
+              "fieldName": "presentation"
+            },
+            {
+              "name": "max-tabs",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Most tabs in the tab bar (default 5). With more top-level items the last tab is \"More\".",
+              "fieldName": "maxTabs"
+            },
+            {
+              "name": "more-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the overflow tab (default \"More\").",
+              "fieldName": "moreLabel"
             },
             {
               "name": "tone",
@@ -30865,7 +31953,12 @@
             },
             {
               "kind": "method",
-              "name": "#barRender",
+              "name": "activate",
+              "description": "Follow this item as if its link was clicked (used by the tab bar's \"More\" sheet)."
+            },
+            {
+              "kind": "method",
+              "name": "#compactRender",
               "privacy": "private",
               "parameters": [
                 {
@@ -30879,9 +31972,22 @@
                   "type": {
                     "text": "boolean"
                   }
+                },
+                {
+                  "name": "mode",
+                  "type": {
+                    "text": "'bar' | 'rail' | 'top' | 'icons'"
+                  }
+                },
+                {
+                  "name": "name",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Bottom tab bar cell; parents open their children in a sheet above the bar."
+              "description": "Compact cell: a tab (bar), a rail cell (icon over label), a top-row link or an icon-only link. Parents open\ntheir children in a bottom sheet (bar) or a flyout next to the cell."
             },
             {
               "kind": "method",

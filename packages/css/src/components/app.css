@@ -1,0 +1,191 @@
+/* App shell: <pm-app> (or class="pm-app" without the element).
+   <pm-app mobile>
+     <aside class="pm-app-side">brand, <pm-nav>, <div class="pm-app-side-footer"></aside>
+     <div class="pm-app-main"><pm-app-bar>…</pm-app-bar><main class="pm-app-content">…</main></div>
+     <aside class="pm-app-detail">…</aside>      optional
+   </pm-app>
+   The element sets data-size (phone | tablet | desktop), data-native and data-nav (sidebar | icons | rail | drawer |
+   bar | top | none). With the class alone, or before the element loads, the media queries at the end give the
+   responsive web layout. */
+@layer pm.components {
+  :where(pm-app, .pm-app) {
+    --_side: var(--pm-app-side, 16rem);
+    display: grid;
+    grid-template-columns: var(--_side) minmax(0, 1fr) auto;
+    min-block-size: 100dvh;
+    color: var(--pm-color-fg);
+    /* The sidebar column is painted on the shell, so it reaches the end of pages taller than the screen. */
+    background: linear-gradient(to right, var(--pm-app-side-bg, var(--pm-color-bg-subtle)) calc(var(--_side) - 1px), var(--pm-color-border) calc(var(--_side) - 1px) var(--_side), var(--pm-color-bg-canvas) var(--_side));
+    &:dir(rtl) { background: linear-gradient(to left, var(--pm-app-side-bg, var(--pm-color-bg-subtle)) calc(var(--_side) - 1px), var(--pm-color-border) calc(var(--_side) - 1px) var(--_side), var(--pm-color-bg-canvas) var(--_side)); }
+    &:where(:not(:has(> .pm-app-side))) { --_side: 0px; }
+  }
+  :where(.pm-app-side) {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+    box-sizing: border-box;
+    inline-size: var(--_side);
+    block-size: 100dvh;
+    padding: var(--pm-space-4) var(--pm-space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* The sidebar may carry `popover` (it opens as a drawer on small screens): in the page it is a normal column. */
+    &:where([popover]) { inset: auto; inset-block-start: 0; margin: 0; border: 0; background: none; color: inherit; }
+  }
+  :where(.pm-app-side-footer) { display: grid; gap: var(--pm-space-2); margin-block-start: auto; }
+  :where(.pm-app-main) { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-inline-size: 0; }
+  :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding: var(--pm-space-6) var(--pm-space-4); inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; }
+  :where(.pm-app-content) > * { min-inline-size: 0; }
+  /* Menu button for the drawer in class-only markup: <pm-button class="pm-app-menu" popovertarget="app-side">. */
+  :where(.pm-app-menu) { display: none; }
+
+  /* ---------- Sidebar presentations ---------- */
+  /* Icon-only sidebar and labelled rail: only the brand mark, the nav and the footer stay. */
+  :where(pm-app, .pm-app):where([data-nav="icons"]) { --_side: var(--pm-app-rail, 4rem); }
+  :where(pm-app, .pm-app):where([data-nav="rail"]) { --_side: var(--pm-app-rail, 5rem); }
+  :where(pm-app, .pm-app):where([data-nav="icons"], [data-nav="rail"]) > :where(.pm-app-side:not(:popover-open)) {
+    align-items: center;
+    padding-inline: 0;
+    scrollbar-width: none;
+    & > :where(:not(pm-nav, .pm-brand, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full) { display: none; }
+    & > :where(.pm-brand) { padding-inline: 0; justify-content: center; }
+    /* The brand name is still the link's name for assistive technology. */
+    & :where(.pm-brand-name) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  :where(pm-app, .pm-app):where([data-nav="icons"]) > :where(.pm-app-side:not(:popover-open)) > :where(pm-nav) { inline-size: 2.5rem; }
+  /* No sidebar column: drawer, tab bar, none. */
+  :where(pm-app, .pm-app):where([data-nav="drawer"], [data-nav="bar"], [data-nav="none"]) { --_side: 0px; }
+  :where(pm-app, .pm-app):where([data-nav="none"]) > :where(.pm-app-side),
+  :where(pm-app, .pm-app):where([data-nav="drawer"]) > :where(.pm-app-side:not(:popover-open)) { display: none; }
+  :where(pm-app, .pm-app):where([data-nav="drawer"], [data-nav="icons"][data-size="tablet"]) :where(.pm-app-menu) { display: inline-flex; }
+  /* The sidebar opened over the page (drawer, or the full sidebar over an icon rail). */
+  :where(.pm-app-side:popover-open) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0 auto;
+    z-index: var(--pm-z-overlay);
+    /* Positioned boxes follow align-self too: stretch from the top edge to the bottom edge. */
+    align-self: stretch;
+    inline-size: min(100% - 3rem, 20rem);
+    block-size: auto;
+    max-block-size: none;
+    padding-block: max(var(--pm-space-4), var(--pm-safe-top, 0px)) max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
+    background: var(--pm-color-bg-surface);
+    box-shadow: var(--pm-elevation-4);
+    &::backdrop { background: var(--pm-color-overlay); }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
+      @starting-style { translate: -100% 0; }
+      &:dir(rtl) { @starting-style { translate: 100% 0; } }
+    }
+  }
+  /* Tab bar: only the nav stays (pm-nav fixes itself to the bottom edge); the page clears it. */
+  :where(pm-app, .pm-app):where([data-nav="bar"]) {
+    & > :where(.pm-app-side) { display: contents; }
+    & > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none; }
+    & > :where(.pm-app-main) { padding-block-end: calc(var(--pm-bottom-inset, 4.5rem) + var(--pm-space-2)); }
+  }
+  /* Top navigation: the sidebar is a row above the page. */
+  :where(pm-app, .pm-app):where([data-nav="top"]) {
+    --_side: 0px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    & > :where(.pm-app-side) {
+      grid-column: 1 / -1;
+      z-index: calc(var(--pm-z-sticky) + 1);
+      flex-direction: row;
+      align-items: center;
+      inline-size: auto;
+      block-size: auto;
+      min-block-size: 3.5rem;
+      padding: 0 var(--pm-space-4);
+      overflow: visible;
+      border-block-end: 1px solid var(--pm-color-border);
+      background: var(--pm-app-side-bg, var(--pm-color-bg-subtle));
+      & > :where(pm-nav) { flex: 1; min-inline-size: 0; }
+      & > :where(.pm-spacer, :not(pm-nav, .pm-brand, .pm-app-side-footer)), & :where(.pm-app-full) { display: none; }
+    }
+    /* One sticky row is enough: the app bar scrolls with the page under the navigation row. */
+    & :where(pm-app-bar, .pm-app-bar) { position: static; }
+    & :where(.pm-app-side-footer) { display: flex; align-items: center; margin: 0; }
+    & > :where(.pm-app-main) { grid-column: 1; grid-row: 2; }
+    & > :where(.pm-app-detail) { grid-column: 2; grid-row: 2; }
+  }
+
+  /* ---------- Detail pane: a third column, an end drawer, or a full screen ---------- */
+  :where(.pm-app-detail) {
+    grid-column: 3;
+    grid-row: 1;
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    box-sizing: border-box;
+    inline-size: min(var(--pm-app-detail, 24rem), 45vw);
+    block-size: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--pm-color-border);
+    background: var(--pm-color-bg-surface);
+    &:focus { outline: none; }
+  }
+  :where(pm-app, .pm-app):where(:not([detail-open])) > :where(.pm-app-detail) { display: none; }
+  :where(pm-app, .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: auto 0;
+    z-index: var(--pm-z-overlay);
+    align-self: stretch;
+    inline-size: min(28rem, 100% - 3rem);
+    block-size: auto;
+    box-shadow: var(--pm-elevation-4);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
+      @starting-style { translate: 100% 0; }
+      &:dir(rtl) { @starting-style { translate: -100% 0; } }
+    }
+  }
+  :where(pm-app, .pm-app):where([data-size="phone"]) > :where(.pm-app-detail) {
+    inset-inline: 0;
+    inline-size: auto;
+    border: 0;
+    box-shadow: none;
+    padding-block: var(--pm-safe-top, 0px) var(--pm-safe-bottom, 0px);
+  }
+
+  /* ---------- Native touch layouts ---------- */
+  :where(pm-app, .pm-app):where([data-native][data-size="phone"]) :where(.pm-app-content) { padding-block-start: var(--pm-space-3); }
+  /* The bar's back button replaces the breadcrumb trail. */
+  :where(pm-app, .pm-app):where([data-native]):has(pm-app-bar[back]:not([show-back="always"])) :where(.pm-app-content) :where(pm-breadcrumb, .pm-breadcrumb) { display: none; }
+
+  /* ---------- Page changes (viewTransition() sets data-pm-nav on <html> while one runs) ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    html:where([data-pm-nav="push"]) { --pm-nav-shift: 28%; }
+    html:where([data-pm-nav="pop"]) { --pm-nav-shift: -28%; }
+    html:where([data-pm-nav="push"], [data-pm-nav="pop"]):dir(rtl) { --pm-nav-flip: -1; }
+    html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-old(root) { animation: pm-nav-out var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
+    html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-new(root) { animation: pm-nav-in var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
+    html:where([data-pm-nav="tab"])::view-transition-group(root) { animation-duration: var(--pm-duration-fast); }
+  }
+
+  /* ---------- Class only, or before the element loads: responsive web from the viewport ---------- */
+  @media (width < 40rem) {
+    :where(pm-app, .pm-app):where(:not([data-nav])) {
+      --_side: 0px;
+      & :where(.pm-app-content) { padding-block: var(--pm-space-4); }
+      &:has(pm-nav[data-bar]) > :where(.pm-app-side) { display: contents; }
+      &:has(pm-nav[data-bar]) > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none; }
+      &:has(pm-nav[data-bar]) > :where(.pm-app-main) { padding-block-end: calc(var(--pm-bottom-inset, 4.5rem) + var(--pm-space-2)); }
+      &:not(:has(pm-nav[data-bar])) :where(.pm-app-menu) { display: inline-flex; }
+      &:not(:has(pm-nav[data-bar])) > :where(.pm-app-side:not(:popover-open)) { display: none; }
+    }
+    :where(pm-app, .pm-app):where(:not([data-size])) > :where(.pm-app-detail) { position: fixed; inset: 0; z-index: var(--pm-z-overlay); align-self: stretch; inline-size: auto; block-size: auto; border: 0; }
+    :where(pm-app, .pm-app) :where(.pm-app-content) { padding-block: var(--pm-space-4); }
+  }
+}
+@keyframes pm-nav-in { from { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1)) 0; opacity: 0; } }
+@keyframes pm-nav-out { to { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1) * -0.35) 0; opacity: 0; } }

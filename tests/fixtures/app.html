@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>Prismora app shell fixture</title>
+  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { margin: 0; }</style>
+</head>
+<body>
+  <pm-app id="app" collapsible persist="fixture">
+    <aside class="pm-app-side" aria-label="Workspace">
+      <a class="pm-brand" href="#home"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
+      <pm-nav id="nav" label="Main">
+        <pm-nav-group label="Workspace">
+          <pm-nav-item href="#home" label="Overview" icon="home" current></pm-nav-item>
+          <pm-nav-item href="#orders" label="Orders" icon="box" count="12" count-label="{count} new"></pm-nav-item>
+          <pm-nav-item href="#customers" label="Customers" icon="users"></pm-nav-item>
+          <pm-nav-item label="Reports" icon="chart">
+            <pm-nav-item href="#sales" label="Sales"></pm-nav-item>
+            <pm-nav-item href="#traffic" label="Traffic"></pm-nav-item>
+          </pm-nav-item>
+        </pm-nav-group>
+        <pm-nav-group label="Account">
+          <pm-nav-item href="#inbox" label="Inbox" icon="inbox" count="4" count-label="{count} unread"></pm-nav-item>
+          <pm-nav-item href="#team" label="Team" icon="user"></pm-nav-item>
+          <pm-nav-item href="#settings" label="Settings" icon="settings"></pm-nav-item>
+        </pm-nav-group>
+      </pm-nav>
+      <div class="pm-app-side-footer">
+        <pm-card class="pm-app-full" size="sm"><span class="pm-weight-semibold">Upgrade</span><p class="pm-text-sm pm-muted">SSO and audit log.</p></pm-card>
+        <pm-button id="me" variant="ghost" tone="neutral" icon icon-start="user" label="Account"></pm-button>
+      </div>
+    </aside>
+    <div class="pm-app-main">
+      <pm-app-bar id="bar" nav-toggle back="#orders">
+        <pm-input slot="search" id="q" type="search" label="Search" hide-label placeholder="Search orders" icon-start="search" size="sm"></pm-input>
+        <pm-button slot="end" id="bell" variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications"></pm-button>
+      </pm-app-bar>
+      <main class="pm-app-content">
+        <pm-breadcrumb><pm-breadcrumb-item href="#orders">Orders</pm-breadcrumb-item><pm-breadcrumb-item current>Order 1042</pm-breadcrumb-item></pm-breadcrumb>
+        <h1 id="title" class="pm-heading">Order 1042</h1>
+        <p class="pm-muted">Placed on 3 December by Ada Lovelace.</p>
+        <pm-button id="open-detail">Open details</pm-button>
+        <div id="filler" class="pm-stack"></div>
+        <div class="pm-action-bar" id="actions"><pm-button id="refund" variant="outline">Refund</pm-button><pm-button id="fulfil">Fulfil order</pm-button></div>
+      </main>
+    </div>
+    <aside class="pm-app-detail" id="detail" aria-label="Customer">
+      <div class="pm-stack" style="padding: var(--pm-space-4)">
+        <div class="pm-cluster"><h2 class="pm-heading pm-text-lg">Ada Lovelace</h2><span class="pm-spacer"></span><pm-button id="close-detail" variant="ghost" tone="neutral" icon icon-start="x" label="Close"></pm-button></div>
+        <p class="pm-muted">12 orders · customer since 2023</p>
+      </div>
+    </aside>
+  </pm-app>
+  <script type="module">
+    await customElements.whenDefined('pm-app');
+    const { registerIcons } = window.Prismora;
+    const ic = (name, body) => ({ name, body });
+    registerIcons([
+      ic('zap', '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), ic('home', '<path d="M4 10.5 12 4l8 6.5V20H4z"/>'), ic('box', '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>'),
+      ic('users', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/>'), ic('chart', '<path d="M5 20V10M12 20V4M19 20v-7"/>'),
+      ic('inbox', '<path d="M4 13h4l1 3h6l1-3h4M4 13l3-8h10l3 8v6H4z"/>'), ic('user', '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'),
+      ic('settings', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'), ic('search', '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
+      ic('bell', '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/>'), ic('x', '<path d="M6 6l12 12M18 6 6 18"/>'),
+    ]);
+    const app = document.getElementById('app');
+    const filler = document.getElementById('filler');
+    for (let i = 1; i <= 30; i++) { const p = document.createElement('p'); p.textContent = `Line item ${i}: a row of content that makes the page taller than the screen.`; filler.append(p); }
+    document.getElementById('open-detail').addEventListener('click', () => app.showDetail());
+    document.getElementById('close-detail').addEventListener('click', () => app.hideDetail());
+    window.__events = [];
+    for (const n of ['pm-layout-change', 'pm-collapse', 'pm-nav-toggle', 'pm-detail-toggle', 'pm-back']) app.addEventListener(n, (e) => window.__events.push([n, e.detail]));
+    if (new URLSearchParams(location.search).has('native')) document.documentElement.setAttribute('mobile', '');
+    const q = new URLSearchParams(location.search);
+    for (const k of ['layout', 'tablet-nav', 'mobile-nav', 'max-tabs']) if (q.has(k)) app.setAttribute(k, q.get(k));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    window.__ready = true;
+  </script>
+</body>
+</html>

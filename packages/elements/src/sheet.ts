@@ -13,14 +13,24 @@ export function isPhone(): boolean {
 }
 
 // Page-wide, so setMobile() from one copy of this package reaches the elements another copy registered.
-const state = shared('mobile', () => ({ on: false, listeners: new Set<() => void>(), observer: undefined as MutationObserver | undefined }));
+const state = shared('mobile', () => ({ on: false, mirrored: false, listeners: new Set<() => void>(), observer: undefined as MutationObserver | undefined }));
 /**
  * Native-style mobile patterns for the whole app (default off = responsive web only). Same as `<html mobile>`.
  * When on, phones get bottom sheets for pickers, dialogs and menus, swipe-to-close and a bottom tab bar;
  * desktop is unchanged. Per area or component: `mobile` (on) / `mobile="false"` (off) on it or any ancestor
  * (crosses shadow roots).
  */
-export function setMobile(on: boolean) { if (state.on !== on) { state.on = on; notifyMobile(); } }
+export function setMobile(on: boolean) {
+  if (state.on === on) return;
+  state.on = on;
+  // Mirrored on <html>, so plain CSS can follow the setting too (.pm-action-bar pins itself in native mode).
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    if (on) { if (!root.hasAttribute('mobile')) { root.setAttribute('mobile', ''); state.mirrored = true; } }
+    else if (state.mirrored) { root.removeAttribute('mobile'); state.mirrored = false; }
+  }
+  notifyMobile();
+}
 
 function notifyMobile() { for (const fn of [...state.listeners]) fn(); }
 /**

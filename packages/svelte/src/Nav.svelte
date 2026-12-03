@@ -9,6 +9,9 @@
     collapsed?: boolean;
     autoCurrent?: boolean;
     mobileVariant?: 'bar' | 'sidebar' | 'none';
+    presentation?: 'list' | 'icons' | 'rail' | 'top' | 'bar';
+    maxTabs?: number;
+    moreLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

@@ -3,6 +3,8 @@
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { Alert } from './components/Alert';
+import { App } from './components/App';
+import { AppBar } from './components/AppBar';
 import { Avatar } from './components/Avatar';
 import { AvatarGroup } from './components/AvatarGroup';
 import { BackToTop } from './components/BackToTop';
@@ -113,6 +115,8 @@ export const Prismora = {
     app.component('PmAccordion', Accordion);
     app.component('PmAccordionItem', AccordionItem);
     app.component('PmAlert', Alert);
+    app.component('PmApp', App);
+    app.component('PmAppBar', AppBar);
     app.component('PmAvatar', Avatar);
     app.component('PmAvatarGroup', AvatarGroup);
     app.component('PmBackToTop', BackToTop);

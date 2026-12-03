@@ -4,6 +4,9 @@ import { define } from './registry';
 import { toast } from './toast';
 import { setMobile } from './sheet';
 import { alert, confirm } from './confirm';
+import { autoNative, haptic, isStandalone, onBack, syncThemeColor, trackKeyboard } from './native';
+import { viewTransition } from './app-transition';
+import { VERSION } from './version';
 
 define();
-(globalThis as unknown as { Prismora: unknown }).Prismora = { toast, confirm, alert, define, registerIcons, setMobile };
+(globalThis as unknown as { Prismora: unknown }).Prismora = { VERSION, toast, confirm, alert, define, registerIcons, setMobile, autoNative, isStandalone, haptic, syncThemeColor, trackKeyboard, onBack, viewTransition };

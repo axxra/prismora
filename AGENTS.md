@@ -97,6 +97,14 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Never add separate mobile components; adapt the existing one. Touch gestures (`pm-list-item` swipe actions,
   `pm-pull-refresh`, sheet drag) always have a non-gesture path: focus, an invoker command or a method.
 - `tests/mobile.test.ts` covers both modes on an iPhone profile.
+- Native mode is for touch devices: it changes phones (under 40rem) and tablets (40 to 64rem), never desktops. Size
+  classes come from `appSize()` / `onAppSize()` in `packages/elements/src/app/layout.ts`.
+- App shell: `<pm-app>` (light DOM, no Lit, never moves or wraps children) resolves `data-size`, `data-native` and
+  `data-nav` and sets `presentation` on its `pm-nav`; all layout is CSS in `packages/css/src/components/app.css`
+  keyed on those attributes, with class-only fallbacks for pages without the element. `<pm-app-bar>` is the bar.
+  Any change to the shell must keep `tests/app.test.ts` green (phone, tablet, desktop × web, native, plus axe).
+- Source comments in `packages/css/src` are stripped from the build (`stripComments` in `tools/build-css.ts`): write
+  as many as the code needs, they cost nothing.
 
 ## Browser support policy
 - Baseline **Widely available** features: use freely.
