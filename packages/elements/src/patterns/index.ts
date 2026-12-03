@@ -9,7 +9,8 @@ import { pricing } from './pricing';
 import { landing } from './landing';
 import { article, notFound } from './marketing';
 import { booking, onboarding } from './flows';
-import { profile } from './app';
+import { profile } from './profile';
+import { notifications } from './notifications';
 import { settings } from './settings';
 import { inbox } from './inbox';
 import { board } from './board';
@@ -23,7 +24,7 @@ import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
 import { billing } from './billing';
-import { assistant, changelog, chat, comingSoon, contact, help, notifications, serverError, survey } from './more';
+import { assistant, changelog, chat, comingSoon, contact, help, serverError, survey } from './more';
 import { team } from './team';
 import type { Pattern } from './types';
 

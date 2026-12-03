@@ -84,6 +84,9 @@ release.
 - **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
   changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
   by year, opened, paid and downloaded.
+- **Profile and notifications, rebuilt.** Profile: follow, message and edit dialogs, a status that changes the
+  avatar, activity to filter and extend. Notifications: grouped by day, filter by read state and topic, mark read
+  or unread, dismiss and "mark all read" with undo, pause, loading and empty states.
 - **Product page, cart and checkout, rebuilt** with a shared store header and footer (`patterns/store.ts`).
   Product: price, stock and the quantity limit follow colour and size, add to cart with undo, reviews to filter
   and write. Cart: totals follow quantities, delivery and a discount code, remove with undo, save for later,

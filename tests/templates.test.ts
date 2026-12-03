@@ -852,6 +852,90 @@ describe('billing: every control works', () => {
   });
 });
 
+describe('profile and notifications: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+
+  test('profile: follow, status, activity filter and older entries, edit and message dialogs', async () => {
+    const page = await open('profile', 1280, '', 1000);
+    await page.locator('[data-ref="follow"]').click();
+    expect(await text(page, 'followers')).toBe('129 followers');
+    expect(await text(page, 'follow')).toBe('Following');
+    await page.locator('[data-ref="status"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'busy'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await text(page, 'status-tag')).toBe('In a meeting');
+    expect(await page.locator('[data-ref="avatar"]').getAttribute('status')).toBe('busy');
+
+    const items = () => page.locator('[data-ref="activity"] [data-kind]:not([hidden])').count();
+    expect(await items()).toBe(6);
+    await page.locator('[data-ref="kind"] pm-segment[value="review"]').click();
+    expect(await items()).toBe(2);
+    await page.locator('[data-action="older"]').click();
+    expect(await items()).toBe(3);
+    await page.locator('[data-ref="kind"] pm-segment[value="all"]').click();
+    expect(await items()).toBe(12);
+    expect(await page.locator('[data-ref="older"]').isVisible()).toBe(false);
+
+    await page.locator('[data-action="edit"]').click();
+    expect(await page.locator('[data-ref="edit-name"] input').inputValue()).toBe('Ada Lovelace');
+    await page.locator('[data-ref="edit-name"] input').fill('');
+    await page.locator('[data-action="save"]').click();
+    expect(await page.locator('[data-ref="edit-name"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter a name.');
+    await page.locator('[data-ref="edit-name"] input').fill('Ada King');
+    await page.locator('[data-ref="edit-role"] input').fill('Principal engineer');
+    await page.locator('[data-action="save"]').click();
+    await page.waitForFunction(() => document.querySelector('h1')!.textContent === 'Ada King');
+    expect(await page.locator('[data-field="role"]').innerText()).toBe('Principal engineer');
+
+    await page.locator('pm-tab', { hasText: 'Team' }).click();
+    await page.locator('[data-to="Grace Hopper"]').click();
+    expect(await text(page, 'message-to')).toBe('Grace Hopper');
+    await page.locator('[data-action="send"]').click();
+    expect(await page.locator('[data-ref="message-text"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Write a message.');
+    await page.locator('[data-ref="message-text"] textarea').fill('Lunch on Thursday?');
+    await page.locator('[data-action="send"]').click();
+    await page.locator('.pm-toast', { hasText: 'Message sent to Grace Hopper' }).waitFor();
+    await done(page);
+  });
+
+  test('notifications: filters, topics, read state, dismiss and mark all with undo, pause, states', async () => {
+    const page = await open('notifications', 1280, '', 1000);
+    const rows = () => page.locator('[data-id]:not([hidden])').count();
+    await page.waitForFunction(() => document.querySelector('[data-ref="unread"]')!.textContent === '5 unread');
+    expect(await rows()).toBe(18);
+    await page.locator('[data-ref="filter"] pm-segment[value="unread"]').click();
+    expect(await rows()).toBe(5);
+    expect(await page.locator('[data-day="Earlier"]').isVisible()).toBe(false);
+    await page.locator('[data-id="n1"] [data-action="toggle"]').click();
+    expect(await rows()).toBe(4);
+    expect(await text(page, 'unread')).toBe('4 unread');
+    await page.locator('[data-ref="filter"] pm-segment[value="all"]').click();
+    await page.locator('[data-ref="topics"]').getByRole('checkbox', { name: 'Billing' }).click();
+    expect(await rows()).toBe(15);
+    await page.locator('[data-ref="topics"]').getByRole('checkbox', { name: 'Billing' }).click();
+    await page.locator('[data-id="n3"] [data-action="dismiss"]').click();
+    expect(await rows()).toBe(17);
+    expect(await text(page, 'unread')).toBe('3 unread');
+    await page.locator('.pm-toast').getByRole('button', { name: 'Undo' }).click();
+    expect(await rows()).toBe(18);
+    await page.locator('[data-action="read-all"]').click();
+    expect(await page.locator('[data-ref="unread"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="filter"] pm-segment[value="unread"]').click();
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="show-all"]').click();
+    expect(await rows()).toBe(18);
+    await page.locator('.pm-toast', { hasText: 'marked as read' }).getByRole('button', { name: 'Undo' }).click();
+    expect(await text(page, 'unread')).toBe('4 unread');
+    await page.locator('[data-ref="pause"]').getByRole('switch').click();
+    expect(await page.locator('[data-ref="paused"]').isVisible()).toBe(true);
+    await page.locator('[data-action="resume"]').click();
+    expect(await page.locator('[data-ref="paused"]').isVisible()).toBe(false);
+    await done(page);
+
+    const empty = await open('notifications', 1280, 'state=empty');
+    expect(await empty.getByRole('heading', { name: 'No notifications yet' }).isVisible()).toBe(true);
+    await done(empty);
+  });
+});
+
 describe('store pages: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);

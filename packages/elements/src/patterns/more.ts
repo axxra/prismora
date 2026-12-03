@@ -88,49 +88,6 @@ export const assistant: Pattern = {
 </div>`),
 };
 
-export const notifications: Pattern = {
-  id: 'notifications',
-  title: 'Notifications',
-  category: 'Application',
-  app: true,
-  description: 'A notification centre grouped by day with unread markers, filters, mark-all-read and per-topic settings.',
-  html: shell('notifications', `<div class="pm-cluster">
-  <h1 class="pm-text-2xl pm-heading">Notifications</h1>
-  <pm-badge tone="accent">3 new</pm-badge>
-  <span class="pm-spacer"></span>
-  <pm-button size="sm" variant="outline" tone="neutral" icon-start="check">Mark all read</pm-button>
-</div>
-<pm-segmented label="Show" value="all" size="sm">
-  <pm-segment value="all">All</pm-segment>
-  <pm-segment value="unread">Unread</pm-segment>
-  <pm-segment value="mentions">Mentions</pm-segment>
-</pm-segmented>
-<div class="pm-split" data-side="end" style="--pm-side: 19rem">
-  <div class="pm-stack">
-    <h2 class="pm-eyebrow">Today</h2>
-    <pm-list label="Today" divided bordered>
-      <pm-list-item heading="Grace mentioned you in Roadmap" description="Can you confirm the launch date?" href="/inbox"><pm-indicator slot="start" dot label="Unread"><pm-avatar name="Grace Hopper" size="sm"></pm-avatar></pm-indicator><span slot="end" class="pm-text-xs pm-muted">9:41</span></pm-list-item>
-      <pm-list-item heading="Payment received" description="Invoice INV-2026-11, $240.00" href="/billing"><pm-indicator slot="start" dot label="Unread"><pm-icon name="credit-card"></pm-icon></pm-indicator><span slot="end" class="pm-text-xs pm-muted">8:02</span></pm-list-item>
-      <pm-list-item heading="Export finished" description="orders-november.csv is ready to download" href="/orders"><pm-indicator slot="start" dot label="Unread"><pm-icon name="download"></pm-icon></pm-indicator><span slot="end" class="pm-text-xs pm-muted">7:30</span></pm-list-item>
-    </pm-list>
-    <h2 class="pm-eyebrow">Earlier</h2>
-    <pm-list label="Earlier" divided bordered>
-      <pm-list-item heading="Alan joined the team" description="Added as Editor by Ada" href="/team"><pm-avatar slot="start" name="Alan Turing" size="sm"></pm-avatar><span slot="end" class="pm-text-xs pm-muted">Mon</span></pm-list-item>
-      <pm-list-item heading="New sign-in from Chrome on Windows" description="Lisbon, Portugal. Was this you?" href="/settings"><pm-icon slot="start" name="shield"></pm-icon><span slot="end" class="pm-text-xs pm-muted">Sun</span></pm-list-item>
-    </pm-list>
-  </div>
-  <pm-card heading="Notify me about">
-    <pm-checkbox-group label="Topics" hide-label name="topics" value="mentions,billing,security">
-      <pm-choice value="mentions">Mentions and replies</pm-choice>
-      <pm-choice value="billing">Billing and invoices</pm-choice>
-      <pm-choice value="security">Security alerts</pm-choice>
-      <pm-choice value="product">Product news</pm-choice>
-    </pm-checkbox-group>
-    <pm-button slot="footer" size="sm">Save</pm-button>
-  </pm-card>
-</div>`),
-};
-
 export const help: Pattern = {
   id: 'help',
   title: 'Help centre',
