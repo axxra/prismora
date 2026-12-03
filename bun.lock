@@ -238,7 +238,7 @@
       "name": "prismora",
       "version": "0.0.0",
       "bin": {
-        "prismora": "./dist/prismora.js",
+        "prismora": "./bin/prismora.js",
       },
       "devDependencies": {
         "@prismora/color": "workspace:*",

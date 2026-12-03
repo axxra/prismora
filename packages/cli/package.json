@@ -5,12 +5,13 @@
   "description": "Prismora CLI: interactive init for every framework, theme generate/build/import/export, add components and templates, validate, doctor. Ships as one self-contained file.",
   "type": "module",
   "bin": {
-    "prismora": "./dist/prismora.js"
+    "prismora": "./bin/prismora.js"
   },
   "exports": {
     ".": "./src/cli.ts"
   },
   "files": [
+    "bin",
     "dist"
   ],
   "engines": {

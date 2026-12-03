@@ -1,5 +1,5 @@
 /**
- * prismora — CLI for the Prismora design system. Runs on Node 20+ and Bun (bin: dist/prismora.js).
+ * prismora — CLI for the Prismora design system. Runs on Node 20+ and Bun (bin: bin/prismora.js, which loads the bundled dist/prismora.js).
  * `init` asks questions on a terminal; every command also takes flags and prints JSON with --json, so scripts and
  * coding agents can drive it without prompts.
  */
