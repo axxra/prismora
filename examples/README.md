@@ -1,8 +1,8 @@
 # Reference apps
 
 The same small app in every supported framework. Each folder is a complete, working setup that you can copy, and
-each matches what `npx @prismora/cli init` writes for that framework. CI builds all of them and checks in a browser that
-binding, events, toasts and the light/dark toggle work, with no console errors.
+each matches what `npx @prismora/cli init` writes for that framework. `tests/frameworks.test.ts` builds all of them and checks in a browser
+that binding, events, toasts and the light/dark toggle work, with no console errors.
 
 | Folder | Framework | Components | Two-way binding |
 | --- | --- | --- | --- |

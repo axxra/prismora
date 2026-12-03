@@ -1,13 +1,15 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { PmElement, defineElement } from '../base';
+import { shared } from '../shared';
 import iconCss from '../styles/icon';
 
 /** `{ name, body }` — the shape exported by `@prismora/icons` (no runtime dependency on it). */
 export interface IconDefinition { readonly name: string; readonly body: string }
 
-const REGISTRY = new Map<string, string>();
-const listeners = new Set<() => void>();
+// Page-wide: icons registered through any copy of this package reach every <pm-icon>.
+const REGISTRY = shared('icons', () => new Map<string, string>());
+const listeners = shared('iconListeners', () => new Set<() => void>());
 
 /**
  * Make icons available to `<pm-icon name="…">`. Register only what you use (tree-shakable):

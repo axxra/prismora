@@ -4,6 +4,8 @@
  *   import { toast } from '@prismora/elements/toast';
  */
 export * from './base';
+export { VERSION } from './version';
+export { deprecated } from './deprecate';
 export { closeTopLayer } from './top-layer';
 export { PmFormControl } from './components/form-control';
 export { PmAccordion, PmAccordionItem } from './components/accordion';

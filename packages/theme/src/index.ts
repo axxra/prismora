@@ -4,3 +4,4 @@ export * from './surfaces';
 export * from './exports';
 export * from './share';
 export * from './runtime';
+export { VERSION } from './version';

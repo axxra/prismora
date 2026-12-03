@@ -40,7 +40,7 @@
       inset: 0;
       border-radius: inherit;
       background: var(--pm-tone-solid);
-      animation: pm-indicator-pulse 1.6s var(--pm-ease-out, ease-out) infinite;
+      animation: pm-indicator-pulse 1.6s var(--pm-ease-decelerate, ease-out) infinite;
       z-index: -1;
     }
     @media (prefers-reduced-motion: reduce) { &[data-pulse]::after { animation: none; } }

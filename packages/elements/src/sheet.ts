@@ -2,6 +2,7 @@
  * Adaptive layout helpers shared by overlays (no Lit, no side effects).
  * One component, one markup: on phone-sized viewports overlays become bottom sheets that can be swiped down.
  */
+import { shared } from './shared';
 
 /** Phone-sized viewport (matches the `width < 40rem` breakpoint used in the CSS). */
 export const COMPACT_QUERY = '(width < 40rem)';
@@ -11,18 +12,17 @@ export function isPhone(): boolean {
   return typeof matchMedia === 'function' && matchMedia(COMPACT_QUERY).matches;
 }
 
-let globalMobile = false;
+// Page-wide, so setMobile() from one copy of this package reaches the elements another copy registered.
+const state = shared('mobile', () => ({ on: false, listeners: new Set<() => void>(), observer: undefined as MutationObserver | undefined }));
 /**
  * Native-style mobile patterns for the whole app (default off = responsive web only). Same as `<html mobile>`.
  * When on, phones get bottom sheets for pickers, dialogs and menus, swipe-to-close and a bottom tab bar;
  * desktop is unchanged. Per area or component: `mobile` (on) / `mobile="false"` (off) on it or any ancestor
  * (crosses shadow roots).
  */
-export function setMobile(on: boolean) { if (globalMobile !== on) { globalMobile = on; notifyMobile(); } }
+export function setMobile(on: boolean) { if (state.on !== on) { state.on = on; notifyMobile(); } }
 
-const mobileListeners = new Set<() => void>();
-let mobileObserver: MutationObserver | undefined;
-function notifyMobile() { for (const fn of [...mobileListeners]) fn(); }
+function notifyMobile() { for (const fn of [...state.listeners]) fn(); }
 /**
  * Call `fn` whenever the native-mobile setting may have changed: a `mobile` attribute added, removed or changed
  * anywhere in the document, or `setMobile()`. Elements that cache `isMobile()` (tab bar, dialogs) subscribe while
@@ -30,14 +30,14 @@ function notifyMobile() { for (const fn of [...mobileListeners]) fn(); }
  * Returns an unsubscribe function.
  */
 export function onMobileChange(fn: () => void): () => void {
-  mobileListeners.add(fn);
-  if (!mobileObserver && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
-    mobileObserver = new MutationObserver(notifyMobile);
-    mobileObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['mobile'], subtree: true });
+  state.listeners.add(fn);
+  if (!state.observer && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+    state.observer = new MutationObserver(notifyMobile);
+    state.observer.observe(document.documentElement, { attributes: true, attributeFilter: ['mobile'], subtree: true });
   }
   return () => {
-    mobileListeners.delete(fn);
-    if (!mobileListeners.size) { mobileObserver?.disconnect(); mobileObserver = undefined; }
+    state.listeners.delete(fn);
+    if (!state.listeners.size) { state.observer?.disconnect(); state.observer = undefined; }
   };
 }
 
@@ -51,7 +51,7 @@ export function isMobile(el?: Element | null): boolean {
     }
     n = n.parentNode ?? (n as ShadowRoot).host;
   }
-  return globalMobile;
+  return state.on;
 }
 
 /** Phone viewport and native mobile patterns enabled for `el`. */

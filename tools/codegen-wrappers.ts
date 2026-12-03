@@ -485,10 +485,16 @@ export { toast, type ToastOptions } from '@prismora/elements/toast';
         license: 'MIT',
         description: 'Angular forms integration for Prismora web components (generated).',
         type: 'module',
+        sideEffects: false,
         exports: { '.': './src/index.ts' },
-        peerDependencies: { '@angular/core': '>=17', '@angular/forms': '>=17' },
+        // The published build is compiled with the Angular major in devDependencies (tools/pack.ts). An Angular app can
+        // link a library compiled with its own major or an older one, never a newer one: so the range starts there.
+        peerDependencies: { '@angular/core': '>=20', '@angular/forms': '>=20' },
         dependencies: { '@prismora/elements': 'workspace:*' },
-        devDependencies: { '@angular/core': '^20', '@angular/forms': '^20', '@angular/common': '^20', '@angular/platform-browser': '^20', rxjs: '^7.8.0' },
+        devDependencies: {
+          '@angular/core': '^20', '@angular/forms': '^20', '@angular/common': '^20', '@angular/platform-browser': '^20',
+          '@angular/compiler': '^20', '@angular/compiler-cli': '^20', rxjs: '^7.8.0',
+        },
       },
       null,
       2,

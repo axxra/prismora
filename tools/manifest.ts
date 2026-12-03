@@ -10,6 +10,10 @@ export type { ApiAttribute, ApiComponent };
 
 const pkg = join(import.meta.dir, '../packages/elements');
 const cem = JSON.parse(readFileSync(join(pkg, 'custom-elements.json'), 'utf8'));
+// The analyzer lists modules in the order the file system returns them, which differs between runs and machines.
+// Sorting by path keeps custom-elements.json stable: a diff then means the API changed (packages/elements/test/api.test.ts).
+cem.modules.sort((a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+writeFileSync(join(pkg, 'custom-elements.json'), `${JSON.stringify(cem, null, 2)}\n`);
 
 /** String-literal union aliases (`type Tone = 'accent' | …`) in a source file, read so docs never drift from code. */
 function literalAliases(file: string): Record<string, string[]> {

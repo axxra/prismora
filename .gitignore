@@ -17,3 +17,12 @@ playwright-report/
 
 # Local end-to-end testing of the published packages (fresh framework apps made by tools/test-apps.ts; see docs/RELEASING.md)
 testing/
+
+# Framework build output and caches in the example apps
+.astro/
+.nuxt/
+.output/
+.angular/
+.vinxi/
+.tanstack/
+examples/nuxt/dist

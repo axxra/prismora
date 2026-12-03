@@ -21,6 +21,11 @@ environment requires a reviewer, and skips packages whose version is already on 
 bun run build && bun run pack          # tarballs in .publish/tarballs/
 ```
 
+`pack` ends with two checks of the staged packages (`tools/check-packed.ts`): every JavaScript entry is imported in
+Node without a DOM, as a server-rendered app does at start-up, and the declarations are type-checked with
+`skipLibCheck` off. `tools/version.ts` also writes the `VERSION` constant each package exports
+(`packages/*/src/version.ts`).
+
 Then test them the way users meet them: `tools/test-apps.ts` creates a fresh app with each framework's own starter
 (Vite React/Vue/Svelte/Solid/Preact/Lit/vanilla, Next.js App and Pages Router, React Router 7, TanStack Start, Nuxt,
 SvelteKit, SolidStart, Astro, Qwik, Angular) in `testing/` (git-ignored), runs `prismora init`, `prismora add

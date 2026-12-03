@@ -287,3 +287,4 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html') {
 
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);
 export { FRAMEWORKS, type Framework };
+export { VERSION } from './version';

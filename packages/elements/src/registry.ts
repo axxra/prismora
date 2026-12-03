@@ -90,6 +90,8 @@ import { PmToggle, PmToggleGroup } from './components/toggle-group';
 import { PmToolbar } from './components/toolbar';
 import { PmTooltip } from './components/tooltip';
 import { PmTree, PmTreeItem } from './components/tree';
+import { shared } from './shared';
+import { VERSION } from './version';
 
 /** Tag name → class. */
 export const TAGS = {
@@ -201,5 +203,12 @@ export const TAGS = {
   'pm-tree-item': PmTreeItem,
 } as const;
 
-/** Kept for compatibility: every element is already registered when this module loads. */
+// Two versions on one page share one set of registered elements (the first to load wins): say so once.
+const loaded = shared('version', () => VERSION);
+if (loaded !== VERSION) console.warn(`Prismora: versions ${loaded} and ${VERSION} of @prismora/elements are both loaded; the elements of ${loaded} are in use. Install one version (run "prismora doctor").`);
+
+/**
+ * Every element is already registered when this module loads, so this does nothing.
+ * @deprecated since 0.2.0: use `import '@prismora/elements/define'`.
+ */
 export function define(_tags?: (keyof typeof TAGS)[]): void {}

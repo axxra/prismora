@@ -40,9 +40,9 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   { entry: 'elements-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.2 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.3 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   { entry: 'react-button', keep: ['button'], maxGzipKB: 13 },
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.7 },
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.8 }, // +0.1 for shared.ts (see elements-input)
   { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 14 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
@@ -50,7 +50,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
   { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.5 }, // month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 16 },
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19 }, // + server search (remote.ts, key mapping, retry)
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19.1 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -74,7 +74,7 @@ describe('tree-shaking (Vite production builds)', () => {
   test('toast() alone ships no custom elements and no LitElement', () => {
     expect(has('toast', 'customElements.define')).toBe(false);
     expect(has('toast', 'litElementVersions')).toBe(false);
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6);
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6.1); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

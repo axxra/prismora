@@ -11,6 +11,9 @@
     ".": "./src/server.ts",
     "./tools": "./src/tools.ts"
   },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.20.0",
     "@prismora/color": "workspace:*",

@@ -13,6 +13,7 @@ export const space: TokenGroup = {
   '1': '0.25rem',
   '1-5': '0.375rem',
   '2': '0.5rem',
+  '2-5': '0.625rem',
   '3': '0.75rem',
   '4': '1rem',
   '5': '1.25rem',
@@ -178,3 +179,4 @@ export function primitiveDeclarations(opts: { typeRatio?: number; fontSans?: str
     d.push(`--pm-control-height-${k}: max(calc(${v}rem * var(--pm-density, 1)), var(${v < 2.5 ? '--pm-touch-min-sm' : '--pm-touch-min'}, 0px));`);
   return d;
 }
+export { VERSION } from './version';

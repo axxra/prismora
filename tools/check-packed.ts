@@ -1,0 +1,115 @@
+/**
+ * Checks the staged packages in .publish/ the way a consumer meets them, without installing anything:
+ *
+ * 1. Import: every JavaScript entry of every package is imported in Node (or Bun when Node is not on PATH; set
+ *    PRISMORA_NODE to choose). There is no DOM there, so this is what a server-rendered app does at startup:
+ *    a top-level `document` or `customElements` use fails here, as does an import without its file extension.
+ * 2. Types: a file that imports every package is type-checked with `skipLibCheck: false`. Declarations that only
+ *    compile in this repo (a missing `@ts-ignore`, a path to a source file) fail here.
+ *
+ * Run by `bun run pack`; alone: `bun tools/check-packed.ts` after a pack.
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { Pkg } from './pack';
+
+const ROOT = join(import.meta.dir, '..');
+const OUT = join(ROOT, '.publish');
+const NM = join(OUT, 'node_modules');
+
+/** Not importable in plain Node: styles, fonts, the CLI bin, .svelte files, Angular's partial output. */
+const NO_IMPORT = new Set(['css', 'fonts', 'cli', 'svelte', 'angular']);
+/** Entries that start something when imported. */
+const SKIP_ENTRY = new Set(['@prismora/mcp']);
+
+function link(name: string, target: string) {
+  const at = join(NM, name);
+  if (existsSync(at)) return;
+  mkdirSync(dirname(at), { recursive: true });
+  symlinkSync(target, at, 'dir');
+}
+
+/** .publish/node_modules: the staged packages by name, plus their third-party dependencies from the workspace. */
+function linkModules(pkgs: Pkg[]) {
+  rmSync(NM, { recursive: true, force: true });
+  const missing: string[] = [];
+  for (const p of pkgs) link(p.name, join(OUT, p.dir));
+  for (const p of pkgs) {
+    const staged = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { dependencies?: object; peerDependencies?: object };
+    for (const dep of Object.keys({ ...staged.dependencies, ...staged.peerDependencies })) {
+      if (dep.startsWith('@prismora/')) continue;
+      const from = [join(ROOT, 'packages', p.dir, 'node_modules', dep), join(ROOT, 'examples/angular/node_modules', dep), join(ROOT, 'node_modules', dep)].find(existsSync);
+      if (from) link(dep, realpathSync(from)); else missing.push(`${p.name} → ${dep}`);
+    }
+  }
+  // Types the wrappers' declarations refer to.
+  for (const [name, dir] of [['@types/react', 'react'], ['csstype', 'react']] as const) {
+    const from = [join(ROOT, 'packages', dir, 'node_modules', name), join(ROOT, 'node_modules', name)].find(existsSync);
+    if (from) link(name, realpathSync(from));
+  }
+  return missing;
+}
+
+/** Import specifiers of a staged package: every export whose target is a .js file (`./*` patterns are expanded). */
+function entries(p: Pkg): string[] {
+  const json = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { exports?: Record<string, unknown> };
+  const specs: string[] = [];
+  const target = (v: unknown): string | undefined => (typeof v === 'string' ? v : v && typeof v === 'object' ? target((v as Record<string, unknown>).default ?? (v as Record<string, unknown>).import) : undefined);
+  for (const [key, value] of Object.entries(json.exports ?? {})) {
+    const file = target(value);
+    if (!file?.endsWith('.js')) continue;
+    if (!key.includes('*')) { specs.push(key === '.' ? p.name : `${p.name}/${key.slice(2)}`); continue; }
+    const [before, after] = file.split('*') as [string, string];
+    const dir = join(OUT, p.dir, before);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) if (f.endsWith(after)) specs.push(`${p.name}/${key.slice(2).replace('*', f.slice(0, -after.length))}`);
+  }
+  return specs.filter((s) => !SKIP_ENTRY.has(s));
+}
+
+export async function checkPacked(pkgs: Pkg[]) {
+  const missing = linkModules(pkgs);
+  const specs = pkgs.filter((p) => !NO_IMPORT.has(p.dir)).flatMap(entries);
+
+  // 1. Import everything where there is no DOM.
+  const script = join(OUT, '.check-import.mjs');
+  writeFileSync(script, `const specs = ${JSON.stringify(specs)};
+if (typeof document !== 'undefined') throw new Error('expected a runtime without a DOM');
+const failed = [];
+for (const s of specs) { try { await import(s); } catch (e) { failed.push(s + ': ' + (e && e.message ? e.message.split('\\n')[0] : e)); } }
+if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
+`);
+  const node = process.env.PRISMORA_NODE ?? Bun.which('node') ?? process.execPath;
+  const imp = Bun.spawnSync([node, script], { cwd: OUT, stdout: 'pipe', stderr: 'pipe' });
+  if (imp.exitCode !== 0) throw new Error(`Staged packages failed to import without a DOM (${node}):\n${imp.stderr.toString()}${imp.stdout.toString()}`);
+  console.log(`✓ ${specs.length} entries import without a DOM (${node.includes('bun') ? 'bun' : 'node'})`);
+
+  // 2. Strict type check of a consumer.
+  const typed = pkgs.filter((p) => !['css', 'fonts', 'cli', 'svelte', 'angular', 'mcp'].includes(p.dir));
+  const dir = join(OUT, '.check-types');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'consumer.ts'), `${typed.map((p, i) => `import * as p${i} from '${p.name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: {
+      target: 'ES2023', module: 'ESNext', moduleResolution: 'bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true,
+      skipLibCheck: false, types: [], jsx: 'preserve',
+    },
+    files: ['consumer.ts'],
+  }, null, 2));
+  const tsc = Bun.spawnSync(['bun', '--bun', join(ROOT, 'node_modules/.bin/tsc'), '-p', join(dir, 'tsconfig.json')], { cwd: dir, stdout: 'pipe', stderr: 'pipe' });
+  // Only errors in our own declarations count: third-party .d.ts files are checked too with skipLibCheck off.
+  const errors = `${tsc.stdout.toString()}${tsc.stderr.toString()}`.split('\n').filter((l) => /error TS/.test(l));
+  const ours = errors.filter((l) => !/node_modules\/(?!@prismora\/)/.test(l.split('(')[0]!) || l.startsWith('consumer.ts'));
+  if (ours.length) throw new Error(`Staged declarations fail a strict type check (skipLibCheck: false):\n${ours.slice(0, 30).join('\n')}`);
+  console.log(`✓ ${typed.length} packages type-check with skipLibCheck off${errors.length ? ` (${errors.length} errors in third-party types ignored)` : ''}`);
+  if (missing.length) console.log(`  note: not linked (not installed in the workspace): ${missing.join(', ')}`);
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(script, { force: true });
+  rmSync(NM, { recursive: true, force: true });
+}
+
+if (import.meta.main) {
+  const { publicPackages } = await import('./pack');
+  await checkPacked(publicPackages());
+}

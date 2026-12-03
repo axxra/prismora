@@ -9,7 +9,7 @@
     & :where(.pm-scheduler-views) { display: inline-flex; padding: 2px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); }
     & :where(.pm-scheduler-views button) {
       min-block-size: 1.75rem; padding-inline: var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer;
-      &:where([aria-pressed="true"]) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-shadow-xs); }
+      &:where([aria-pressed="true"]) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
     & :where(.pm-scheduler-scroll) { overflow: auto; max-block-size: var(--_height, 32rem); overscroll-behavior: contain; }

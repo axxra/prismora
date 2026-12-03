@@ -1,0 +1,268 @@
+/**
+ * Behaviour of the simplest elements in a real browser: checkbox, switch, dialog, tooltip, card, button group,
+ * skeleton and spinner. They are used everywhere, so what users and assistive technology rely on is pinned here.
+ */
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type Page, chromium } from 'playwright-core';
+import { serve } from './serve';
+
+setDefaultTimeout(20_000);
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let page: Page;
+const errors: string[] = [];
+
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '..'));
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  page.setDefaultTimeout(4000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
+  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+  await page.waitForTimeout(200);
+});
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+type Bag = Record<string, unknown>;
+const prop = <T>(id: string, key: string) => page.evaluate(([i, k]) => (document.getElementById(i!) as unknown as Bag)[k!], [id, key]) as Promise<T>;
+const formData = () => page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('f') as HTMLFormElement)));
+/** Count events `name` on element `id` from now on, keeping the last detail. */
+const record = (id: string, name: string) => page.evaluate(([i, n]) => {
+  const w = window as unknown as Bag;
+  w[`n_${i}_${n}`] = 0;
+  document.getElementById(i!)!.addEventListener(n!, (e) => { w[`n_${i}_${n}`] = (w[`n_${i}_${n}`] as number) + 1; w[`d_${i}_${n}`] = (e as CustomEvent).detail; });
+}, [id, name]);
+const count = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`n_${i}_${n}`], [id, name]) as Promise<number>;
+const detail = (id: string, name: string) => page.evaluate(([i, n]) => (window as unknown as Bag)[`d_${i}_${n}`], [id, name]);
+const dialogOpen = (id: string) => page.evaluate((i) => Boolean(document.getElementById(i)!.shadowRoot!.querySelector('dialog')!.open), id);
+
+describe('basics', () => {
+  test('checkbox: click and Space toggle, events, form value, required', async () => {
+    await record('cb', 'pm-change');
+    const input = page.locator('#cb input');
+    expect(await input.getAttribute('type')).toBe('checkbox');
+    expect(await input.evaluate((el: HTMLInputElement) => el.labels?.[0]?.textContent?.trim())).toContain('Accept the terms');
+    expect(await formData()).not.toHaveProperty('terms');
+    // Required and unchecked: the form does not submit.
+    await page.locator('#submit').click();
+    expect(await page.evaluate(() => (window as unknown as Bag).__submitted)).toBeUndefined();
+    expect(await page.evaluate(() => (document.getElementById('f') as HTMLFormElement).checkValidity())).toBe(false);
+
+    await input.click();
+    expect(await prop('cb', 'checked')).toBe(true);
+    expect(await count('cb', 'pm-change')).toBe(1);
+    expect(await formData()).toMatchObject({ terms: 'yes' });
+    await input.focus();
+    await page.keyboard.press('Space');
+    expect(await prop('cb', 'checked')).toBe(false);
+    expect(await count('cb', 'pm-change')).toBe(2);
+    await page.keyboard.press('Space');
+    await page.locator('#submit').click();
+    expect(await page.evaluate(() => (window as unknown as Bag).__submitted)).toBe(1);
+  });
+
+  test('checkbox: indeterminate clears on click, disabled does nothing and is not submitted', async () => {
+    const ind = page.locator('#cb-ind input');
+    expect(await ind.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
+    await ind.click();
+    expect(await prop('cb-ind', 'indeterminate')).toBe(false);
+    expect(await prop('cb-ind', 'checked')).toBe(true);
+
+    expect(await page.locator('#cb-off input').isDisabled()).toBe(true);
+    await page.locator('#cb-off').click({ force: true });
+    expect(await prop('cb-off', 'checked')).toBe(true);
+    expect(await formData()).not.toHaveProperty('off');
+  });
+
+  test('switch: role, toggle by click and keyboard, readonly, form reset', async () => {
+    await record('sw', 'pm-change');
+    const input = page.locator('#sw input');
+    expect(await input.getAttribute('role')).toBe('switch');
+    expect((await formData()).alerts).toBe('on');
+    await input.click();
+    expect(await prop('sw', 'checked')).toBe(false);
+    expect(await formData()).not.toHaveProperty('alerts');
+    await input.focus();
+    await page.keyboard.press('Space');
+    expect(await prop('sw', 'checked')).toBe(true);
+    expect(await count('sw', 'pm-change')).toBe(2);
+
+    // Read-only: focusable and announced, but click and Space change nothing.
+    await page.locator('#sw-ro input').click();
+    await page.keyboard.press('Space');
+    expect(await prop('sw-ro', 'checked')).toBe(false);
+    expect(await page.locator('#sw-ro input').evaluate((el: HTMLInputElement) => [el.checked, el.getAttribute('aria-readonly')])).toEqual([false, 'true']);
+
+    // Reset returns every control to the state in the markup.
+    await input.click();
+    await page.locator('#reset').click();
+    expect(await prop('sw', 'checked')).toBe(true);
+    expect(await prop('cb', 'checked')).toBe(false);
+    expect(await prop('cb-off', 'checked')).toBe(true);
+  });
+
+  test('dialog: opens from an invoker, names itself, traps focus, Esc closes and returns focus', async () => {
+    await record('dlg', 'pm-open');
+    await record('dlg', 'pm-close');
+    await page.locator('#open-dlg').click();
+    await page.waitForFunction(() => document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    expect(await count('dlg', 'pm-open')).toBe(1);
+    expect(await prop('dlg', 'open')).toBe(true);
+    const named = await page.evaluate(() => {
+      const root = document.getElementById('dlg')!.shadowRoot!;
+      const d = root.querySelector('dialog')!;
+      return {
+        modal: d.matches(':modal'),
+        title: root.getElementById(d.getAttribute('aria-labelledby')!)?.textContent?.trim(),
+        description: root.getElementById(d.getAttribute('aria-describedby')!)?.textContent?.trim(),
+      };
+    });
+    expect(named).toEqual({ modal: true, title: 'Delete project', description: 'This cannot be undone.' });
+
+    // Focus starts inside and never reaches the page behind, however far Tab goes (the browser's own toolbar is
+    // part of the cycle, where the page reports <body>).
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#dlg')))).toBe(true);
+    const visited = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press('Tab');
+      visited.add(await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'body' : a.closest('#dlg') ? `dlg:${a.id || a.tagName}` : `outside:${a.id}`; }));
+    }
+    expect([...visited].filter((v) => v.startsWith('outside'))).toEqual([]);
+    expect([...visited].filter((v) => v.startsWith('dlg')).length).toBeGreaterThanOrEqual(3);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    expect(await count('dlg', 'pm-close')).toBe(1);
+    expect(await prop('dlg', 'open')).toBe(false);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('open-dlg');
+  });
+
+  test('dialog: show() and close(value), the open attribute, and the close button', async () => {
+    await record('dlg', 'pm-close');
+    await page.evaluate(() => (document.getElementById('dlg') as unknown as { show(): void }).show());
+    await page.waitForFunction(() => document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    await page.evaluate(() => (document.getElementById('dlg') as unknown as { close(v: string): Promise<void> }).close('deleted'));
+    await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    expect(await detail('dlg', 'pm-close')).toEqual({ returnValue: 'deleted' });
+
+    await page.evaluate(() => document.getElementById('dlg')!.setAttribute('open', ''));
+    await page.waitForFunction(() => document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    await page.locator('#dlg').locator('button[aria-label]').first().click();
+    await page.waitForFunction(() => !document.getElementById('dlg')!.shadowRoot!.querySelector('dialog')!.open);
+    await page.waitForFunction(() => !document.getElementById('dlg')!.hasAttribute('open'));
+    // The return value does not leak into the next close.
+    expect(await detail('dlg', 'pm-close')).toEqual({ returnValue: '' });
+  });
+
+  test('dialog: dismiss="none" ignores Esc and has no close button; dismiss="any" closes on an outside click', async () => {
+    await page.evaluate(() => (document.getElementById('dlg-locked') as unknown as { show(): void }).show());
+    await page.waitForFunction(() => document.getElementById('dlg-locked')!.shadowRoot!.querySelector('dialog')!.open);
+    expect(await page.locator('#dlg-locked').locator('button[aria-label]').count()).toBe(0);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    expect(await dialogOpen('dlg-locked')).toBe(true);
+    await page.evaluate(() => (document.getElementById('dlg-locked') as unknown as { close(): Promise<void> }).close());
+    await page.waitForFunction(() => !document.getElementById('dlg-locked')!.shadowRoot!.querySelector('dialog')!.open);
+
+    await page.evaluate(() => (document.getElementById('dlg-any') as unknown as { show(): void }).show());
+    await page.waitForFunction(() => document.getElementById('dlg-any')!.shadowRoot!.querySelector('dialog')!.open);
+    await page.mouse.click(8, 8);
+    await page.waitForFunction(() => !document.getElementById('dlg-any')!.shadowRoot!.querySelector('dialog')!.open);
+  });
+
+  test('tooltip: names an unnamed trigger, describes a named one, shows on focus and hover, Esc hides', async () => {
+    const wiring = await page.evaluate(() => ({
+      role: document.getElementById('tip1')!.getAttribute('role'),
+      icon: document.getElementById('tip-icon')!.getAttribute('aria-labelledby'),
+      named: document.getElementById('tip-named')!.getAttribute('aria-describedby'),
+      namedLabel: document.getElementById('tip-named')!.hasAttribute('aria-labelledby'),
+      sibling: document.getElementById('tip-sibling')!.getAttribute('aria-describedby') === document.getElementById('tip3')!.id,
+    }));
+    expect(wiring).toEqual({ role: 'tooltip', icon: 'tip1', named: 'tip2', namedLabel: false, sibling: true });
+    const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
+
+    await page.locator('#tip-named').focus();
+    expect(await open('tip2')).toBe(true);
+    // Placed next to its trigger, inside the viewport.
+    const boxes = await page.evaluate(() => ({ tip: document.getElementById('tip2')!.getBoundingClientRect().toJSON(), trigger: document.getElementById('tip-named')!.getBoundingClientRect().toJSON() }));
+    expect(boxes.tip.width).toBeGreaterThan(20);
+    expect(Math.abs((boxes.tip.x + boxes.tip.width / 2) - (boxes.trigger.x + boxes.trigger.width / 2))).toBeLessThan(80);
+    expect(Math.min(Math.abs(boxes.tip.bottom - boxes.trigger.top), Math.abs(boxes.tip.top - boxes.trigger.bottom))).toBeLessThan(24);
+    await page.keyboard.press('Escape');
+    expect(await open('tip2')).toBe(false);
+
+    await page.locator('#tip-icon').hover();
+    await page.waitForFunction(() => document.getElementById('tip1')!.matches(':popover-open'));
+    // Hoverable (WCAG 1.4.13): moving onto the tooltip keeps it open.
+    await page.locator('#tip1').hover();
+    await page.waitForTimeout(300);
+    expect(await open('tip1')).toBe(true);
+    await page.mouse.move(900, 700);
+    await page.waitForFunction(() => !document.getElementById('tip1')!.matches(':popover-open'));
+  });
+
+  test('card: heading and description, optional regions render only when used', async () => {
+    const read = (id: string) => page.evaluate((i) => {
+      const root = document.getElementById(i)!.shadowRoot!;
+      return {
+        article: Boolean(root.querySelector('article')),
+        title: root.querySelector('.pm-card-title')?.textContent?.trim() ?? null,
+        description: root.querySelector('.pm-card-description')?.textContent?.trim() ?? null,
+        header: Boolean(root.querySelector('header')), footer: Boolean(root.querySelector('footer')), media: Boolean(root.querySelector('.pm-card-media')),
+      };
+    }, id);
+    expect(await read('card')).toEqual({ article: true, title: 'Storage', description: '42% used', header: true, footer: true, media: false });
+    expect(await read('card-plain')).toEqual({ article: true, title: null, description: null, header: false, footer: false, media: false });
+    // A header slot replaces the heading attribute.
+    expect(await read('card-custom')).toEqual({ article: true, title: null, description: null, header: true, footer: false, media: true });
+    await page.evaluate(() => { (document.getElementById('card') as unknown as Bag).heading = 'Disk'; });
+    await page.waitForFunction(() => document.getElementById('card')!.shadowRoot!.querySelector('.pm-card-title')?.textContent?.trim() === 'Disk');
+  });
+
+  test('button group: labelled group, marks first / middle / last and follows changes', async () => {
+    const marks = (id: string) => page.evaluate((i) => [...document.getElementById(i)!.children].map((c) => c.getAttribute('data-group')), id);
+    expect(await page.evaluate(() => { const g = document.getElementById('bg')!.shadowRoot!.querySelector('[role="group"]')!; return g.getAttribute('aria-label'); })).toBe('Text alignment');
+    expect(await marks('bg')).toEqual(['first', 'middle', 'last']);
+    expect(await marks('bg-one')).toEqual([null]);
+    await page.evaluate(() => document.getElementById('bg')!.lastElementChild!.remove());
+    await page.waitForFunction(() => document.getElementById('bg')!.lastElementChild!.getAttribute('data-group') === 'last');
+    expect(await marks('bg')).toEqual(['first', 'last']);
+    // The joined buttons touch: no gap between them.
+    const gap = await page.evaluate(() => { const [a, b] = [...document.getElementById('bg')!.children].map((c) => c.getBoundingClientRect()); return Math.round(b!.left - a!.right); });
+    expect(gap).toBeLessThanOrEqual(0);
+  });
+
+  test('skeleton: hidden from assistive technology, lines, shape and size', async () => {
+    const read = (id: string) => page.evaluate((i) => {
+      const root = document.getElementById(i)!.shadowRoot!;
+      const bars = [...root.querySelectorAll<HTMLElement>('.pm-skeleton')];
+      return { hidden: root.firstElementChild!.getAttribute('aria-hidden'), bars: bars.length, w: bars.map((b) => Math.round(b.getBoundingClientRect().width)), h: bars.map((b) => Math.round(b.getBoundingClientRect().height)), shape: bars[0]!.dataset.shape ?? null };
+    }, id);
+    const one = await read('sk');
+    expect(one.hidden).toBe('true');
+    expect(one.bars).toBe(1);
+    expect(one.h[0]).toBeGreaterThan(0);
+    const lines = await read('sk-lines');
+    expect(lines.bars).toBe(3);
+    expect(lines.w[2]).toBeLessThan(lines.w[0]!); // the last line is shorter, like a paragraph
+    const circle = await read('sk-circle');
+    expect(circle).toMatchObject({ shape: 'circle', w: [48], h: [48] });
+  });
+
+  test('spinner: a named status, sized by `size`', async () => {
+    const read = (id: string) => page.evaluate((i) => {
+      const s = document.getElementById(i)!.shadowRoot!.querySelector<HTMLElement>('.pm-spinner')!;
+      return { role: s.getAttribute('role'), label: s.getAttribute('aria-label'), size: Math.round(s.getBoundingClientRect().width) };
+    }, id);
+    const a = await read('sp');
+    const b = await read('sp-named');
+    expect(a.role).toBe('status');
+    expect(a.label).toBeTruthy();
+    expect(b.label).toBe('Saving the file');
+    expect(b.size).toBeGreaterThan(a.size);
+  });
+
+  test('no console errors', () => { expect(errors).toEqual([]); });
+});

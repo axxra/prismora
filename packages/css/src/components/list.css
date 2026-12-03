@@ -54,7 +54,7 @@
       z-index: 1;
       background: var(--pm-list-bg, var(--pm-color-bg-canvas));
       translate: var(--_x, 0px) 0;
-      transition: translate var(--pm-duration-normal, 200ms) var(--pm-ease-out, ease-out);
+      transition: translate var(--pm-duration-normal, 200ms) var(--pm-ease-decelerate, ease-out);
     }
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }

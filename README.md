@@ -21,8 +21,9 @@
 npx @prismora/cli init                   # detects your framework, asks a few questions, wires everything up
 npx @prismora/cli add dashboard --write  # start from a page template
 ```
-`init` works for Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML. Each one has a
-complete reference app in [`examples/`](examples). For scripts and agents, pass the answers as flags
+`init` works for Next.js (App and Pages Router), React Router 7, TanStack Start, React, Preact, Nuxt, Vue, SvelteKit,
+Svelte, SolidStart, Solid, Qwik, Astro, Angular, Lit and plain HTML. The most common ones have a complete reference app
+in [`examples/`](examples). For scripts and agents, pass the answers as flags
 (`npx @prismora/cli init --yes --framework vue --seed "#16a34a" --json`).
 
 ### By hand
@@ -57,7 +58,8 @@ Having trouble? See [troubleshooting](https://prismora.design/docs/troubleshooti
 | `@prismora/color` | OKLCH palette engine and contrast tools |
 | `@prismora/tokens` · `@prismora/motion` · `@prismora/icons` | Primitives, motion, icons |
 | `@prismora/fonts` | 12 self-hosted OFL variable fonts and 8 pairings (`data-font="editorial"`); prose (`.pm-prose`) and text utilities ship in `@prismora/css` |
-| `@prismora/mcp` · `prismora` (CLI) | AI tooling |
+| `@prismora/cli` (command `prismora`) | Set-up, templates, theme build, `doctor`, `update` |
+| `@prismora/mcp` | MCP server for AI agents |
 
 ## Development
 Requires [Bun](https://bun.sh) and Chrome (for browser tests).

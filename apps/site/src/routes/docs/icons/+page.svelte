@@ -111,7 +111,7 @@ icon(iconByName(item.iconName));`} />
 
 <style>
   .detail { box-sizing: border-box; inline-size: min(32rem, 100% - 2rem); max-inline-size: calc(100% - 2rem); padding: var(--pm-space-5); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl);
-    background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-shadow-lg); margin: auto; }
+    background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-3); margin: auto; }
   .detail::backdrop { background: color-mix(in oklch, var(--pm-color-bg-inverse) 35%, transparent); }
   .detail h2 { margin: 0; }
   .detail h2 code { background: none; padding: 0; }

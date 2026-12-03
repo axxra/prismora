@@ -10,8 +10,7 @@
     "./src/registry.ts",
     "./src/index.ts",
     "./src/standalone.ts",
-    "./dist/*.js",
-    "./dist/components/*.js"
+    "./dist/prismora.standalone.js"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -22,6 +21,7 @@
     "./components.json": "./components.json",
     "./patterns": "./src/patterns/index.ts",
     "./base": "./src/base.ts",
+    "./version": "./src/version.ts",
     "./sheet": "./src/sheet.ts",
     "./*": "./src/components/*.ts",
     "./toast": "./src/toast.ts",
@@ -38,7 +38,6 @@
   ],
   "dependencies": {
     "@prismora/css": "workspace:*",
-    "@prismora/motion": "workspace:*",
     "lit": "^3",
     "@lit/reactive-element": "^2.1.0"
   }

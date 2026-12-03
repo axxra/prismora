@@ -6,13 +6,14 @@
  *
  *   bun run build && bun run pack        stage and pack every public package
  *   bun run pack --no-pack               stage only (to inspect .publish/<dir>/)
+ *   bun run pack --no-check              skip the import and type checks of the staged packages (tools/check-packed.ts)
  *
  * Per package:
  * - TypeScript: compiled 1:1 by tsc (keeps one module per element for tree-shaking), declarations included.
  *   Relative imports get explicit `.js` / `/index.js` so the output also loads in Node without a bundler.
  * - @prismora/angular: Angular's compiler in partial mode (the format Angular libraries publish).
  * - @prismora/svelte: svelte-package (.svelte files with their types).
- * - prismora (CLI): the self-contained dist/prismora.js from `bun run build:cli`.
+ * - @prismora/cli: the self-contained dist/prismora.js from `bun run build:cli`.
  * - package.json: `./src/x.ts` exports become `{ types: ./dist/x.d.ts, default: ./dist/x.js }`, `workspace:*` becomes
  *   `^<version>`, dev-only fields are dropped, and repository / publishConfig are added.
  *
@@ -98,17 +99,19 @@ function compileTs(p: Pkg, dist: string) {
 }
 
 function compileAngular(p: Pkg, dist: string) {
-  const ngc = join(ROOT, 'examples/angular/node_modules/.bin/ngc');
-  if (!existsSync(ngc)) throw new Error('Angular compiler missing: run `bun install` (it comes with examples/angular)');
+  // The package's own Angular (its lowest supported major), not the newer one the example app uses: an app's linker
+  // rejects a library compiled with a newer Angular than its own.
+  const ngc = join(ROOT, 'packages/angular/node_modules/.bin/ngc');
+  if (!existsSync(ngc)) throw new Error('Angular compiler missing: run `bun install` (@angular/compiler-cli is a devDependency of packages/angular)');
   const tmp = join(OUT, '.ngc');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  const ng = (m: string) => join(ROOT, 'examples/angular/node_modules/@angular', m);
+  const ng = (m: string) => join(ROOT, 'packages/angular/node_modules/@angular', m);
   writeFileSync(join(tmp, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'ES2022', moduleResolution: 'bundler', declaration: true, outDir: join(tmp, 'out'),
       rootDir: join(ROOT, 'packages', p.dir, 'src'), experimentalDecorators: true, strict: true, skipLibCheck: true,
-      lib: ['ES2022', 'DOM'], types: [],
+      lib: ['ES2022', 'DOM', 'DOM.Iterable'], types: [],
       paths: { '@angular/core': [ng('core')], '@angular/forms': [ng('forms')], '@prismora/elements': [join(ROOT, 'packages/elements/src/index.ts')] },
     },
     files: [join(ROOT, 'packages', p.dir, 'src/index.ts')],
@@ -242,4 +245,9 @@ if (import.meta.main) {
   rmSync(join(OUT, '.ngc'), { recursive: true, force: true });
   writeFileSync(join(OUT, 'order.json'), JSON.stringify(pkgs.map((p) => ({ name: p.name, dir: p.dir })), null, 2));
   console.log(`staged ${pkgs.length} packages in .publish/, tarballs in .publish/tarballs/`);
+  // What a consumer does first: import every entry in Node (server rendering) and type-check with skipLibCheck off.
+  if (!process.argv.includes('--no-check')) {
+    const { checkPacked } = await import('./check-packed');
+    await checkPacked(pkgs);
+  }
 }

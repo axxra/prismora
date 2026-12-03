@@ -508,12 +508,12 @@
   @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
   @media (width < 62rem) {
     .gen-body { grid-template-columns: minmax(0, 1fr); }
-    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-shadow-lg); }
+    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-elevation-3); }
     .gen { padding-block-end: 4.5rem; }
     .controls:popover-open {
       position: fixed; inset: auto 0 0 0; inline-size: 100%; max-inline-size: none; max-block-size: min(78dvh, 40rem); margin: 0;
       border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; border-block-end: 0; padding-block-end: env(safe-area-inset-bottom);
-      box-shadow: var(--pm-shadow-xl); overscroll-behavior: contain;
+      box-shadow: var(--pm-elevation-4); overscroll-behavior: contain;
     }
     .controls::backdrop { background: color-mix(in oklch, var(--pm-color-bg-inverse) 30%, transparent); }
     .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);

@@ -37,6 +37,45 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   you when a newer release exists (`--offline` skips that).
 - `--version`, `--cwd <dir>`, `--force` and help per command (`prismora init --help`).
 
+### Packages
+
+#### Fixed
+- `@prismora/angular` is now compiled with Angular 20 and its peer range is `>=20`. It was compiled with Angular 22
+  while claiming `>=17`, and an Angular app cannot link a library compiled with a newer Angular than its own.
+  **Migration:** Angular 17 to 19 apps use the elements directly (`@prismora/elements` with
+  `CUSTOM_ELEMENTS_SCHEMA`); the package only adds forms integration.
+- Two copies of `@prismora/elements` on one page (two bundles, a CDN script next to an npm build, or two versions)
+  now share the icon registry, element ids, phone mode and open toasts. Before, icons registered through one copy
+  did not show in elements registered by the other, and ids could repeat. Two different versions log one warning.
+- Read-only `pm-checkbox` and `pm-switch` no longer toggle (they did, despite the `readonly` attribute), and set
+  `aria-readonly`.
+- Styles that read tokens which do not exist now read the real ones, so they follow the theme: easing
+  (`--pm-ease-decelerate`), shadows (`--pm-elevation-*`), `--pm-font-weight-regular`, `--pm-color-bg-raised`. Visible
+  changes: the tour card and the selected scheduler view button have their shadow, and filter inputs in a data-table
+  header are regular weight.
+- `custom-elements.json` lists modules in a stable order.
+
+#### Added
+- `--pm-space-2-5` (0.625rem) is a real spacing token; thirteen components already used that step through a fallback.
+- `VERSION` export in `@prismora/elements` (also `@prismora/elements/version`), `theme`, `color`, `tokens`, `motion`,
+  `icons` and `mcp/tools`.
+- `deprecated(what, since, use)` in `@prismora/elements`: the warn-once helper behind every deprecation.
+- `@prismora/theme/browser` has type declarations; `@prismora/mcp` declares Node 20+.
+
+#### Changed
+- `@prismora/elements` no longer depends on `@prismora/motion` (it never imported it), and marks fewer files as having
+  side effects, so bundlers drop more unused code.
+- `define()` from `@prismora/elements` is marked deprecated (it has done nothing since elements began registering on
+  import). Use `import '@prismora/elements/define'`.
+
+### Project
+- A public API contract test (`packages/elements/test/contract.test.ts`): element tags, attributes, events, slots and
+  parts, package exports and every `--pm-*` token are snapshotted, and a token that is read but never defined fails.
+- `bun run pack` now imports every packed entry in Node without a DOM (what a server-rendered app does at start-up) and
+  type-checks the packed declarations with `skipLibCheck` off.
+- Behaviour tests for dialog, tooltip, checkbox, switch, card, button group, skeleton and spinner.
+- `ROADMAP.md` replaces the old plan document; build output of the example apps is no longer committed.
+
 ## 0.1.3 (2026-12-03)
 
 Found by testing 17 fresh framework apps (`tools/test-apps.ts`).

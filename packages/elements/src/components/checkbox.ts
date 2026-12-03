@@ -62,6 +62,8 @@ export class PmCheckbox extends PmFormControl {
           ?disabled=${this.disabled}
           aria-invalid=${this.showInvalid ? 'true' : nothing}
           aria-describedby=${ifDefined(this.describedBy())}
+          aria-readonly=${this.readonly ? 'true' : nothing}
+          @click=${(e: Event) => { if (this.readonly) e.preventDefault(); }}
           @change=${(e: Event) => {
             this.checked = (e.target as HTMLInputElement).checked;
             this.indeterminate = false;

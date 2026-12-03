@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Prismora basics fixture</title>
+  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 2rem; display: grid; gap: 1.5rem; max-inline-size: 60rem; } section { display: grid; gap: .75rem; justify-items: start; }</style>
+</head>
+<body>
+  <main>
+  <h1>Basics</h1>
+  <form id="f">
+    <pm-checkbox id="cb" name="terms" value="yes" label="Accept the terms" required></pm-checkbox>
+    <pm-checkbox id="cb-ind" name="all" label="Select all" indeterminate></pm-checkbox>
+    <pm-checkbox id="cb-off" name="off" label="Disabled" disabled checked></pm-checkbox>
+    <pm-switch id="sw" name="alerts" label="Email alerts" checked></pm-switch>
+    <pm-switch id="sw-ro" name="locked" label="Locked" readonly></pm-switch>
+    <button id="submit" type="submit">Save</button>
+    <button id="reset" type="reset">Reset</button>
+  </form>
+
+  <section>
+    <button id="open-dlg" commandfor="dlg" command="--open">Open dialog</button>
+    <pm-dialog id="dlg" heading="Delete project" description="This cannot be undone.">
+      <pm-input id="dlg-name" label="Type the name"></pm-input>
+      <pm-button slot="footer" id="dlg-cancel" variant="ghost">Cancel</pm-button>
+      <pm-button slot="footer" id="dlg-ok" tone="danger">Delete</pm-button>
+    </pm-dialog>
+    <pm-dialog id="dlg-locked" heading="Working" dismiss="none">Please wait.</pm-dialog>
+    <pm-dialog id="dlg-any" heading="Light dismiss" dismiss="any">Click outside to close.</pm-dialog>
+  </section>
+
+  <section>
+    <button id="tip-icon" aria-label="">★</button>
+    <pm-tooltip id="tip1" for="tip-icon">Add to favourites</pm-tooltip>
+    <button id="tip-named">Save</button>
+    <pm-tooltip id="tip2" for="tip-named">Saves the draft (⌘S)</pm-tooltip>
+    <button id="tip-sibling">Sibling</button>
+    <pm-tooltip id="tip3">Found by position</pm-tooltip>
+  </section>
+
+  <section>
+    <pm-card id="card" heading="Storage" description="42% used">
+      <p>Body</p>
+      <pm-button slot="footer" size="sm">Manage</pm-button>
+    </pm-card>
+    <pm-card id="card-plain"><p>Only a body</p></pm-card>
+    <pm-card id="card-custom" heading="Ignored"><h2 slot="header">Custom header</h2><img slot="media" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></pm-card>
+    <pm-button-group id="bg" label="Text alignment">
+      <pm-button variant="outline">Left</pm-button>
+      <pm-button variant="outline">Centre</pm-button>
+      <pm-button variant="outline">Right</pm-button>
+    </pm-button-group>
+    <pm-button-group id="bg-one"><pm-button>Only</pm-button></pm-button-group>
+  </section>
+
+  <section>
+    <pm-skeleton id="sk"></pm-skeleton>
+    <pm-skeleton id="sk-lines" shape="text" lines="3"></pm-skeleton>
+    <pm-skeleton id="sk-circle" shape="circle" width="3rem" height="3rem"></pm-skeleton>
+    <pm-spinner id="sp"></pm-spinner>
+    <pm-spinner id="sp-named" label="Saving the file" size="lg"></pm-spinner>
+  </section>
+  </main>
+  <script type="module">
+    await customElements.whenDefined('pm-dialog');
+    document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted = (window.__submitted ?? 0) + 1; });
+    window.__ready = true;
+  </script>
+</body>
+</html>

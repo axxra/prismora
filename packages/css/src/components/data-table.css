@@ -31,7 +31,7 @@
   :where(.pm-data-table) :where(thead th[data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
   :where(.pm-data-table) :where(thead th[data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
   :where(.pm-dt-level) { font-size: 0.625rem; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
-  :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-subtle, var(--pm-color-fg-muted)); }
+  :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-muted); }
   :where(.pm-dt-icon) {
     display: inline-grid;
     place-items: center;
@@ -115,7 +115,7 @@
     color: var(--pm-color-fg);
     font: inherit;
     font-size: var(--pm-font-size-sm);
-    font-weight: var(--pm-font-weight-normal);
+    font-weight: var(--pm-font-weight-regular);
     &::placeholder { color: var(--pm-color-fg-muted); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -1px; border-color: var(--pm-color-ring); }
     @media (pointer: coarse) { font-size: max(1rem, var(--pm-font-size-sm)); }

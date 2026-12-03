@@ -22,7 +22,7 @@ export const RULES = `## Rules for agents
   Long-form text: class="pm-prose". Text utilities: pm-text-xs…5xl, pm-heading, pm-lead, pm-eyebrow, pm-font-mono, pm-truncate, pm-line-clamp, pm-tabular.
 - Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/theme defineTheme({ seed }).
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
-- Setup: \`npx @prismora/cli init --yes --framework <next|react|nuxt|vue|sveltekit|svelte|solid|astro|angular|html> --json\` wires CSS, theme and the no-flash script.
+- Setup: \`npx @prismora/cli init --yes --framework <next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
 - Whole screens: start from a template (\`npx @prismora/cli add <template> --framework <fw>\` or the MCP tool scaffold_page), then replace the sample data.
 - Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; app shell: pm-app, pm-app-side, pm-app-main, pm-app-bar, pm-app-content.`;
 

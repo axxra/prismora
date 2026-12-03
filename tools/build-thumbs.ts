@@ -1,7 +1,7 @@
 /**
  * Template gallery thumbnails: a WebP screenshot of every page template in light and dark, written to
  * apps/site/static/thumbs (committed, because the site's host builds without a browser) and copied into the current
- * site build. The gallery shows these images instead of booting 17 live previews.
+ * site build. The gallery shows these images instead of booting a live preview for every template.
  *
  *   bun run build:thumbs          needs the built site (apps/site/build) and Chrome
  *

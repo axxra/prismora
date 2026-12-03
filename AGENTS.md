@@ -4,7 +4,8 @@ Prismora is a framework-agnostic design system: one seed color is refracted into
 full light/dark/custom themes, five surface styles, and a motion system, delivered
 as layered CSS + Lit web components + generated framework wrappers.
 
-The full Stage 1 plan lives in `docs/PLAN.md`.
+What is planned next is in `ROADMAP.md`; what changed in each release is in `CHANGELOG.md` (add a line under
+"Unreleased" with every user-visible change; a removal or rename also needs a migration note there).
 
 ## Toolchain
 - **Bun only** (no Node/pnpm on the dev machine). Use `bun install`, `bun test`, `bun run <script>`, `bunx <bin>`.
@@ -24,7 +25,7 @@ The full Stage 1 plan lives in `docs/PLAN.md`.
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
-| `packages/cli` | `prismora` | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
+| `packages/cli` | `@prismora/cli` (bin `prismora`) | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor, update. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
 | `apps/site` | — | SvelteKit (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
 | `examples/*` | — | Reference apps, one per framework (react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |
 | `playgrounds/*` | — | Test fixtures: `html` (kitchen sink for a11y/visual tests), `treeshake` |
@@ -35,14 +36,16 @@ The full Stage 1 plan lives in `docs/PLAN.md`.
 |---|---|
 | `components/<name>.ts` | One custom element per file (its public entry point, `@prismora/elements/<name>`) |
 | `<feature>/` (e.g. `data-table/`) | A large element's internals: `types.ts`, `strings.ts`, `icons.ts` and DOM-free `logic.ts` with unit tests. Keep the element file to state, events and rendering |
-| `base.ts`, `form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
+| `base.ts`, `components/form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
+| `shared.ts` | `shared(key, init)`: state that must exist once per page, not once per copy of the package (icon registry, id counter, phone mode, open toasts). Module-level maps that other copies must see go through it |
+| `version.ts`, `deprecate.ts` | `VERSION` (written by `tools/version.ts`) and `deprecated(what, since, use)`, the warn-once helper for APIs kept until the next major |
 | `field-validity.ts` | Hint / error / required for form controls that build their own markup (not `FormControl`): same markup, ids and timing |
 | `named-icon.ts` | `icon` / `icon-start` / `icon-end` attributes: a registered icon rendered as the slot's fallback |
 | `remote.ts` | Server data for any element: `RemoteRequest` (debounce, abort, stale-response guard, loading/pending/error, retry), `buildUrl`, `fetchJson`, `pick`, `field` |
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
 | `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
-| `patterns/` | Page templates by category (`app.ts`, `account.ts`, `commerce.ts`, `marketing.ts`, `flows.ts`, shared `shell.ts`); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
+| `patterns/` | Page templates by category (`app.ts`, `account.ts`, `commerce.ts`, `marketing.ts`, `flows.ts`, `more.ts`, shared `shell.ts`); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
 | `styles/` | **Generated** from `packages/css` by `tools/build-css.ts`; never edit |
 
 ## Commands
@@ -78,7 +81,8 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 
 ## CSS conventions (from Modern Web Guidance)
 - Token prefix `--pm-`. Tiers: primitive → semantic → UI → component.
-- Layer order: `@layer pm.reset, pm.base, pm.tokens, pm.themes, pm.surfaces, pm.components, pm.utilities;`
+- Layer order: `@layer pm.reset, pm.base, pm.themes, pm.components, pm.utilities;`
+- Read only tokens that exist: a misspelt `var(--pm-…)` silently falls back. `packages/elements/test/contract.test.ts` fails on a theme-wide token (`--pm-color-*`, `-space-*`, `-radius-*`, `-font-*`, `-duration-*`, `-ease-*`, `-elevation-*`) that nothing defines.
 - Use `:where()` to keep specificity flat; no BEM; no `*` global resets; logical properties.
 - Generate palettes in JS (`@prismora/color`). Do **not** derive tints with CSS relative-color lightness;
   runtime tints use `color-mix(in oklab, …)` — never `in oklch` when mixing with white/black/gray.

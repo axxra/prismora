@@ -20,7 +20,7 @@
 
 <h2>MCP server</h2>
 <p>Give Claude Code, Cursor or any MCP client direct access to the design system:</p>
-<Code code={`claude mcp add prismora -- bunx @prismora/mcp
+<Code code={`claude mcp add prismora -- npx -y @prismora/mcp
 
 # or in an mcp.json
 { "mcpServers": { "prismora": { "command": "bunx", "args": ["@prismora/mcp"] } } }`} />
@@ -33,7 +33,7 @@
     <tr><td><code>generate_theme</code></td><td>Seed and options → theme CSS plus a contrast report.</td></tr>
     <tr><td><code>import_theme_url</code></td><td>Turns a generator share link into a config and CSS.</td></tr>
     <tr><td><code>validate_markup</code></td><td>Flags unknown tags, invalid attribute values and missing labels.</td></tr>
-    <tr><td><code>scaffold_page</code></td><td>Starter pages: dashboard, auth, settings, pricing.</td></tr>
+    <tr><td><code>scaffold_page</code></td><td>A whole page from any template (see <a href="/examples">Templates</a>), in your framework.</td></tr>
   </tbody>
 </table>
 

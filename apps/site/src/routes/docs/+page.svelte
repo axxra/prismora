@@ -51,13 +51,13 @@ Changes:
 npx @prismora/cli list patterns            # every template`} />
 
 <h3>In CI, scripts and AI agents</h3>
-<p>Pass answers as flags to skip the questions. <code>--json</code> prints a machine-readable result; <code>--dry-run</code> shows the changes without writing.</p>
+<p>Pass answers as flags to skip the questions. <code>--yes</code> is required where there is no terminal to confirm on: without it <code>init</code> prints the plan, writes nothing and exits with code 1. <code>--json</code> prints a machine-readable result; <code>--dry-run</code> shows the changes without writing.</p>
 <Code code={`npx @prismora/cli init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
   --density compact --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
 <table>
   <thead><tr><th>Flag</th><th>Values</th></tr></thead>
   <tbody>
-    <tr><td><code>--framework</code></td><td>next · react · nuxt · vue · sveltekit · svelte · solid · astro · angular · html</td></tr>
+    <tr><td><code>--framework</code></td><td>next · react-router · tanstack-start · react · preact · nuxt · vue · sveltekit · svelte · solid-start · solid · qwik · astro · angular · lit · html</td></tr>
     <tr><td><code>--seed</code></td><td>any CSS colour</td></tr>
     <tr><td><code>--surface</code> · <code>--radius</code> · <code>--density</code></td><td>as in the theme config</td></tr>
     <tr><td><code>--font</code></td><td>system · inter · figtree · jakarta · manrope · grotesk · friendly · editorial</td></tr>

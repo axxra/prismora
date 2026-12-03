@@ -156,3 +156,4 @@ export function stagger(parent: Element, preset: Preset = 'slide-up', step = 40)
     .map((child, i) => animate(child, preset, { delay: i * step }))
     .filter((a): a is Animation => a !== null);
 }
+export { VERSION } from './version';

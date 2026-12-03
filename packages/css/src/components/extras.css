@@ -81,11 +81,11 @@
   :where(.pm-tour-ring) {
     position: fixed; z-index: 2147483000; pointer-events: none; border-radius: var(--pm-radius-md);
     box-shadow: 0 0 0 3px var(--pm-color-accent-solid), 0 0 0 100vmax color-mix(in oklch, var(--pm-color-bg-inverse) 45%, transparent);
-    @media (prefers-reduced-motion: no-preference) { transition: inset var(--pm-duration-normal) var(--pm-ease-out), inline-size var(--pm-duration-normal) var(--pm-ease-out), block-size var(--pm-duration-normal) var(--pm-ease-out); }
+    /* No transition: the ring is re-placed on every scroll frame and must stay exactly on its target. */
   }
   :where(.pm-tour-card) {
     position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); padding: var(--pm-space-4);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-shadow-xl);
+    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-4);
     &:is(:popover-open) { display: grid; gap: var(--pm-space-2); }
     & :where(.pm-tour-title) { margin: 0; font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-tour-text) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }

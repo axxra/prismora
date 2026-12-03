@@ -12,7 +12,10 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./browser": "./dist/browser.js"
+    "./browser": {
+      "types": "./src/browser.ts",
+      "default": "./dist/browser.js"
+    }
   },
   "files": [
     "src",

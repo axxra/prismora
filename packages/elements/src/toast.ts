@@ -5,6 +5,7 @@ import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
 import { closeTopLayer } from './top-layer';
 import { isPhone } from './sheet';
+import { shared } from './shared';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -88,7 +89,8 @@ function restack() {
 }
 
 interface Live { el: HTMLElement; dismiss: () => Promise<void>; update: (o: ToastOptions) => void }
-const LIVE = new Map<string, Live>();
+// Page-wide, so toast.dismiss() from one copy of this package closes toasts another copy opened.
+const LIVE = shared('toasts', () => new Map<string, Live>());
 
 /**
  * Show a toast. Returns a function that dismisses it. Toasts stack at the toaster's `position` (bottom-end by
