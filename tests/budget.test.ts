@@ -38,7 +38,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
   // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
-  ['packages/css/dist/core.css', 34.9],
+  // +0.1: .pm-toc (the sections of an article, the one being read marked) and prose rhythm inside <section>
+  ['packages/css/dist/core.css', 35],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

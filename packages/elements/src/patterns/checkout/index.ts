@@ -62,7 +62,7 @@ ${storeHeader('{{items}}')}
           <p class="pm-text-xs pm-muted">Your payment is encrypted. You can return the order within 30 days.</p>
         </form>
       </div>
-      <aside class="pm-sticky" aria-label="Order summary" style="--pm-sticky-top: 5rem">
+      <aside class="pm-sticky-side" aria-label="Order summary" style="--pm-sticky-top: 5rem">
         <pm-card heading="Your order">
           <div class="pm-stack">
             <ul class="pm-stack" role="list" aria-label="Items">

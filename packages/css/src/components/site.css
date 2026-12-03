@@ -101,6 +101,16 @@
     .pm-auth-main > .pm-brand { display: none !important; }
   }
 
+  /* ---------- On this page: links to the sections of an article; mark the one being read with aria-current ---------- */
+  :where(.pm-toc) {
+    display: grid; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm);
+    & :where(a) {
+      padding-inline-start: var(--pm-space-3); border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none;
+      &:hover { color: var(--pm-color-fg); }
+      &[aria-current] { border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
+    }
+  }
+
   /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------
      <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div> */
   :where(.pm-art) {

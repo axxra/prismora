@@ -46,7 +46,7 @@ const page = `<div class="pm-page-header">
       <pm-button variant="outline" tone="neutral" data-action="clear">Show the whole inbox</pm-button>
     </pm-empty-state>
   </div>
-  <div class="pm-sticky" style="--pm-sticky-top: 5rem">
+  <div class="pm-sticky-side" style="--pm-sticky-top: 5rem">
     <pm-card data-ref="reader">
       <div class="pm-stack pm-gap-5">
         <div class="pm-cluster">

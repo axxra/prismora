@@ -1014,6 +1014,174 @@ describe('chat and assistant: every control works', () => {
   });
 });
 
+describe('public content pages: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+
+  test('help: search finds articles, a topic opens its articles, questions take feedback', async () => {
+    const page = await open('help', 1280);
+    const rows = () => page.locator('[data-ref="articles"] [data-category]:not([hidden])').count();
+    expect(await page.locator('[data-ref="results"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="search"] input').fill('invoice');
+    expect(await rows()).toBe(1);
+    expect(await text(page, 'results-title')).toBe('1 article for “invoice”');
+    expect(await page.locator('[data-ref="categories"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="search"] input').fill('zebra');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="all"]').click();
+    expect(await page.locator('[data-ref="categories"]').isVisible()).toBe(true);
+    await page.locator('[data-action="category"][data-category="billing"]').click();
+    expect(await rows()).toBe(5);
+    expect(await text(page, 'results-title')).toBe('Billing and plans');
+    await page.locator('[data-action="all"]').click();
+    await page.locator('pm-accordion-item[data-id="q2"] summary').click();
+    await page.locator('pm-accordion-item[data-id="q2"] [data-answer="yes"]').click();
+    expect(await page.locator('pm-accordion-item[data-id="q2"] [data-thanks]').innerText()).toBe('Thanks for telling us.');
+    expect(await page.locator('pm-accordion-item[data-id="q2"] [data-answer="no"]').isVisible()).toBe(false);
+    await done(page);
+  });
+
+  test('contact: the topic sets the answer time and the invoice field; checked; confirmed with a reference', async () => {
+    const page = await open('contact', 1280, '', 1000);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'name')).toBe('Enter your name.');
+    expect(await error(page, 'message')).toBe('Write your message.');
+    await page.locator('[data-ref="topic"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'billing'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await text(page, 'answer')).toContain('Billing answers within one working day');
+    expect(await page.locator('[data-ref="invoice"]').isVisible()).toBe(true);
+    await page.locator('[data-ref="name"] input').fill('Ada Lovelace');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="message"] textarea').fill('Too short');
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'invoice')).toContain('like INV-2026-11');
+    expect(await error(page, 'message')).toBe('Add a little more detail (9 of 20 characters).');
+    await page.locator('[data-ref="invoice"] input').fill('INV-2026-11');
+    await page.locator('[data-ref="message"] textarea').fill('The November invoice shows 20 seats but we have 18.');
+    await page.locator('[data-ref="copy"]').getByRole('checkbox').click();
+    await page.locator('[data-ref="submit"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    const described = await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description);
+    expect(described).toContain('Reference LM-30418');
+    expect(described).toContain('A copy is on its way to ada@lumen.example');
+    await page.locator('[data-action="again"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    expect(await page.locator('[data-ref="message"] textarea').inputValue()).toBe('');
+    await done(page);
+  });
+
+  test('changelog: filter by kind, search, older releases, jump links, subscribe', async () => {
+    const page = await open('changelog', 1280, '', 1000);
+    const releases = () => page.locator('[data-version]:not([hidden])').count();
+    const changes = () => page.locator('[data-version]:not([hidden]) [data-kind]:not([hidden])').count();
+    expect(await releases()).toBe(4);
+    await page.locator('[data-ref="kind"] pm-segment[value="fixed"]').click();
+    expect(await releases()).toBe(7);
+    expect(await changes()).toBe(7);
+    await page.locator('[data-ref="search"] input').fill('csv');
+    expect(await changes()).toBe(1);
+    await page.locator('[data-ref="search"] input').fill('zebra');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="clear"]').click();
+    expect(await releases()).toBe(4);
+    await page.locator('[data-action="older"]').click();
+    expect(await releases()).toBe(8);
+    expect(await page.locator('[data-ref="older-row"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await error(page, 'email')).toBe('Enter your email.');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await text(page, 'subscribed-text')).toBe('Release notes go to ada@lumen.example.');
+    await page.locator('[data-action="unsubscribe"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    await done(page);
+
+    const jump = await open('changelog', 1280);
+    await jump.locator('[data-jump="4.1"]').click();
+    expect(await jump.locator('[data-version="4.1"]').isVisible()).toBe(true);
+    await done(jump);
+  });
+
+  test('article: contents follow the reader, progress, like, subscribe', async () => {
+    const page = await open('article', 1280);
+    const current = () => page.locator('[data-ref="toc"] a[aria-current]').innerText();
+    expect(await current()).toBe('Measure before you change anything');
+    await page.locator('#cache').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.waitForFunction(() => document.querySelector('[data-ref="toc"] a[aria-current]')?.textContent === 'Cache the parts that do not change');
+    expect(await page.locator('[data-ref="progress"]').evaluate((el) => (el as HTMLElement & { value: number }).value)).toBeGreaterThan(40);
+    await page.locator('[data-ref="like"]').click();
+    expect(await text(page, 'likes')).toBe('249');
+    await page.locator('[data-ref="like"]').click();
+    expect(await text(page, 'likes')).toBe('248');
+    expect(await page.locator('[data-ref="share"]').evaluate((el) => (el as HTMLElement & { value: string }).value)).toContain('/examples/article');
+    await page.locator('[data-ref="email"] input').fill('nope');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await error(page, 'email')).toContain('full email address');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toBe('The next post goes to ada@lumen.example.');
+    await done(page);
+  });
+});
+
+describe('status pages: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+
+  test('coming soon: the form is checked, a known address is refused, joining gives a place and a link', async () => {
+    const page = await open('coming-soon', 1280, '', 1000);
+    await page.locator('[data-ref="submit"]').click();
+    expect(await prop(page, 'email', 'error')).toBe('Enter your email.');
+    await page.locator('[data-ref="email"] input').fill('ada@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    await page.waitForFunction(() => (document.querySelector('[data-ref="email"]') as HTMLElement & { error: string }).error === 'ada@lumen.example is already on the list.');
+    await page.locator('[data-ref="platform"] pm-segment[value="ios"]').click();
+    await page.locator('[data-ref="email"] input').fill('grace@lumen.example');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="done"]')!.hidden);
+    expect(await prop(page, 'done', 'description')).toBe('You are number 1,285. We write to grace@lumen.example when the iPhone app is ready.');
+    expect(await prop(page, 'invite', 'value')).toBe('https://lumen.example/mobile?invite=1285');
+    await page.locator('[data-action="again"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    expect(await text(page, 'waiting')).toBe('1,285 people are on the list');
+    expect(await page.locator('[data-ref="countdown"]').isVisible()).toBe(true);
+    await done(page);
+  });
+
+  test('404: shows the address, searches the pages, reports the link once', async () => {
+    const page = await open('not-found', 1280);
+    const rows = () => page.locator('[data-ref="pages"] pm-list-item:not([hidden])').count();
+    expect(await text(page, 'path')).toBe('/examples/not-found/preview');
+    expect(await rows()).toBe(4);
+    await page.locator('[data-ref="search"] input').fill('invoice');
+    expect(await rows()).toBe(1);
+    await page.locator('[data-ref="search"] input').fill('zebra');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-ref="search"] input').fill('');
+    expect(await rows()).toBe(4);
+    await page.locator('[data-action="report"]').click();
+    expect(await prop(page, 'report', 'disabled')).toBe(true);
+    expect(await text(page, 'report')).toBe('Reported. Thank you.');
+    await done(page);
+  });
+
+  test('500: retries by hand and by itself, and shows the way back when the service answers', async () => {
+    const page = await open('server-error', 1280, '', 1000);
+    await page.waitForFunction(() => /Trying again in \d+ s\./.test(document.querySelector('[data-ref="note"]')!.textContent ?? ''));
+    await page.locator('[data-action="retry"]').click();
+    await page.waitForFunction(() => /^Still not working after 1 try\. Trying again in \d+ s\.$/.test(document.querySelector('[data-ref="note"]')!.textContent ?? ''));
+    await page.locator('[data-ref="auto"]').getByRole('switch').click();
+    expect(await text(page, 'note')).toBe('Still not working after 1 try.');
+    await page.locator('[data-action="retry"]').click();
+    await page.waitForFunction(() => /after 2 tries/.test(document.querySelector('[data-ref="note"]')!.textContent ?? ''));
+    await page.locator('[data-action="retry"]').click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="back"]')!.hidden);
+    expect(await page.locator('[data-ref="problem"]').isVisible()).toBe(false);
+    await page.locator('pm-accordion-item summary').click();
+    expect(await text(page, 'reference')).toBe('ERR-7F3A-2291');
+    await done(page);
+  });
+});
+
 describe('store pages: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);

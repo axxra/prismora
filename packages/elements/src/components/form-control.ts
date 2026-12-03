@@ -82,9 +82,9 @@ export class PmFormControl extends PmElement {
   get validity() { return this.internals.validity; }
   get validationMessage() { return this.internals.validationMessage; }
   checkValidity() { return this.internals.checkValidity(); }
-  reportValidity() { this.#touched = true; this.requestUpdate(); return this.internals.reportValidity(); }
+  reportValidity() { this.#touch(); return this.internals.reportValidity(); }
   /** Check the value and show the error state now (as after leaving the field), without the browser's popup. */
-  validate() { this.#touched = true; this.requestUpdate(); return this.internals.checkValidity(); }
+  validate() { this.#touch(); return this.internals.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
   formResetCallback() {
@@ -96,8 +96,12 @@ export class PmFormControl extends PmElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
+    const shown = this.showInvalid;
     this.syncFormValue();
     this.syncValidity();
+    // The message was rendered before the validity of this value was known: render again when that changed it,
+    // so a message never lingers until the next (unrelated) update and moves the page then.
+    if (shown !== this.showInvalid) this.requestUpdate();
   }
 
   protected syncFormValue() {
@@ -128,17 +132,18 @@ export class PmFormControl extends PmElement {
   }
 
   protected onChange() {
-    this.#touched = true;
-    this.requestUpdate();
+    this.#touch();
     this.emit('pm-change', { value: this.value });
   }
 
+  /** The user has tried the field: problems show from now on. */
+  #touch = () => { this.#touched = true; this.requestUpdate(); };
+
   protected onBlur() {
-    const show = () => { this.#touched = true; this.requestUpdate(); };
     // Focus left because something else is being pressed: the message moves what is below the field, so it
     // waits for the release. Otherwise the click would miss the button it was aimed at.
-    if (this.ownerDocument.querySelector(':active')) addEventListener('pointerup', () => setTimeout(show), { once: true, capture: true });
-    else show();
+    if (document.querySelector(':active')) addEventListener('pointerup', () => setTimeout(this.#touch), { once: true, capture: true });
+    else this.#touch();
   }
 
   /** Field chrome around a control template. */

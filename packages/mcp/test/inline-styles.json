@@ -1,32 +1,4 @@
 {
-  "article": {
-    "raw": 3,
-    "all": 7
-  },
-  "changelog": {
-    "raw": 2,
-    "all": 6
-  },
-  "help": {
-    "raw": 11,
-    "all": 12
-  },
-  "contact": {
-    "raw": 1,
-    "all": 4
-  },
-  "coming-soon": {
-    "raw": 10,
-    "all": 10
-  },
-  "not-found": {
-    "raw": 6,
-    "all": 7
-  },
-  "server-error": {
-    "raw": 4,
-    "all": 4
-  },
   "onboarding": {
     "raw": 1,
     "all": 3

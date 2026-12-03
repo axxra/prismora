@@ -42,7 +42,8 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
   { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.2 },
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.8 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
+  // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.9 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   { entry: 'react-button', keep: ['button'], maxGzipKB: 11.9 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.3 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input)
   { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 12.5 },
@@ -52,7 +53,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 30.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
   { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.2 }, // month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 14.8 },
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 18.6 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 18.7 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {

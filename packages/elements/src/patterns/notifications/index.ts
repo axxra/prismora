@@ -59,7 +59,7 @@ const page = `<header class="pm-page-header">
       </pm-empty-state>
     </div>
   </div>
-  <aside class="pm-stack pm-sticky" aria-label="Notification options">
+  <aside class="pm-stack pm-sticky-side" aria-label="Notification options">
     <pm-card heading="Topics">
       <pm-checkbox-group label="Topics to show" hide-label value="{{shown}}" data-ref="topics">
         <template each="topics" as="topic">

@@ -11,6 +11,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - `--pm-side` and `--pm-split-min` on `.pm-split`, and `--pm-switch-at` on `.pm-switcher`, were ignored (the
   parts could not read them): the side column was always 18rem and the switcher always folded at 40rem. They
   work now. **Check pages that set these**: their columns take the size you asked for.
+- The message of a field whose error was cleared while typing disappears at once. It used to stay until the
+  next update of the field (often the next click elsewhere), and move the page then.
 - A click that takes focus from an empty required field no longer misses its target. The "required" message used
   to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
 - The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
@@ -84,6 +86,16 @@ release.
 - **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
   changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
   by year, opened, paid and downloaded.
+- **Help centre, contact, changelog and article, rebuilt.** Help: search across every article as you type,
+  topics that open their articles, questions with "did this help?". Contact: the topic sets who answers and how
+  fast and asks for an invoice number when needed; a confirmation with a reference. Changelog: filter by kind,
+  search, older releases, jump links, subscribe. Article: a table of contents that follows the reader, reading
+  progress, like, copy link, subscribe.
+- **Coming soon, 404 and 500, rebuilt.** Coming soon: a countdown and a checked waitlist with your place in line.
+  404: the address that was not found, a search across the site, report the link. 500: retry by hand or
+  automatically with a countdown, the state of each service, a reference to copy.
+- `.pm-toc` (site blocks): links to the sections of an article; the one marked `aria-current` is highlighted.
+- Prose keeps its paragraph rhythm inside a `<section>`.
 - **Chat and assistant, rebuilt.** Chat: search, unread counts, messages that go from Sent to Read, answers that
   arrive (and count as unread on a conversation that is not open), mute, one pane at a time on phones.
   Assistant: suggested prompts, an answer that streams and can be stopped, copy, feedback and "try again", a new chat.
@@ -130,7 +142,7 @@ release.
   `data-show="…"` on its parts. Template pages on the site have a State control.
 - Page layout classes, so templates need no inline styles: `.pm-page`, `.pm-page-header`, `.pm-page-title`,
   `.pm-page-actions`, `.pm-filter-bar`, `.pm-filter-group`, `.pm-section`, `.pm-bento` (twelve columns that fold by
-  the container's width), `.pm-master-detail`, `.pm-centered-page`, `.pm-grid[data-fit]`, `.pm-sticky`, and helpers
+  the container's width), `.pm-master-detail`, `.pm-centered-page`, `.pm-grid[data-fit]`, `.pm-sticky-side`, and helpers
   `.pm-gap-*`, `.pm-items-*`, `.pm-justify-*`, `.pm-grow`, `.pm-shrink-0`, `.pm-full`, `.pm-contents`.
 - The app templates share one grouped navigation (Workspace, Work, Admin), and each page highlights its own item
   (seven of thirteen highlighted another page's).

@@ -70,8 +70,9 @@
   .pm-shrink-0 { flex: none; }
   .pm-full { inline-size: 100%; }
   .pm-contents { display: contents; }
-  /* Stays in view while the page scrolls (order summary, table of contents). */
-  .pm-sticky { position: sticky; inset-block-start: var(--pm-sticky-top, var(--pm-space-6)); align-self: start; }
+  /* A side column that stays in view while the page scrolls (order summary, table of contents). --pm-sticky-top: the
+     space above it. (.pm-sticky is the header helper: it has a background and stays on top of what scrolls under it.) */
+  .pm-sticky-side { position: sticky; inset-block-start: var(--pm-sticky-top, var(--pm-space-6)); align-self: start; }
 
   /* ---------- Page blocks ---------- */
   /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */

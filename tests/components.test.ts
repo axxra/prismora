@@ -705,6 +705,29 @@ describe('components', () => {
     } finally { await page.evaluate(() => document.getElementById('blur-host')!.remove()); }
   });
 
+  test('an error that is cleared while typing disappears at once, not at the next update', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('main');
+      host.innerHTML = '<pm-textarea id="lag-field" label="Message for the lag test" required></pm-textarea>';
+      document.body.append(host);
+      const field = host.firstElementChild as HTMLElement & { error: string; value: string; updateComplete: Promise<unknown> };
+      await customElements.whenDefined('pm-textarea');
+      await field.updateComplete;
+      const shown = () => !field.shadowRoot!.querySelector<HTMLElement>('.pm-error')!.hidden;
+      try {
+        field.error = 'Write your message.';
+        await field.updateComplete;
+        const withError = shown();
+        field.value = 'Hello';
+        field.error = '';
+        await field.updateComplete;
+        await new Promise((res) => setTimeout(res, 50));
+        return { withError, afterClear: shown() };
+      } finally { host.remove(); }
+    });
+    expect(out).toEqual({ withError: true, afterClear: false });
+  });
+
   test('the hint of a checkbox or switch is small text under the label', async () => {
     const out = await page.evaluate(async () => {
       const host = document.createElement('main');

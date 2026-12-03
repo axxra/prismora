@@ -40,7 +40,7 @@ ${storeHeader('{{items}}')}
         <pm-list label="Saved for later" divided data-ref="saved"></pm-list>
       </pm-card>
     </div>
-    <aside class="pm-sticky" aria-label="Order summary" style="--pm-sticky-top: 5rem">
+    <aside class="pm-sticky-side" aria-label="Order summary" style="--pm-sticky-top: 5rem">
       <pm-card heading="Summary">
         <div class="pm-stack">
           <pm-radio-group label="Delivery" value="{{choice}}" data-ref="delivery">

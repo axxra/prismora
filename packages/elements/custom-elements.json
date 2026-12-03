@@ -10758,6 +10758,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -11738,6 +11748,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -13853,6 +13873,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -15252,6 +15282,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21577,6 +21617,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -26778,6 +26828,12 @@
               "privacy": "protected"
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on."
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected"
@@ -30372,6 +30428,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -36323,6 +36389,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -38004,6 +38080,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -39067,6 +39153,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -41387,6 +41483,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -46245,6 +46351,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -48741,6 +48857,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52617,6 +52743,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -55222,6 +55358,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "onBlur",
               "privacy": "protected",
@@ -56761,6 +56907,16 @@
               "kind": "method",
               "name": "onChange",
               "privacy": "protected",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#touch",
+              "privacy": "private",
+              "description": "The user has tried the field: problems show from now on.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
