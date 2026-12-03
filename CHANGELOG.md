@@ -71,6 +71,12 @@ release.
 - **Account settings, rebuilt.** A checked profile form that shows unsaved changes, preferences with a live date
   preview, a notification matrix that can be paused, password, two-step verification that asks before turning off,
   passkeys, sessions, a data download, and a delete that needs the workspace name and can be taken back.
+- **Team and roles, rebuilt.** Seventeen members in a searchable table with a role filter, a member dialog (role,
+  suspend, remove), invitations checked against members and the seats left, sent again or withdrawn, counts that
+  follow all of it, and a table of what each role may do.
+- **Billing and invoices, rebuilt.** The price follows the plan, the billing period and the seats; the plan can be
+  changed, cancelled and kept; a card form with the card check, expiry and brand; billing details; invoices filtered
+  by year, opened, paid and downloaded.
 - **Site blocks** (in `prismora.css`, file `components/site.css`) for public pages: `.pm-site-header` (sticky, with
   the links moving into a menu on narrow screens), `.pm-hero`, `.pm-hero-media` with `.pm-window-bar`, `.pm-logo`,
   `.pm-feature`, `.pm-quote`, `.pm-cta`, `.pm-site-section`, `.pm-site-footer`, and `.pm-auth` for a form beside a
@@ -115,6 +121,8 @@ release.
   instead of squeezing the heading to one letter per line.
 - The spinner area of `pm-pull-refresh` no longer takes clicks meant for what is just above the list.
 - The hint of `pm-switch` and `pm-checkbox` is small, muted text (it was body-sized).
+- React and Svelte output: an attribute that has no property (`count-label` of `pm-tab`) keeps its name, so it
+  type-checks.
 - Solid output: a bound `hidden` on an element is the plain attribute, so it type-checks.
 - Template previews on the site no longer show a "Demo form" message for forms the template handles itself.
 - In native mode on phones the sidebar's brand showed through at the left edge of the screen under the tab bar.

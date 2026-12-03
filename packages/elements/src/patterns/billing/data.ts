@@ -1,0 +1,88 @@
+/**
+ * Sample subscription of the billing page. Replace `plans`, `subscription`, `card`, `details` and `invoices` with
+ * what your payment provider returns: prices and totals are worked out by `cost`, and the page and `behavior.ts`
+ * read nothing else. Card numbers never belong in your own code: use your provider's fields in a real app.
+ */
+import type { DataTableColumn } from '../../data-table/types';
+
+export type Period = 'monthly' | 'yearly';
+export interface Plan { value: string; label: string; description: string; monthly: number; yearly: number }
+
+/** Price per seat and month, in US dollars, for each billing period. */
+export const plans: Plan[] = [
+  { value: 'starter', label: 'Starter', description: 'Free for up to 5 people', monthly: 0, yearly: 0 },
+  { value: 'pro', label: 'Pro', description: 'Unlimited projects, metrics, automations', monthly: 19, yearly: 15 },
+  { value: 'business', label: 'Business', description: 'Single sign-on, roles, audit log', monthly: 39, yearly: 31 },
+];
+
+export const subscription = { plan: 'business', period: 'yearly' as Period, seats: 20, used: 17, renews: '1 January 2027' };
+
+const money = (n: number, digits = 0) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+
+/** What a plan costs for a billing period and a number of seats. */
+export function cost(plan: Plan, period: Period, seats: number): { each: string; total: string; amount: number } {
+  const each = plan[period];
+  const amount = each * seats * (period === 'yearly' ? 12 : 1);
+  return {
+    each: each ? `${money(each)} per seat each month${period === 'yearly' ? ', billed yearly' : ''}` : 'Free',
+    total: each ? `${money(amount, 2)} ${period === 'yearly' ? 'a year' : 'a month'} for ${seats} seats` : `No charge for ${seats} seats`,
+    amount,
+  };
+}
+
+export const card = { brand: 'Visa', last4: '4242', expires: '12/26', name: 'Ada Lovelace' };
+export const details = { email: 'finance@lumen.example', company: 'Lumen Works Ltd', taxId: 'GB 123 4567 89' };
+
+/** A type alias, not an interface: table rows must be assignable to a plain record. */
+export type Invoice = { id: string; date: string; period: string; status: 'Paid' | 'Due' | 'Refunded'; amount: number };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Monthly invoices before the move to yearly billing in January 2026, and the yearly one since. */
+export const invoices: Invoice[] = [
+  { id: 'INV-2061', date: '2026-12-01', period: 'Extra seats, December 2026', status: 'Due', amount: 93 },
+  { id: 'INV-2048', date: '2026-07-14', period: '3 extra seats, July to December 2026', status: 'Paid', amount: 558 },
+  { id: 'INV-2031', date: '2026-01-01', period: 'Business, yearly, 2026', status: 'Paid', amount: 6324 },
+  ...Array.from({ length: 12 }, (_, i): Invoice => {
+    const month = 11 - i;
+    return { id: `INV-${2019 - i}`, date: `2025-${String(month + 1).padStart(2, '0')}-01`, period: `Pro, ${MONTHS[month]} 2025`, status: month === 5 ? 'Refunded' : 'Paid', amount: month >= 6 ? 323 : 266 };
+  }),
+];
+export const invoiceColumns: DataTableColumn<Invoice>[] = [
+  { key: 'id', label: 'Invoice', sortable: true, stack: 'title' },
+  { key: 'date', label: 'Date', type: 'date', sortable: true },
+  { key: 'period', label: 'For', stack: 'hide' },
+  { key: 'status', label: 'Status', type: 'badge', tones: { Paid: 'success', Due: 'warning', Refunded: 'neutral' } },
+  { key: 'amount', label: 'Amount', type: 'currency', align: 'end', sortable: true },
+];
+
+/** An invoice as a text file, for the download. Your provider gives you a PDF in a real app. */
+export function invoiceText(invoice: Invoice, to: typeof details): string {
+  const net = invoice.amount / 1.2;
+  return [`Invoice ${invoice.id}`, `Date: ${invoice.date}`, `To: ${to.company} (${to.taxId})`, '', invoice.period, `Net: ${money(net, 2)}`, `VAT 20%: ${money(invoice.amount - net, 2)}`, `Total: ${money(invoice.amount, 2)}`, `Status: ${invoice.status}`].join('\n');
+}
+
+const current = plans.find((p) => p.value === subscription.plan)!;
+const now = cost(current, subscription.period, subscription.seats);
+
+export const data = {
+  plans,
+  subscription,
+  planName: current.label,
+  each: now.each,
+  total: now.total,
+  seats: `${subscription.seats}`,
+  seatsMin: subscription.used,
+  usage: [
+    { id: 'seats', label: 'Seats', value: subscription.used, max: subscription.seats, text: `${subscription.used} of ${subscription.seats}` },
+    { id: 'projects', label: 'Projects', value: 34, max: 100, text: '34 of 100' },
+    { id: 'storage', label: 'Storage', value: 412, max: 1000, text: '412 GB of 1 TB' },
+    { id: 'api', label: 'API calls this month', value: 912, max: 1000, text: '912K of 1M' },
+  ],
+  card,
+  cardText: `${card.brand} ending in ${card.last4}`,
+  details,
+  renews: subscription.renews,
+  invoices,
+  invoiceColumns,
+  years: [{ value: 'all', label: 'All years' }, { value: '2026', label: '2026' }, { value: '2025', label: '2025' }],
+};
+export type BillingData = typeof data;

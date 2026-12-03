@@ -182,3 +182,13 @@ test('a bound `hidden` on an element is the plain attribute in Solid, not one of
   expect(out).toContain('hidden={m.read}');
   expect(out).not.toContain('prop:hidden');
 });
+
+test('wrappers get the prop a tag really has: an attribute without a property keeps its name', () => {
+  const src = '<pm-tabs><pm-tab count="2" count-label="{count} open">Open</pm-tab><pm-tab-panel><pm-button icon-start="plus">Add</pm-button></pm-tab-panel></pm-tabs>';
+  const react = snippet(src, 'react', 'Demo');
+  expect(react).toContain('count-label="{count} open"');
+  expect(react).toContain('iconStart="plus"');
+  const svelte = snippet(src, 'svelte', 'Demo');
+  expect(svelte).toContain('count-label={"{count} open"}');
+  expect(svelte).toContain('iconStart="plus"');
+});

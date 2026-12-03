@@ -710,6 +710,148 @@ describe('settings: every control works', () => {
   });
 });
 
+describe('team: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const stat = (page: Page, id: string) => page.locator(`[data-count="${id}"] pm-stat`).evaluate((el) => (el as HTMLElement & { value: string }).value);
+  const rows = (page: Page) => page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: unknown[] }).rows.length);
+
+  test('search and the role filter narrow the members; a row opens the member, whose role can be changed or who can be removed', async () => {
+    const page = await open('team', 1280);
+    expect(await rows(page)).toBe(17);
+    await page.locator('[data-ref="search"] input').fill('data');
+    expect(await rows(page)).toBe(3);
+    await page.locator('[data-ref="search"] input').fill('');
+    await page.locator('[data-ref="role-filter"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'Viewer'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await rows(page)).toBe(5);
+
+    await page.locator('[data-ref="table"] tbody tr').first().click();
+    expect(await text(page, 'member-name')).toBe('Donald Knuth');
+    await page.locator('[data-ref="member-role"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'Editor'; });
+    await page.locator('[data-action="save-member"]').click();
+    expect(await rows(page)).toBe(4);
+
+    await page.locator('[data-ref="table"] tbody tr').first().click();
+    await page.locator('[data-action="remove-member"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Remove' }).click();
+    await page.waitForFunction(() => (document.querySelector('[data-count="members"] pm-stat') as HTMLElement & { value: string }).value === '16');
+    expect(await text(page, 'seats')).toBe('18 of 20 seats used');
+    expect(await stat(page, 'free')).toBe('2');
+    await done(page);
+  });
+
+  test('invitations are checked against members and seats, and can be sent again or withdrawn', async () => {
+    const page = await open('team', 1280);
+    const error = () => page.locator('[data-ref="emails"]').evaluate((el) => (el as HTMLElement & { error: string }).error);
+    await page.locator('.pm-page-header [data-action="invite"]').click();
+    await page.locator('[data-action="send-invite"]').click();
+    expect(await error()).toBe('Enter at least one email address.');
+    await page.locator('[data-ref="emails"] textarea').fill('grace.hopper@lumen.example');
+    await page.locator('[data-action="send-invite"]').click();
+    expect(await error()).toContain('already a member');
+    await page.locator('[data-ref="emails"] textarea').fill('one@lumen.example, two@lumen.example');
+    await page.locator('[data-action="send-invite"]').click();
+    expect(await error()).toContain('Only 1 seat is left');
+    await page.locator('[data-ref="emails"] textarea').fill('one@lumen.example');
+    await page.locator('[data-action="send-invite"]').click();
+    expect(await stat(page, 'pending')).toBe('3');
+    expect(await stat(page, 'free')).toBe('0');
+    expect(await text(page, 'seats')).toBe('20 of 20 seats used');
+
+    await page.getByRole('tab', { name: /Invitations/ }).click();
+    expect(await page.locator('[data-ref="invites"] pm-list-item').count()).toBe(3);
+    await page.locator('[data-ref="invites"] [data-id="i1"] [data-action="resend"]').click();
+    expect(await page.locator('[data-ref="invites"] [data-id="i1"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toBe('Invited just now as Editor');
+    for (let i = 0; i < 3; i++) await page.locator('[data-ref="invites"] [data-action="revoke"]').first().click();
+    expect(await page.locator('[data-ref="no-invites"]').isVisible()).toBe(true);
+    expect(await stat(page, 'free')).toBe('3');
+    await page.getByRole('tab', { name: 'Roles' }).click();
+    expect(await page.locator('pm-table tbody tr').count()).toBe(8);
+    await done(page);
+  });
+});
+
+describe('billing: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+  const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
+
+  test('the price follows the period, the seats and the plan; the plan can be cancelled and kept', async () => {
+    const page = await open('billing', 1280);
+    expect(await text(page, 'total')).toBe('$7,440.00 a year for 20 seats');
+    await page.locator('[data-ref="period"] pm-segment[value="monthly"]').click();
+    expect(await text(page, 'total')).toBe('$780.00 a month for 20 seats');
+    await set(page, 'seats', '25');
+    expect(await text(page, 'total')).toBe('$975.00 a month for 25 seats');
+    expect(await page.locator('[data-usage="seats"]').evaluate((el) => (el as HTMLElement & { valueText: string }).valueText)).toBe('17 of 25');
+    await set(page, 'seats', '3');
+    expect(await text(page, 'total')).toBe('$663.00 a month for 17 seats');
+
+    await page.locator('[data-action="plan"]').click();
+    await page.locator('[data-ref="plan"]').getByRole('radio', { name: /Pro/ }).click();
+    await page.locator('[data-action="save-plan"]').click();
+    expect(await text(page, 'plan-name')).toBe('Pro');
+    expect(await text(page, 'total')).toBe('$323.00 a month for 17 seats');
+
+    await page.locator('[data-action="cancel-plan"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Cancel plan' }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="ending"]')!.hidden);
+    expect(await text(page, 'plan-state')).toBe('Ends soon');
+    await page.locator('[data-action="keep-plan"]').click();
+    expect(await page.locator('[data-ref="ending"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="cancel-plan"]').isVisible()).toBe(true);
+    await done(page);
+  });
+
+  test('the card form is checked and replaces the card; details are edited', async () => {
+    const page = await open('billing', 1280);
+    await page.locator('[data-ref="expiring"] [data-action="card"]').click();
+    await page.locator('[data-ref="card-number"] input').fill('4111111111111112');
+    await page.locator('[data-ref="card-exp"] input').fill('0120');
+    await page.locator('[data-ref="card-code"] input').fill('12');
+    await page.locator('[data-action="save-card"]').click();
+    expect(await error(page, 'card-number')).toContain('not valid');
+    expect(await error(page, 'card-exp')).toBe('This card has expired.');
+    expect(await error(page, 'card-code')).toContain('3 digits');
+    await page.locator('[data-ref="card-number"] input').fill('5555555555554444');
+    expect(await page.locator('[data-ref="card-number"] input').inputValue()).toBe('5555 5555 5555 4444');
+    await page.locator('[data-ref="card-exp"] input').fill('0931');
+    await page.locator('[data-ref="card-code"] input').fill('123');
+    await page.locator('[data-ref="card-code"] input').press('Enter');
+    expect(await text(page, 'card-text')).toBe('Mastercard ending in 4444');
+    expect(await text(page, 'card-expires')).toBe('Expires 09/31');
+    expect(await page.locator('[data-ref="expiring"]').isVisible()).toBe(false);
+
+    await page.locator('[data-action="details"]').click();
+    await page.locator('[data-ref="edit-email"] input').fill('accounts');
+    await page.locator('[data-action="save-details"]').click();
+    expect(await error(page, 'edit-email')).toBe('Enter a full email address.');
+    await page.locator('[data-ref="edit-email"] input').fill('accounts@lumen.example');
+    await page.locator('[data-action="save-details"]').click();
+    expect(await text(page, 'detail-email')).toBe('accounts@lumen.example');
+    await done(page);
+  });
+
+  test('invoices are filtered by year, opened, paid and downloaded', async () => {
+    const page = await open('billing', 1280, '', 1100);
+    const rows = () => page.locator('[data-ref="invoices"]').evaluate((el) => (el as HTMLElement & { rows: unknown[] }).rows.length);
+    expect(await rows()).toBe(15);
+    await set(page, 'year', '2026');
+    expect(await rows()).toBe(3);
+    await page.locator('[data-ref="invoices"] tbody tr').first().click();
+    expect(await text(page, 'invoice-id')).toBe('INV-2061');
+    expect(await text(page, 'invoice-status')).toBe('Due');
+    await page.locator('[data-action="pay"]').click();
+    expect(await text(page, 'invoice-status')).toBe('Paid');
+    expect(await page.locator('[data-ref="pay"]').isVisible()).toBe(false);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download"]').click()]);
+    expect(file.suggestedFilename()).toBe('INV-2061.txt');
+    await page.locator('[data-action="close-invoice"]').click();
+    const [list] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(list.suggestedFilename()).toBe('invoices.csv');
+    await done(page);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();

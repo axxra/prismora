@@ -6,10 +6,11 @@
 import { COMPONENTS, type ApiAttributeType } from './manifest';
 
 const ATTR_TYPES = new Map<string, ApiAttributeType>();
+const PROPS = new Map<string, string>();
 const MODULES = new Map<string, string>();
 for (const c of COMPONENTS) {
   MODULES.set(c.tag, c.module);
-  for (const a of c.attributes) ATTR_TYPES.set(`${c.tag}|${a.name}`, a.type);
+  for (const a of c.attributes) { ATTR_TYPES.set(`${c.tag}|${a.name}`, a.type); PROPS.set(`${c.tag}|${a.name}`, a.property); }
 }
 /** Import specifier that registers a tag, e.g. pm-tab → "@prismora/elements/tabs". */
 export const moduleFor = (tag: string) => MODULES.get(tag);
@@ -754,7 +755,8 @@ const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperC
 /** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
 export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
 /** Wrapper prop name: data-* and aria-* stay as attributes (React and Svelte pass them through unchanged). */
-const propName = (k: string) => (/^(data|aria)-/.test(k) ? k : camel(k));
+/** The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`; `count-label` of `pm-tab`, which has no property, stays as it is). */
+const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camel(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
 const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };
 /** Svelte reads {…} inside quoted attributes as an expression: pass such text as a string literal. */
@@ -855,11 +857,11 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
   const template = `\`${v.replace(/[\`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(BIND, (_, p: string) => `\${${p}}`)}\``;
   const expr = whole ?? template;
   switch (fw) {
-    case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k}={${expr}}`;
+    case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k, n.tag) : k}={${expr}}`;
     // `hidden` and `inert` belong to every element, so they are not one of the element's own typed properties.
     case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camel(k)}` : k}={${expr}}`;
     case 'vue': return `:${k}="${expr}"`;
-    case 'svelte': { const key = wrap ? propName(k) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
+    case 'svelte': { const key = wrap ? propName(k, n.tag) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
     case 'angular': {
       // Interpolation sets a property of the same name, which a dashed attribute does not have: bind the camel-case
       // property of an element, and the attribute itself for data-*, aria-* and `for`.
@@ -970,7 +972,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       // popover="" means auto; JSX typings (Preact's in particular) only accept the keyword.
       if ((fw === 'react' || fw === 'solid') && k === 'popover' && (v === true || v === '')) v = 'auto';
       if (fw === 'react') {
-        const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k;
+        const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k, n.tag) : k;
         // On an HTML element React types these as booleans: `hidden`, not `hidden=""`.
         if (v === true && !wrap && !n.tag.includes('-') && k in HTML_BOOLEANS) return HTML_BOOLEANS[k]!;
         if (v === true) return wrap ? key : `${key}=""`;
@@ -983,7 +985,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
         return attrType(n.tag, k) === 'number' ? `:${key}="${v}"` : `${key}="${v}"`;
       }
       if (fw === 'svelte' && wrap) {
-        const key = propName(k);
+        const key = propName(k, n.tag);
         if (v === true) return `${key}`;
         return attrType(n.tag, k) === 'number' ? `${key}={${v}}` : svelteText(key, v);
       }

@@ -17,7 +17,9 @@ import { forgotPassword, resetPassword, signUp, verify } from './account';
 import { signIn } from './sign-in';
 import { analytics } from './analytics';
 import { customer } from './customer';
-import { assistant, billing, cart, changelog, chat, comingSoon, contact, help, notifications, serverError, survey, team } from './more';
+import { billing } from './billing';
+import { assistant, cart, changelog, chat, comingSoon, contact, help, notifications, serverError, survey } from './more';
+import { team } from './team';
 import type { Pattern } from './types';
 
 export { shellLayout } from './shell';
