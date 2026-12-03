@@ -2,8 +2,17 @@
   "name": "@prismora/icons",
   "version": "0.1.3",
   "license": "MIT",
-  "description": "Tree-shakable stroke icons for Prismora (24×24, currentColor, CSS-sizable). One named export per icon.",
+  "description": "Tree-shakable icons for Prismora: over a thousand stroke icons from Lucide (24\u00d724, currentColor, CSS-sizable) and brand marks. One named export per icon.",
   "type": "module",
   "sideEffects": false,
-  "exports": { ".": "./src/index.ts", "./all": "./src/all.ts" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./all": "./src/all.ts",
+    "./brands": "./src/brands.ts",
+    "./meta": "./src/meta.ts"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.87.0",
+    "simple-icons": "^16.39.0"
+  }
 }

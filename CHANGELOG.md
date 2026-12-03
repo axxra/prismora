@@ -37,6 +37,26 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   you when a newer release exists (`--offline` skips that).
 - `--version`, `--cwd <dir>`, `--force` and help per command (`prismora init --help`).
 
+### Icons
+
+#### Added
+- **Over 1,100 icons** (was 119) in 23 categories: navigation, arrows, actions, status, files, communication, people,
+  security, commerce and finance, charts and data, time, media, devices, development, text editing, layout, travel
+  and maps, home, health, education, weather, food and objects. Drawn by [Lucide](https://lucide.dev) (ISC).
+- `@prismora/icons/brands`: 136 brand marks (GitHub, GitLab, Google, Stripe, Visa, PayPal, Discord, React, Vue…)
+  from Simple Icons (CC0). They register and render like any other icon.
+- `@prismora/icons/meta`: `ICON_GROUPS`, `ICON_WORDS` (search words: "delete" finds `trash`) and `BRAND_ICONS`, for
+  icon pickers. `iconExportName('chevron-down')` gives the export name.
+- The icons page has categories, search by meaning, and a brands tab.
+
+#### Changed
+- Every icon is now the Lucide drawing of the same name, so the 119 existing icons look slightly different. All
+  names and exports are unchanged. `import` and `package` are exported as `importIcon` and `packageIcon`.
+- Licences are stated: Lucide's licence text ships in the icons package and `NOTICE.md` lists third-party work.
+
+### Site
+- Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
+
 ### Packages
 
 #### Fixed

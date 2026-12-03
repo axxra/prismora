@@ -12,7 +12,8 @@
   import { metaFor } from '$lib/seo';
   import { FONT_PAIRINGS } from '@prismora/tokens';
   import type { ThemeController, ThemeState } from '@prismora/theme';
-  import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sparkles, sun, x } from '@prismora/icons';
+  import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '@prismora/icons';
+  import { github } from '@prismora/icons/brands';
 
   let { data, children } = $props();
   /** Template previews (/examples/<id>/preview) render alone, without the site chrome, inside an iframe or full screen. */
@@ -131,7 +132,6 @@
     { href: '/docs', label: 'Docs', short: 'Docs', icon: icon(fileText) },
     { href: '/components', label: 'Components', short: 'Components', icon: icon(grid) },
     { href: '/generator', label: 'Theme generator', short: 'Generator', icon: icon(palette) },
-    { href: '/docs/icons', label: 'Icons', short: 'Icons', icon: icon(sparkles) },
     { href: '/examples', label: 'Templates', short: 'Templates', icon: icon(layout) },
   ];
   const FOOTER = [
@@ -139,7 +139,7 @@
     { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }] },
     { title: 'More', links: [{ href: 'https://github.com/axxra/prismora', label: 'GitHub' }, { href: 'https://github.com/axxra/prismora/issues', label: 'Report an issue' }, { href: '/docs/ai', label: 'AI & MCP' }, { href: '/llms.txt', label: 'llms.txt' }] },
   ];
-  /** Most specific nav link containing the current path (/docs/icons → Icons, not Docs). */
+  /** Most specific nav link containing the current path. */
   const activeNav = $derived(nav.map((n) => n.href).filter((h) => page.url.pathname === h || page.url.pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]);
 </script>
 
@@ -187,7 +187,7 @@
     <span class="pm-spacer"></span>
     <div class="site-controls">
       <SiteSearch />
-      <a class="gh-link wide-only" href="https://github.com/axxra/prismora" rel="noopener">GitHub</a>
+      <a class="icon-btn gh-link" href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
       <span class="wide-only">{@render modeSwitch('site-mode')}</span>
       <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
       <div class="mode-seg phone-only" role="radiogroup" aria-label="Phone layout">

@@ -1,6 +1,7 @@
 # @prismora/icons
 
-Prismora icons: tree-shakable SVG icons on a 24 px grid, as named exports.
+Prismora icons: over 1,100 tree-shakable stroke icons on a 24 px grid in 23 categories (navigation, files, finance,
+charts, devices, health, travel, food and more), plus brand marks. One named export per icon.
 
 ```sh
 npm install @prismora/icons
@@ -9,7 +10,20 @@ npm install @prismora/icons
 ```ts
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';
-registerIcons([check, moon, sun]); // then <pm-icon name="check"> or icon-start="moon"
+import { github } from '@prismora/icons/brands';
+registerIcons([check, moon, sun, github]); // then <pm-icon name="check"> or icon-start="github"
 ```
+
+Without elements: `icon(check, { label: 'Done' })` returns SVG markup.
+
+| Entry | Holds |
+| --- | --- |
+| `@prismora/icons` | Stroke icons and `icon()`, `iconElement()`, `iconDataUrl()` |
+| `@prismora/icons/brands` | Brand marks such as `github`, `stripe`, `visa` (filled) |
+| `@prismora/icons/all` | `ICONS`, `ICON_NAMES`, `iconByName()` for lookup by a runtime string (ships the whole set) |
+| `@prismora/icons/meta` | `ICON_GROUPS`, `ICON_WORDS`, `BRAND_ICONS` for icon pickers and search |
+
+The stroke icons are drawn by [Lucide](https://lucide.dev) (ISC licence). Brand marks come from
+[Simple Icons](https://simpleicons.org) (CC0); each mark is a trademark of its owner. See `LICENSE`.
 
 Documentation: [prismora.design/docs/icons](https://prismora.design/docs/icons) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

@@ -2848,6 +2848,8 @@ exports[`public API contract package exports 1`] = `
     "paths": [
       ".",
       "./all",
+      "./brands",
+      "./meta",
     ],
   },
   "@prismora/mcp": {

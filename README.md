@@ -9,7 +9,7 @@
 - **106 elements.** Actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
-- **119 icons.** One stroke style, one named export each.
+- **Over 1,100 icons** in 23 categories, plus brand marks. One stroke style (drawn by Lucide), one named export each.
 - **Every framework.** Plain CSS + web components, with generated typed wrappers for React 19, Vue, Svelte 5, Solid and Angular. Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
@@ -72,4 +72,5 @@ See [AGENTS.md](AGENTS.md) for conventions.
 
 ## Licence
 
-[MIT](LICENSE). Bundled fonts and icons keep their own open licences.
+[MIT](LICENSE). Icons are drawn by Lucide (ISC), brand marks come from Simple Icons (CC0) and fonts are under the SIL
+Open Font License: see [NOTICE.md](NOTICE.md).

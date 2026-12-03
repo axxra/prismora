@@ -81,7 +81,6 @@
   :where(.pm-tour-ring) {
     position: fixed; z-index: 2147483000; pointer-events: none; border-radius: var(--pm-radius-md);
     box-shadow: 0 0 0 3px var(--pm-color-accent-solid), 0 0 0 100vmax color-mix(in oklch, var(--pm-color-bg-inverse) 45%, transparent);
-    /* No transition: the ring is re-placed on every scroll frame and must stay exactly on its target. */
   }
   :where(.pm-tour-card) {
     position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); padding: var(--pm-space-4);

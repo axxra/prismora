@@ -21,7 +21,7 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 | `packages/theme` | `@prismora/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./browser` is a 3 KB build of the runtime for pages without a bundler |
 | `packages/elements` | `@prismora/elements` | Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns` |
 | `packages/{react,vue,svelte,solid,angular}` | `@prismora/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand |
-| `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name |
+| `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |

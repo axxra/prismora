@@ -79,8 +79,9 @@ describe('tree-shaking (Vite production builds)', () => {
 
   test('importing one icon ships one icon', () => {
     expect(has('icons', 'data-icon')).toBe(true);
-    expect(has('icons', 'M20 14.5A8')).toBe(false); // moon
-    expect(has('icons', 'M4 6h16M4 12h16')).toBe(false); // menu
+    expect(has('icons', 'M20.985 12.486')).toBe(false); // moon
+    expect(has('icons', 'M4 5h16')).toBe(false); // menu
+    expect(has('icons', 'M12 .297c-6.63')).toBe(false); // brand marks (github)
     expect(out.icons!.gzip / 1024).toBeLessThanOrEqual(1);
   });
 });

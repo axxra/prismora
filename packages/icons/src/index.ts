@@ -1,12 +1,15 @@
 /**
- * @prismora/icons — 24×24 stroke icons. Each icon is a named export, so your bundle contains only
+ * @prismora/icons — 24×24 stroke icons (drawn by Lucide). Each icon is a named export, so your bundle contains only
  * the icons you import:
  *
  *   import { icon, check, trash } from '@prismora/icons';
  *   el.innerHTML = icon(trash, { label: 'Delete' });
  *
- * Need lookup by name (CMS content, icon pickers)? `import { iconByName } from '@prismora/icons/all'`
- * (ships the whole set). Icons inherit `currentColor`, size to `1em`, and read `--pm-icon-stroke` (default 2).
+ * Other entries:
+ * - `@prismora/icons/brands`: brand marks (`github`, `stripe`, `visa`…), same shape, also one export each.
+ * - `@prismora/icons/all`: lookup by name for CMS content and icon pickers (`iconByName`; ships the whole set).
+ * - `@prismora/icons/meta`: categories and search words.
+ * Icons inherit `currentColor`, size to `1em`, and read `--pm-icon-stroke` (default 2).
  */
 import type { IconData } from './types';
 

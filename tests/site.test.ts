@@ -121,7 +121,7 @@ describe('site', () => {
           expect(Math.round(bar.y + bar.height)).toBe(844);
           expect(Math.round(bar.width)).toBe(390);
           expect(await page.locator('#site-menu a[aria-current="page"] .nav-short').textContent()).toBe('Components');
-          expect(await page.locator('#site-menu a .nav-ico svg').count()).toBe(5);
+          expect(await page.locator('#site-menu a .nav-ico svg').count()).toBe(4);
           // Page content is not hidden behind the bar.
           expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
         }

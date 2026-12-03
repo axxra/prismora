@@ -1,0 +1,149 @@
+/**
+ * Generates the icon sources of @prismora/icons from the curated lists in `packages/icons/icons.list.ts`:
+ *
+ *   src/icons.ts    one named export per stroke icon, drawn by Lucide (ISC licence)
+ *   src/brands.ts   one named export per brand mark, from Simple Icons (CC0; the marks are their owners' trademarks)
+ *   src/meta.ts     categories and search words for icon pickers and the docs page
+ *   LICENSE         Prismora's MIT licence followed by Lucide's licence text, as its terms require
+ *
+ * The output is committed, so installing the packages is enough to build; run this after editing the lists or
+ * updating `lucide-static` / `simple-icons`: `bun run icons`. `packages/icons/test/icons.test.ts` fails when the
+ * committed files and the lists disagree.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BRANDS, ICON_GROUPS } from '../packages/icons/icons.list';
+import { iconExportName } from '../packages/icons/src/names';
+
+const ROOT = join(import.meta.dir, '..');
+const PKG = join(ROOT, 'packages/icons');
+const LUCIDE = join(PKG, 'node_modules/lucide-static');
+const SIMPLE = join(PKG, 'node_modules/simple-icons');
+
+export const exportName = iconExportName;
+
+const ALLOWED: Record<string, string[]> = { path: ['d'], circle: ['cx', 'cy', 'r', 'fill'], rect: ['x', 'y', 'width', 'height', 'rx', 'ry'], ellipse: ['cx', 'cy', 'rx', 'ry'] };
+
+/** The children of a Lucide SVG as one line, using only path, circle, rect and ellipse. */
+function strokeBody(file: string, svg: string): { body: string; canonical: string } {
+  const canonical = /class="lucide lucide-([a-z0-9-]+)"/.exec(svg)?.[1];
+  if (!canonical) throw new Error(`${file}: not a Lucide icon`);
+  const inner = svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>'));
+  const parts: string[] = [];
+  for (const m of inner.matchAll(/<(\w+)\s+([^>]*?)\s*\/>/g)) {
+    const tag = m[1]!;
+    const attrs = Object.fromEntries([...m[2]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1]!, a[2]!]));
+    if (tag === 'line') { parts.push(`<path d="M${attrs.x1} ${attrs.y1}L${attrs.x2} ${attrs.y2}"/>`); continue; }
+    if (tag === 'polyline') {
+      const n = attrs.points!.trim().split(/[\s,]+/);
+      parts.push(`<path d="${n.map((v, i) => (i % 2 ? ` ${v}` : `${i ? 'L' : 'M'}${v}`)).join('')}"/>`);
+      continue;
+    }
+    const allowed = ALLOWED[tag];
+    if (!allowed) throw new Error(`${file}: <${tag}> is not supported`);
+    const unknown = Object.keys(attrs).filter((a) => !allowed.includes(a));
+    if (unknown.length) throw new Error(`${file}: <${tag}> has unsupported attributes: ${unknown.join(', ')}`);
+    parts.push(`<${tag} ${allowed.filter((a) => a in attrs).map((a) => `${a}="${attrs[a]}"`).join(' ')}/>`);
+  }
+  if (!parts.length || inner.replace(/<(\w+)\s+([^>]*?)\s*\/>/g, '').trim()) throw new Error(`${file}: unexpected markup`);
+  return { body: parts.join(''), canonical };
+}
+
+export interface Generated { icons: string; brands: string; meta: string; license: string; count: { icons: number; brands: number } }
+
+export function generate(): Generated {
+  if (!existsSync(LUCIDE) || !existsSync(SIMPLE)) throw new Error('lucide-static and simple-icons are missing: run `bun install`');
+  const tags = JSON.parse(readFileSync(join(LUCIDE, 'tags.json'), 'utf8')) as Record<string, string[]>;
+
+  // Stroke icons: the first mention of a name decides its place in the file; later groups may list it again.
+  const seen = new Map<string, { source: string; body: string; words: string[] }>();
+  const usedExports = new Map<string, string>();
+  for (const group of ICON_GROUPS) {
+    for (const entry of group.icons) {
+      const [name, source = name] = entry.split('=') as [string, string?];
+      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) throw new Error(`"${name}" is not a kebab-case name`);
+      const known = seen.get(name);
+      if (known) { if (known.source !== source) throw new Error(`"${name}" is listed with two sources: ${known.source} and ${source}`); continue; }
+      const file = join(LUCIDE, 'icons', `${source}.svg`);
+      if (!existsSync(file)) throw new Error(`${group.id}: Lucide has no icon "${source}" (for "${name}")`);
+      const { body, canonical } = strokeBody(file, readFileSync(file, 'utf8'));
+      const id = exportName(name);
+      if (usedExports.has(id)) throw new Error(`"${name}" and "${usedExports.get(id)}" would both be exported as ${id}`);
+      usedExports.set(id, name);
+      // Search words: Lucide's tags plus the words of every name the icon goes by.
+      const words = [...new Set([...name.split('-'), ...canonical.split('-'), ...(tags[canonical] ?? tags[source] ?? [])].map((w) => w.toLowerCase()))].filter((w) => w.length > 1 && !name.split('-').includes(w));
+      seen.set(name, { source, body, words: words.slice(0, 12) });
+    }
+  }
+
+  const icons = `/**
+ * Generated by tools/build-icons.ts from packages/icons/icons.list.ts. Do not edit: change the list and run \`bun run icons\`.
+ * Icon drawings: Lucide (https://lucide.dev), ISC licence; see LICENSE in this package.
+ * One named export per icon, so bundlers keep only the icons you import.
+ */
+import type { IconData } from './types';
+
+${[...seen].map(([name, { body }]) => `export const ${exportName(name)}: IconData = { name: '${name}', body: '${body}' };`).join('\n')}
+`;
+
+  // Brand marks: filled shapes, so each path sets its own fill and removes the stroke the <svg> applies.
+  const titles = new Map((JSON.parse(readFileSync(join(SIMPLE, 'data/simple-icons.json'), 'utf8')) as { title: string; slug: string }[]).map((b) => [b.slug, b.title]));
+  const brandRows: { name: string; title: string; body: string }[] = [];
+  for (const entry of BRANDS) {
+    const [name, slug = name] = entry.split('=') as [string, string?];
+    if (seen.has(name)) throw new Error(`Brand "${name}" has the same name as a stroke icon`);
+    const file = join(SIMPLE, 'icons', `${slug}.svg`);
+    if (!existsSync(file)) throw new Error(`Simple Icons has no "${slug}" (for "${name}")`);
+    const d = /<path d="([^"]+)"\/>/.exec(readFileSync(file, 'utf8'))?.[1];
+    if (!d) throw new Error(`${slug}: unexpected markup`);
+    brandRows.push({ name, title: titles.get(slug) ?? name, body: `<path fill="currentColor" stroke="none" d="${d}"/>` });
+  }
+  const brands = `/**
+ * Generated by tools/build-icons.ts from packages/icons/icons.list.ts. Do not edit: change the list and run \`bun run icons\`.
+ * Brand marks from Simple Icons (https://simpleicons.org), CC0. The marks are trademarks of their owners: use them
+ * only to refer to the brand, and follow each brand's guidelines.
+ */
+import type { IconData } from './types';
+
+${brandRows.map((b) => `/** ${b.title} */\nexport const ${exportName(b.name)}: IconData = { name: '${b.name}', body: '${b.body}' };`).join('\n')}
+`;
+
+  const meta = `/**
+ * Generated by tools/build-icons.ts. Categories and search words for icon pickers and the docs page.
+ * Not needed to render icons: import it only where people browse or search the set.
+ */
+export { iconExportName } from './names';
+
+export interface IconGroup { readonly id: string; readonly label: string; readonly icons: readonly string[] }
+
+/** Every icon by use. An icon can be in more than one group. */
+export const ICON_GROUPS: readonly IconGroup[] = ${JSON.stringify(ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, icons: [...new Set(g.icons.map((e) => e.split('=')[0]!))] })))};
+
+/** Extra words an icon is found by, e.g. \`trash\` → delete, remove, bin. */
+export const ICON_WORDS: Readonly<Record<string, string>> = ${JSON.stringify(Object.fromEntries([...seen].map(([name, { words }]) => [name, words.join(' ')])))};
+
+/** Brand marks in \`@prismora/icons/brands\`: icon name and the brand's own spelling. */
+export const BRAND_ICONS: readonly { readonly name: string; readonly title: string }[] = ${JSON.stringify(brandRows.map(({ name, title }) => ({ name, title })))};
+`;
+
+  const license = `${readFileSync(join(ROOT, 'LICENSE'), 'utf8').trimEnd()}
+
+---
+
+Icon drawings in this package (src/icons.ts, dist/icons.js) come from Lucide (https://lucide.dev) under the
+following licence. Brand marks (src/brands.ts, dist/brands.js) come from Simple Icons (https://simpleicons.org),
+released under CC0 1.0; the marks themselves are trademarks of their respective owners.
+
+${readFileSync(join(LUCIDE, 'LICENSE'), 'utf8').trimEnd()}
+`;
+  return { icons, brands, meta, license, count: { icons: seen.size, brands: brandRows.length } };
+}
+
+if (import.meta.main) {
+  const out = generate();
+  writeFileSync(join(PKG, 'src/icons.ts'), out.icons);
+  writeFileSync(join(PKG, 'src/brands.ts'), out.brands);
+  writeFileSync(join(PKG, 'src/meta.ts'), out.meta);
+  writeFileSync(join(PKG, 'LICENSE'), out.license);
+  console.log(`icons: ${out.count.icons} stroke icons, ${out.count.brands} brand marks → packages/icons/src`);
+}

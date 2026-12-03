@@ -16,6 +16,7 @@
     "build:css": "bun tools/build-css.ts",
     "build:brand": "bun tools/build-brand.ts",
     "build:elements": "bun tools/build-elements.ts",
+    "icons": "bun tools/build-icons.ts",
     "manifest": "cd packages/elements && cem analyze --litelement --globs 'src/components/*.ts' --globs src/base.ts --outdir . && cd ../.. && bun tools/manifest.ts",
     "codegen": "bun tools/codegen-wrappers.ts",
     "typecheck:wrappers": "tsc -p packages/react && tsc -p packages/vue && tsc -p packages/solid && tsc -p packages/angular && cd packages/svelte && bunx svelte-check --tsconfig tsconfig.json --threshold error",

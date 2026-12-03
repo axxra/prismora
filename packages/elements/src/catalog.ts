@@ -676,6 +676,8 @@ export const pascalName = (tag: string) =>
   tag.replace(/^pm-/, '').split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('');
 
 const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+/** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
+export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
 /** Wrapper prop name: data-* and aria-* stay as attributes (React and Svelte pass them through unchanged). */
 const propName = (k: string) => (/^(data|aria)-/.test(k) ? k : camel(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
@@ -805,7 +807,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo'): string {
   const nodes = parse(html);
   usesCssProperties = false;
   const body = render(nodes, fw);
-  const iconNames = [...usedIcons(nodes)].sort().map(camel);
+  const iconNames = [...usedIcons(nodes)].sort().map(iconExport);
   // Named icons render only once registered; register exactly the ones used (the rest stay out of the bundle).
   const iconImports = iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${iconNames.join(', ')} } from '@prismora/icons';`] : [];
   const iconCall = iconNames.length ? `registerIcons([${iconNames.join(', ')}]);` : '';

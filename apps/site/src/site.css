@@ -109,8 +109,6 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
 .foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; }
 @media (width < 48rem) { .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-brand { grid-column: 1 / -1; } }
-.gh-link { padding: .35rem .6rem; border-radius: var(--pm-radius-control, var(--pm-radius-md)); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: 500; text-decoration: none; }
-.gh-link:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
 
 /* Docs */
 .doc-shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
@@ -307,6 +305,8 @@ pre.code {
 
 /* Phones: one-tap switch between the native-style and web layouts for the whole site (saved like Display settings). */
 .phone-only { display: none; }
+/* Phones: the bar holds menu, brand, search, the layout switch and settings; GitHub stays in the footer. */
+@media (width < 40rem) { .gh-link { display: none; } }
 @media (width < 52rem) {
   .phone-only { display: inline-flex; }
   .phone-only .mode-opt { display: inline-flex; gap: .3rem; inline-size: auto; padding-inline: .5rem; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); }
