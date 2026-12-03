@@ -70,8 +70,13 @@
       display: block;
       & :where(caption) { display: block; }
       & :where(thead) { display: block; position: static; border-block-end: 1px solid var(--pm-color-border); }
-      & :where(thead tr) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-1) var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-3); }
+      /* One line of sort buttons that scrolls sideways, not a wrapped copy of the column row. */
+      & :where(thead tr) { display: flex; align-items: center; gap: var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-3); overflow-x: auto; scrollbar-width: none; }
+      & :where(thead th) { flex: none; }
       & :where(thead th) { position: static; padding: 0; border: 0; background: none; inline-size: auto !important; }
+      /* The cells carry their own labels: only what can be used stays in the header (sort buttons, select all). */
+      & :where(thead th:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
+      & :where(thead:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
       & :where(tbody, tfoot) { display: grid; }
       & :where(tbody tr, tfoot tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: 1px solid var(--pm-color-border); position: relative; background: var(--_row); }
       & :where(tbody tr:last-child) { border-block-end: 0; }

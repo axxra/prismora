@@ -169,3 +169,10 @@ describe('templates with data and behaviour', () => {
     expect(readFileSync(join(import.meta.dir, '../src/patterns/sources.ts'), 'utf8')).toBe(build());
   });
 });
+
+test('React: boolean attributes of HTML elements are booleans, data attributes stay text', () => {
+  const c = snippet('<p hidden data-pinned>Later</p><input type="checkbox" checked disabled><pm-button hidden>Go</pm-button>', 'react', 'Demo');
+  expect(c).toContain('<p hidden data-pinned="">Later</p>');
+  expect(c).toContain('<input type="checkbox" defaultChecked disabled />');
+  expect(c).toContain('<Button hidden>Go</Button>');
+});

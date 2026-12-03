@@ -299,9 +299,9 @@ export class PmKanban extends PmElement {
       @pointerdown=${(e: PointerEvent) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${() => this.#click(item)}>
       <span class="pm-kanban-title">${item.title}</span>
       ${item.text ? html`<p class="pm-kanban-text">${item.text}</p>` : nothing}
-      ${tags.length || item.meta || item.assignee ? html`<div class="pm-kanban-foot">
-        <span class="pm-kanban-tags">${tags.map((t) => html`<span class="pm-badge" data-tone=${t.tone ?? 'neutral'}>${t.label}</span>`)}</span>
-        ${item.meta ? html`<span class="pm-kanban-meta">${item.meta}</span>` : nothing}
+      ${tags.length ? html`<span class="pm-kanban-tags">${tags.map((t) => html`<span class="pm-badge" data-tone=${t.tone ?? 'neutral'}>${t.label}</span>`)}</span>` : nothing}
+      ${item.meta || item.assignee ? html`<div class="pm-kanban-foot">
+        <span class="pm-kanban-meta">${item.meta ?? ''}</span>
         ${item.assignee ? html`<span class="pm-kanban-avatar" role="img" aria-label=${item.assignee} title=${item.assignee}>${initials(item.assignee)}</span>` : nothing}
       </div>` : nothing}
     </li>`;

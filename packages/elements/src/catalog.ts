@@ -970,6 +970,8 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       if ((fw === 'react' || fw === 'solid') && k === 'popover' && (v === true || v === '')) v = 'auto';
       if (fw === 'react') {
         const key = k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k) : k;
+        // On an HTML element React types these as booleans: `hidden`, not `hidden=""`.
+        if (v === true && !wrap && !n.tag.includes('-') && k in HTML_BOOLEANS) return HTML_BOOLEANS[k]!;
         if (v === true) return wrap ? key : `${key}=""`;
         if (k === 'style') return `style=${reactStyle(v)}`;
         return wrap && attrType(n.tag, k) === 'number' ? `${key}={${v}}` : `${key}="${v}"`;
@@ -1085,6 +1087,13 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
 }
 
 /** Where a layout's page goes: write this text in the markup given to `layoutSnippet`. */
+/** Boolean attributes of HTML elements, with the name React gives each. */
+const HTML_BOOLEANS: Record<string, string> = {
+  hidden: 'hidden', disabled: 'disabled', checked: 'defaultChecked', required: 'required', readonly: 'readOnly', multiple: 'multiple', selected: 'selected',
+  open: 'open', inert: 'inert', autofocus: 'autoFocus', controls: 'controls', loop: 'loop', muted: 'muted', autoplay: 'autoPlay', playsinline: 'playsInline',
+  novalidate: 'noValidate', reversed: 'reversed', download: 'download',
+};
+
 export const CHILDREN = '%%children%%';
 
 /**

@@ -87,7 +87,8 @@
   /* Tab bar: only the nav stays (pm-nav fixes itself to the bottom edge); the page clears it. */
   :where(pm-app, .pm-app):where([data-nav="bar"]) {
     & > :where(.pm-app-side) { display: contents; }
-    & > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none; }
+    /* !important: classes of a later layer (.pm-brand, .pm-cluster) set their own display. */
+    & > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none !important; }
     & > :where(.pm-app-main) { padding-block-end: calc(var(--pm-bottom-inset, 4.5rem) + var(--pm-space-2)); }
   }
   /* Top navigation: the sidebar is a row above the page. */
@@ -179,7 +180,7 @@
       --_side: 0px;
       & :where(.pm-app-content) { padding-block: var(--pm-space-4); }
       &:has(pm-nav[data-bar]) > :where(.pm-app-side) { display: contents; }
-      &:has(pm-nav[data-bar]) > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none; }
+      &:has(pm-nav[data-bar]) > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none !important; }
       &:has(pm-nav[data-bar]) > :where(.pm-app-main) { padding-block-end: calc(var(--pm-bottom-inset, 4.5rem) + var(--pm-space-2)); }
       &:not(:has(pm-nav[data-bar])) :where(.pm-app-menu) { display: inline-flex; }
       &:not(:has(pm-nav[data-bar])) > :where(.pm-app-side:not(:popover-open)) { display: none; }

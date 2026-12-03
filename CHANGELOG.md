@@ -44,6 +44,13 @@ module, so its controls work in every framework. Orders is the first one built t
 release.
 
 #### Added
+- **Overview dashboard, rebuilt.** The period switch (7 days, 30 days, 12 months) recalculates the whole page: KPI
+  cards with trend lines, the revenue or orders chart, sales by channel, top products. Tasks can be ticked off,
+  the chart exports as CSV, and loading, empty and error states are built in.
+- **Project board, rebuilt** on `pm-kanban`: cards move with mouse, touch or keyboard, filters by owner, label and
+  search, a sortable list view of the same tasks, a task pane (stage, steps, finish, delete), an add-task dialog
+  that opens from a column's +, and sprint progress that follows every change.
+- `.pm-field-row`: form fields side by side while each has room, stacked when not.
 - **Working templates.** A template is a page plus two files: `data.ts` (typed sample data to replace with your API)
   and `behavior.ts` (`setup(root, data)`: filters, selection, dialogs, export and states, written against the DOM
   and the elements' own properties and events, so the same file runs in React, Vue, Svelte, Solid, Angular and plain
@@ -72,6 +79,16 @@ release.
 #### Changed
 - `[hidden]` always hides, also on elements with a layout class (`<div class="pm-cluster" hidden>` was shown).
 - Badges and tags in a stacked table row keep their own width.
+
+#### Fixed
+- In native mode on phones the sidebar's brand showed through at the left edge of the screen under the tab bar.
+- Stacked tables (rows as cards on narrow screens) no longer repeat the column row: the header is one line of
+  sort buttons that scrolls sideways, and it is left out when nothing can be sorted or selected.
+- `pm-progress`: the bar no longer sits on a text line with empty space above it.
+- `pm-avatar-group`: the overlap follows the avatar size, so initials are not covered at small sizes.
+- `pm-kanban`: tags are on their own line, with the date and owner under them.
+- React output: boolean attributes of HTML elements are written as booleans (`hidden`, not `hidden=""`).
+- The markup validator accepts a bound label (`:label`, `[label]`) on icon-only buttons.
 
 #### Tests
 - `tests/templates.test.ts`: no template is wider than a 320, 820, 1280 or 1920 px screen, each app page highlights

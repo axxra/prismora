@@ -59,8 +59,9 @@
     & :where(.pm-kanban-title) { font-weight: var(--pm-font-weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
     & :where(.pm-kanban-text) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); line-height: 1.45; overflow-wrap: anywhere; }
     & :where(.pm-kanban-foot) { display: flex; align-items: center; gap: var(--pm-space-2); }
-    & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); margin-inline-end: auto; min-inline-size: 0; }
-    & :where(.pm-kanban-meta) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* Tags on their own line; under them the date or size at the start and the owner at the end. */
+    & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); min-inline-size: 0; }
+    & :where(.pm-kanban-meta) { margin-inline-end: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
     & :where(.pm-kanban-avatar) {
       flex: none; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
       border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text-strong);

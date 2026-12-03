@@ -1,61 +1,6 @@
 import { shell } from './shell';
 import type { Pattern } from './types';
 
-export const dashboard: Pattern = {
-  id: 'dashboard',
-  title: 'Analytics dashboard',
-  category: 'Application',
-  app: true,
-  description: 'App shell with KPI stats, a revenue chart, goals, recent orders and an activity feed; a tab bar on phones.',
-  html: shell('dashboard', `<div class="pm-cluster">
-  <div class="pm-stack" style="--pm-gap: var(--pm-space-1)">
-    <h1 class="pm-text-2xl pm-heading">Good morning, Ada</h1>
-    <p class="pm-text-sm pm-muted">Here is what happened in the last 30 days.</p>
-  </div>
-  <span class="pm-spacer"></span>
-  <pm-segmented label="Period" value="30d" size="sm">
-    <pm-segment value="7d">7 days</pm-segment>
-    <pm-segment value="30d">30 days</pm-segment>
-    <pm-segment value="12m">12 months</pm-segment>
-  </pm-segmented>
-  <pm-button size="sm" icon-start="download" variant="outline" tone="neutral">Export</pm-button>
-</div>
-<div class="pm-grid" style="--pm-grid-min: 10rem">
-  <pm-card size="sm"><pm-stat label="Revenue" value="$48,210" delta="+12.4%" trend="up" icon="wallet" description="vs. previous 30 days"></pm-stat></pm-card>
-  <pm-card size="sm"><pm-stat label="Orders" value="1,284" delta="+8.1%" trend="up" icon="box" description="vs. previous 30 days"></pm-stat></pm-card>
-  <pm-card size="sm"><pm-stat label="Conversion" value="3.6%" delta="+0.4 pt" trend="up" icon="trending-up" description="visits that bought"></pm-stat></pm-card>
-  <pm-card size="sm"><pm-stat label="Refunds" value="1.8%" delta="+0.3 pt" trend="up" inverse icon="rotate-ccw" description="of all orders"></pm-stat></pm-card>
-</div>
-<div class="pm-split" data-side="end" style="--pm-side: 18rem; --pm-split-align: stretch">
-  <pm-card heading="Revenue" description="Monthly recurring revenue, last 12 months">
-    <pm-chart type="bar" label="Monthly recurring revenue, last 12 months" value-prefix="$" height="220" labels="Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec" values="21000,24000,22500,28000,30500,29000,33500,36000,35000,40500,44000,48210"></pm-chart>
-  </pm-card>
-  <pm-card heading="Quarter goals">
-    <div class="pm-stack">
-      <pm-progress label="Revenue" value="72" show-value></pm-progress>
-      <pm-progress label="New customers" value="45" tone="secondary" show-value></pm-progress>
-      <pm-progress label="Support replies within 4 h" value="93" tone="success" show-value></pm-progress>
-    </div>
-    <pm-button slot="footer" variant="link" size="sm" href="/projects" icon-end="arrow-right">All goals</pm-button>
-  </pm-card>
-</div>
-<div class="pm-split" data-side="end" style="--pm-side: 18rem">
-  <pm-card heading="Recent orders">
-    <pm-data-table label="Recent orders" row-key="id" stack="auto"
-      columns='[{"key":"id","label":"Order"},{"key":"customer","label":"Customer"},{"key":"status","label":"Status","type":"badge","tones":{"Paid":"success","Pending":"warning","Refunded":"neutral"}},{"key":"total","label":"Total","type":"currency","align":"end"}]'
-      rows='[{"id":"#4821","customer":"Grace Hopper","status":"Paid","total":240},{"id":"#4820","customer":"Alan Turing","status":"Pending","total":89},{"id":"#4819","customer":"Katherine Johnson","status":"Paid","total":1200},{"id":"#4818","customer":"Linus Pauling","status":"Refunded","total":49}]'></pm-data-table>
-    <pm-button slot="footer" variant="link" size="sm" href="/orders" icon-end="arrow-right">View all orders</pm-button>
-  </pm-card>
-  <pm-card heading="Activity">
-    <pm-timeline label="Recent activity">
-      <pm-timeline-item heading="Payout sent" time="9:41" tone="success" icon="check">$12,400 to the bank account ending 0142.</pm-timeline-item>
-      <pm-timeline-item heading="New team member" time="Yesterday" icon="user-plus">Grace joined the Design team.</pm-timeline-item>
-      <pm-timeline-item heading="Plan renewed" time="Mon" icon="credit-card">Business plan, billed yearly.</pm-timeline-item>
-    </pm-timeline>
-  </pm-card>
-</div>`),
-};
-
 export const inbox: Pattern = {
   id: 'inbox',
   title: 'Inbox',
@@ -128,63 +73,6 @@ export const inbox: Pattern = {
     </div>
   </pm-card>
 </div>`, { search: 'Search mail…' }),
-};
-
-export const board: Pattern = {
-  id: 'board',
-  title: 'Project board',
-  category: 'Application',
-  app: true,
-  description: 'Kanban board with columns, drag-to-reorder cards, assignees, labels and due dates; columns scroll sideways on phones.',
-  html: shell('projects', `<div class="pm-cluster">
-  <div class="pm-stack" style="--pm-gap: var(--pm-space-1)">
-    <h1 class="pm-text-2xl pm-heading">Website relaunch</h1>
-    <p class="pm-text-sm pm-muted">Sprint 14 · ends Friday</p>
-  </div>
-  <span class="pm-spacer"></span>
-  <pm-avatar-group label="Team" max="3" size="sm">
-    <pm-avatar name="Ada Lovelace"></pm-avatar>
-    <pm-avatar name="Grace Hopper"></pm-avatar>
-    <pm-avatar name="Alan Turing"></pm-avatar>
-    <pm-avatar name="Katherine Johnson"></pm-avatar>
-  </pm-avatar-group>
-  <pm-segmented label="View" value="board" size="sm">
-    <pm-segment value="list">List</pm-segment>
-    <pm-segment value="board">Board</pm-segment>
-    <pm-segment value="timeline">Timeline</pm-segment>
-  </pm-segmented>
-  <pm-button size="sm" icon-start="plus">Add task</pm-button>
-</div>
-<div class="pm-scroll-x" tabindex="0" role="region" aria-label="Board columns" style="--pm-col: min(85%, 19rem)">
-  <section class="pm-stack" aria-label="To do" style="--pm-gap: var(--pm-space-3)">
-    <div class="pm-cluster"><h2 class="pm-text-sm pm-weight-semibold">To do</h2><pm-badge tone="neutral">3</pm-badge></div>
-    <pm-sortable label="To do tasks" class="pm-stack" style="--pm-gap: var(--pm-space-3)">
-      <div data-value="hero"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Hero illustration</p><div class="pm-cluster"><pm-tag size="sm" tone="secondary">Design</pm-tag><span class="pm-spacer"></span><pm-avatar name="Grace Hopper" size="xs"></pm-avatar></div></div></div>
-      <div data-value="pricing"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Pricing page copy</p><div class="pm-cluster"><pm-tag size="sm">Content</pm-tag><span class="pm-text-xs pm-muted">Due Wed</span><span class="pm-spacer"></span><pm-avatar name="Ada Lovelace" size="xs"></pm-avatar></div></div></div>
-      <div data-value="og"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Social preview images</p><div class="pm-cluster"><pm-tag size="sm" tone="secondary">Design</pm-tag></div></div></div>
-    </pm-sortable>
-  </section>
-  <section class="pm-stack" aria-label="In progress" style="--pm-gap: var(--pm-space-3)">
-    <div class="pm-cluster"><h2 class="pm-text-sm pm-weight-semibold">In progress</h2><pm-badge tone="accent">2</pm-badge></div>
-    <pm-sortable label="In progress tasks" class="pm-stack" style="--pm-gap: var(--pm-space-3)">
-      <div data-value="nav"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Navigation and tab bar</p><pm-progress label="Subtasks" value="60" size="sm" show-value></pm-progress><div class="pm-cluster"><pm-tag size="sm" tone="info">Frontend</pm-tag><span class="pm-spacer"></span><pm-avatar name="Alan Turing" size="xs"></pm-avatar></div></div></div>
-      <div data-value="search"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Server-side search</p><div class="pm-cluster"><pm-tag size="sm" tone="info">Frontend</pm-tag><pm-tag size="sm" tone="warning">Blocked</pm-tag></div></div></div>
-    </pm-sortable>
-  </section>
-  <section class="pm-stack" aria-label="Review" style="--pm-gap: var(--pm-space-3)">
-    <div class="pm-cluster"><h2 class="pm-text-sm pm-weight-semibold">Review</h2><pm-badge tone="warning">1</pm-badge></div>
-    <pm-sortable label="Review tasks" class="pm-stack" style="--pm-gap: var(--pm-space-3)">
-      <div data-value="a11y"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Accessibility audit</p><div class="pm-cluster"><pm-tag size="sm" tone="success">QA</pm-tag><span class="pm-text-xs pm-muted">Due today</span><span class="pm-spacer"></span><pm-avatar name="Katherine Johnson" size="xs"></pm-avatar></div></div></div>
-    </pm-sortable>
-  </section>
-  <section class="pm-stack" aria-label="Done" style="--pm-gap: var(--pm-space-3)">
-    <div class="pm-cluster"><h2 class="pm-text-sm pm-weight-semibold">Done</h2><pm-badge tone="success">2</pm-badge></div>
-    <pm-sortable label="Done tasks" class="pm-stack" style="--pm-gap: var(--pm-space-3)">
-      <div data-value="tokens"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">Design tokens</p><div class="pm-cluster"><pm-tag size="sm" tone="secondary">Design</pm-tag></div></div></div>
-      <div data-value="cdn"><pm-icon name="grip-vertical" data-handle></pm-icon><div class="pm-stack" style="--pm-gap: var(--pm-space-2); flex: 1"><p class="pm-weight-medium">CDN and caching</p><div class="pm-cluster"><pm-tag size="sm" tone="neutral">Infra</pm-tag></div></div></div>
-    </pm-sortable>
-  </section>
-</div>`, { search: 'Search tasks…' }),
 };
 
 export const profile: Pattern = {

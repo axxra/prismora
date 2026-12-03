@@ -633,7 +633,9 @@ describe('prismora add and doctor', () => {
     expect(r.code, r.err).toBe(0);
     expect(r.out).toBe('');
     const route = read(dir, 'src/routes/dashboard/index.tsx');
-    expect(route).toContain("import { component$, useVisibleTask$ } from '@builder.io/qwik';");
+    // The dashboard has a behaviour module: the route keeps a reference to its root and starts it when visible.
+    expect(route).toContain("import { component$, useSignal, useVisibleTask$ } from '@builder.io/qwik';");
+    expect(read(dir, 'src/prismora/dashboard/behavior.ts')).toContain('export function setup(');
     expect(route).toContain('dangerouslySetInnerHTML={html}');
     expect(route).toContain('registerIcons([');
     expect(route).not.toContain('<script');

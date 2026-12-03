@@ -256,7 +256,9 @@ export function validateMarkup(markup: string) {
         issues.push({ level: 'error', line, tag, message: `${a.name} on <${tag}> expects a number, got "${value}".` });
       }
     }
-    const hasName = attrs.has('label') || attrs.has('aria-label') || attrs.has('aria-labelledby');
+    // A bound label counts too: :label (Vue), [label] and [attr.label] (Angular), prop:label and attr:label (Solid).
+    const named = (n: string) => [n, `:${n}`, `v-bind:${n}`, `[${n}]`, `[attr.${n}]`, `prop:${n}`, `attr:${n}`].some((k) => attrs.has(k));
+    const hasName = named('label') || named('aria-label') || named('aria-labelledby');
     if (LABELLED.has(tag) && !hasName) issues.push({ level: 'error', line, tag, message: `<${tag}> needs label="…" (use hide-label to hide it visually).` });
     if (TEXT_LABELLED.has(tag) && !hasName && !selfClosing) {
       const close = markup.indexOf(`</${raw}>`, index);

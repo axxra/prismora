@@ -111,6 +111,179 @@ describe('every template', () => {
   });
 });
 
+describe('dashboard: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const read = (page: Page) => page.evaluate(() => {
+    const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+    const chart = q<HTMLElement & { labels: string[]; values: number[]; valuePrefix: string }>('[data-ref="chart"]');
+    return {
+      revenue: q<HTMLElement & { value: string }>('[data-kpi="revenue"] pm-stat').value,
+      spark: q<HTMLElement & { values: number[] }>('[data-kpi="revenue"] pm-sparkline').values.length,
+      points: chart.labels.length, first: chart.values[0], prefix: chart.valuePrefix,
+      channels: q<HTMLElement & { values: number[] }>('[data-ref="channels"]').values[0],
+      product: q('[data-ref="products"] li .pm-tabular').textContent,
+    };
+  });
+
+  test('the period switch recalculates the whole page, the metric switch changes the chart', async () => {
+    const page = await open('dashboard', 1280);
+    const month = await read(page);
+    expect(month).toMatchObject({ revenue: '$48,210', points: 15, prefix: '$', channels: 24100, product: '$12,480' });
+    expect(await text(page, 'chart-note')).toBe('Last 30 days');
+
+    await page.locator('[data-ref="period"] pm-segment[value="7d"]').click();
+    const week = await read(page);
+    expect(week).toMatchObject({ revenue: '$11,480', points: 7, spark: 7, channels: 6420, product: '$3,360' });
+    expect(await text(page, 'summary')).toContain('A steady week');
+    expect(await text(page, 'chart-note')).toBe('Last 7 days');
+
+    await page.locator('[data-ref="metric"] pm-segment[value="orders"]').click();
+    const orders = await read(page);
+    expect(orders.prefix).toBe('');
+    expect(orders.first).not.toBe(week.first);
+    expect(await text(page, 'chart-title')).toBe('Orders');
+    // The chart really drew the new series: its table for screen readers has seven rows.
+    expect(await page.evaluate(() => document.querySelector('[data-ref="chart"]')!.shadowRoot!.querySelectorAll('tbody tr').length)).toBe(7);
+
+    await page.locator('[data-ref="period"] pm-segment[value="12m"]').click();
+    expect(await read(page)).toMatchObject({ revenue: '$412,900', points: 12, prefix: '' });
+    await done(page);
+  });
+
+  test('tasks can be ticked off, export saves a file, refresh shows the loading state', async () => {
+    const page = await open('dashboard', 1280);
+    expect(await text(page, 'task-count')).toBe('3');
+    await page.locator('[data-action="done"]').first().click();
+    expect(await text(page, 'task-count')).toBe('2');
+    expect(await page.locator('[data-task="payout"]').isVisible()).toBe(false);
+    for (const id of ['stock', 'reviews']) await page.locator(`[data-action="done"][data-id="${id}"]`).click();
+    expect(await page.locator('[data-ref="task-count"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="tasks-clear"]').isVisible()).toBe(true);
+
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('overview-30d.csv');
+
+    await page.locator('[data-action="refresh"]').first().click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(page);
+
+    const empty = await open('dashboard', 1280, 'state=empty');
+    await empty.locator('[data-action="longer"]').click();
+    expect(await empty.locator('[data-ref="region"]').getAttribute('data-state')).toBe('ready');
+    expect(await empty.evaluate(() => document.querySelector<HTMLElement & { value: string }>('[data-ref="period"]')!.value)).toBe('12m');
+    expect((await read(empty)).revenue).toBe('$412,900');
+    await done(empty);
+  });
+
+  test('on a phone the cards stack and nothing is cut off', async () => {
+    const page = await open('dashboard', 390, 'mobile=native', 844);
+    const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-show="ready"] > pm-card')].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), c.scrollWidth - c.clientWidth]; }));
+    expect(boxes.length).toBe(11);
+    for (const [left, right, hidden] of boxes) { expect(left).toBeGreaterThanOrEqual(0); expect(right).toBeLessThanOrEqual(390); expect(hidden).toBeLessThanOrEqual(1); }
+    // With the tab bar, nothing else of the sidebar is drawn (its brand used to show through at the screen edge).
+    expect(await page.evaluate(() => [...document.querySelectorAll('.pm-app-side > :not(pm-nav)')].filter((e) => e.getClientRects().length).length)).toBe(0);
+    // Rows are labelled cards, so a header with nothing to sort or select is left out.
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-ref="orders"]')!.shadowRoot!.querySelector('thead')!).display)).toBe('none');
+    // Every task's text stays inside its card.
+    const out = await page.evaluate(() => { const card = document.querySelector('[data-ref="tasks"]')!.closest('pm-card')!.getBoundingClientRect(); return [...document.querySelectorAll('[data-task] span, [data-task] a')].filter((e) => e.getBoundingClientRect().right > card.right + 1).length; });
+    expect(out).toBe(0);
+    await done(page);
+  });
+});
+
+describe('board: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  /** Cards per column, read from what the board drew. */
+  const counts = (page: Page) => page.evaluate(() => [...document.querySelector('pm-kanban')!.shadowRoot!.querySelectorAll('.pm-kanban-column')].map((c) => c.querySelectorAll('.pm-kanban-card').length));
+  const card = (page: Page, id: string) => page.locator(`pm-kanban .pm-kanban-card[data-id="${id}"]`);
+
+  test('filters narrow the board, the view switch shows the same tasks as a list', async () => {
+    const page = await open('board', 1280);
+    expect(await counts(page)).toEqual([5, 4, 3, 6]);
+    expect(await text(page, 'summary')).toBe('18 tasks');
+
+    await page.evaluate(() => { const s = document.querySelector<HTMLElement & { value: string }>('[data-ref="owner"]')!; s.value = 'Katherine Johnson'; s.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await counts(page)).toEqual([1, 1, 1, 1]);
+    expect(await text(page, 'summary')).toBe('4 of 18 tasks');
+    await page.locator('[data-ref="search"]').locator('input').fill('hero');
+    expect(await counts(page)).toEqual([0, 1, 0, 0]);
+
+    await page.locator('[data-ref="view"] pm-segment[value="list"]').click();
+    expect(await page.locator('pm-kanban').isVisible()).toBe(false);
+    expect(await page.locator('pm-data-table tbody tr').count()).toBe(1);
+    expect(await page.locator('pm-data-table tbody tr').first().innerText()).toContain('Hero illustration');
+
+    await page.locator('[data-ref="search"]').locator('input').fill('nothing like this');
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await page.locator('pm-empty-state [data-action="clear"]').click();
+    expect(await text(page, 'summary')).toBe('18 tasks');
+    expect(await page.locator('pm-data-table tbody tr').count()).toBe(10);
+    await done(page);
+  });
+
+  test('a card moves with the keyboard, and the sprint progress follows', async () => {
+    const page = await open('board', 1280);
+    expect(await text(page, 'progress-text')).toBe('6 of 18 tasks done · 23 of 76 points');
+    // Blog templates (in review) → Done, with the keyboard: Space, right arrow, Space.
+    await card(page, 'WEB-126').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelector('[data-ref="progress-text"]')!.textContent!.startsWith('7 of 18'));
+    expect(await counts(page)).toEqual([5, 4, 2, 7]);
+    expect(await text(page, 'progress-text')).toBe('7 of 18 tasks done · 26 of 76 points');
+    expect(await page.evaluate(() => (document.querySelector('[data-ref="progress"]') as HTMLElement & { value: number }).value)).toBe(39);
+    await done(page);
+  });
+
+  test('the task pane changes the stage, ticks steps, finishes and deletes', async () => {
+    const page = await open('board', 1280);
+    await card(page, 'WEB-128').click();
+    await page.waitForFunction(() => document.querySelector('pm-app')!.hasAttribute('detail-open'));
+    expect(await text(page, 'detail-title')).toBe('Navigation and tab bar');
+    expect(await page.locator('[data-ref="detail-steps"] pm-checkbox').count()).toBe(4);
+    expect(await page.evaluate(() => (document.querySelector('[data-ref="detail-progress"]') as HTMLElement & { value: number }).value)).toBe(3);
+    await page.locator('[data-ref="detail-steps"] pm-checkbox').last().getByRole('checkbox').click();
+    expect(await page.evaluate(() => (document.querySelector('[data-ref="detail-progress"]') as HTMLElement & { value: number }).value)).toBe(4);
+
+    await page.locator('[data-action="finish"]').click();
+    expect(await counts(page)).toEqual([5, 3, 3, 7]);
+    expect(await page.locator('[data-action="finish"]').isVisible()).toBe(false);
+    expect(await page.evaluate(() => (document.querySelector('[data-ref="detail-stage"]') as HTMLElement & { value: string }).value)).toBe('done');
+
+    await page.locator('[data-action="delete"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('pm-app')!.hasAttribute('detail-open'));
+    expect(await counts(page)).toEqual([5, 3, 3, 6]);
+    expect(await text(page, 'summary')).toBe('17 tasks');
+    await done(page);
+  });
+
+  test('the + of a column opens the dialog with that stage, and the new task lands on top', async () => {
+    const page = await open('board', 1280);
+    await page.locator('pm-kanban .pm-kanban-add').nth(2).click();
+    await page.waitForFunction(() => document.querySelector<HTMLElement & { open: boolean }>('[data-ref="new-task"]')!.open);
+    expect(await page.evaluate(() => (document.querySelector('[data-ref="new-stage"]') as HTMLElement & { value: string }).value)).toBe('review');
+    await page.locator('pm-input[name="title"]').locator('input').fill('Release notes');
+    await page.getByRole('button', { name: 'Add task', exact: true }).last().click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement & { open: boolean }>('[data-ref="new-task"]')!.open);
+    expect(await counts(page)).toEqual([5, 4, 4, 6]);
+    expect(await page.evaluate(() => document.querySelector('pm-kanban')!.shadowRoot!.querySelectorAll('.pm-kanban-column')[2]!.querySelector('.pm-kanban-title')!.textContent)).toBe('Release notes');
+    expect(await text(page, 'summary')).toBe('19 tasks');
+    await done(page);
+  });
+
+  test('on a phone the columns scroll sideways inside the page', async () => {
+    const page = await open('board', 390, 'mobile=native', 844);
+    const box = await page.evaluate(() => { const k = document.querySelector('pm-kanban')!.getBoundingClientRect(); return [Math.round(k.left), Math.round(k.right), document.documentElement.scrollWidth]; });
+    expect(box[0]).toBeGreaterThanOrEqual(0);
+    expect(box[1]).toBeLessThanOrEqual(390);
+    expect(box[2]).toBeLessThanOrEqual(390);
+    await done(page);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();

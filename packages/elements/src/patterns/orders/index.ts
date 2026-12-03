@@ -97,7 +97,7 @@ const after = `<pm-dialog heading="New order" description="Create an order by ha
   <form class="pm-stack" data-ref="new-form">
     <pm-input name="customer" label="Customer" placeholder="Full name" required></pm-input>
     <pm-input name="email" type="email" label="Email" placeholder="name@example.com" required></pm-input>
-    <div class="pm-switcher" style="--pm-switch-at: 22rem">
+    <div class="pm-field-row">
       <pm-number-input name="items" label="Items" value="1" min="1" max="99"></pm-number-input>
       <pm-number-input name="total" label="Total (USD)" value="120" min="1" step="1"></pm-number-input>
     </div>

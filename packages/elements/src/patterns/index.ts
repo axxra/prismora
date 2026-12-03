@@ -5,7 +5,9 @@
 import { checkout, pricing, product } from './commerce';
 import { article, landing, notFound } from './marketing';
 import { booking, onboarding } from './flows';
-import { board, dashboard, inbox, profile, settings } from './app';
+import { inbox, profile, settings } from './app';
+import { board } from './board';
+import { dashboard } from './dashboard';
 import { orders } from './orders';
 import { forgotPassword, resetPassword, signIn, signUp, verify } from './account';
 import { analytics, assistant, billing, cart, changelog, chat, comingSoon, contact, customer, help, notifications, serverError, survey, team } from './more';

@@ -279,7 +279,8 @@
       & :where(.pm-dt-filters) { padding-block: 0; }
       & :where(.pm-dt-filters) { display: grid; grid-template-columns: 1fr; }
       & :where(.pm-dt-filters td:empty) { display: none; }
-      & :where(.pm-dt-resizer, .pm-dt-pinmark) { display: none; }
+      /* Column actions (pin, move, group) belong to the column layout, which cards do not have. */
+      & :where(.pm-dt-resizer, .pm-dt-pinmark, .pm-dt-colmenu) { display: none; }
       & :where(td[data-merged]) { display: grid; }
       & :where(tbody td.pm-select-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: var(--pm-space-3); display: block; inline-size: auto; }
       & :where(tbody td.pm-dt-expand-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: calc(var(--pm-space-3) + 2.25rem); display: block; inline-size: auto; }

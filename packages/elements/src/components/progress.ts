@@ -13,6 +13,8 @@ export class PmProgress extends PmElement {
   static override styles = [...PmElement.styles, progressCss,
     css`
       :host { display: block; }
+      /* A block, so the bar does not sit on a text line with empty space above it. */
+      .pm-progress { display: block; }
       .head { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-end: var(--pm-space-1-5, 0.375rem);
         font-size: var(--pm-font-size-sm); font-weight: 500; color: var(--pm-color-fg); }
       .value { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
