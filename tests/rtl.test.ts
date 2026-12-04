@@ -4,15 +4,15 @@
  * any physical left/right that slipped into a component or template.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { type Browser, chromium } from 'playwright-core';
+import { type Browser } from 'playwright-core';
 import { PATTERNS } from '../packages/elements/src/patterns';
-import { SITE_BUILD, collectGarbage, serve } from './serve';
+import { SITE_BUILD, collectGarbage, serve, launch } from './serve';
 
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(SITE_BUILD);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 

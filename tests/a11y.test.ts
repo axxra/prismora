@@ -4,8 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, chromium } from 'playwright-core';
-import { SITE_BUILD, collectGarbage, serve, sitePages } from './serve';
+import { type Browser } from 'playwright-core';
+import { SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
 
 const BUILD = SITE_BUILD;
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
@@ -15,7 +15,7 @@ let browser: Browser;
 let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(BUILD);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
@@ -31,6 +31,8 @@ describe('axe', () => {
       for (const [n, route] of ROUTES.entries()) {
         if (n % 8 === 7) await collectGarbage(page as never);
         await page.goto(`http://localhost:${server.port}${route}`);
+        // Until its start-up is through: leaving a page that still loads its scripts interrupts the next one.
+        await hydrated(page);
         await page.waitForTimeout(250);
         await page.addScriptTag({ content: AXE });
         const v = await page.evaluate(async () => {

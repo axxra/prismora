@@ -7,10 +7,10 @@
  *   Phone    web: drawer from the menu button, breadcrumbs stay.
  *            native: tab bar with "More", back button, collapsing title, pinned action bar, full-screen detail.
  */
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, type Page, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { launch, serve, tap } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -20,9 +20,11 @@ const contexts: BrowserContext[] = [];
 
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
+// Each test's pages close when it ends: thirty open phone pages are more than a memory-capped WebKit survives.
+afterEach(async () => { for (const c of contexts.splice(0)) await c.close().catch(() => undefined); });
 
 const WIDTH = { phone: 390, tablet: 820, desktop: 1280 } as const;
 type Size = keyof typeof WIDTH;
@@ -64,7 +66,7 @@ const shell = (page: Page) => page.evaluate(() => {
     toggle: !!bar.querySelector('[part="nav-toggle"]'), back: !!bar.querySelector('[part="back"]'),
     crumbs: !!rect(document.querySelector('pm-breadcrumb')),
     title: title ? (title.hasAttribute('data-collapsing') && !title.hasAttribute('data-shown') ? '' : title.textContent!.trim()) : null,
-    overflow: document.documentElement.scrollWidth > innerWidth,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, // not innerWidth: Chrome's phone emulation widens it to the content
     events: (window as unknown as { __events: [string, unknown][] }).__events,
   };
 }) as Promise<Shell>;
@@ -155,7 +157,7 @@ describe('tablet', () => {
     expect(s).toMatchObject({ size: 'tablet', native: false, nav: 'icons', presentation: 'icons', toggle: true, back: false, crumbs: true, overflow: false });
     expect(s.side![2]).toBe(64);
     expect(s.main[0]).toBe(64);
-    await page.locator('#bar [part="nav-toggle"]').tap();
+    await tap(page.locator('#bar [part="nav-toggle"]'));
     await page.waitForTimeout(250);
     s = await shell(page);
     expect(s.presentation).toBe('list');
@@ -193,7 +195,7 @@ describe('tablet', () => {
     // Touch targets are at least 44px.
     expect(await page.evaluate(() => Math.min(...[...document.querySelectorAll('#nav pm-nav-item')].filter((i) => !i.parentElement!.closest('pm-nav-item'))
       .map((i) => i.shadowRoot!.querySelector('.pm-nav-link')!.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
-    await page.locator('#open-detail').tap();
+    await tap(page.locator('#open-detail'));
     await page.waitForTimeout(250);
     s = await shell(page);
     expect(s.detail![0] + s.detail![2]).toBe(820);
@@ -212,7 +214,7 @@ describe('phone', () => {
     let s = await shell(page);
     expect(s).toMatchObject({ size: 'phone', native: false, nav: 'drawer', side: null, toggle: true, back: false, crumbs: true, title: null, overflow: false });
     expect(s.main.slice(0, 3)).toEqual([0, 0, 390]);
-    await page.locator('#bar [part="nav-toggle"]').tap();
+    await tap(page.locator('#bar [part="nav-toggle"]'));
     await page.waitForTimeout(250);
     s = await shell(page);
     expect(s.side).toEqual([0, 0, 320, 720]);
@@ -234,7 +236,7 @@ describe('phone', () => {
     expect(await labels(page)).toEqual(['Overview', 'Orders', 'Customers', 'Reports']);
     const more = page.locator('#nav [part="more"]');
     expect((await more.textContent())!.trim()).toBe('More');
-    await more.tap();
+    await tap(more);
     await page.waitForTimeout(300);
     const sheet = await page.evaluate(() => {
       const el = document.getElementById('nav')!.shadowRoot!.querySelector<HTMLElement>('[popover][data-sheet]')!;
@@ -265,7 +267,7 @@ describe('phone', () => {
     expect((await shell(page)).title).toBe('');
     // The search field has its own row under the buttons.
     expect(await page.evaluate(() => { const q = document.getElementById('q')!.getBoundingClientRect(); const b = document.getElementById('bell')!.getBoundingClientRect(); return q.top >= b.bottom - 1 && q.width > 300; })).toBe(true);
-    await page.locator('#bar [part="back"]').tap();
+    await tap(page.locator('#bar [part="back"]'));
     expect((await shell(page)).events.some(([n]) => n === 'pm-back')).toBe(true);
   });
   test('native: the action bar is pinned on top of the tab bar, and the page clears both', async () => {
@@ -288,7 +290,7 @@ describe('phone', () => {
   });
   test('native: the detail pane fills the screen; Esc closes it and focus returns', async () => {
     const page = await open('phone', true);
-    await page.locator('#open-detail').tap();
+    await tap(page.locator('#open-detail'));
     await page.waitForTimeout(250);
     expect((await shell(page)).detail).toEqual([0, 0, 390, 720]);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');

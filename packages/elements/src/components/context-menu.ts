@@ -68,8 +68,12 @@ export class PmContextMenu extends SafeHTMLElement {
     this.dispatchEvent(new CustomEvent('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
   }
   #onContext = (e: MouseEvent) => {
-    if (!this.menu || this.hasAttribute('disabled')) return;
+    const m = this.menu;
+    if (!m || this.hasAttribute('disabled')) return;
     e.preventDefault();
+    // Where the menu opens as the button goes down (Linux, macOS), Firefox and Safari count the release that follows
+    // as a click outside and close it again. They decide that before the event is sent, so showing it again here stays.
+    if (e.buttons) addEventListener('pointerup', () => { try { if (m.isConnected && !m.matches(':popover-open')) m.showPopover(); } catch { /* removed meanwhile */ } }, { once: true, capture: true });
     if (e.button === -1 || (e.clientX === 0 && e.clientY === 0)) { const r = (e.target as HTMLElement).getBoundingClientRect(); this.openAt(r.left + 8, r.bottom); }
     else this.openAt(e.clientX, e.clientY, e.target);
   };

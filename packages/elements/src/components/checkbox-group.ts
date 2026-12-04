@@ -108,7 +108,9 @@ export class PmCheckboxGroup extends PmFormControl {
  * @slot - Option label (text).
  */
 export class PmChoice extends SafeHTMLElement {
-  constructor() { super(); this.hidden = true; }
+  // Not in the constructor: an element that gives itself an attribute there cannot be made with `createElement`,
+  // which is how React, Vue, Solid and Angular make it.
+  connectedCallback() { this.hidden = true; }
 }
 
 defineElement('pm-checkbox-group', PmCheckboxGroup);

@@ -79,14 +79,22 @@ export class PmChart extends PmElement {
   declare _active: number;
 
   #ro?: ResizeObserver;
+  #frame = 0;
   constructor() { super(); this.labels = []; this.series = []; this._w = 0; this._active = -1; }
 
   override connectedCallback() {
     super.connectedCallback();
-    this.#ro = new ResizeObserver(([e]) => { const w = Math.round(e!.contentRect.width); if (w !== this._w) this._w = w; });
+    this.#ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e!.contentRect.width);
+      if (w === this._w) return;
+      // Drawn in the next frame. Drawing changes the chart's own height, and doing that while sizes are being
+      // reported makes the browser raise a "ResizeObserver loop" error, which error monitors record.
+      cancelAnimationFrame(this.#frame);
+      this.#frame = requestAnimationFrame(() => { this._w = w; });
+    });
     this.#ro.observe(this);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); cancelAnimationFrame(this.#frame); }
 
   get #data(): ChartSeries[] {
     const s = this.series?.length ? this.series : this.values?.length ? [{ name: this.label ?? 'Value', values: this.values }] : [];

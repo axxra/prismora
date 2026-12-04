@@ -75,7 +75,8 @@
     });
   });
 
-  onMount(async () => {
+  /** Start-up: the elements, the icons, the saved theme and the sheets. The page answers to input once it is through. */
+  async function start() {
     await import('@prismora/elements/define');
     try { if (!bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
     if (bare) {
@@ -109,7 +110,9 @@
       undo = el ? enableSheetDrag(el, () => el.hidePopover(), { enabled: native }) : undefined;
     };
     bindSide();
-  });
+  }
+  // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause.
+  onMount(() => { void start().finally(() => { document.documentElement.dataset.hydrated = ''; }); });
 
   /** Native-style phone layout is on (the `mobile` attribute, unless set to false/off/web). */
   const nativeMobile = () => { const m = document.documentElement.getAttribute('mobile'); return m !== null && !['false', 'off', 'web'].includes(m); };

@@ -1,21 +1,23 @@
 /**
  * Site + theme generator end-to-end on the static build (apps/site/build).
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, type Page, chromium } from 'playwright-core';
+import { type Browser, type Page } from 'playwright-core';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { serve } from './serve';
+import { hydrated, launch, serve } from './serve';
 
+// Firefox and WebKit take a page over later than Chrome: the default of five seconds is too short for them.
+setDefaultTimeout(30_000);
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 let base: string;
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '../apps/site/build'));
   base = `http://localhost:${server.port}`;
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
@@ -28,6 +30,7 @@ async function open(path: string, phone = false) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + path);
+  await hydrated(page);
   await page.waitForTimeout(700);
   return { page, errors, close: () => ctx.close() };
 }
@@ -131,7 +134,8 @@ describe('site', () => {
         }
         await page.locator('#site-menu').getByRole('link', { name: 'Docs' }).tap();
         await page.waitForURL('**/docs');
-        await page.waitForTimeout(300);
+        // Closed once its exit transition has run, which takes longer in WebKit.
+        await page.waitForFunction(() => !document.getElementById('site-menu')!.matches(':popover-open'), undefined, { timeout: 3000 }).catch(() => undefined);
         expect(await open_('site-menu')).toBe(false);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await page.getByRole('button', { name: 'Docs menu' }).tap();
@@ -164,7 +168,7 @@ describe('site', () => {
         for (const path of ['/', '/docs', '/docs/mobile', '/components', '/components/data-table', '/components/table', '/components/tabs', '/generator', '/examples']) {
           await page.goto(base + path);
           await page.waitForTimeout(500);
-          const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           expect(over, `${mobile} ${path} overflows by ${over}px`).toBeLessThanOrEqual(0);
         }
         // Template pages fit too, with each device and phone layout selected.
@@ -176,7 +180,7 @@ describe('site', () => {
             if (!(await choices.nth(i).isVisible())) continue;
             await choices.nth(i).check();
             await page.waitForTimeout(250);
-            const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             expect(over, `${mobile} /examples/${id} choice ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
           }
         }
@@ -305,7 +309,7 @@ describe('site', () => {
     expect(await (await fetch(`${base}/versions.json`)).json()).toEqual(list);
     const { page, errors, close } = await open('/docs/versioning');
     try {
-      expect((await page.locator('.version-btn').innerText()).replace(/\s+/g, ' ').trim()).toBe(`v${VERSION} , choose a version`);
+      expect((await page.locator('.version-btn').innerText()).replace(/\s+/g, ' ').replace(' ,', ',').trim()).toBe(`v${VERSION}, choose a version`);
       await page.click('.version-btn');
       await page.waitForTimeout(400);
       const rows = await page.locator('#site-versions a[role="menuitem"]').evaluateAll((items) => items.map((a) => {
@@ -355,7 +359,8 @@ describe('site', () => {
       await page.waitForTimeout(400);
       expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true);
       await page.locator('#demo-dialog').getByRole('button', { name: 'Close' }).click();
-      await page.waitForTimeout(500);
+      // Closed once its exit transition has run, which takes longer in WebKit.
+      await page.waitForFunction(() => !(document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open, undefined, { timeout: 3000 }).catch(() => undefined);
       expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(false);
       expect(errors).toEqual([]);
     } finally { await close(); }

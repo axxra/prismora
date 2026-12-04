@@ -5,8 +5,8 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Browser, type Page, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { type Browser, type Page } from 'playwright-core';
+import { clipboardText, copyText, launch, serve } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -16,7 +16,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   page = await ctx.newPage();
   page.setDefaultTimeout(4000);
@@ -96,11 +96,11 @@ describe('components', () => {
     await page.keyboard.type('x'); // rejected (numeric)
     expect(await prop('pin', 'value')).toBe('1');
     await listen('pin', 'pm-complete');
-    await page.evaluate(() => {
-      const cell = document.getElementById('pin')!.shadowRoot!.querySelectorAll('input')[1]!;
-      const dt = new DataTransfer(); dt.setData('text', '9-8 7');
-      cell.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-    });
+    // A real paste (a made-up paste event carries no text in Firefox).
+    await copyText(page, '9-8 7');
+    await page.evaluate(() => document.getElementById('pin')!.shadowRoot!.querySelectorAll('input')[1]!.focus());
+    await page.keyboard.press('ControlOrMeta+v');
+    await page.waitForTimeout(50);
     expect(await prop('pin', 'value')).toBe('1987');
     expect(await got('pm-complete')).toEqual({ value: '1987' });
     expect((await formData()).code).toEqual(['1987']);
@@ -658,23 +658,24 @@ describe('components', () => {
       let fired = 0;
       pr.addEventListener('pm-refresh', (e) => { fired++; (e as CustomEvent).detail.waitUntil(new Promise<void>((res) => { resolve = res; })); });
       const rect = pr.getBoundingClientRect();
-      const touch = (y: number) => new Touch({ identifier: 1, target: pr, clientX: rect.left + 50, clientY: y });
-      pr.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(rect.top + 10)], bubbles: true, cancelable: true }));
+      // Desktop Firefox and Safari have no Touch constructor: an event that carries the same `touches` list.
+      const touchEvent = (type: string, ys: number[]) => Object.defineProperty(new Event(type, { bubbles: true, cancelable: true }), 'touches', { value: ys.map((y) => ({ identifier: 1, target: pr, clientX: rect.left + 50, clientY: y })) });
+      pr.dispatchEvent(touchEvent('touchstart', [rect.top + 10]));
       let prevented = false;
       for (let y = 10; y <= 250; y += 20) {
-        const ev = new TouchEvent('touchmove', { touches: [touch(rect.top + y)], bubbles: true, cancelable: true });
+        const ev = touchEvent('touchmove', [rect.top + y]);
         pr.dispatchEvent(ev); prevented ||= ev.defaultPrevented; await wait(5);
       }
-      pr.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true, cancelable: true }));
+      pr.dispatchEvent(touchEvent('touchend', []));
       await wait(50);
       out.pull = { fired, refreshing: pr.refreshing, prevented, status: pr.shadowRoot!.querySelector('[role="status"]')!.textContent };
       resolve(); await wait(50);
       out.done = pr.refreshing;
       // Scrolled down: pulling does nothing.
       pr.scrollTop = 100;
-      pr.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(rect.top + 10)], bubbles: true }));
-      pr.dispatchEvent(new TouchEvent('touchmove', { touches: [touch(rect.top + 200)], bubbles: true, cancelable: true }));
-      pr.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+      pr.dispatchEvent(touchEvent('touchstart', [rect.top + 10]));
+      pr.dispatchEvent(touchEvent('touchmove', [rect.top + 200]));
+      pr.dispatchEvent(touchEvent('touchend', []));
       await wait(20);
       out.scrolledFired = fired;
       // Invoker button for mouse and keyboard users.
@@ -1041,7 +1042,8 @@ describe('components', () => {
     expect(await got('pm-select')).toMatchObject({ value: 'invite' });
     await page.waitForTimeout(400);
     expect(await prop('cmd', 'open')).toBe(false);
-    expect(await page.evaluate(() => document.activeElement?.getAttribute('value'))).toBe('list');
+    // Focus returns when the closing animation ends (a little later in Firefox and Safari).
+    await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
   });
 
   test('calendar: title drills into month and year views; picking returns to days', async () => {
@@ -1408,6 +1410,7 @@ describe('components', () => {
     await page.evaluate(() => { delete document.documentElement.dataset.mode; localStorage.removeItem('pm-theme'); });
     await page.evaluate(() => (document.getElementById('dr-top') as unknown as { show(): void }).show());
     await page.waitForTimeout(500);
+    await page.evaluate(() => Promise.all(document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!.getAnimations().map((a) => a.finished)));
     const box = await page.evaluate(() => { const d = document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!; const r = d.getBoundingClientRect(); return [d.open, Math.round(r.top), Math.round(r.width) >= innerWidth - 20]; });
     expect(box).toEqual([true, 0, true]);
     await page.keyboard.press('Escape');
@@ -1509,7 +1512,7 @@ describe('components', () => {
     await listen('cblock', 'pm-copy');
     await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
     await page.waitForTimeout(100);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('export { a, b };');
+    expect(await clipboardText(page)).toContain('export { a, b };');
     expect(await got('pm-copy')).toBeTruthy();
   });
 
@@ -1706,7 +1709,7 @@ describe('components', () => {
     expect(info.days).toBe(7);
     expect(info.heads[0]).toMatch(/Monday.*14.*December|Monday, December 14/);
     expect(info.events.length).toBe(6);
-    expect(info.events[0]).toMatch(/^Stand-up, 9:30.*to 10:00/);
+    expect(info.events[0]).toMatch(/^Stand-up, 0?9:30.*to 10:00/); // Firefox writes 09:30 for this locale
     expect(info.allDay).toEqual(['Release, all day']);
     expect(info.title).toMatch(/14.*20.*2026/);
     // Design review (10:00–11:30) and Customer call (10:30–11:00) overlap: half width each, next to each other.
@@ -1776,10 +1779,10 @@ describe('components', () => {
     expect(await value()).toMatch(/<ul><li>/);
     // Pasted markup is cleaned.
     await page.evaluate(() => {
-      const dt = new DataTransfer();
-      dt.setData('text/html', '<div style="color:red">Pasted <img src=x onerror=alert(1)><span class="x">text</span><script>bad()</script></div>');
-      dt.setData('text/plain', 'Pasted text');
-      document.querySelector('#ed .pm-editor-area')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      // An event that carries the clipboard's two formats (a made-up ClipboardEvent carries nothing in Firefox).
+      const data: Record<string, string> = { 'text/html': '<div style="color:red">Pasted <img src=x onerror=alert(1)><span class="x">text</span><script>bad()</script></div>', 'text/plain': 'Pasted text' };
+      const paste = Object.defineProperty(new Event('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: { getData: (type: string) => data[type] ?? '' } });
+      document.querySelector('#ed .pm-editor-area')!.dispatchEvent(paste);
     });
     const after = await value();
     expect(after).toContain('Pasted text');
@@ -1826,7 +1829,7 @@ describe('components', () => {
     const detail = (await got('pm-share')) as { url: string; method: string };
     expect(detail.method).toBe('copy');
     expect(detail.url).toMatch(/^http:\/\/localhost:\d+\/docs$/);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(detail.url);
+    expect(await clipboardText(page)).toBe(detail.url);
     expect(await page.locator('#shr button').textContent()).toContain('Link copied');
   });
 

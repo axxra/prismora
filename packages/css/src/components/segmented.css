@@ -9,6 +9,10 @@
     border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
     background: var(--pm-color-bg-muted);
     isolation: isolate;
+    /* More options than fit (a narrow phone): the row scrolls sideways instead of pushing the page wider. */
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   :where(.pm-segmented[data-size="sm"]) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
   :where(.pm-segmented[data-size="lg"]) { --_h: var(--pm-control-height-lg); }
@@ -27,6 +31,7 @@
     font: inherit;
     font-weight: var(--pm-font-weight-medium);
     white-space: nowrap;
+    flex: none;
     cursor: pointer;
     transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
     &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); }

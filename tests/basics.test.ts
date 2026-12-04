@@ -3,9 +3,10 @@
  * skeleton and spinner. They are used everywhere, so what users and assistive technology rely on is pinned here.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Browser, type Page, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { type Browser, type Page } from 'playwright-core';
+import { serve, launch } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -15,7 +16,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
   page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   page.setDefaultTimeout(4000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -41,6 +42,15 @@ const detail = (id: string, name: string) => page.evaluate(([i, n]) => (window a
 const dialogOpen = (id: string) => page.evaluate((i) => Boolean(document.getElementById(i)!.shadowRoot!.querySelector('dialog')!.open), id);
 
 describe('basics', () => {
+  test('every element can be made with document.createElement (how React, Vue, Solid and Angular make them)', async () => {
+    // An element that gives itself an attribute or a child in its constructor fails here, and stays a plain unknown element.
+    const tags = [...new Set(readFileSync(join(import.meta.dir, '../packages/elements/src/registry.ts'), 'utf8').match(/'pm-[a-z-]+'/g)!.map((tag) => tag.slice(1, -1)))];
+    expect(tags.length).toBeGreaterThan(100);
+    errors.length = 0;
+    const failed = await page.evaluate((tags) => tags.filter((tag) => { const el = document.createElement(tag); return el.constructor !== customElements.get(tag) || el.attributes.length > 0 || el.childNodes.length > 0; }), tags);
+    expect(failed).toEqual([]);
+    expect(errors).toEqual([]);
+  });
   test('checkbox: click and Space toggle, events, form value, required', async () => {
     await record('cb', 'pm-change');
     const input = page.locator('#cb input');

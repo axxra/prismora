@@ -6,9 +6,9 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, chromium } from 'playwright-core';
+import { type Browser } from 'playwright-core';
 import { type ThemeConfig, buildThemeCss } from '../packages/theme/src';
-import { SITE_BUILD, collectGarbage, serve } from './serve';
+import { SITE_BUILD, collectGarbage, serve, launch } from './serve';
 
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
 
@@ -32,7 +32,7 @@ let browser: Browser;
 let repo: ReturnType<typeof serve>;
 beforeAll(async () => {
   repo = serve(SITE_BUILD);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); repo?.stop(true); });
 

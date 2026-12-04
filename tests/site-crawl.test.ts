@@ -10,15 +10,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Browser, chromium } from 'playwright-core';
-import { SITE_BUILD, serve, sitePages, collectGarbage } from './serve';
+import { type Browser } from 'playwright-core';
+import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
 
 const ROUTES = sitePages();
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(SITE_BUILD);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
@@ -41,15 +41,23 @@ describe('site crawl', () => {
   for (const [name, opts] of Object.entries(VIEWPORTS)) {
     test(`every page is sound (${name})`, async () => {
       const ctx = await browser.newContext(opts);
-      const page = await ctx.newPage();
       const problems: string[] = [];
       let errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      const fresh = async () => {
+        const tab = await ctx.newPage();
+        tab.on('pageerror', (e) => errors.push(e.message));
+        tab.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        return tab;
+      };
+      let page = await fresh();
       for (const [n, route] of ROUTES.entries()) {
         if (n % 8 === 7) await collectGarbage(page as never);
+        // Firefox and WebKit cannot be told to free memory: a new tab every forty pages keeps them under a memory cap.
+        if (BROWSER !== 'chromium' && n % 40 === 39) { await page.close(); page = await fresh(); }
         errors = [];
         await page.goto(`http://localhost:${server.port}${route}`, { waitUntil: 'load' });
+        // Until its start-up is through: a page that is left while it still loads its scripts reports them as failed.
+        await hydrated(page);
         await page.waitForTimeout(250);
         const r: Report = await page.evaluate(() => {
           const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')]

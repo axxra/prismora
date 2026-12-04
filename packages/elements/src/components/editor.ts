@@ -57,6 +57,7 @@ const TOOLS: Record<string, Tool> = {
   undo: { id: 'undo', label: 'Undo', glyph: '↶', command: 'undo' },
   redo: { id: 'redo', label: 'Redo', glyph: '↷', command: 'redo' },
 };
+const SHORTCUTS: Record<string, string> = { b: 'bold', i: 'italic', u: 'underline' };
 const DEFAULT_TOOLBAR = 'bold italic underline | h2 h3 | bullet number quote | link clear | undo redo';
 
 /**
@@ -185,6 +186,8 @@ export class PmEditor extends SafeHTMLElement {
   #notify(name: string) { this.dispatchEvent(new CustomEvent(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
   #render() {
+    // A form may tell the editor it is disabled before the editor is in the page (Firefox does): nothing to draw yet.
+    if (!this.#label) return;
     const label = this.getAttribute('label') ?? 'Text';
     this.#label!.textContent = label;
     this.#label!.toggleAttribute('data-required', this.hasAttribute('required'));
@@ -231,6 +234,7 @@ export class PmEditor extends SafeHTMLElement {
     this.#states();
   }
   #validate() {
+    if (!this.#error) return;
     const custom = this.getAttribute('error');
     const max = Number(this.getAttribute('maxlength')) || 0;
     const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? 'Please fill in this field.' : max && this.text.length > max ? `Please shorten this text to ${max} characters or fewer (now ${this.text.length}).` : '');
@@ -331,7 +335,10 @@ export class PmEditor extends SafeHTMLElement {
     try { document.execCommand('insertHTML', false, safe); } catch { document.execCommand('insertText', false, plain); }
   };
   #onKey = (e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!this.#locked) this.#openLink(); }
+    const key = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
+    if (key === 'k') { e.preventDefault(); if (!this.#locked) this.#openLink(); }
+    // Bold, italic and underline are handled here: not every browser has these shortcuts in editable text.
+    else if (!e.shiftKey && SHORTCUTS[key]) { e.preventDefault(); this.#save(); this.#run(TOOLS[SHORTCUTS[key]]!); }
     // Alt+F10 moves to the toolbar, as in other editors.
     else if (e.altKey && e.key === 'F10') { e.preventDefault(); this.#bar?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus(); }
   };

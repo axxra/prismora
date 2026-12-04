@@ -5,9 +5,9 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, type Page, chromium } from 'playwright-core';
+import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
-import { serve } from './serve';
+import { serve, launch } from './serve';
 
 // Elements whose demo is closed or off-screen until opened by a trigger that the same demo also renders.
 const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu',
@@ -19,7 +19,7 @@ let page: Page;
 const errors: string[] = [];
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '../apps/site/build'));
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
   page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

@@ -6,8 +6,8 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, type Page, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { clipboardText, launch, serve } from './serve';
 
 setDefaultTimeout(60_000);
 const dir = mkdtempSync(join(tmpdir(), 'prismora-utils-'));
@@ -30,7 +30,7 @@ beforeAll(async () => {
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
   writeFileSync(join(dir, 'index.html'), HTML);
   server = serve(dir);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
   ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -78,7 +78,7 @@ test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typi
 
 test('copyText writes to the clipboard', async () => {
   expect(await page.evaluate(() => u.copyText('INV-4812'))).toBe(true);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('INV-4812');
+  expect(await clipboardText(page)).toBe('INV-4812');
 });
 
 test('persisted: survives a reload, follows another tab, rejects a stored value of the wrong shape', async () => {

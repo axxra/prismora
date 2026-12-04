@@ -9,8 +9,8 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Browser, type Page, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { type Browser, type Page } from 'playwright-core';
+import { serve, launch } from './serve';
 
 setDefaultTimeout(60_000);
 const dir = mkdtempSync(join(tmpdir(), 'prismora-react-'));
@@ -27,7 +27,7 @@ beforeAll(async () => {
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>React wrappers</title></head><body><div id="root"></div><script type="module" src="./first-render.js"></script></body></html>');
   server = serve(dir);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
   page = await browser.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

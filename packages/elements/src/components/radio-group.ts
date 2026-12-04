@@ -84,10 +84,9 @@ export class PmRadioGroup extends PmFormControl {
  * @slot - Choice label (text).
  */
 export class PmRadio extends SafeHTMLElement {
-  constructor() {
-    super();
-    this.hidden = true;
-  }
+  // Not in the constructor: an element that gives itself an attribute there cannot be made with `createElement`,
+  // which is how React, Vue, Solid and Angular make it.
+  connectedCallback() { this.hidden = true; }
 }
 
 defineElement('pm-radio-group', PmRadioGroup);
