@@ -1,12 +1,13 @@
 <script lang="ts">
   /**
-   * A template rendered in an iframe (its own viewport, so phone widths trigger the real phone layouts) with the
-   * display options applied to the iframe's <html>: mode, theme, surface, radius, density and native/web phone layout.
+   * A preview page (`/examples/<id>/preview`, `/components/<tag>/preview`) in an iframe: its own viewport, so phone
+   * widths trigger the real phone layouts, with the display options applied to the iframe's <html>: mode, theme,
+   * surface, radius, density and native/web phone layout. A component preview also gets the playground's props.
    * Fills its parent; the page decides the frame's size and chrome.
    */
-  export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' }
+  import type { PreviewOptions, PropValues } from '$lib/preview';
 
-  let { id, title, options }: { id: string; title: string; options: PreviewOptions } = $props();
+  let { src, title, options, values }: { src: string; title: string; options: PreviewOptions; values?: PropValues } = $props();
 
   let frame: HTMLIFrameElement | undefined = $state();
   let loaded = $state(false);
@@ -24,8 +25,9 @@
     for (const el of root.querySelectorAll('[mobile]')) el.setAttribute('mobile', options.mobile === 'native' ? '' : 'false');
     // The preview keeps the options too, and re-applies them when its own links swap the page.
     frame?.contentWindow?.postMessage({ type: 'pm-preview-options', options: { ...options } }, location.origin);
+    if (values) frame?.contentWindow?.postMessage({ type: 'pm-preview-props', props: { ...values } }, location.origin);
   }
-  $effect(() => { void [options.mode, options.theme, options.surface, options.radius, options.density, options.mobile, options.state]; apply(); });
+  $effect(() => { void [options.mode, options.theme, options.surface, options.radius, options.density, options.mobile, options.state, JSON.stringify(values)]; apply(); });
   // The preview says when it has hydrated (after the iframe's load event): send the options again then.
   $effect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -40,7 +42,7 @@
 
 <div class="preview" data-mode={options.mode} data-loaded={loaded ? '' : undefined}>
   {#if !loaded}<div class="pm-skeleton wait" aria-hidden="true"></div>{/if}
-  <iframe bind:this={frame} src="/examples/{id}/preview" {title} onload={() => { apply(); setTimeout(() => (loaded = true), 2500); }}></iframe>
+  <iframe bind:this={frame} {src} {title} onload={() => { apply(); setTimeout(() => (loaded = true), 2500); }}></iframe>
 </div>
 
 <style>

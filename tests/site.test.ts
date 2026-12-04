@@ -59,7 +59,9 @@ describe('site', () => {
       await page.waitForTimeout(300);
       expect(await accent('html')).not.toBe(site0);
       expect(await accent('.stage')).toBe(stage0);
-      await page.selectOption('#stage-theme', 'forest');
+      await page.keyboard.press('Escape'); // close the display settings
+      await page.click('#appearance-btn');
+      await page.selectOption('#tp-theme', 'forest');
       await page.waitForTimeout(300);
       expect(await accent('.stage')).not.toBe(stage0);
       expect(errors).toEqual([]);
@@ -244,6 +246,59 @@ describe('site', () => {
       } finally { await close(); }
     }
   });
+
+  test('component preview: device frames get the props and options; a dialog is a bottom sheet on a native phone', async () => {
+    const { page, errors, close } = await open('/components/dialog');
+    try {
+      // Desktop: the demo is part of the page, no frame.
+      expect(await page.locator('.device-stage').count()).toBe(0);
+      expect(await page.locator('.layout-mode').isVisible()).toBe(false);
+      await page.selectOption('#pg-size', 'lg');
+      await page.locator('input[name=device][value=phone]').click();
+      const frame = page.frameLocator('.device-stage iframe');
+      await frame.locator('pm-dialog[size="lg"]').waitFor({ state: 'attached', timeout: 8000 });
+      expect(await page.locator('.layout-mode').isVisible()).toBe(true);
+      // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
+      await page.locator('input[name=mode][value=dark]').click();
+      await page.waitForTimeout(300);
+      expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' });
+      // Open the dialog inside the frame and measure it there.
+      const sheet = () => frame.locator('pm-dialog').evaluate(async (el) => {
+        (el as HTMLElement & { show(): void }).show();
+        await new Promise((done) => setTimeout(done, 700));
+        const box = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        const out = { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight };
+        (el as HTMLElement & { close(): void }).close();
+        await new Promise((done) => setTimeout(done, 500));
+        return out;
+      });
+      expect(await sheet()).toEqual({ full: true, atBottom: true });
+      // Responsive web: the same dialog is a centred box.
+      await page.locator('input[name=mobile][value=web]').click();
+      await page.waitForTimeout(300);
+      expect(await frame.locator('html').getAttribute('mobile')).toBe('false');
+      expect(await sheet()).toEqual({ full: false, atBottom: false });
+      // Full screen carries the options and the changed props.
+      const link = (await page.locator('.toolbar a[target=_blank]').getAttribute('href'))!;
+      expect(link).toStartWith('/components/dialog/preview?');
+      expect(Object.fromEntries(new URLSearchParams(link.split('?')[1]))).toMatchObject({ mode: 'dark', theme: 'default', mobile: 'web', 'p.size': 'lg' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+    // The preview alone: props from the address, and only values a control could have produced.
+    const alone = await open('/components/button/preview?mode=dark&theme=forest&p.variant=outline&p.loading=1&p.size=%22%3E%3Cimg%20src%3Dx%3E&p.onclick=alert(1)');
+    try {
+      const button = alone.page.locator('.demo-content pm-button').first();
+      expect(await button.getAttribute('variant')).toBe('outline');
+      expect(await button.evaluate((el) => el.hasAttribute('loading'))).toBe(true);
+      expect(await button.evaluate((el) => [el.getAttribute('size'), el.hasAttribute('onclick')])).toEqual([null, false]);
+      expect(await alone.page.locator('.demo-content img').count()).toBe(0);
+      expect(await alone.page.evaluate(() => [document.documentElement.dataset.mode, document.documentElement.dataset.theme])).toEqual(['dark', 'forest']);
+      // No site chrome around it, one heading for assistive technology.
+      expect(await alone.page.locator('.site-header, .site-footer').count()).toBe(0);
+      expect(await alone.page.locator('h1').count()).toBe(1);
+      expect(alone.errors).toEqual([]);
+    } finally { await alone.close(); }
+  }, 60000);
 
   test('the version menu lists this version and the site of every earlier line', async () => {
     const list = versionList(VERSION);

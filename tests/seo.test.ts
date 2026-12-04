@@ -1,6 +1,6 @@
 /**
  * Search and social metadata in the built site: every indexable page has a unique title and description, a canonical
- * URL, a 1200×630 preview image that exists, valid JSON-LD, and a sitemap entry; template previews are noindex.
+ * URL, a 1200×630 preview image that exists, valid JSON-LD, and a sitemap entry; template and component previews are noindex.
  */
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const meta = (html: string, key: string) =>
 
 const pages = sitePages().filter((p) => !p.startsWith('/og/'));
 const read = Object.fromEntries(pages.map((p) => [p, readFileSync(fileOf(p), 'utf8')]));
-const previews = pages.filter((p) => /^\/examples\/[a-z-]+\/preview$/.test(p));
+const previews = pages.filter((p) => /^\/(examples|components)\/[a-z-]+\/preview$/.test(p));
 const indexable = pages.filter((p) => !previews.includes(p));
 const sitemap = readFileSync(join(SITE_BUILD, 'sitemap.xml'), 'utf8');
 
@@ -96,7 +96,7 @@ describe('seo', () => {
     expect(new Set(locs).size).toBe(locs.length);
   });
 
-  test('template previews are noindex with the template page as canonical', () => {
+  test('template and component previews are noindex with their page as canonical', () => {
     for (const p of previews) {
       const html = read[p]!;
       expect(meta(html, 'robots'), p).toContain('noindex');

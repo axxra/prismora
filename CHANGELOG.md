@@ -319,6 +319,11 @@ release.
 
 ### Site
 - Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
+- **Component previews like the templates.** Every component page has the preview toolbar: Desktop, Tablet and
+  Phone, native app or responsive web, light or dark, appearance (theme, surface, corners, density) and full screen.
+  The Tablet and Phone previews run the demo in a frame of that size, so it behaves as on that device (a dialog is
+  a bottom sheet on a native phone), and the playground's props apply there too. Full screen opens the demo alone
+  (`/components/<name>/preview`) with the chosen options and props in its address.
 - **Versions.** The header has a version menu. This site documents the latest version; each earlier release line
   (0.1, …) keeps a frozen copy of the whole site at its own address (`v0-1.prismora.design`), as it was at the last
   release of that line. A copy says on every page that it documents an earlier version and links to the same page

@@ -1,0 +1,93 @@
+/**
+ * The live preview shared by the template pages and the component pages: a toolbar (device, phone layout, colour
+ * mode, appearance, full screen), a device frame, and an iframe that shows `/…/preview` with those options.
+ *
+ * The page in the iframe has its own viewport, so a phone width gives the real phone layout (bottom sheets, tab
+ * bar). It gets the options from its frame (`postMessage`) or, opened alone, from its address.
+ */
+import type { ApiAttribute } from './api';
+
+export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' }
+
+/** Real device sizes; the frame is scaled down to fit the stage, never clipped. Desktop is the page's own width. */
+export const DEVICES = [
+  { value: 'desktop', label: 'Desktop', width: 0, height: 0 },
+  { value: 'tablet', label: 'Tablet', width: 820, height: 1180 },
+  { value: 'phone', label: 'Phone', width: 390, height: 844 },
+] as const;
+export type Device = (typeof DEVICES)[number]['value'];
+
+/* ---- Inside the preview page ---- */
+
+/** Options as they arrive: from a message or an address, so nothing about them is trusted. */
+export type IncomingOptions = Partial<Record<'mode' | 'theme' | 'surface' | 'radius' | 'density' | 'mobile' | 'dir' | 'state', string | null>>;
+const KEYS = ['mode', 'theme', 'surface', 'radius', 'density', 'mobile', 'dir', 'state'] as const;
+const token = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,32}$/.test(v) ? v : undefined);
+
+/** `?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web&state=loading|empty|error`, or nothing. */
+export function optionsFromQuery(query: URLSearchParams): IncomingOptions | undefined {
+  if (!KEYS.some((key) => query.has(key))) return undefined;
+  return Object.fromEntries(KEYS.map((key) => [key, query.get(key)]));
+}
+
+/** Apply display options to the preview's own document. */
+export function applyPreviewOptions(options: IncomingOptions | undefined): void {
+  if (!options) return;
+  const root = document.documentElement;
+  if (options.mode === 'light' || options.mode === 'dark') root.dataset.mode = options.mode;
+  root.dataset.theme = token(options.theme) ?? root.dataset.theme ?? 'default';
+  for (const k of ['surface', 'radius', 'density'] as const) {
+    const v = token(options[k]);
+    if (v) root.setAttribute(`data-${k}`, v); else if (options[k] === '') root.removeAttribute(`data-${k}`);
+  }
+  if (options.dir === 'rtl' || options.dir === 'ltr') root.dir = options.dir;
+  if (options.mobile === 'native' || options.mobile === 'web') {
+    const value = options.mobile === 'native' ? '' : 'false';
+    root.setAttribute('mobile', value);
+    for (const el of document.querySelectorAll('[data-pm-preview] [mobile]')) el.setAttribute('mobile', value);
+  }
+  // The State control: every region of the page that has states shows the chosen one.
+  if (options.state === 'ready' || options.state === 'loading' || options.state === 'empty' || options.state === 'error') {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-pm-preview] [data-state]')) el.dataset.state = options.state;
+  }
+}
+
+/* ---- Playground props of a component (the page and its preview agree on what a prop may be) ---- */
+
+interface PlaygroundEntry { playground?: readonly string[]; choices?: Record<string, readonly string[]> }
+export type PropValues = Record<string, string | boolean>;
+
+/** The props a component page offers as controls. */
+export function playgroundControls(entry: PlaygroundEntry, api: { attributes: ApiAttribute[] }): ApiAttribute[] {
+  return (entry.playground ?? [])
+    .map((n) => api.attributes.find((a) => a.name === n))
+    .filter((a): a is ApiAttribute => !!a && (a.type === 'enum' || a.type === 'boolean' || a.type === 'number' || !!entry.choices?.[a.name]));
+}
+/** Options of a select control: the enum's values, or the catalog's suggestions for a free-text prop. */
+export const controlOptions = (entry: PlaygroundEntry, a: ApiAttribute): readonly string[] => (a.type === 'enum' ? a.values ?? [] : entry.choices?.[a.name] ?? []);
+
+/**
+ * Prop values from outside (a message or an address) reduced to what the controls could have produced: a known
+ * prop, and a boolean, a number or one of its options. Anything else is dropped, so nothing unexpected reaches the markup.
+ */
+export function cleanProps(controls: ApiAttribute[], entry: PlaygroundEntry, raw: unknown): PropValues {
+  const out: PropValues = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const c of controls) {
+    const v = (raw as Record<string, unknown>)[c.name];
+    if (v === undefined || v === null) continue;
+    if (c.type === 'boolean') { if (typeof v === 'boolean') out[c.name] = v; else if (v === '1' || v === '0') out[c.name] = v === '1'; }
+    else if (v === '') out[c.name] = '';
+    else if (c.type === 'number') { if (typeof v === 'string' && /^\d{1,6}(\.\d+)?$/.test(v)) out[c.name] = v; }
+    else if (typeof v === 'string' && controlOptions(entry, c).includes(v)) out[c.name] = v;
+  }
+  return out;
+}
+
+/** The props in an address: `?p.variant=soft&p.loading=1`. */
+export function propsFromQuery(query: URLSearchParams): Record<string, string> {
+  return Object.fromEntries([...query].filter(([key]) => key.startsWith('p.')).map(([key, value]) => [key.slice(2), value]));
+}
+export function propsToQuery(values: PropValues): [string, string][] {
+  return Object.entries(values).map(([key, value]) => [`p.${key}`, value === true ? '1' : value === false ? '0' : value]);
+}

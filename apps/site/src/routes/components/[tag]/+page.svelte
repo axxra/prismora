@@ -5,25 +5,26 @@
   import { PATTERNS } from '@prismora/elements/patterns';
   import ComponentNav from '$lib/components/ComponentNav.svelte';
   import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
-  import { THEME_NAMES } from '$lib/themes';
+  import PreviewToolbar from '$lib/components/PreviewToolbar.svelte';
+  import PreviewFrame from '$lib/components/PreviewFrame.svelte';
+  import DeviceFrame from '$lib/components/DeviceFrame.svelte';
+  import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '$lib/preview';
 
-  // The stage has its own theme, surface and mode, independent of the site header controls.
-  const SURFACES = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'];
-  let stageTheme = $state('default');
-  let stageSurface = $state('flat');
-  let stageMode = $state<'site' | 'light' | 'dark'>('site');
+  // The preview has its own theme, surface and mode, independent of the site header controls. On Desktop the demo is
+  // part of this page; the Tablet and Phone previews show it in a frame of that size, where it behaves as on that device.
+  const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: 'flat', radius: '', density: '', mobile: 'native' };
+  let device = $state<Device>('desktop');
+  let options = $state<PreviewOptions>({ ...DEFAULTS });
+  /** Until a colour mode is picked in the toolbar, the stage has the site's mode. */
+  let modePicked = $state(false);
+  const stageMode = $derived(modePicked ? options.mode : undefined);
 
   let { data } = $props();
   const api = $derived(data.api);
   const entry = $derived(data.entry);
 
-  const controls = $derived(
-    (entry.playground ?? [])
-      .map((n) => api.attributes.find((a: ApiAttribute) => a.name === n))
-      .filter((a): a is ApiAttribute => !!a && (a.type === 'enum' || a.type === 'boolean' || a.type === 'number' || !!entry.choices?.[a.name])),
-  );
-  /** Options of a select control: the enum's values, or the catalog's suggestions for a free-text prop. */
-  const optionsOf = (a: ApiAttribute) => (a.type === 'enum' ? a.values ?? [] : entry.choices?.[a.name] ?? []);
+  const controls = $derived(playgroundControls(entry, api));
+  const optionsOf = (a: ApiAttribute) => controlOptions(entry, a);
 
   const currentTag = $derived(entry.childOf ?? api.tag);
 
@@ -63,7 +64,11 @@
 
   // Apply only what the user changed, so the demo's other instances keep their own attributes until a control is used.
   const start = $derived(initial());
-  const markup = $derived(applyAttrs(entry.demo, api.tag, Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k]))));
+  /** What the controls changed, the same for the demo on this page and the one in a device frame. */
+  const changedValues = $derived(Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k])));
+  const markup = $derived(applyAttrs(entry.demo, api.tag, changedValues));
+  const slug = $derived(api.tag.replace(/^pm-/, ''));
+  const fullScreen = $derived(`/components/${slug}/preview?${new URLSearchParams([...(Object.entries(options).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues)])}`);
   /** Short summary as the intro; the details get their own section below the demo. */
   const doc = $derived(splitDoc(api.description));
   let fw = $state<Framework>('html');
@@ -86,35 +91,25 @@
     <h1>{pascalName(api.tag)} <code class="pm-text-lg pm-muted">&lt;{api.tag}&gt;</code></h1>
     <p class="lead">{@html inlineMd(doc.summary)}</p>
 
+    <PreviewToolbar bind:device bind:options bind:picked={modePicked} defaults={DEFAULTS} {fullScreen} layoutOnNarrow={false} />
     <section class="playground" aria-label="Live playground">
-      <div class="demo-box stage" data-theme={stageTheme} data-surface={stageSurface}
-        data-mode={stageMode === 'site' ? undefined : stageMode}>
-        {#key markup}
-          <div class="pm-cluster demo-content">{@html markup}</div>
-        {/key}
-      </div>
+      {#if device === 'desktop'}
+        <div class="demo-box stage" data-theme={options.theme} data-surface={options.surface || undefined}
+          data-radius={options.radius || undefined} data-density={options.density || undefined} data-mode={stageMode}>
+          {#key markup}
+            <div class="pm-cluster demo-content">{@html markup}</div>
+          {/key}
+        </div>
+      {:else}
+        <div class="device-stage">
+          {#key api.tag}
+            <DeviceFrame {device} mode={options.mode} theme={options.theme}>
+              <PreviewFrame src="/components/{slug}/preview" title="{pascalName(api.tag)} on a {device}" {options} values={changedValues} />
+            </DeviceFrame>
+          {/key}
+        </div>
+      {/if}
       <form class="controls" onsubmit={(e) => e.preventDefault()}>
-          <fieldset class="stage-opts">
-            <legend class="pm-text-xs pm-muted">Preview</legend>
-            <div class="pm-field">
-              <label for="stage-theme">theme</label>
-              <select id="stage-theme" class="pm-select" data-size="sm" bind:value={stageTheme}>
-                {#each THEME_NAMES as t}<option value={t}>{t}</option>{/each}
-              </select>
-            </div>
-            <div class="pm-field">
-              <label for="stage-surface">surface</label>
-              <select id="stage-surface" class="pm-select" data-size="sm" bind:value={stageSurface}>
-                {#each SURFACES as sf}<option value={sf}>{sf}</option>{/each}
-              </select>
-            </div>
-            <div class="pm-field">
-              <label for="stage-mode">mode</label>
-              <select id="stage-mode" class="pm-select" data-size="sm" bind:value={stageMode}>
-                <option value="site">same as site</option><option value="light">light</option><option value="dark">dark</option>
-              </select>
-            </div>
-          </fieldset>
           {#if controls.length}<p class="pm-text-xs pm-muted props-h">Props
             <button type="button" id="pg-reset" class="pm-button" data-variant="ghost" data-size="sm" disabled={!changedProps} onclick={() => (values = initial())}>Reset</button></p>{/if}
           {#each controls as a}
@@ -143,8 +138,14 @@
               </label>
             {/if}
           {/each}
+          {#if !controls.length}<p class="pm-text-xs pm-muted props-h">This component has no props to try here.</p>{/if}
       </form>
     </section>
+    {#if device !== 'desktop'}
+      <p class="pm-text-xs pm-muted device-hint">
+        The demo runs in a frame of a {device}'s size, so it behaves as it does there. Native app: bottom sheets, larger touch targets and swipe to close. Responsive web: the desktop patterns at that width.
+      </p>
+    {/if}
 
     <div class="fw-tabs" role="radiogroup" aria-label="Code framework">
       {#each FRAMEWORKS as f}
@@ -156,7 +157,7 @@
     {#each examples as set (set.id)}
       <h2 id={set.id}>{set.title}</h2>
       <p class="pm-muted">{@html inlineMd(set.note)}</p>
-      <div class="demo-box ex-grid" data-theme={stageTheme} data-surface={stageSurface} data-mode={stageMode === 'site' ? undefined : stageMode}>
+      <div class="demo-box ex-grid" data-theme={options.theme} data-surface={options.surface || undefined} data-radius={options.radius || undefined} data-density={options.density || undefined} data-mode={stageMode}>
         {#each set.items as item}
           <figure class="ex"><div class="ex-demo">{@html item.html}</div><figcaption><code>{item.label}</code></figcaption></figure>
         {/each}
@@ -193,17 +194,19 @@
   .desc :global(p) { margin: 0; }
   .desc :global(ul) { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--pm-space-2); }
 
-  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: var(--pm-space-4); }
+  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: var(--pm-space-4); margin-block-start: var(--pm-space-3); }
+  /* The Tablet and Phone previews: a quiet dotted backdrop with the device in the middle. */
+  .device-stage {
+    display: grid; place-items: center; overflow: hidden; block-size: clamp(26rem, 100dvh - 22rem, 48rem);
+    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl); background-color: var(--pm-color-bg-subtle);
+    background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pm-color-fg) 12%, transparent) 1px, transparent 0);
+    background-size: 20px 20px;
+  }
+  .device-hint { margin: 0; }
   @media (width < 50rem) { .playground { grid-template-columns: minmax(0, 1fr); } }
   .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; place-items: center; background: var(--pm-color-bg-canvas); color: var(--pm-color-fg); }
   .stage[data-surface='glass'], .stage[data-surface='gradient'] { background: radial-gradient(circle at 20% 20%, var(--pm-color-accent-soft), transparent 60%), radial-gradient(circle at 85% 80%, var(--pm-color-secondary-soft, var(--pm-color-accent-soft-hover)), transparent 55%), var(--pm-color-bg-canvas); }
-  .stage-opts { display: grid; gap: var(--pm-space-3); border: 0; padding: 0 0 var(--pm-space-3); margin: 0; border-block-end: 1px solid var(--pm-color-border); }
   .props-h { margin: 0; }
-  .demo-content { justify-content: center; inline-size: 100%; }
-  .demo-content > :global(:is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image)) { inline-size: min(100%, 28rem); }
-  /* Wide components fill the stage. */
-  .demo-content > :global(:is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart)) { flex: 1 1 18rem; min-inline-size: 0; }
-  .demo-content > :global(:is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner)) { flex-basis: 100%; }
   .controls { display: grid; gap: var(--pm-space-3); align-content: start; }
   .fw-tabs { display: flex; flex-wrap: wrap; max-inline-size: 100%; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); inline-size: fit-content; }
   .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }

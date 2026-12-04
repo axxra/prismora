@@ -205,6 +205,12 @@ pre.code {
   border: 1px solid var(--pm-color-border);
   max-block-size: 32rem;
 }
+/* A component's demo: on its docs page and in its preview page. */
+.demo-content { justify-content: center; inline-size: 100%; }
+.demo-content > :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image) { inline-size: min(100%, 28rem); }
+/* Wide components fill the stage. */
+.demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart) { flex: 1 1 18rem; min-inline-size: 0; }
+.demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner) { flex-basis: 100%; }
 .demo-box {
   padding: var(--pm-space-6); border: 1px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-lg);
   background:

@@ -19,8 +19,8 @@
   import { VERSION } from '@prismora/elements/version';
 
   let { data, children } = $props();
-  /** Template previews (/examples/<id>/preview) render alone, without the site chrome, inside an iframe or full screen. */
-  const bare = $derived(page.route.id === '/examples/[id]/preview');
+  /** Previews (/examples/<id>/preview, /components/<tag>/preview) render alone, without the site chrome, inside an iframe or full screen. */
+  const bare = $derived(page.route.id === '/examples/[id]/preview' || page.route.id === '/components/[tag]/preview');
   const meta = $derived(metaFor(page.url.pathname));
 
   /**

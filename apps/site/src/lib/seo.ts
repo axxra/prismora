@@ -164,8 +164,12 @@ export function metaFor(path: string): PageMeta | undefined {
   const p = path.length > 1 ? path.replace(/\/$/, '') : path;
   const found = STATIC.find((m) => m.path === p);
   if (found) return found;
-  let m = p.match(/^\/components\/([a-z-]+)$/);
-  if (m) return componentMeta(m[1]!);
+  let m = p.match(/^\/components\/([a-z-]+)(\/preview)?$/);
+  if (m) {
+    const meta = componentMeta(m[1]!);
+    // The demo alone (for device previews and full screen) is not a page of its own for search engines.
+    return meta && m[2] ? { ...meta, path: `${meta.path}/preview`, title: `${meta.heading ?? meta.title} (preview)`, noindex: true, canonical: meta.path } : meta;
+  }
   m = p.match(/^\/examples\/([a-z-]+)(\/preview)?$/);
   if (m) return exampleMeta(m[1]!, !!m[2]);
   return undefined;
