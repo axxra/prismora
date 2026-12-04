@@ -78,15 +78,6 @@
   .page { padding-block: var(--pm-space-10) var(--pm-space-12); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--pm-space-6); padding: 0; margin: 0; list-style: none; }
   .card { display: grid; gap: var(--pm-space-2); color: inherit; text-decoration: none; }
-  .shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); transition: border-color .2s, box-shadow .2s; }
-  .shot img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
-  .shot-dark { display: none !important; }
-  :global(:root[data-mode='dark']) .shot-dark { display: block !important; }
-  :global(:root[data-mode='dark']) .shot-light { display: none; }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-mode])) .shot-dark { display: block !important; }
-    :global(:root:not([data-mode])) .shot-light { display: none; }
-  }
   .card:hover .shot, .card:focus-visible .shot { border-color: var(--pm-color-accent-border-strong); box-shadow: var(--pm-elevation-3); }
   .card:focus-visible { outline: none; }
   .card:focus-visible .shot { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }

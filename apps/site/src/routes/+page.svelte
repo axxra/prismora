@@ -254,13 +254,6 @@ import { check } from '@prismora/icons';`} />
   .tpl-strip a { display: grid; gap: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
   .tpl-strip img { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-muted); transition: translate var(--pm-duration-fast), border-color var(--pm-duration-fast); }
   .tpl-strip a:hover img { translate: 0 -2px; border-color: var(--pm-color-accent-border); }
-  .shot-dark { display: none !important; }
-  :global(:root[data-mode='dark']) .shot-dark { display: block !important; }
-  :global(:root[data-mode='dark']) .shot-light { display: none; }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-mode])) .shot-dark { display: block !important; }
-    :global(:root:not([data-mode])) .shot-light { display: none; }
-  }
   .faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
   .faq summary { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }
   .faq p { margin: var(--pm-space-2) 0 0; }

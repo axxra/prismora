@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CATEGORIES, TOP_LEVEL, component, pascalName } from '$lib/api';
+  import { CATEGORIES, TOP_LEVEL, component, inlineMd, pascalName } from '$lib/api';
   import Segmented from '$lib/components/Segmented.svelte';
 
   let q = $state('');
@@ -12,6 +12,21 @@
 </script>
 
 
+
+<!-- A card shows the component itself: a screenshot of its demo (tools/build-thumbs.ts), not a live copy of all of them. -->
+{#snippet card(name: string, title: string, code: string, about: string)}
+  <li>
+    <a class="card" href="/components/{name}">
+      <div class="shot">
+        <img class="shot-light" src="/thumbs/components/{name}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+        <img class="shot-dark" src="/thumbs/components/{name}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+      </div>
+      <span class="name">{title}</span>
+      <code class="pm-text-xs pm-muted">{code}</code>
+      <span class="pm-text-sm pm-muted about">{@html inlineMd(about)}</span>
+    </a>
+  </li>
+{/snippet}
 
 <div class="pm-container pm-stack" style="--pm-gap: var(--pm-space-8); padding-block: var(--pm-space-10)">
   <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
@@ -28,32 +43,20 @@
   {#if typography}
   <section class="pm-stack" style="--pm-gap: var(--pm-space-3)">
     <h2 class="pm-text-lg">Foundations</h2>
-    <div class="pm-grid" style="--pm-grid-min: 15rem">
-      <a class="pm-card comp-link" data-size="sm" data-interactive href="/components/typography">
-        <span class="pm-card-title">Typography</span>
-        <code class="pm-text-xs pm-muted">.pm-display .pm-heading .pm-prose</code>
-        <span class="pm-text-sm pm-muted">Headings, lead, eyebrow and caption text, the size scale, wrapping and number utilities, and long-form prose.</span>
-      </a>
-      <a class="pm-card comp-link" data-size="sm" data-interactive href="/components/utilities">
-        <span class="pm-card-title">Layout and utilities</span>
-        <code class="pm-text-xs pm-muted">.pm-stack .pm-grid .pm-split</code>
-        <span class="pm-text-sm pm-muted">Stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas, choice cards and page helpers.</span>
-      </a>
-    </div>
+    <ul class="grid" role="list">
+      {@render card('typography', 'Typography', '.pm-display .pm-heading .pm-prose', 'Headings, lead, eyebrow and caption text, the size scale, wrapping and number utilities, and long-form prose.')}
+      {@render card('utilities', 'Layout and utilities', '.pm-stack .pm-grid .pm-split', 'Stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas, choice cards and page helpers.')}
+    </ul>
   </section>
   {/if}
   {#each shown as g (g.c)}
     <section class="pm-stack" style="--pm-gap: var(--pm-space-3)">
       <h2 class="pm-text-lg">{g.c} <span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
-      <div class="pm-grid" style="--pm-grid-min: 15rem">
+      <ul class="grid" role="list">
         {#each g.items as e (e.tag)}
-          <a class="pm-card comp-link" data-size="sm" data-interactive href="/components/{e.tag.replace(/^pm-/, '')}">
-            <span class="pm-card-title">{pascalName(e.tag)}</span>
-            <code class="pm-text-xs pm-muted">&lt;{e.tag}&gt;</code>
-            <span class="pm-text-sm pm-muted">{component(e.tag)?.description.split('\n')[0]}</span>
-          </a>
+          {@render card(e.tag.replace(/^pm-/, ''), pascalName(e.tag), `<${e.tag}>`, component(e.tag)?.description.split('\n')[0] ?? '')}
         {/each}
-      </div>
+      </ul>
     </section>
   {/each}
   {#if !total && !typography}<p class="pm-muted">No components match “{q}”. Try the search in the header (Ctrl K) for docs and templates.</p>{/if}
@@ -62,5 +65,13 @@
 <style>
   .filters { align-items: center; }
   .find { flex: 1 1 14rem; max-inline-size: 22rem; }
-  .comp-link { text-decoration: none; color: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-6) var(--pm-space-5); padding: 0; margin: 0; list-style: none; }
+  .card { display: grid; gap: var(--pm-space-1); align-content: start; color: inherit; text-decoration: none; }
+  .card .shot { margin-block-end: var(--pm-space-2); }
+  .name { font-weight: var(--pm-font-weight-semibold); }
+  .card code { justify-self: start; }
+  .about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .card:hover .shot, .card:focus-visible .shot { border-color: var(--pm-color-accent-border-strong); box-shadow: var(--pm-elevation-3); }
+  .card:focus-visible { outline: none; }
+  .card:focus-visible .shot { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 </style>

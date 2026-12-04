@@ -384,11 +384,13 @@ describe('site', () => {
   test('light / dark / system switch sets the colour mode', async () => {
     const { page, errors, close } = await open('/');
     try {
+      // The mode changes inside a view transition, which starts later in WebKit than a fixed pause allows for.
+      const mode = (want: string | undefined) => page.waitForFunction((w) => document.documentElement.dataset.mode === w, want, { timeout: 5000 }).catch(() => undefined);
       await page.getByRole('radio', { name: 'Dark' }).check();
-      await page.waitForTimeout(500);
+      await mode('dark');
       expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
       await page.getByRole('radio', { name: /^System/ }).check();
-      await page.waitForTimeout(500);
+      await mode(undefined);
       expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBeUndefined();
       expect(errors).toEqual([]);
     } finally { await close(); }

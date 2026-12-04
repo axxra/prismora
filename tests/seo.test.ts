@@ -141,3 +141,33 @@ describe('template thumbnails', () => {
     expect(html.match(/\/thumbs\/[a-z0-9-]+-light\.webp/g)?.length).toBeGreaterThan(15);
   });
 });
+
+describe('component thumbnails', () => {
+  test('every component has current light and dark thumbnails (bun run build:thumbs components)', async () => {
+    const { COMPONENT_THUMB_DIR, COMPONENT_THUMBS, FOUNDATION_THUMBS, THUMB_MODES, thumbHash } = await import('../tools/build-thumbs');
+    const manifest = JSON.parse(readFileSync(join(COMPONENT_THUMB_DIR, 'manifest.json'), 'utf8')) as Record<string, string>;
+    const stale: string[] = [];
+    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) {
+      for (const mode of THUMB_MODES) {
+        const file = join(COMPONENT_THUMB_DIR, `${c.name}-${mode}.webp`);
+        if (!existsSync(file)) { stale.push(`${c.name}-${mode}: missing`); continue; }
+        const bytes = readFileSync(file);
+        if (bytes.subarray(8, 12).toString() !== 'WEBP') stale.push(`${c.name}-${mode}: not WebP`);
+        // A hundred of them on one page: each stays small.
+        if (bytes.length > 30 * 1024) stale.push(`${c.name}-${mode}: ${(bytes.length / 1024).toFixed(0)} KB`);
+      }
+      if (manifest[c.name] !== thumbHash(c.demo)) stale.push(`${c.name}: demo changed since its thumbnail was made`);
+    }
+    expect(stale).toEqual([]);
+    expect(Object.keys(manifest).sort()).toEqual([...COMPONENT_THUMBS, ...FOUNDATION_THUMBS].map((c) => c.name).sort());
+  });
+  test('the components page shows a picture of every component, not a live copy', async () => {
+    const { COMPONENT_THUMBS, FOUNDATION_THUMBS } = await import('../tools/build-thumbs');
+    const html = readFileSync(join(SITE_BUILD, 'components.html'), 'utf8');
+    expect(html).not.toContain('<iframe');
+    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) {
+      for (const mode of ['light', 'dark']) expect(html, c.name).toContain(`/thumbs/components/${c.name}-${mode}.webp`);
+      expect(existsSync(join(SITE_BUILD, 'thumbs/components', `${c.name}-light.webp`)), c.name).toBe(true);
+    }
+  });
+});

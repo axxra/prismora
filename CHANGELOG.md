@@ -388,6 +388,10 @@ release.
 - New guide: AI responses (`/docs/ai-responses`), with a live demo that streams an answer next to the text the model
   writes.
 - Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
+- **The components page shows the components.** Each card has a picture of the component (light and dark), as the
+  templates gallery does, in place of a text-only card. The pictures are screenshots of each component's demo
+  (`bun run build:thumbs components`), about 5 KB each and loaded as they scroll into view; a test fails when a demo
+  changes without its picture.
 - **Component previews like the templates.** Every component page has the preview toolbar: Desktop, Tablet and
   Phone, native app or responsive web, light or dark, appearance (theme, surface, corners, density) and full screen.
   The Tablet and Phone previews run the demo in a frame of that size, so it behaves as on that device (a dialog is

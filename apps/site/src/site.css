@@ -331,3 +331,14 @@ pre.code {
 @media (width < 25rem) { .phone-only .seg-text { display: none; } .phone-only .mode-opt { padding-inline: 0; inline-size: 2rem; justify-content: center; } }
 /* Template previews render alone: no site grid. */
 body:has([data-pm-preview]) { display: block; }
+
+/* Gallery pictures (templates and components): a light and a dark screenshot, the one for the mode in use shown. */
+.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); transition: border-color .2s, box-shadow .2s; }
+.shot img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
+.shot-dark { display: none !important; }
+:root[data-mode='dark'] .shot-dark { display: block !important; }
+:root[data-mode='dark'] .shot-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) .shot-dark { display: block !important; }
+  :root:not([data-mode]) .shot-light { display: none; }
+}
