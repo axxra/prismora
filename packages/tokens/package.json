@@ -1,6 +1,6 @@
 {
   "name": "@prismora/tokens",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Primitive design tokens (space, radius, type, elevation, z, blur).",
   "type": "module",
