@@ -30,7 +30,7 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
       const el = row(id);
       if (!el) continue;
       if (item.unread && !item.gone) unread++;
-      el.hidden = item.gone || !shown.has(el.dataset.kind ?? '') || (want === 'unread' && !item.unread) || (want === 'read' && item.unread);
+      el.hidden = item.gone || !shown.has(el.dataset['kind'] ?? '') || (want === 'unread' && !item.unread) || (want === 'read' && item.unread);
       if (!el.hidden) visible++;
       (el.querySelector('pm-indicator') as HTMLElement & { dot: boolean }).dot = item.unread;
       const toggle = el.querySelector<HTMLElement & { label: string; iconStart: string }>('[data-action="toggle"]')!;
@@ -70,7 +70,7 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset.action!]?.(button.closest<HTMLElement>('[data-id]')?.dataset.id);
+    if (button) actions[button.dataset['action']!]?.(button.closest<HTMLElement>('[data-id]')?.dataset['id']);
   }, on);
 
   customElements.whenDefined('pm-checkbox-group').then(() => { if (!off.signal.aborted) paint(); });

@@ -60,7 +60,7 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
   }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'edit') { ref('done').hidden = true; ref('flow').hidden = false; }
     if (action === 'clear') {
       form.reset();

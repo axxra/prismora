@@ -22,6 +22,10 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - The package manager is found in workspaces (a lockfile in a parent folder) and when the CLI is started with
   `pnpm dlx`, `yarn dlx` or `bunx` in a project that has no lockfile yet.
 - A `package.json` that is not valid JSON is reported by name.
+- Angular: `init` loads the elements in a chunk of their own (`void import('@prismora/elements/define')` at the end
+  of `src/main.ts`). All of them in the first bundle passed the 1 MB limit of a new Angular project, so `ng build`
+  failed. **Migration:** in an existing Angular app, replace the `import '@prismora/elements/define';` line with
+  this one, or with one import per element you use.
 
 #### Changed
 - Without a terminal, `init` needs `--yes` to write files. Without it (also with `--json` alone) it prints the
@@ -170,6 +174,10 @@ release.
 - `pm-kanban`: tags are on their own line, with the date and owner under them.
 - React output: boolean attributes of HTML elements are written as booleans (`hidden`, not `hidden=""`).
 - The markup validator accepts a bound label (`:label`, `[label]`) on icon-only buttons.
+- Solid pages work with Solid 2. The page started its behaviour in `onMount`, which Solid 2 no longer has; it now
+  starts from the `ref` of its root element, which is the same in Solid 1 and 2.
+- The `behavior.ts` and `data.ts` of every template compile in a new Angular project. They read `dataset.name`,
+  which Angular's default `noPropertyAccessFromIndexSignature` rejects; they now read `dataset['name']`.
 
 #### Tests
 - `tests/templates.test.ts`: no template is wider than a 320, 820, 1280 or 1920 px screen, each app page highlights
@@ -177,6 +185,9 @@ release.
 - `tools/check-templates.ts` (part of `bun run typecheck`) compiles the generated React and Solid pages with their
   data and behaviour files, strictly.
 - Inline styles in templates may only go down (`packages/mcp/test/inline-styles.json`).
+- `tools/check-templates.ts` also compiles the template files with the options a new Angular project adds to
+  `strict` (`noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noImplicitOverride`,
+  `noFallthroughCasesInSwitch`).
 
 ### Components
 
@@ -220,6 +231,9 @@ release.
   to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
 - The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
   variant, not only in cards.
+- A property set before an element is defined is applied when it is defined, for every element. A framework that
+  renders before the elements load (a later chunk, or hydration) could set `collapsed` on `pm-app` or `value` on
+  `pm-editor` and see nothing happen; the elements built on Lit already handled this.
 
 ### Utilities
 

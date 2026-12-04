@@ -84,7 +84,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
       ref('files').replaceChildren(...m.files.map((file) => make('pm-tag', { iconStart: 'paperclip', textContent: file })));
       ref('files').hidden = !m.files.length;
     }
-    panes.dataset.view = m ? 'detail' : 'list';
+    panes.dataset['view'] = m ? 'detail' : 'list';
     paint();
   };
 
@@ -196,7 +196,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     archive: (m) => m && move(m, m.folder === 'archive' ? 'inbox' : 'archive'),
     delete: (m) => m && (m.folder === 'trash' ? void remove(m) : move(m, 'trash')),
     unread: (m) => { if (m) { m.read = false; read(''); } },
-    back: () => { panes.dataset.view = 'list'; },
+    back: () => { panes.dataset['view'] = 'list'; },
     refresh: () => void check(),
     compose: () => { ref<HTMLFormElement>('compose-form').reset(); void dialog.show(); },
     'cancel-compose': () => void dialog.close(),
@@ -210,12 +210,12 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
     if (!button) return;
-    const id = button.closest<HTMLElement>('[data-id]')?.dataset.id ?? openId;
-    actions[button.dataset.action!]?.(find(id));
+    const id = button.closest<HTMLElement>('[data-id]')?.dataset['id'] ?? openId;
+    actions[button.dataset['action']!]?.(find(id));
   }, on);
 
   // Side by side, the first message is open at the start; one pane at a time, the page starts on the list.
-  panes.dataset.view = 'list';
+  panes.dataset['view'] = 'list';
   if (!matchMedia('(width >= 48rem)').matches) openId = '';
   const first = find(openId);
   if (first) first.read = true;

@@ -13,7 +13,24 @@ export type Motion = 'none' | 'reduced' | 'full';
  * `HTMLElement` that is safe to extend during SSR (Node/Bun have no DOM). Classes are only
  * *declared* on the server; `define()` registers them in the browser.
  */
-export const SafeHTMLElement = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
+const NativeElement = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
+export class SafeHTMLElement extends NativeElement {
+  constructor() {
+    super();
+    // A framework may have set properties before the element was defined (elements loaded in a later chunk, or
+    // hydration). Those sit on the instance and hide the accessors: hand them to the accessors once the class is
+    // ready. (Elements built on Lit get the same from Lit.)
+    const early = Object.keys(this);
+    if (early.length) queueMicrotask(() => {
+      const self = this as unknown as Record<string, unknown>;
+      for (const key of early) {
+        const value = self[key];
+        delete self[key];
+        try { self[key] = value; } catch { /* the class only reads this one */ }
+      }
+    });
+  }
+}
 
 /** Layer order, shadow reset, tone context and utilities: shared by every shadow root (one constructable sheet). */
 export const sharedStyles = foundationCss;

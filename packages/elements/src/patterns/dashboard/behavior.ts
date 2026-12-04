@@ -61,9 +61,9 @@ export function setup(root: HTMLElement, data: DashboardData): () => void {
 
   /* ---- Loading and error states: "Refresh" shows the skeleton, then the numbers again ---- */
   const refresh = () => {
-    region.dataset.state = 'loading';
+    region.dataset['state'] = 'loading';
     clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset.state = 'ready'; show(); toast({ title: 'Overview updated', tone: 'success' }); }, 700);
+    timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); toast({ title: 'Overview updated', tone: 'success' }); }, 700);
   };
 
   /* ---- Tasks: "done" removes the row and counts down ---- */
@@ -96,12 +96,12 @@ export function setup(root: HTMLElement, data: DashboardData): () => void {
   const actions: Record<string, (el: HTMLElement) => void> = {
     refresh,
     export: exportCsv,
-    done: (el) => done(el.dataset.id ?? ''),
-    longer: () => { (ref('period') as Valued).value = '12m'; period = '12m'; region.dataset.state = 'ready'; show(); },
+    done: (el) => done(el.dataset['id'] ?? ''),
+    longer: () => { (ref('period') as Valued).value = '12m'; period = '12m'; region.dataset['state'] = 'ready'; show(); },
   };
   root.addEventListener('click', (e) => {
     const el = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (el && root.contains(el)) actions[el.dataset.action ?? '']?.(el);
+    if (el && root.contains(el)) actions[el.dataset['action'] ?? '']?.(el);
   }, on);
 
   return () => { off.abort(); clearTimeout(timer); };

@@ -56,7 +56,7 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'again' && !again.disabled) void deliver(again);
     if (action === 'other') { clearInterval(timer); show(false); email.focus(); }
   }, on);

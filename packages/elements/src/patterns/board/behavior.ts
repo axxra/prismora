@@ -44,7 +44,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     const shown = filtered();
     board.items = shown;
     list.rows = rows(shown);
-    if (region.dataset.state !== 'loading') region.dataset.state = shown.length ? 'ready' : 'empty';
+    if (region.dataset['state'] !== 'loading') region.dataset['state'] = shown.length ? 'ready' : 'empty';
     const narrowed = shown.length !== tasks.length;
     ref('summary').textContent = narrowed ? `${shown.length} of ${tasks.length} tasks` : `${tasks.length} tasks`;
     ref('clear').hidden = !narrowed;
@@ -185,7 +185,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset.action!];
+    const run = button && actions[button.dataset['action']!];
     if (run) void run();
   }, on);
 

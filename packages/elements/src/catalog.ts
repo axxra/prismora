@@ -1174,11 +1174,15 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
         opts.behavior && `  let root = $state<HTMLElement>();`, opts.behavior && `  $effect(() => (root ? setup(${args('root')}) : undefined));`,
         `</script>`, '', opts.behavior ? `<div bind:this={root} class="pm-contents">` : false, opts.behavior ? indent(body, '  ') : body, opts.behavior ? `</div>` : false);
     case 'solid':
-      return lines(opts.behavior && `import { onCleanup, onMount } from 'solid-js';`, `import type {} from '@prismora/solid'; // JSX typings`, ...elementImports, ...imports, '', ...statements, statements.length ? '' : false,
+      // Solid 1 calls its mount hook onMount and Solid 2 onSettled: starting from the element's ref works in both.
+      return lines(opts.behavior && `import { onCleanup } from 'solid-js';`, `import type {} from '@prismora/solid'; // JSX typings`, ...elementImports, ...imports, '', ...statements, statements.length ? '' : false,
         `export default function ${name}() {`,
-        opts.behavior && `  let root!: HTMLDivElement;`,
-        opts.behavior && `  onMount(() => onCleanup(setup(${args('root')})));`,
-        `  return (`, opts.behavior ? `    <div ref={root} class="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
+        opts.behavior && `  let stop: (() => void) | undefined;`,
+        opts.behavior && `  let gone = false;`,
+        opts.behavior && `  // Starts once the page is in the document (the same in Solid 1 and Solid 2).`,
+        opts.behavior && `  const start = (root: HTMLDivElement) => queueMicrotask(() => { if (!gone) stop = setup(${args('root')}); });`,
+        opts.behavior && `  onCleanup(() => { gone = true; stop?.(); });`,
+        `  return (`, opts.behavior ? `    <div ref={start} class="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
     case 'angular': {
       const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
       const template = indent(body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${'), '    ');

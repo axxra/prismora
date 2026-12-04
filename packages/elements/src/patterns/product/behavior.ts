@@ -37,7 +37,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     if (Number(quantity.value) > quantity.max) quantity.value = `${quantity.max}`;
     add.disabled = left === 0;
     add.textContent = left === 0 ? `${c.label}, ${s.label} is sold out` : 'Add to cart';
-    for (const art of root.querySelectorAll<HTMLElement>('[data-ref="photos"] .pm-art')) art.dataset.tone = c.tone;
+    for (const art of root.querySelectorAll<HTMLElement>('[data-ref="photos"] .pm-art')) art.dataset['tone'] = c.tone;
     return { c, s, left };
   };
   colour.addEventListener('pm-change', choose, on);
@@ -68,7 +68,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     const want = filter.value || 'all';
     let shown = 0;
     for (const card of list.querySelectorAll<HTMLElement>('[data-rating]')) {
-      const rating = Number(card.dataset.rating);
+      const rating = Number(card.dataset['rating']);
       card.hidden = !(want === 'all' || (want === 'low' ? rating <= 3 : rating === Number(want)));
       if (!card.hidden) shown++;
     }
@@ -109,7 +109,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
       make('p', { textContent: review.text }, 'pm-text-sm pm-muted'),
       make('span', { textContent: review.name }, 'pm-text-sm'),
     ])]);
-    card.dataset.rating = `${review.rating}`;
+    card.dataset['rating'] = `${review.rating}`;
     list.prepend(card);
     void dialog.close();
     filter.value = 'all';
@@ -129,7 +129,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset.action!]?.();
+    if (button) actions[button.dataset['action']!]?.();
   }, on);
 
   return () => off.abort();

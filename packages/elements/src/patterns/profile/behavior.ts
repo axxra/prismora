@@ -41,7 +41,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
   const showActivity = () => {
     const want = kind.value || 'all';
     ref('activity').querySelectorAll<HTMLElement>('[data-kind]').forEach((el, i) => {
-      el.hidden = (data.activity[i]!.older && !older) || (want !== 'all' && el.dataset.kind !== want);
+      el.hidden = (data.activity[i]!.older && !older) || (want !== 'all' && el.dataset['kind'] !== want);
     });
     ref('older').hidden = older;
   };
@@ -87,7 +87,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
     'close-edit': () => void edit.close(),
     save,
     message: (button) => {
-      to = button.dataset.to ?? person.name;
+      to = button.dataset['to'] ?? person.name;
       ref('message-to').textContent = to;
       Object.assign(text, { value: '', error: '' });
       void message.show();
@@ -97,7 +97,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset.action!]?.(button);
+    if (button) actions[button.dataset['action']!]?.(button);
   }, on);
   root.addEventListener('pm-copy', () => toast({ title: 'Email address copied', id: 'copied' }), on);
 

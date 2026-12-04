@@ -103,9 +103,12 @@ describe('snippet with bindings', () => {
   });
   test('Solid', () => {
     const c = page('solid');
-    expect(c).toContain("import { onCleanup, onMount } from 'solid-js';");
-    expect(c).toContain('onMount(() => onCleanup(setup(root, data)));');
-    expect(c).toContain('<div ref={root} class="pm-contents">');
+    // Not onMount (Solid 1 only) nor onSettled (Solid 2 only): the ref starts it in both.
+    expect(c).toContain("import { onCleanup } from 'solid-js';");
+    expect(c).not.toMatch(/onMount|onSettled/);
+    expect(c).toContain('const start = (root: HTMLDivElement) => queueMicrotask(() => { if (!gone) stop = setup(root, data); });');
+    expect(c).toContain('onCleanup(() => { gone = true; stop?.(); });');
+    expect(c).toContain('<div ref={start} class="pm-contents">');
     expect(c).toContain('prop:rows={orders} prop:columns={columns}');
     expect(c).toContain('{people.map((p) => (');
   });
@@ -146,7 +149,7 @@ describe('templates with data and behaviour', () => {
     }
   });
   test('every framework page imports the data and starts the behaviour in its mount hook', () => {
-    const hook = { html: 'setup(document.body, data);', react: 'useEffect(() => setup(root.current!, data), []);', vue: 'onMounted(() => { stop = setup(root.value!, data); });', svelte: '$effect(() => (root ? setup(root, data) : undefined));', solid: 'onMount(() => onCleanup(setup(root, data)));', angular: 'afterNextRender(() => { this.stop = setup(this.host.nativeElement, data); });' };
+    const hook = { html: 'setup(document.body, data);', react: 'useEffect(() => setup(root.current!, data), []);', vue: 'onMounted(() => { stop = setup(root.value!, data); });', svelte: '$effect(() => (root ? setup(root, data) : undefined));', solid: 'queueMicrotask(() => { if (!gone) stop = setup(root, data); });', angular: 'afterNextRender(() => { this.stop = setup(this.host.nativeElement, data); });' };
     for (const p of bound) {
       for (const fw of FRAMEWORKS) {
         const code = snippet(p.source!, fw, 'Page', { data: p.data, behavior: !!p.behavior });

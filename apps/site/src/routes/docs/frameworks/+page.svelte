@@ -154,6 +154,7 @@ import { PRISMORA_FORMS } from '@prismora/angular';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: \`<pm-input label="Name" [(ngModel)]="name"></pm-input>\`,
 })`} />
+<p>A new Angular project allows 1&nbsp;MB for its first bundle, and every element at once is larger than that. So <code>prismora init</code> ends <code>src/main.ts</code> with <code>void import('@prismora/elements/define')</code>, which loads the elements in a chunk of their own after the app starts. For the smallest app, replace that line with one import per element you use, as above.</p>
 
 <h2>Astro, Qwik, Lit, plain HTML, Bun</h2>
 <Code code={`---

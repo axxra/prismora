@@ -33,7 +33,7 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
     const down = make('pm-toggle', { size: 'sm', label: 'Bad answer' }, { slot: 'actions', 'data-feedback': 'down' });
     up.append(icon('thumbs-up'));
     down.append(icon('thumbs-down'));
-    bubble.dataset.prompt = prompt;
+    bubble.dataset['prompt'] = prompt;
     bubble.append(
       make('pm-copy-button', { value: text, size: 'sm', variant: 'ghost', label: 'Copy the answer' }, { slot: 'actions' }),
       up, down,
@@ -44,7 +44,7 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   const say = (prompt: string, again = false) => {
     const question = prompt.trim();
     if (!question || stop) return;
-    region.dataset.state = 'ready';
+    region.dataset['state'] = 'ready';
     if (!again) thread.append(make('pm-chat-message', { from: 'me', name: 'You', textContent: question }));
     const bubble = make('pm-chat-message', { from: 'them', name: 'Assistant', variant: 'plain', streaming: true }) as unknown as Bubble;
     const body = document.createElement('span');
@@ -69,25 +69,25 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   thread.addEventListener('pm-change', (e) => {
     const toggle = (e.target as Element).closest<HTMLElement & { pressed: boolean }>('[data-feedback]');
     if (!toggle?.pressed) return;
-    const other = toggle.parentElement!.querySelector<HTMLElement & { pressed: boolean }>(`[data-feedback="${toggle.dataset.feedback === 'up' ? 'down' : 'up'}"]`);
+    const other = toggle.parentElement!.querySelector<HTMLElement & { pressed: boolean }>(`[data-feedback="${toggle.dataset['feedback'] === 'up' ? 'down' : 'up'}"]`);
     if (other) other.pressed = false;
     toast({ title: 'Thanks for the feedback', id: 'feedback' });
   }, on);
 
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const action = button?.dataset.action;
-    if (action === 'suggest') say(button!.dataset.prompt ?? '');
+    const action = button?.dataset['action'];
+    if (action === 'suggest') say(button!.dataset['prompt'] ?? '');
     if (action === 'retry' && !stop) {
       const bubble = button!.closest<HTMLElement>('pm-chat-message')!;
-      const prompt = bubble.dataset.prompt ?? '';
+      const prompt = bubble.dataset['prompt'] ?? '';
       bubble.remove();
       say(prompt, true);
     }
     if (action === 'new') {
       stop?.();
       thread.replaceChildren();
-      region.dataset.state = 'empty';
+      region.dataset['state'] = 'empty';
       composer.focus();
     }
   }, on);

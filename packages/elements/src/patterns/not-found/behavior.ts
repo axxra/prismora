@@ -35,7 +35,7 @@ export function setup(root: HTMLElement, data: NotFoundData): () => void {
   ref<HTMLFormElement>('form').addEventListener('submit', (e) => { e.preventDefault(); show(); }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'back') history.back();
     if (action === 'report') {
       Object.assign(ref('report'), { disabled: true, textContent: 'Reported. Thank you.' });

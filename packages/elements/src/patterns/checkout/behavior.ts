@@ -99,7 +99,7 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
     else steps.current = step;
   }, on);
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'back') go(Math.max(0, step - 1));
     if (action === 'edit') go(0);
   }, on);

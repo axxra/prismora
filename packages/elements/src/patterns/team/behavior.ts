@@ -61,11 +61,11 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
   const inviteDialog = ref<PmDialog>('invite-dialog');
   const row = (invite: Invitation) => {
     const item = Object.assign(document.createElement('pm-list-item'), { iconStart: 'mail', heading: invite.email, description: `${invite.sent} as ${invite.role}` });
-    item.dataset.id = invite.id;
+    item.dataset['id'] = invite.id;
     for (const [action, label, tone] of [['resend', 'Send again', 'neutral'], ['revoke', 'Withdraw', 'danger']] as const) {
       const button = Object.assign(document.createElement('pm-button'), { size: 'sm', variant: 'ghost', tone, textContent: label });
       button.slot = 'end';
-      button.dataset.action = action;
+      button.dataset['action'] = action;
       item.append(button);
     }
     return item;
@@ -105,7 +105,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     'send-invite': send,
     resend: (button) => {
       const item = button.closest<HTMLElement & { description: string }>('[data-id]')!;
-      const invite = open.find((i) => i.id === item.dataset.id);
+      const invite = open.find((i) => i.id === item.dataset['id']);
       if (!invite) return;
       invite.sent = 'Invited just now';
       item.description = `${invite.sent} as ${invite.role}`;
@@ -113,7 +113,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     },
     revoke: (button) => {
       const item = button.closest<HTMLElement>('[data-id]')!;
-      const invite = open.find((i) => i.id === item.dataset.id);
+      const invite = open.find((i) => i.id === item.dataset['id']);
       if (!invite) return;
       open = open.filter((i) => i !== invite);
       item.remove();
@@ -145,7 +145,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset.action!]?.(button);
+    if (button) void actions[button.dataset['action']!]?.(button);
   }, on);
 
   return () => off.abort();

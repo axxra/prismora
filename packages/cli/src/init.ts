@@ -617,7 +617,14 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       if (styles) { if (!read(styles).includes(MARK)) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
       else manual('Add to your global stylesheet:', lines.join('\n'));
       const main = first(p.cwd, [`src/main.${ext}`, 'src/main.ts']);
-      if (main && !read(main).includes('@prismora/elements')) edit(main, addImports(read(main), [`import '@prismora/elements/define';`]), 'register the elements');
+      // Every element at once is larger than the 1 MB a new Angular project allows for its first bundle, so they
+      // load in a chunk of their own, after the app starts.
+      if (main && !read(main).includes('@prismora/elements')) {
+        const src = read(main);
+        const eol = src.includes('\r\n') ? '\r\n' : '\n';
+        const lines = ['// Every Prismora element, in a chunk of its own. For the smallest app, replace this with one import per element', "// you use at the top of this file, e.g. import '@prismora/elements/button';", "void import('@prismora/elements/define');"];
+        edit(main, `${src.trimEnd()}${eol}${eol}${lines.join(eol)}${eol}`, 'register the elements (in their own chunk)');
+      }
       const index = first(p.cwd, ['src/index.html']);
       if (index) edit(index, patchHtml(read(index), o), 'no-flash theme script in <head>');
       manual('In standalone components add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/angular.');

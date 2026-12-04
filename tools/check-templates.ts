@@ -33,7 +33,10 @@ for (const fw of ['react', 'solid'] as const) {
   write(fw, 'tsconfig.json', JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true, skipLibCheck: true,
-      noUncheckedIndexedAccess: true, verbatimModuleSyntax: true, allowImportingTsExtensions: true, types: [],
+      noUncheckedIndexedAccess: true, 
+      // What a new Angular project turns on, on top of `strict`: the files a project receives must pass these too.
+      noPropertyAccessFromIndexSignature: true, noImplicitReturns: true, noImplicitOverride: true, noFallthroughCasesInSwitch: true,
+      verbatimModuleSyntax: true, allowImportingTsExtensions: true, types: [],
       jsx: fw === 'react' ? 'react-jsx' : 'preserve', ...(fw === 'solid' ? { jsxImportSource: 'solid-js' } : {}),
     },
     include: ['**/*.ts', '**/*.tsx'],
@@ -43,8 +46,10 @@ for (const fw of ['react', 'solid'] as const) {
 let failed = false;
 for (const fw of ['react', 'solid']) {
   const r = Bun.spawnSync(['bunx', 'tsc', '-p', dirOf(fw)], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
-  const out = `${r.stdout.toString()}${r.stderr.toString()}`.trim();
-  if (r.exitCode !== 0) { failed = true; console.error(`templates (${fw}):\n${out}`); }
+  // The extra strict rules are checked for the files a project receives (they are compiled with the
+  // project's own settings), not for the library sources this check happens to read through the workspace.
+  const out = `${r.stdout.toString()}${r.stderr.toString()}`.trim().split('\n').filter((line) => !(/TS(4111|7030|4114|7029)\b/.test(line) && !line.includes('.template-check/'))).join('\n').trim();
+  if (out) { failed = true; console.error(`templates (${fw}):\n${out}`); }
   else rmSync(dirOf(fw), { recursive: true, force: true });
 }
 if (failed) process.exit(1);

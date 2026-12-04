@@ -46,14 +46,14 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
     openId = id;
     c.unread = 0;
     preview(c);
-    for (const el of list.querySelectorAll<HTMLElement & { selected: boolean }>('[data-id]')) el.selected = el.dataset.id === id;
+    for (const el of list.querySelectorAll<HTMLElement & { selected: boolean }>('[data-id]')) el.selected = el.dataset['id'] === id;
     Object.assign(ref('who'), { name: c.name, status: c.status });
     ref('name').textContent = c.name;
     ref('about').textContent = c.about;
     (ref('mute') as HTMLElement & { pressed: boolean }).pressed = c.muted;
     (ref('composer') as HTMLElement & { label: string }).label = `Message ${c.name}`;
     thread.replaceChildren(...c.messages.map(bubble));
-    panes.dataset.view = 'detail';
+    panes.dataset['view'] = 'detail';
   };
   list.addEventListener('pm-select', (e) => open((e as CustomEvent<{ value: string }>).detail.value), on);
 
@@ -93,7 +93,7 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
       const reply: Message = { from: 'them', name: who, time: clock(), text: answer, status: '' };
       c.messages.push(reply);
       c.time = reply.time;
-      if (openId === c.id && panes.dataset.view !== 'list') thread.append(bubble(reply));
+      if (openId === c.id && panes.dataset['view'] !== 'list') thread.append(bubble(reply));
       else { c.unread++; if (!c.muted) toast({ title: c.name, description: answer, id: `chat-${c.id}` }); }
       preview(c, true);
     });
@@ -108,7 +108,7 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
     toast({ title: c.muted ? `${c.name} is muted` : `${c.name} is no longer muted`, id: 'mute' });
   }, on);
   root.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('[data-action="back"]')) panes.dataset.view = 'list';
+    if ((e.target as Element).closest('[data-action="back"]')) panes.dataset['view'] = 'list';
   }, on);
 
   // A wide screen starts with the first conversation open; a phone starts on the list.

@@ -61,10 +61,10 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     const role = ref<Field>('role').value || data.role;
     invites.push({ email, role });
     const item = Object.assign(document.createElement('pm-list-item'), { heading: email, description: labelOf(data.roles, role), iconStart: 'mail' });
-    item.dataset.email = email;
+    item.dataset['email'] = email;
     const remove = Object.assign(document.createElement('pm-button'), { variant: 'ghost', tone: 'neutral', size: 'sm', icon: true, iconStart: 'x', label: `Remove ${email}` });
     remove.slot = 'end';
-    remove.dataset.action = 'remove';
+    remove.dataset['action'] = 'remove';
     item.append(remove);
     list.append(item);
     invite.value = '';
@@ -130,12 +130,12 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   }, on);
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const action = button?.dataset.action;
+    const action = button?.dataset['action'];
     if (action === 'back') go(Math.max(0, step - 1));
     if (action === 'add') add();
     if (action === 'remove') {
       const item = button!.closest<HTMLElement>('[data-email]')!;
-      invites.splice(invites.findIndex((i) => i.email === item.dataset.email), 1);
+      invites.splice(invites.findIndex((i) => i.email === item.dataset['email']), 1);
       item.remove();
       showInvites();
     }

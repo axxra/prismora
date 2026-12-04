@@ -44,7 +44,7 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     const rows = filtered();
     table.rows = rows;
     table.page = 1;
-    if (region.dataset.state !== 'loading' && region.dataset.state !== 'error') region.dataset.state = rows.length ? 'ready' : 'empty';
+    if (region.dataset['state'] !== 'loading' && region.dataset['state'] !== 'error') region.dataset['state'] = rows.length ? 'ready' : 'empty';
     const narrowed = rows.length !== orders.length;
     ref('summary').textContent = narrowed ? `${rows.length} of ${orders.length} orders` : `${orders.length} orders`;
     ref('clear').hidden = !narrowed;
@@ -58,9 +58,9 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
 
   /* ---- Loading and error states: "Refresh" shows the skeleton, then the rows again ---- */
   const refresh = () => {
-    region.dataset.state = 'loading';
+    region.dataset['state'] = 'loading';
     clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset.state = 'ready'; apply(); }, 700);
+    timer = setTimeout(() => { region.dataset['state'] = 'ready'; apply(); }, 700);
   };
 
   /* ---- Selection and bulk actions ---- */
@@ -140,7 +140,7 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset.action!];
+    const run = button && actions[button.dataset['action']!];
     if (run) void run();
   }, on);
 

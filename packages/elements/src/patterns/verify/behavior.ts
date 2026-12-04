@@ -95,7 +95,7 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset.action!]?.();
+    if (button) void actions[button.dataset['action']!]?.();
   }, on);
 
   return () => { off.abort(); clearInterval(timer); };

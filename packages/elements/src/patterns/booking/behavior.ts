@@ -77,7 +77,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
   form.addEventListener('pm-input', (e) => { const field = e.target as Field; if (field.error) field.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'again') {
       time = '';
       showSlots();

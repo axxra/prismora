@@ -58,7 +58,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
 
   root.addEventListener('click', (e) => {
     const target = e.target as Element;
-    const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+    const action = target.closest<HTMLElement>('[data-action]')?.dataset['action'];
     if (action === 'older') { older = true; show(); }
     if (action === 'clear') { kind.value = 'all'; search.value = ''; show(); }
     if (action === 'unsubscribe') { ref('subscribed').hidden = true; form.hidden = false; email.focus(); }
@@ -70,7 +70,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
       kind.value = 'all';
       search.value = '';
       show();
-      const heading = root.querySelector<HTMLElement>(`[data-version="${jump.dataset.jump}"]`);
+      const heading = root.querySelector<HTMLElement>(`[data-version="${jump.dataset['jump']}"]`);
       heading?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   }, on);

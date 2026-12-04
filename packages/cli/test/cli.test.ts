@@ -123,7 +123,10 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     expect: ['prismora.json', 'prismora.theme.ts', 'src/index.html', 'src/main.ts', 'src/prismora.theme.css', 'src/styles.css'],
     check: (d) => {
       expect(read(d, 'src/styles.css')).toStartWith("@import '@prismora/css/foundation.css';\n@import '@prismora/fonts/pairing-inter.css';\n@import './prismora.theme.css';\n");
-      expect(read(d, 'src/main.ts')).toStartWith("import '@prismora/elements/define';");
+      // Not a static import: every element at once would pass Angular's 1 MB limit for the first bundle.
+      expect(read(d, 'src/main.ts')).toStartWith("import { bootstrapApplication } from '@angular/platform-browser';\n");
+      expect(read(d, 'src/main.ts')).toEndWith("void import('@prismora/elements/define');\n");
+      expect(read(d, 'src/main.ts')).not.toContain("import '@prismora/elements/define'");
     },
   },
   {

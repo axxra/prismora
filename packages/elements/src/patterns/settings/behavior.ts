@@ -25,7 +25,7 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
 
   /* ---- Profile: checked on save, with unsaved changes shown ---- */
   let stored: Profile = { ...data.profile };
-  const fields = Object.fromEntries(all<Field>('[data-field]').map((el) => [el.dataset.field!, el])) as Record<'name' | 'username' | 'email' | 'bio', Field>;
+  const fields = Object.fromEntries(all<Field>('[data-field]').map((el) => [el.dataset['field']!, el])) as Record<'name' | 'username' | 'email' | 'bio', Field>;
   const changed = () => (Object.keys(fields) as (keyof typeof fields)[]).some((key) => fields[key].value !== stored[key]);
   const showProfile = () => {
     ref('shown-name').textContent = stored.name;
@@ -64,7 +64,7 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   }, on);
 
   /* ---- Preferences: saved as they change; the preview shows the result ---- */
-  const prefs = Object.fromEntries(all<Field>('[data-pref]').map((el) => [el.dataset.pref!, el])) as Record<'language' | 'zone' | 'hour', Field>;
+  const prefs = Object.fromEntries(all<Field>('[data-pref]').map((el) => [el.dataset['pref']!, el])) as Record<'language' | 'zone' | 'hour', Field>;
   const showPreview = () => {
     ref('preview').textContent = preview(prefs.language.value || stored.language, prefs.zone.value || stored.zone, prefs.hour.value || stored.hour);
   };
@@ -164,10 +164,10 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
     },
     'add-passkey': () => {
       const item = Object.assign(document.createElement('pm-list-item'), { iconStart: 'fingerprint', heading: `This device ${++keys}`, description: 'Added just now' });
-      item.dataset.id = `k${keys}`;
+      item.dataset['id'] = `k${keys}`;
       const button = Object.assign(document.createElement('pm-button'), { size: 'sm', variant: 'ghost', tone: 'neutral', textContent: 'Remove' });
       button.slot = 'end';
-      button.dataset.action = 'remove-passkey';
+      button.dataset['action'] = 'remove-passkey';
       item.append(button);
       ref('passkeys').append(item);
       // Ask your server for a challenge, then call navigator.credentials.create({ publicKey }) with it.
@@ -187,7 +187,7 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
       saved('Signed out everywhere else');
     },
     export: () => {
-      const choices = Object.fromEntries(switches.map((s) => [`${s.dataset.event}.${s.dataset.channel}`, s.checked]));
+      const choices = Object.fromEntries(switches.map((s) => [`${s.dataset['event']}.${s.dataset['channel']}`, s.checked]));
       const file = new Blob([JSON.stringify({ profile: stored, notifications: choices }, null, 2)], { type: 'application/json' });
       const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: 'my-data.json' });
       link.click();
@@ -204,7 +204,7 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset.action!]?.(button);
+    if (button) void actions[button.dataset['action']!]?.(button);
   }, on);
 
   return () => off.abort();

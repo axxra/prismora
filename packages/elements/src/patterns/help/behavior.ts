@@ -40,7 +40,7 @@ export function setup(root: HTMLElement, data: HelpData): () => void {
 
   const actions: Record<string, (button: HTMLElement) => void> = {
     category: (button) => {
-      category = button.dataset.category ?? '';
+      category = button.dataset['category'] ?? '';
       search.value = '';
       show();
       // The list replaces the topics: move focus to its heading so a screen reader says where it is.
@@ -49,14 +49,14 @@ export function setup(root: HTMLElement, data: HelpData): () => void {
     all: () => { category = ''; search.value = ''; show(); },
     helpful: (button) => {
       const row = button.parentElement!;
-      const yes = button.dataset.answer === 'yes';
+      const yes = button.dataset['answer'] === 'yes';
       row.querySelector('[data-thanks]')!.textContent = yes ? 'Thanks for telling us.' : 'Sorry about that. We will improve this answer. Support is below if you need a person.';
       for (const other of row.querySelectorAll<HTMLElement>('[data-action="helpful"]')) other.hidden = true;
     },
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset.action!]?.(button);
+    if (button) actions[button.dataset['action']!]?.(button);
   }, on);
 
   return () => off.abort();

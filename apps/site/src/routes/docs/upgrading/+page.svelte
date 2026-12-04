@@ -53,6 +53,14 @@ import '@prismora/elements/button';
 @Component({ selector: 'app-root', schemas: [CUSTOM_ELEMENTS_SCHEMA], template: '<pm-button>Save</pm-button>' })
 export class App {}`} />
 
+<h3 id="v0-2-angular-size">Angular: <code>ng build</code> stops at the 1&nbsp;MB limit</h3>
+<p>
+  There are more elements in 0.2, and all of them in the first bundle is more than a new Angular project allows. If
+  <code>src/main.ts</code> has <code>import '@prismora/elements/define';</code>, replace it with this line at the end
+  of the file (what <code>prismora init</code> now writes), or with one import per element you use.
+</p>
+<Code code={`void import('@prismora/elements/define');`} lang="js" />
+
 <h3 id="v0-2-icons">Icons look slightly different</h3>
 <p>
   Every icon is now the Lucide drawing of the same name. All names from 0.1 still exist, so nothing breaks, but

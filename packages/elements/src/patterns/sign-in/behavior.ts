@@ -93,7 +93,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset.action!];
+    const run = button && actions[button.dataset['action']!];
     if (run) void run();
   }, on);
 

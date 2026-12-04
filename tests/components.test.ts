@@ -764,6 +764,35 @@ describe('components', () => {
     expect(out).toEqual({ menu: 'none', dialog: 'none', defined: false });
   });
 
+  test('a property set before the element is defined is applied when it is defined', async () => {
+    // What a framework does when the elements load in a later chunk: it renders the tags and sets properties first.
+    const out = await page.evaluate(async () => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const inner = frame.contentDocument!;
+      inner.body.innerHTML = '<pm-app><main class="pm-app-content"></main></pm-app><pm-editor label="Notes"></pm-editor><pm-input label="Name"></pm-input>';
+      const app = inner.querySelector('pm-app') as HTMLElement & { collapsed: boolean };
+      const editor = inner.querySelector('pm-editor') as HTMLElement & { value: string };
+      const input = inner.querySelector('pm-input') as HTMLElement & { value: string };
+      app.collapsed = true;
+      editor.value = '<p>Written early</p>';
+      input.value = 'Ada';
+      for (const script of document.querySelectorAll<HTMLScriptElement>('script[src]')) {
+        const copy = inner.createElement('script');
+        copy.type = script.type;
+        copy.src = script.src;
+        inner.head.append(copy);
+      }
+      const registry = frame.contentWindow!.customElements;
+      await Promise.all(['pm-app', 'pm-editor', 'pm-input'].map((tag) => registry.whenDefined(tag)));
+      await new Promise((done) => setTimeout(done, 100));
+      const result = { collapsed: app.hasAttribute('collapsed'), editor: editor.value, input: input.value, own: [app, editor].some((el) => Object.keys(el).some((key) => key === 'collapsed' || key === 'value')) };
+      frame.remove();
+      return result;
+    });
+    expect(out).toEqual({ collapsed: true, editor: '<p>Written early</p>', input: 'Ada', own: false });
+  });
+
   test('an error that is cleared while typing disappears at once, not at the next update', async () => {
     const out = await page.evaluate(async () => {
       const host = document.createElement('main');

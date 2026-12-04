@@ -49,7 +49,7 @@ export function setup(root: HTMLElement, data: CartData): () => void {
   /* ---- Quantities ---- */
   list.addEventListener('pm-change', (e) => {
     const input = (e.target as Element).closest<Field>('[data-quantity]');
-    const line = state.find((l) => l.id === input?.closest<HTMLElement>('[data-id]')?.dataset.id);
+    const line = state.find((l) => l.id === input?.closest<HTMLElement>('[data-id]')?.dataset['id']);
     if (!input || !line) return;
     line.quantity = Math.max(1, Math.min(line.max, Math.round(Number(input.value)) || 1));
     if (`${line.quantity}` !== input.value) input.value = `${line.quantity}`;
@@ -86,11 +86,11 @@ export function setup(root: HTMLElement, data: CartData): () => void {
       const line = state.find((l) => l.id === id)!;
       line.place = 'saved';
       const item = Object.assign(document.createElement('pm-list-item'), { heading: line.name, description: `${line.variant} · ${money(line.price)}` });
-      item.dataset.id = id;
+      item.dataset['id'] = id;
       for (const [action, label, variant] of [['restore', 'Move to cart', 'outline'], ['remove', 'Remove', 'ghost']] as const) {
         const button = Object.assign(document.createElement('pm-button'), { size: 'sm', variant, tone: 'neutral', textContent: label });
         button.slot = 'end';
-        button.dataset.action = action;
+        button.dataset['action'] = action;
         item.append(button);
       }
       saved.append(item);
@@ -104,8 +104,8 @@ export function setup(root: HTMLElement, data: CartData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const id = button?.closest<HTMLElement>('[data-id]')?.dataset.id;
-    if (button && id) actions[button.dataset.action!]?.(id);
+    const id = button?.closest<HTMLElement>('[data-id]')?.dataset['id'];
+    if (button && id) actions[button.dataset['action']!]?.(id);
   }, on);
 
   return () => off.abort();

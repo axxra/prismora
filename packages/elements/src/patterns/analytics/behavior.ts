@@ -79,9 +79,9 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
     pages();
   };
   const load = () => {
-    region.dataset.state = 'loading';
+    region.dataset['state'] = 'loading';
     clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset.state = 'ready'; show(); }, 500);
+    timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); }, 500);
   };
   ref('period').addEventListener('pm-change', () => { period = value('period') as PeriodId; load(); }, on);
   ref('compare').addEventListener('pm-change', show, on);
@@ -93,7 +93,7 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button && root.contains(button)) actions[button.dataset.action ?? '']?.();
+    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => { off.abort(); clearTimeout(timer); };
