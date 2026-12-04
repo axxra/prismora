@@ -10,9 +10,9 @@
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, type Page, chromium } from 'playwright-core';
+import { type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { PATTERNS, PATTERN_ROUTES } from '../packages/elements/src/patterns';
-import { serve } from './serve';
+import { BROWSER, launch, serve } from './serve';
 
 setDefaultTimeout(60_000);
 let browser: Browser;
@@ -22,7 +22,7 @@ const contexts: BrowserContext[] = [];
 
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '../apps/site/build'));
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
+  browser = await launch();
 });
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
@@ -32,8 +32,10 @@ async function open(id: string, width: number, query = '', height = 800): Promis
   contexts.push(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
-  page.on('pageerror', (e) => errors.push(`${id} ${width}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(`${id} ${width}: ${m.text()}`); });
+  page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message}`); });
+  // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted/;
+  page.on('console', (m) => { if (m.type() === 'error' && !left.test(m.text())) errors.push(`${id} ${width}: ${m.text()}`); });
   await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
   await page.waitForTimeout(200);
@@ -43,12 +45,14 @@ const done = async (page: Page) => { await page.context().close(); };
 
 /** Elements whose right edge is past the viewport (scroll lanes and their content do not count). */
 const overflow = (page: Page) => page.evaluate(() => {
-  const wide = document.documentElement.scrollWidth - innerWidth;
+  // The layout width, not innerWidth: Chrome's phone emulation widens innerWidth to the content, which hides an overflow.
+  const screen = document.documentElement.clientWidth;
+  const wide = document.documentElement.scrollWidth - screen;
   if (wide <= 1) return [];
   const out: string[] = [];
   for (const el of document.querySelectorAll<HTMLElement>('[data-pm-preview] *')) {
     const r = el.getBoundingClientRect();
-    if (r.width && r.right > innerWidth + 1 && !el.closest('.pm-scroll-x, .pm-table-scroll, [data-scroll]')) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''} +${Math.round(r.right - innerWidth)}px`);
+    if (r.width && r.right > screen + 1 && !el.closest('.pm-scroll-x, .pm-table-scroll, [data-scroll], pm-segmented')) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''} +${Math.round(r.right - screen)}px`);
     if (out.length >= 4) break;
   }
   return out.length ? out : [`document is ${wide}px wider than the screen`];
@@ -979,7 +983,7 @@ describe('chat and assistant: every control works', () => {
     await done(phone);
   });
 
-  test('assistant: suggestions, a streamed answer that can be stopped, feedback, try again, new chat', async () => {
+  test('assistant: suggestions, a streamed answer with components that can be stopped, feedback, try again, follow-up questions, new chat', async () => {
     const page = await open('assistant', 1280);
     const messages = () => page.locator('[data-ref="thread"] pm-chat-message').count();
     const idle = () => page.waitForFunction(() => !(document.querySelector('[data-ref="composer"]') as HTMLElement & { busy: boolean }).busy, undefined, { timeout: 8000 });
@@ -988,20 +992,23 @@ describe('chat and assistant: every control works', () => {
     await page.locator('[data-ref="chips"] [data-action="suggest"]', { hasText: 'Growth by country' }).click();
     expect(await messages()).toBe(4);
     await idle();
-    expect(await last().locator('span').first().innerText()).toContain('Germany and Brazil');
+    expect(await last().locator('pm-ai-response').innerText()).toContain('Germany and Brazil');
+    // The answer is drawn as components, not as the text the model wrote.
+    expect(await last().locator('pm-ai-response pm-chart').count()).toBe(1);
+    expect(await last().locator('pm-ai-response').innerText()).not.toContain('"type"');
     await last().locator('[data-feedback="up"]').click();
     await last().locator('[data-feedback="down"]').click();
     expect(await last().locator('[data-feedback="up"]').evaluate((el) => (el as HTMLElement & { pressed: boolean }).pressed)).toBe(false);
     await last().locator('[data-action="retry"]').click();
     await idle();
     expect(await messages()).toBe(4);
-    expect(await last().locator('span').first().innerText()).toMatch(/^Looking at it again/);
+    expect(await last().locator('pm-ai-response').innerText()).toMatch(/^Looking at it again/);
 
     await page.locator('[data-ref="composer"] textarea').fill('Show the top products this month.');
     await page.locator('[data-ref="composer"] textarea').press('Enter');
     await page.locator('[data-ref="composer"]').getByRole('button', { name: 'Stop' }).click();
     await idle();
-    expect((await last().locator('span').first().innerText()).length).toBeLessThan(120);
+    expect((await last().locator('pm-ai-response').innerText()).length).toBeLessThan(120);
 
     await page.locator('[data-action="new"]').click();
     expect(await messages()).toBe(0);
@@ -1009,7 +1016,12 @@ describe('chat and assistant: every control works', () => {
     await page.locator('[data-ref="ideas"] pm-list-item').nth(3).click();
     expect(await messages()).toBe(2);
     await idle();
-    expect(await last().locator('span').first().innerText()).toContain('Here is a draft');
+    expect(await last().locator('pm-ai-response').innerText()).toContain('Here is a draft');
+    // A follow-up question of the answer asks the next question.
+    await last().locator('pm-ai-response pm-button', { hasText: 'Show the top products this month.' }).click();
+    expect(await messages()).toBe(4);
+    await idle();
+    expect(await last().locator('pm-ai-response pm-table').count()).toBe(1);
     await done(page);
   });
 });

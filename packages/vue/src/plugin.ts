@@ -2,6 +2,7 @@
 
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
+import { AiResponse } from './components/AiResponse';
 import { Alert } from './components/Alert';
 import { App } from './components/App';
 import { AppBar } from './components/AppBar';
@@ -124,6 +125,7 @@ export const Prismora = {
   install(app: { component: (n: string, c: unknown) => void }) {
     app.component('PmAccordion', Accordion);
     app.component('PmAccordionItem', AccordionItem);
+    app.component('PmAiResponse', AiResponse);
     app.component('PmAlert', Alert);
     app.component('PmApp', App);
     app.component('PmAppBar', AppBar);

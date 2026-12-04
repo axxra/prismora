@@ -12,6 +12,8 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
 - **Icons**: over 1,100 icons from Lucide in 23 categories, plus brand marks, with licences stated.
 - **More building blocks**: marquee, compare slider, typewriter, kanban, floating action button, collapsible, result
   and status, phone input, cookie consent, an opt-in utilities stylesheet and small JavaScript helpers.
+- **AI answers as components**: `<pm-ai-response>` and `@prismora/elements/ai` let the model in a product answer with
+  stats, tables, charts and forms from a typed catalogue, safe while it streams.
 - **Project foundations**: CI on every push, a public API contract test, changelog, versioning policy, contributing
   guide, security policy and issue templates.
 
@@ -33,6 +35,9 @@ Moved here from 0.2, so that 0.2 could ship with everything in it finished:
 - **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
   for the reference template today), every overlay in the phone suite, Firefox and Safari runs.
 - **Generated code**: brand-mark imports in the framework snippets of templates.
+- **AI answers**: an adapter that draws [A2UI](https://a2ui.org/) messages with Prismora elements; results measured
+  against real models (which components each model uses well, and a shorter prompt where it can be); more
+  components in the catalogue (map, calendar, file list) as answers need them.
 
 Also planned for 0.3:
 

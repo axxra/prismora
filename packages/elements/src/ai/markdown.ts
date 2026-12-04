@@ -1,0 +1,290 @@
+/**
+ * A small Markdown reader for AI answers: the Markdown models actually write (headings, lists, task lists, tables,
+ * quotes and notes, code, links, emphasis), read into plain data. Nothing here touches the DOM and nothing is ever
+ * turned into HTML text: the renderer builds elements from this data, so markup in an answer stays text.
+ *
+ * It accepts text that is still arriving: an unclosed code fence or `**bold` is read as what it will become.
+ */
+
+export type MdInline = string
+  | { t: 'b' | 'i' | 's'; c: MdInline[] }
+  | { t: 'code'; text: string }
+  | { t: 'a'; href: string; c: MdInline[] }
+  | { t: 'img'; src: string; alt: string }
+  | { t: 'br' };
+
+export type MdNote = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+export type MdBlock = (
+  | { t: 'p'; c: MdInline[] }
+  | { t: 'h'; level: number; c: MdInline[] }
+  | { t: 'code'; lang: string; text: string; open: boolean }
+  /** A fenced block with the language `ui`: JSON for components. */
+  | { t: 'ui'; text: string; open: boolean }
+  | { t: 'list'; ordered: boolean; start: number; items: { task?: boolean; blocks: MdBlock[] }[] }
+  | { t: 'quote'; note?: MdNote; blocks: MdBlock[] }
+  | { t: 'table'; head: MdInline[][]; align: ('start' | 'center' | 'end' | undefined)[]; rows: MdInline[][][] }
+  | { t: 'hr' }
+) & {
+  /** The source of a top-level block: the same source means the same block, so what is drawn for it can be kept. */
+  raw?: string;
+};
+
+const UI_LANGS = new Set(['ui', 'prismora', 'pm-ui']);
+const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
+const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const QUOTE = /^ {0,3}>[ \t]?/;
+const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)/;
+const DIVIDER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const NOTE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/i;
+
+/* ---- Inline ---- */
+
+/** Text inside a block: emphasis, code, links, images, line breaks. Unclosed marks run to the end of the text. */
+export function parseInline(src: string): MdInline[] {
+  const out: MdInline[] = [];
+  let text = '';
+  const flush = () => { if (text) { out.push(text); text = ''; } };
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i]!;
+    const rest = src.slice(i);
+    if (ch === '\\' && i + 1 < src.length) {
+      if (src[i + 1] === '\n') { flush(); out.push({ t: 'br' }); i += 2; continue; }
+      if (/[!-/:-@[-`{-~]/.test(src[i + 1]!)) { text += src[i + 1]; i += 2; continue; }
+    }
+    if (ch === '`') {
+      const ticks = /^`+/.exec(rest)![0];
+      const end = src.indexOf(ticks, i + ticks.length);
+      const body = end < 0 ? src.slice(i + ticks.length) : src.slice(i + ticks.length, end);
+      flush();
+      out.push({ t: 'code', text: body.replace(/\n/g, ' ').replace(/^ (.*) $/, '$1') });
+      i = end < 0 ? src.length : end + ticks.length;
+      continue;
+    }
+    if (ch === '\n') {
+      flush();
+      const last = out[out.length - 1];
+      // Two spaces before the line break make it a real one.
+      if (typeof last === 'string' && / {2,}$/.test(last)) { out[out.length - 1] = last.replace(/ +$/, ''); out.push({ t: 'br' }); }
+      else { if (typeof last === 'string') out[out.length - 1] = last.replace(/ +$/, ''); text = ' '; }
+      i++;
+      while (src[i] === ' ') i++;
+      continue;
+    }
+    if (ch === '<') {
+      const br = /^<br\s*\/?>/i.exec(rest);
+      if (br) { flush(); out.push({ t: 'br' }); i += br[0].length; continue; }
+      const auto = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i.exec(rest);
+      if (auto) { flush(); out.push({ t: 'a', href: auto[1]!, c: [auto[1]!.replace(/^mailto:/i, '')] }); i += auto[0].length; continue; }
+    }
+    if (ch === '!' || ch === '[') {
+      const image = ch === '!';
+      if (!image || src[i + 1] === '[') {
+        const link = readLink(src, image ? i + 1 : i);
+        if (link) {
+          flush();
+          out.push(image ? { t: 'img', src: link.href, alt: link.label } : { t: 'a', href: link.href, c: parseInline(link.label) });
+          i = link.end;
+          continue;
+        }
+      }
+    }
+    if (ch === 'h' && /^https?:\/\//.test(rest) && !/[\w/]$/.test(text)) {
+      let url = /^https?:\/\/[^\s<>]+/.exec(rest)![0];
+      // Punctuation at the end belongs to the sentence; a closing bracket belongs to the address only when it opened one.
+      for (;;) {
+        const last = url[url.length - 1]!;
+        if (/[.,;:!?'"\]]/.test(last) || (last === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0))) url = url.slice(0, -1);
+        else break;
+      }
+      flush();
+      out.push({ t: 'a', href: url, c: [url] });
+      i += url.length;
+      continue;
+    }
+    if (ch === '*' || ch === '_' || ch === '~') {
+      const run = new RegExp(`^\\${ch}+`).exec(rest)![0];
+      const size = ch === '~' ? (run.length >= 2 ? 2 : 0) : Math.min(run.length, 2);
+      const before = src[i - 1];
+      const after = src[i + size];
+      // An opening mark is followed by text; `_` inside a word (snake_case) is not a mark.
+      const opens = size > 0 && after !== undefined && !/\s/.test(after) && (ch !== '_' || !before || !/\w/.test(before));
+      if (opens) {
+        const mark = ch.repeat(size);
+        const close = findClose(src, i + size, mark);
+        const inner = src.slice(i + size, close < 0 ? src.length : close);
+        // `**bold` that is still arriving is read as bold; an underscore without its partner is far more often a name.
+        if (inner.trim() && (ch !== '_' || close >= 0)) {
+          flush();
+          out.push({ t: ch === '~' ? 's' : size === 2 ? 'b' : 'i', c: parseInline(inner) });
+          i = close < 0 ? src.length : close + size;
+          continue;
+        }
+      }
+      text += run.slice(0, Math.max(size, 1));
+      i += Math.max(size, 1);
+      continue;
+    }
+    text += ch;
+    i++;
+  }
+  flush();
+  return out;
+}
+
+/** The closing mark of emphasis: the same mark after text, outside code. -1 when there is none. */
+function findClose(src: string, from: number, mark: string): number {
+  for (let i = from; i < src.length; i++) {
+    const ch = src[i]!;
+    if (ch === '\\') { i++; continue; }
+    if (ch === '`') { const ticks = /^`+/.exec(src.slice(i))![0]; const end = src.indexOf(ticks, i + ticks.length); if (end < 0) return -1; i = end + ticks.length - 1; continue; }
+    if (src.startsWith(mark, i) && !/\s/.test(src[i - 1] ?? ' ')) {
+      // `**` must not be the first two of `***`: the bold closes at the last pair.
+      if (mark.length === 2 && src[i + 2] === mark[0]) continue;
+      if (mark === '*' && (src[i + 1] === '*' || src[i - 1] === '*')) { if (src[i + 1] === '*') i++; continue; }
+      // `_` and `__` close only at the end of a word: `snake_case` and `window.__name` are not emphasis.
+      if (mark[0] === '_' && /[^\W_]/.test(src[i + mark.length] ?? '')) continue;
+      return i;
+    }
+  }
+  return -1;
+}
+
+/** `[label](address "title")` starting at the `[`. */
+function readLink(src: string, at: number): { label: string; href: string; end: number } | undefined {
+  let depth = 0;
+  let i = at;
+  for (; i < src.length; i++) {
+    const ch = src[i]!;
+    if (ch === '\\') { i++; continue; }
+    if (ch === '[') depth++;
+    else if (ch === ']' && --depth === 0) break;
+  }
+  if (depth !== 0 || src[i + 1] !== '(') return undefined;
+  const m = /^\(\s*(<[^>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(src.slice(i + 1));
+  if (!m) return undefined;
+  const href = m[1]!.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1');
+  return { label: src.slice(at + 1, i), href, end: i + 1 + m[0].length };
+}
+
+/* ---- Blocks ---- */
+
+const cells = (line: string): string[] => {
+  const out: string[] = [];
+  let cell = '';
+  const body = line.trim().replace(/^\|/, '').replace(/\|$/, (end, at: number, all: string) => (all[at - 1] === '\\' ? end : ''));
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '\\' && body[i + 1] === '|') { cell += '|'; i++; }
+    else if (body[i] === '|') { out.push(cell.trim()); cell = ''; }
+    else cell += body[i];
+  }
+  out.push(cell.trim());
+  return out;
+};
+
+/** Does this line start a block that ends a paragraph? */
+const startsBlock = (line: string) => FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || /^ {0,3}([-*+]|\d{1,9}[.)])[ \t]+\S/.test(line);
+
+/** Markdown source as blocks. Each top-level block carries its own source in `raw`. */
+export function parseMarkdown(source: string): MdBlock[] {
+  return blocks(source.replace(/\r\n?/g, '\n').split('\n'), true);
+}
+
+function blocks(lines: string[], top = false): MdBlock[] {
+  const out: MdBlock[] = [];
+  let i = 0;
+  const push = (block: MdBlock, from: number) => { if (top) block.raw = lines.slice(from, i).join('\n'); out.push(block); };
+  while (i < lines.length) {
+    const line = lines[i]!;
+    const from = i;
+    if (!line.trim()) { i++; continue; }
+
+    const fence = FENCE.exec(line);
+    if (fence) {
+      const mark = fence[1]!;
+      const closing = new RegExp(`^ {0,3}${mark[0] === '`' ? '`' : '~'}{${mark.length},}[ \\t]*$`);
+      const body: string[] = [];
+      let closed = false;
+      for (i++; i < lines.length; i++) { if (closing.test(lines[i]!)) { closed = true; i++; break; } body.push(lines[i]!); }
+      const lang = fence[2]!.toLowerCase();
+      const text = body.join('\n');
+      push(UI_LANGS.has(lang) ? { t: 'ui', text, open: !closed } : { t: 'code', lang, text, open: !closed }, from);
+      continue;
+    }
+    const heading = HEADING.exec(line);
+    if (heading) { i++; push({ t: 'h', level: heading[1]!.length, c: parseInline(heading[2]!) }, from); continue; }
+    if (RULE.test(line)) { i++; push({ t: 'hr' }, from); continue; }
+
+    if (QUOTE.test(line)) {
+      const body: string[] = [];
+      while (i < lines.length && QUOTE.test(lines[i]!)) body.push(lines[i++]!.replace(QUOTE, ''));
+      const note = NOTE.exec(body[0] ?? '')?.[1]?.toLowerCase() as MdNote | undefined;
+      push({ t: 'quote', ...(note ? { note } : {}), blocks: blocks(note ? body.slice(1) : body) }, from);
+      continue;
+    }
+
+    if (line.includes('|') && i + 1 < lines.length && DIVIDER.test(lines[i + 1]!) && lines[i + 1]!.includes('-')) {
+      const head = cells(line);
+      const align = cells(lines[i + 1]!).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'end' : /^:-+/.test(c) ? 'start' : undefined));
+      if (align.length === head.length) {
+        i += 2;
+        const rows: MdInline[][][] = [];
+        while (i < lines.length && lines[i]!.trim() && lines[i]!.includes('|')) {
+          const row = cells(lines[i++]!);
+          rows.push(head.map((_, n) => parseInline(row[n] ?? '')));
+        }
+        push({ t: 'table', head: head.map((c) => parseInline(c)), align, rows }, from);
+        continue;
+      }
+    }
+
+    const item = ITEM.exec(line);
+    if (item && (item[3] !== '' || i + 1 < lines.length)) {
+      const ordered = /\d/.test(item[2]!);
+      const kind = ordered ? item[2]!.slice(-1) : item[2]!;
+      const list: MdBlock & { t: 'list' } = { t: 'list', ordered, start: ordered ? Number.parseInt(item[2]!, 10) : 1, items: [] };
+      while (i < lines.length) {
+        const m = ITEM.exec(lines[i]!);
+        if (!m || (ordered ? !/\d/.test(m[2]!) || m[2]!.slice(-1) !== kind : m[2] !== kind)) break;
+        // The item's text starts after its marker; lines indented that far (or a paragraph simply continuing) belong to it.
+        const indent = m[1]!.length + m[2]!.length + Math.min(m[3]!.length || 1, 4);
+        const body = [lines[i]!.slice(m[0].length)];
+        i++;
+        while (i < lines.length) {
+          const next = lines[i]!;
+          if (!next.trim()) {
+            // A blank line stays in the item only when text indented to the item follows it.
+            let ahead = i + 1;
+            while (ahead < lines.length && !lines[ahead]!.trim()) ahead++;
+            if (ahead < lines.length && /^ */.exec(lines[ahead]!)![0].length >= indent) { body.push(''); i++; continue; }
+            break;
+          }
+          const lead = /^ */.exec(next)![0].length;
+          if (lead >= indent) { body.push(next.slice(indent)); i++; continue; }
+          if (lead >= 2 && ITEM.test(next.slice(lead))) { body.push(next.slice(Math.min(lead, indent))); i++; continue; }
+          if (ITEM.test(next) || startsBlock(next)) break;
+          body.push(next.trimStart());
+          i++;
+        }
+        const task = /^\[([ xX])\][ \t]+/.exec(body[0]!);
+        if (task) body[0] = body[0]!.slice(task[0].length);
+        list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body) });
+        while (i < lines.length && !lines[i]!.trim() && i + 1 < lines.length && ITEM.test(lines[i + 1]!)) i++;
+      }
+      push(list, from);
+      continue;
+    }
+
+    const para: string[] = [line.trimStart()];
+    for (i++; i < lines.length && lines[i]!.trim() && !startsBlock(lines[i]!); i++) {
+      if (lines[i]!.includes('|') && i + 1 < lines.length && DIVIDER.test(lines[i + 1]!) && lines[i + 1]!.includes('-')) break;
+      para.push(lines[i]!.trimStart());
+    }
+    push({ t: 'p', c: parseInline(para.join('\n')) }, from);
+  }
+  return out;
+}
+
+/** The plain text of inline content (for a table's label or a copied answer). */
+export const inlineText = (inline: MdInline[]): string => inline.map((n) => (typeof n === 'string' ? n : n.t === 'code' ? n.text : n.t === 'img' ? n.alt : n.t === 'br' ? ' ' : inlineText(n.c))).join('');

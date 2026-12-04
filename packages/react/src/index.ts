@@ -3,6 +3,7 @@
 'use client';
 export { Accordion, type AccordionProps } from './components/Accordion';
 export { AccordionItem, type AccordionItemProps } from './components/AccordionItem';
+export { AiResponse, type AiResponseProps } from './components/AiResponse';
 export { Alert, type AlertProps } from './components/Alert';
 export { App, type AppProps } from './components/App';
 export { AppBar, type AppBarProps } from './components/AppBar';

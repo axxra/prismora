@@ -36,6 +36,29 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [],
     "slots": [],
   },
+  "pm-ai-response": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "heading-level: number",
+      "images: on | off",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "streaming: boolean",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "ui: json",
+      "value: string",
+    ],
+    "events": [
+      "pm-action",
+    ],
+    "methods": [
+      "write",
+    ],
+    "parts": [],
+    "slots": [],
+  },
   "pm-alert": {
     "attributes": [
       "density: compact | comfortable | spacious",
@@ -3197,6 +3220,7 @@ exports[`public API contract package exports 1`] = `
     "paths": [
       ".",
       "./*",
+      "./ai",
       "./app-transition",
       "./base",
       "./catalog",
@@ -3243,6 +3267,7 @@ exports[`public API contract package exports 1`] = `
       "PATTERN_IDS",
       "SITE",
       "VERSION",
+      "aiUiKit",
       "auditSummary",
       "findComponent",
       "generateTheme",
@@ -3253,6 +3278,7 @@ exports[`public API contract package exports 1`] = `
       "scaffoldShell",
       "searchTokens",
       "tokenIndex",
+      "validateAiUi",
       "validateMarkup",
     ],
     "paths": [

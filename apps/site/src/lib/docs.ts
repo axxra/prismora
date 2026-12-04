@@ -18,6 +18,7 @@ export const DOC_NAV = [
     { href: '/docs/ssr', label: 'Server rendering' },
     { href: '/docs/cdn', label: 'CDN & script tags' },
     { href: '/docs/browser-support', label: 'Browser support' },
+    { href: '/docs/ai-responses', label: 'AI responses' },
     { href: '/docs/ai', label: 'AI, MCP & CLI' },
     { href: '/docs/troubleshooting', label: 'Troubleshooting & FAQ' },
   ] },

@@ -51,7 +51,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +1.1 KB (2026-12): inline edit, share button, back to top in a scrolling panel, `hidden` on every element.
   // +16 KB (0.2.0): 10 more elements (kanban with drag and keyboard moves, phone input with its calling codes,
   // cookie consent, marquee, compare, typewriter, status, result, collapsible, fab). Per-element imports: treeshake.test.ts.
-  ['packages/elements/dist/prismora.standalone.js', 174],
+  // +14 KB (0.2.0): AI answers (<pm-ai-response>): the Markdown reader, the catalogue of components a model may use,
+  // the check of what it wrote and the renderer. A page that imports single elements pays for it only when it uses it.
+  ['packages/elements/dist/prismora.standalone.js', 188],
 ];
 
 describe('size budgets (gzip KB)', () => {

@@ -192,6 +192,16 @@ release.
 ### Components
 
 #### Added
+- **AI answers as components: `<pm-ai-response>` and `@prismora/elements/ai`.** The model in your product can
+  answer with stats, tables, charts, steps, buttons and forms instead of plain text. `uiPrompt()` is the text for your
+  system prompt; the model writes Markdown with JSON in fenced `ui` blocks; the element draws it with Prismora
+  elements, in your theme. One typed catalogue (38 components) generates the prompt, the JSON Schema (`uiSchema()`,
+  `uiTool()`), the check (`checkUi()`) and the renderer. Safe by construction: nothing in an answer becomes HTML, only
+  catalogue components and props are drawn, links and pictures are checked (`images="off"`, `allowUrl`), and buttons
+  and forms only fire `pm-action`. Made for streaming: unfinished Markdown and JSON are drawn as far as they are, a
+  chart or table appears when it is whole, and what is finished is not drawn again. The elements an answer uses are
+  loaded on demand. Guide: `/docs/ai-responses`; MCP tools `ai_ui_kit` and `validate_ai_ui`; the AI assistant template
+  answers this way.
 - **`<pm-kanban>`**: a board of columns and cards drawn from data (`columns`, `items`), so it works the same in
   every framework. Drag with the mouse, press and hold on a touch screen, or use the keyboard (Space picks up, arrows
   move within and between columns, Space drops, Escape puts back); every step is announced. Limits per column, an
@@ -215,6 +225,17 @@ release.
   as a whole block: success, error, warning or info, with a code, actions and details).
 
 #### Fixed
+- `<pm-radio>` and `<pm-choice>` could not be made with `document.createElement` once they were defined (they gave
+  themselves an attribute in their constructor), which is how React, Vue, Solid and Angular make elements: the
+  choice stayed an unknown element and showed its text twice. Found by a new test that makes every element this way.
+- Context menu: in Firefox and Safari on Linux and macOS, where the menu opens as the button goes down, releasing
+  the button closed it again at once.
+- Editor: Ctrl/⌘+B, I and U now work in every browser (Firefox and Safari have no shortcut of their own for all of
+  them), and the editor no longer throws in Firefox inside a disabled `<fieldset>`.
+- Chart: a chart that is drawn the moment it is added to a page no longer raises a "ResizeObserver loop" error (it
+  reached error monitors, and Safari's console).
+- Segmented control: it is never wider than its container; many or long options scroll inside it instead of making
+  the page scroll sideways (the sign-up template was 33 px too wide on a 320 px phone).
 - `--pm-side` and `--pm-split-min` on `.pm-split`, and `--pm-switch-at` on `.pm-switcher`, were ignored (the
   parts could not read them): the side column was always 18rem and the switcher always folded at 40rem. They
   work now. **Check pages that set these**: their columns take the size you asked for.
@@ -299,6 +320,8 @@ release.
 - Source comments no longer ship in the CSS files or inside the elements' stylesheets. `prismora.css` went from
   43.5 KB to 37.4 KB gzip **including** the new app shell, `foundation.css` from 12.2 KB to 9.9 KB, and every
   per-element import is 0.6 to 1.6 KB smaller (one button with Lit: 11 KB).
+- The all-in-one `prismora.standalone.js` is 188 KB gzip (it holds every element; AI answers added 14 KB). Pages
+  that import single elements are not affected: `<pm-ai-response>` loads the elements an answer uses on demand.
 
 ### Icons
 
@@ -318,6 +341,10 @@ release.
 - Licences are stated: Lucide's licence text ships in the icons package and `NOTICE.md` lists third-party work.
 
 ### Site
+- **A first visit no longer downloads the whole site.** The service worker fetched every page and file for offline
+  use, over 130 MB. It now keeps only what was visited: build files the first time they are used, pages when read.
+- New guide: AI responses (`/docs/ai-responses`), with a live demo that streams an answer next to the text the model
+  writes.
 - Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
 - **Component previews like the templates.** Every component page has the preview toolbar: Desktop, Tablet and
   Phone, native app or responsive web, light or dark, appearance (theme, surface, corners, density) and full screen.
@@ -383,6 +410,8 @@ release.
   import). Use `import '@prismora/elements/define'`.
 
 ### Project
+- The browser suites run in Firefox and WebKit as well as Chrome (`BROWSER=firefox bun test tests/<suite>.test.ts`),
+  with a CI job for both. The first runs found the four bugs listed under "Fixed" below.
 - A public API contract test (`packages/elements/test/contract.test.ts`): element tags, attributes, events, slots and
   parts, package exports and every `--pm-*` token are snapshotted, and a token that is read but never defined fails.
 - `bun run pack` now imports every packed entry in Node without a DOM (what a server-rendered app does at start-up) and

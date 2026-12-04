@@ -559,6 +559,8 @@ export default defineTheme({
 <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
 </div>` },
   { tag: 'pm-chat-message', category: 'Display', childOf: 'pm-chat', demo: `<pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message>` },
+  { tag: 'pm-ai-response', category: 'Display', playground: ['streaming', 'images'],
+    demo: `<pm-ai-response value="Revenue grew **12%** this quarter, mostly from renewals.&#10;&#10;\`\`\`ui&#10;&#123;&quot;type&quot;:&quot;grid&quot;,&quot;children&quot;:[&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Revenue&quot;,&quot;value&quot;:&quot;$48,200&quot;,&quot;delta&quot;:&quot;+12%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;,&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Renewals&quot;,&quot;value&quot;:&quot;312&quot;,&quot;delta&quot;:&quot;+9%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;&#10;]&#125;&#10;\`\`\`&#10;&#10;- Churn is down to **1.8%**&#10;- [Open the report](/docs)"></pm-ai-response>` },
   { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message"></pm-composer>` },
   { tag: 'pm-description-list', category: 'Data', playground: ['layout', 'divided', 'columns'],
     demo: `<pm-description-list divided label="Subscription">

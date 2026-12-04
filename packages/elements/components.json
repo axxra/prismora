@@ -257,6 +257,141 @@
       "examples": []
     },
     {
+      "tag": "pm-ai-response",
+      "className": "PmAiResponse",
+      "module": "@prismora/elements/ai-response",
+      "description": "An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.\n\nSet `value` to the answer so far, as often as text arrives: only what changed is redrawn, so a chart that is\nfinished does not flicker while the next paragraph is written. Components are JSON in a fenced block with the\nlanguage `ui`, or the input of the `show_ui` tool in `ui`; `uiPrompt()` from `@prismora/elements/ai` tells a\nmodel how to write them.\n\nThe answer is treated as untrusted: nothing in it becomes HTML, only catalogue components and their props are\ndrawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and\nforms do nothing themselves: they fire `pm-action` and the app decides.\n\nThe content is in the light DOM, so the page's Prismora styles and theme apply to it.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "description": "The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set."
+        },
+        {
+          "name": "ui",
+          "property": "ui",
+          "type": "json",
+          "tsType": "Record<string, unknown>[] | Record<string, unknown> | string",
+          "description": "Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`."
+        },
+        {
+          "name": "streaming",
+          "property": "streaming",
+          "type": "boolean",
+          "description": "The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text."
+        },
+        {
+          "name": "images",
+          "property": "images",
+          "type": "enum",
+          "values": [
+            "on",
+            "off"
+          ],
+          "description": "`off` leaves images out: an image address can carry data to another server."
+        },
+        {
+          "name": "heading-level",
+          "property": "headingLevel",
+          "type": "number",
+          "description": "Heading level of a `#` heading in the answer (default 3)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "context": true
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-action",
+          "description": "A button, a suggestion or a form of the answer was used. detail: { action, params?, values?, label, text }; `text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled."
+        }
+      ],
+      "slots": [],
+      "parts": [],
+      "methods": [
+        "write"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-alert",
       "className": "PmAlert",
       "module": "@prismora/elements/alert",

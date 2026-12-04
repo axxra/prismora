@@ -24,6 +24,9 @@ const standalone = await Bun.build({
   entrypoints: [join(root, 'src/standalone.ts')],
   outdir: join(root, 'dist'),
   naming: 'prismora.standalone.js',
+  // Every element is in this bundle already: the table that loads an AI answer's elements on demand would only
+  // repeat them as lazy modules (about 4 KB gzip).
+  plugins: [{ name: 'no-lazy-elements', setup(build) { build.onLoad({ filter: /[\\/]ai[\\/]load\.ts$/ }, () => ({ contents: 'export const need = () => {};', loader: 'ts' })); } }],
 });
 for (const r of [npm, standalone]) if (!r.success) { console.error(r.logs); process.exit(1); }
 const size = (await Bun.file(join(root, 'dist/prismora.standalone.js')).arrayBuffer()).byteLength;

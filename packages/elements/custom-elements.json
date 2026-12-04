@@ -902,6 +902,490 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/ai-response.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.\n\nSet `value` to the answer so far, as often as text arrives: only what changed is redrawn, so a chart that is\nfinished does not flicker while the next paragraph is written. Components are JSON in a fenced block with the\nlanguage `ui`, or the input of the `show_ui` tool in `ui`; `uiPrompt()` from `@prismora/elements/ai` tells a\nmodel how to write them.\n\nThe answer is treated as untrusted: nothing in it becomes HTML, only catalogue components and their props are\ndrawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and\nforms do nothing themselves: they fire `pm-action` and the app decides.\n\nThe content is in the light DOM, so the page's Prismora styles and theme apply to it.",
+          "name": "PmAiResponse",
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'ai-response'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set.",
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "ui",
+              "privacy": "public",
+              "type": {
+                "text": "Record<string, unknown>[] | Record<string, unknown> | string | undefined"
+              },
+              "description": "Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`.",
+              "attribute": "ui"
+            },
+            {
+              "kind": "field",
+              "name": "streaming",
+              "privacy": "public",
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "description": "The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text.",
+              "attribute": "streaming",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "images",
+              "privacy": "public",
+              "type": {
+                "text": "'on' | 'off' | undefined"
+              },
+              "description": "`off` leaves images out: an image address can carry data to another server.",
+              "attribute": "images",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "headingLevel",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of a `#` heading in the answer (default 3).",
+              "attribute": "heading-level"
+            },
+            {
+              "kind": "field",
+              "name": "allowUrl",
+              "privacy": "public",
+              "type": {
+                "text": "(url: string, kind: 'link' | 'image') => boolean | undefined"
+              },
+              "description": "Decide about each link and image address: `(url, kind) => boolean`, after the built-in check."
+            },
+            {
+              "kind": "field",
+              "name": "#parts",
+              "privacy": "private",
+              "type": {
+                "text": "Part[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#stop",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "problems",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "What was left out of the answer's components and why (an unknown component, a prop of the wrong kind).",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "write",
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Add text to the answer, as it streams in."
+            },
+            {
+              "kind": "field",
+              "name": "#text",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The text found inside the element so far, when the answer comes from there and not from `value`."
+            },
+            {
+              "kind": "field",
+              "name": "#taking",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#takeText",
+              "privacy": "private",
+              "description": "Text written inside the element is the answer, until `value` is set. What this element draws are elements, so\ntext directly inside it is always the author's. It can arrive in pieces (a page that is still loading), and\neach piece is added. Markup is indented with its page: the indentation all lines share is taken off."
+            },
+            {
+              "kind": "method",
+              "name": "#report",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "detail",
+                  "type": {
+                    "text": "UiActionDetail"
+                  }
+                },
+                {
+                  "name": "source",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#clear",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Remove what was drawn from part `from` on, and a text section this leaves empty."
+            },
+            {
+              "kind": "method",
+              "name": "#draw",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "T"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "A button, a suggestion or a form of the answer was used. detail: { action, params?, values?, label, text }; `text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.",
+              "name": "pm-action"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "value",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set.",
+              "fieldName": "value"
+            },
+            {
+              "name": "ui",
+              "type": {
+                "text": "Record<string, unknown>[] | Record<string, unknown> | string | undefined"
+              },
+              "description": "Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`.",
+              "fieldName": "ui"
+            },
+            {
+              "name": "streaming",
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "description": "The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text.",
+              "fieldName": "streaming"
+            },
+            {
+              "name": "images",
+              "type": {
+                "text": "'on' | 'off' | undefined"
+              },
+              "description": "`off` leaves images out: an image address can carry data to another server.",
+              "fieldName": "images"
+            },
+            {
+              "name": "heading-level",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Heading level of a `#` heading in the answer (default 3).",
+              "fieldName": "headingLevel"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "'0' | '1' | '2' | '3' | '4' | '5' | undefined"
+              },
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-ai-response",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmAiResponse",
+          "declaration": {
+            "name": "PmAiResponse",
+            "module": "src/components/ai-response.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/alert.ts",
       "declarations": [
         {
@@ -8517,6 +9001,15 @@
             },
             {
               "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
               "name": "#data",
               "privacy": "private",
               "type": {
@@ -11230,16 +11723,6 @@
             {
               "description": "Option label (text).",
               "name": ""
-            }
-          ],
-          "members": [
-            {
-              "kind": "field",
-              "name": "hidden",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
             }
           ],
           "attributes": [
@@ -41945,16 +42428,6 @@
             {
               "description": "Choice label (text).",
               "name": ""
-            }
-          ],
-          "members": [
-            {
-              "kind": "field",
-              "name": "hidden",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
             }
           ],
           "attributes": [

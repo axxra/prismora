@@ -1,0 +1,149 @@
+import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, defineElement } from '../base';
+import type { MdBlock } from '../ai/markdown';
+import { parseMarkdown } from '../ai/markdown';
+import { need } from '../ai/load';
+import { type UiActionDetail, type UiRenderOptions, renderBlock, watchActions } from '../ai/render';
+import aiCss from '../styles/ai-response';
+
+interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
+
+/**
+ * An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.
+ *
+ * Set `value` to the answer so far, as often as text arrives: only what changed is redrawn, so a chart that is
+ * finished does not flicker while the next paragraph is written. Components are JSON in a fenced block with the
+ * language `ui`, or the input of the `show_ui` tool in `ui`; `uiPrompt()` from `@prismora/elements/ai` tells a
+ * model how to write them.
+ *
+ * The answer is treated as untrusted: nothing in it becomes HTML, only catalogue components and their props are
+ * drawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and
+ * forms do nothing themselves: they fire `pm-action` and the app decides.
+ *
+ * The content is in the light DOM, so the page's Prismora styles and theme apply to it.
+ * @tag pm-ai-response
+ * @fires pm-action - A button, a suggestion or a form of the answer was used. detail: { action, params?, values?, label, text }; `text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.
+ * @example <pm-ai-response value="**Revenue** grew 12% this quarter."></pm-ai-response>
+ */
+export class PmAiResponse extends PmElement {
+  static override componentName = 'ai-response';
+  static override styles = [...PmElement.styles, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = {
+    value: {}, ui: { type: Object }, streaming: { type: Boolean, reflect: true }, images: { reflect: true },
+    headingLevel: { type: Number, attribute: 'heading-level' }, allowUrl: { attribute: false },
+  };
+  /** The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set. */
+  declare value?: string;
+  /** Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`. */
+  declare ui?: Record<string, unknown>[] | Record<string, unknown> | string;
+  /** The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text. */
+  declare streaming?: boolean;
+  /** `off` leaves images out: an image address can carry data to another server. */
+  declare images?: 'on' | 'off';
+  /** Heading level of a `#` heading in the answer (default 3). */
+  declare headingLevel?: number;
+  /** Decide about each link and image address: `(url, kind) => boolean`, after the built-in check. */
+  declare allowUrl?: (url: string, kind: 'link' | 'image') => boolean;
+
+  #parts: Part[] = [];
+  #stop?: () => void;
+
+  /** What was left out of the answer's components and why (an unknown component, a prop of the wrong kind). */
+  get problems(): string[] { return this.#parts.flatMap((p) => p.problems); }
+
+  /** Add text to the answer, as it streams in. */
+  write(text: string) { this.value = `${this.value ?? ''}${text}`; }
+
+  /** The text found inside the element so far, when the answer comes from there and not from `value`. */
+  #text: string | undefined;
+  #taking = false;
+  /**
+   * Text written inside the element is the answer, until `value` is set. What this element draws are elements, so
+   * text directly inside it is always the author's. It can arrive in pieces (a page that is still loading), and
+   * each piece is added. Markup is indented with its page: the indentation all lines share is taken off.
+   */
+  #takeText = () => {
+    if (this.value !== undefined && this.#text === undefined) return;
+    const texts = [...this.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
+    const text = texts.map((node) => node.textContent ?? '').join('');
+    if (!text.trim()) return;
+    for (const node of texts) node.remove();
+    this.#text = `${this.#text ?? ''}${text}`;
+    const lines = this.#text.replace(/^\s*\n/, '').trimEnd().split('\n');
+    const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => /^[ \t]*/.exec(line)![0].length));
+    this.#taking = true;
+    this.value = lines.map((line) => line.slice(indent)).join('\n');
+  };
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // A value the app set replaces the text for good.
+    if (changed.has('value') && !this.#taking) this.#text = undefined;
+    this.#taking = false;
+  }
+
+  override connectedCallback() {
+    this.#takeText();
+    super.connectedCallback();
+    this.classList.add('pm-ai-response');
+    this.#stop = watchActions(this, (detail, source) => this.#report(detail, source));
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#stop?.(); }
+
+  #report(detail: UiActionDetail, source: HTMLElement) {
+    const event = new CustomEvent('pm-action', { detail, bubbles: true, composed: true, cancelable: true });
+    if (!this.dispatchEvent(event) || !(source instanceof HTMLFormElement)) return;
+    // The form went to the model: it stays as it was sent.
+    source.dataset['sent'] = '';
+    for (const field of source.querySelectorAll('[name], pm-button')) field.setAttribute('disabled', '');
+  }
+
+  protected override updated(changed: PropertyValues<this>) {
+    this.toggleAttribute('aria-busy', !!this.streaming);
+    if (this.streaming) this.setAttribute('aria-busy', 'true');
+    // Options that change how everything is drawn start from nothing.
+    if (changed.has('images') || changed.has('headingLevel') || changed.has('allowUrl')) this.#clear(0);
+    this.#draw();
+  }
+
+  /** Remove what was drawn from part `from` on, and a text section this leaves empty. */
+  #clear(from: number) {
+    for (const part of this.#parts.splice(from)) (part.node as ChildNode).remove();
+    while (this.lastElementChild?.matches('.pm-prose:empty')) this.lastElementChild.remove();
+  }
+
+  #draw() {
+    const streaming = !!this.streaming;
+    const blocks: MdBlock[] = parseMarkdown(this.value ?? '');
+    const ui = this.ui;
+    if (ui !== undefined && ui !== null && ui !== '') blocks.push({ t: 'ui', text: typeof ui === 'string' ? ui : JSON.stringify(ui), open: typeof ui === 'string', raw: 'ui' });
+    const next = blocks.map((block) => {
+      // A block that never closed is finished when the stream is: it is drawn once more, as final.
+      if (block.t === 'ui' || block.t === 'code') block.open = block.open && streaming;
+      return { block, key: `${block.t}${'open' in block && block.open ? '…' : ''}${block.raw === 'ui' ? block.t === 'ui' ? block.text : '' : block.raw ?? ''}` };
+    });
+    let same = 0;
+    while (same < next.length && same < this.#parts.length && next[same]!.key === this.#parts[same]!.key) same++;
+    // What was drawn for the first changed block is offered to its new drawing: a finished chart in it is kept.
+    const reuse = this.#parts[same]?.built;
+    this.#clear(same);
+    for (const [n, { block, key }] of next.slice(same).entries()) {
+      const part: Part = { key, node: null as unknown as Node, prose: block.t !== 'ui', built: new Map(), problems: [] };
+      const options: UiRenderOptions = {
+        need, images: this.images !== 'off', built: part.built, problems: part.problems,
+        ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && reuse ? { reuse } : {}),
+      };
+      part.node = renderBlock(block, options);
+      if (part.prose) {
+        // Text blocks share a section with the prose styles; components sit between sections at full width.
+        let section = this.lastElementChild;
+        if (!section?.matches('.pm-prose') || !this.#parts.at(-1)?.prose) section = this.appendChild(Object.assign(document.createElement('div'), { className: 'pm-prose' }));
+        section.append(part.node);
+      } else this.appendChild(part.node);
+      this.#parts.push(part);
+    }
+  }
+
+  override render() { return html`<slot @slotchange=${this.#takeText}></slot>`; }
+}
+
+defineElement('pm-ai-response', PmAiResponse, [aiCss]);

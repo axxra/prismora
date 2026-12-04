@@ -2,6 +2,7 @@
 
 export { Accordion } from './components/Accordion';
 export { AccordionItem } from './components/AccordionItem';
+export { AiResponse } from './components/AiResponse';
 export { Alert } from './components/Alert';
 export { App } from './components/App';
 export { AppBar } from './components/AppBar';

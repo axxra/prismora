@@ -2,6 +2,7 @@
 
 export { default as Accordion } from './Accordion.svelte';
 export { default as AccordionItem } from './AccordionItem.svelte';
+export { default as AiResponse } from './AiResponse.svelte';
 export { default as Alert } from './Alert.svelte';
 export { default as App } from './App.svelte';
 export { default as AppBar } from './AppBar.svelte';

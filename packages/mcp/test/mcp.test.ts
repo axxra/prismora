@@ -97,7 +97,7 @@ describe('stdio server', () => {
     try {
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name).sort()).toEqual(
-        ['generate_theme', 'get_component', 'import_theme_url', 'list_components', 'scaffold_app_shell', 'scaffold_page', 'search_tokens', 'validate_markup'],
+        ['ai_ui_kit', 'generate_theme', 'get_component', 'import_theme_url', 'list_components', 'scaffold_app_shell', 'scaffold_page', 'search_tokens', 'validate_ai_ui', 'validate_markup'],
       );
       const res = await client.callTool({ name: 'get_component', arguments: { name: 'dialog', framework: 'vue' } });
       const data = JSON.parse((res.content as { text: string }[])[0]!.text);
@@ -107,6 +107,17 @@ describe('stdio server', () => {
       expect(bad.isError).toBe(true);
       const theme = await client.callTool({ name: 'generate_theme', arguments: { seed: 'oklch(0.6 0.2 30)', includeCss: false } });
       expect(JSON.parse((theme.content as { text: string }[])[0]!.text).audit.failures).toEqual([]);
+      // AI answers: the prompt for the app's model, and the check of what that model wrote.
+      const kit = JSON.parse(((await client.callTool({ name: 'ai_ui_kit', arguments: { actions: [{ name: 'book', about: 'Book the flight' }], tool: true } })).content as { text: string }[])[0]!.text);
+      expect(kit.prompt).toContain('- book: Book the flight');
+      expect(kit.prompt).toContain('\nform {');
+      expect(kit.tool.name).toBe('show_ui');
+      expect(kit.usage).toContain('<pm-ai-response>');
+      expect((await client.callTool({ name: 'ai_ui_kit', arguments: { types: ['nope'] } })).isError).toBe(true);
+      const check = async (ui: string) => JSON.parse(((await client.callTool({ name: 'validate_ai_ui', arguments: { ui } })).content as { text: string }[])[0]!.text);
+      expect(await check('{"ui":[{"type":"stat","label":"Users","value":"12"}]}')).toEqual({ valid: true, components: 1, problems: [] });
+      expect(await check('[{"type":"iframe","src":"https://example.com"},{"type":"button","label":"Go","href":"javascript:alert(1)"}]')).toMatchObject({ valid: false, components: 1 });
+      expect((await check('{"type":')).problems[0]).toContain('Not valid JSON');
     } finally {
       await client.close();
     }

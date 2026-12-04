@@ -1,6 +1,7 @@
 /**
  * Behaviour of the assistant page: a question (typed, or picked from the suggestions) gets an answer that streams
  * word by word and can be stopped; each answer can be copied, rated and asked again; "New chat" starts over.
+ * An answer is drawn by `<pm-ai-response>`: Markdown and components, and its follow-up questions ask the next one.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
@@ -10,6 +11,7 @@ import { toast } from '../../toast';
 import { type AssistantData, ask } from './data';
 
 type Bubble = HTMLElement & { streaming: boolean };
+type Answer = HTMLElement & { value: string; streaming: boolean };
 
 export function setup(root: HTMLElement, data: AssistantData): () => void {
   const off = new AbortController();
@@ -47,16 +49,17 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
     region.dataset['state'] = 'ready';
     if (!again) thread.append(make('pm-chat-message', { from: 'me', name: 'You', textContent: question }));
     const bubble = make('pm-chat-message', { from: 'them', name: 'Assistant', variant: 'plain', streaming: true }) as unknown as Bubble;
-    const body = document.createElement('span');
+    const body = make('pm-ai-response', { streaming: true }) as unknown as Answer;
     bubble.append(body);
     thread.append(bubble);
     composer.busy = true;
-    stop = ask(question, (text) => { body.textContent = text; }, (text) => {
+    stop = ask(question, (text) => { body.value = text; }, (text) => {
       stop = undefined;
       if (off.signal.aborted) return;
       bubble.streaming = false;
+      body.streaming = false;
       composer.busy = false;
-      if (!text) body.textContent = 'Stopped.';
+      if (!text) body.value = 'Stopped.';
       addActions(bubble, question, text);
     }, again);
   };
@@ -64,6 +67,8 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   composer.addEventListener('pm-send', (e) => say((e as CustomEvent<{ value: string }>).detail.value), on);
   composer.addEventListener('pm-stop', () => stop?.(), on);
   ref('ideas').addEventListener('pm-select', (e) => say((e as CustomEvent<{ value: string }>).detail.value), on);
+  // A follow-up question of an answer (or any other action in it) is the next message.
+  thread.addEventListener('pm-action', (e) => say((e as CustomEvent<{ text: string }>).detail.text), on);
 
   /* ---- Feedback: one of the two, or none ---- */
   thread.addEventListener('pm-change', (e) => {
@@ -94,7 +99,7 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
 
   // The answer that is on the page at the start gets its actions too.
   const first = thread.querySelector<HTMLElement>('pm-chat-message[variant="plain"]');
-  if (first && data.history[1]) addActions(first, data.history[0]!.text, data.history[1].text);
+  if (first) addActions(first, data.first.question, data.first.answer);
 
   return () => { off.abort(); stop?.(); };
 }

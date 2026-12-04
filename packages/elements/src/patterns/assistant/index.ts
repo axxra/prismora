@@ -22,9 +22,8 @@ const page = `<div class="pm-pane" data-width="prose" data-state="ready" data-re
     </pm-list>
   </div>
   <pm-chat class="pm-pane-body" data-show="ready" label="Conversation with the assistant" data-ref="thread">
-    <template each="history" as="m">
-      <pm-chat-message from="{{m.from}}" name="{{m.name}}" variant="{{m.variant}}">{{m.text}}</pm-chat-message>
-    </template>
+    <pm-chat-message from="me" name="You">{{first.question}}</pm-chat-message>
+    <pm-chat-message from="them" name="Assistant" variant="plain"><pm-ai-response value="{{first.answer}}"></pm-ai-response></pm-chat-message>
   </pm-chat>
   <pm-composer label="Ask the assistant" placeholder="Ask about your data" maxlength="2000" data-ref="composer">
     <div slot="top" class="pm-cluster pm-gap-2" data-ref="chips">
@@ -41,8 +40,8 @@ export const assistant = definePattern({
   title: 'AI assistant',
   category: 'Application',
   app: true,
-  tags: ['ai', 'chat', 'streaming', 'prompt'],
-  description: 'An AI chat: suggested prompts, an answer that streams and can be stopped, copy, feedback and "try again" on each answer, a new chat.',
+  tags: ['ai', 'chat', 'streaming', 'prompt', 'generative ui'],
+  description: 'An AI chat: answers stream as Markdown with components (stats, a chart, a table, follow-up questions) and can be stopped, copied, rated and asked again.',
   states: ['empty'],
   source: shell('assistant', page),
   data,

@@ -8,7 +8,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
-  FRAMEWORKS, PATTERN_IDS, SITE, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
 const framework = z.enum(FRAMEWORKS as [string, ...string[]]).default('html').describe('Output flavour: html, react, vue, svelte, solid or angular.');
@@ -117,6 +117,26 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
   }, async ({ framework: fw }) => {
     try { return json(scaffoldShell(fw as never)); } catch (e) { return fail(e); }
   });
+
+  tool('ai_ui_kit', {
+    title: 'AI answers as components',
+    description: 'For apps with an AI chat: the system prompt (and optionally the tool definition) that lets the app\'s model answer with Prismora components (cards, stats, tables, charts, steps, forms) instead of plain text, and how to show the answer with <pm-ai-response>.',
+    inputSchema: {
+      actions: z.array(z.object({ name: z.string(), about: z.string(), params: z.string().optional() })).optional().describe('Actions the app handles when a button or form of an answer is used, e.g. { name: "book", about: "Book the chosen flight", params: "{ flight: string }" }. Without any, answers have no forms or action buttons.'),
+      types: z.array(z.string()).optional().describe('Only these component types (default: all).'),
+      tool: z.boolean().default(false).describe('Also return the show_ui tool definition (JSON Schema) for APIs with tool use.'),
+    },
+    annotations: ro,
+  }, async ({ actions, types, tool: withTool }) => {
+    try { return json(aiUiKit({ actions, types, tool: withTool })); } catch (e) { return fail(e); }
+  });
+
+  tool('validate_ai_ui', {
+    title: 'Validate AI answer components',
+    description: 'Check the JSON of answer components (a ```ui block or the input of the show_ui tool) against the catalogue: unknown components, props of the wrong kind, addresses that are not allowed.',
+    inputSchema: { ui: z.string().describe('The JSON: one component, a list of components, or { "ui": [...] }.') },
+    annotations: ro,
+  }, async ({ ui }) => json(validateAiUi(ui)));
 
   return server;
 }

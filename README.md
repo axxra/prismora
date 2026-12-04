@@ -19,7 +19,7 @@
 ## Features
 - **Themes from one colour.** 12-step OKLCH scales for accent, secondary, neutral and status roles, light, dark and any number of named themes. Contrast is tested (WCAG 2.2 AA; AAA with `contrast: 'more'`).
 - **Five surfaces.** Flat, outline, gradient, glass and neumorphic, for every component, globally or per element.
-- **118 elements.** App shell (`pm-app`, app bar, sidebar, rail and tab-bar navigation), actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
+- **119 elements.** App shell (`pm-app`, app bar, sidebar, rail and tab-bar navigation), actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
 - **Over 1,100 icons** in 23 categories, plus brand marks. One stroke style (drawn by Lucide), one named export each.
@@ -27,6 +27,7 @@
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
 - **33 page templates you can ship.** App pages (dashboard, analytics, orders, customer, inbox, chat, assistant, board, team, billing, settings), account, store, marketing and flows. Each comes with typed sample data and one framework-neutral behaviour file, so every control works in React, Vue, Svelte, Solid, Angular and plain HTML; with loading, empty and error states, and designed phone layouts. `npx @prismora/cli add orders --write`.
+- **AI answers as interface.** `<pm-ai-response>` draws what the model in your product writes as stats, tables, charts, steps and forms instead of plain text: a typed catalogue, the system prompt for it (`uiPrompt()`), and a renderer that is safe while the answer streams. [Guide](https://prismora.design/docs/ai-responses).
 - **Built for AI agents.** `components.json`, `llms.txt`, an MCP server and a CLI that validates generated markup.
 
 ## Quick start
@@ -91,7 +92,8 @@ API and say how to migrate. [Versioning policy](https://prismora.design/docs/ver
 [Changelog](CHANGELOG.md) · [Upgrade guide](https://prismora.design/docs/upgrading) · [Roadmap](ROADMAP.md).
 
 Supported browsers: Chrome and Edge 123, Firefox 128, Safari 17.5 and newer
-([what sets these](https://prismora.design/docs/browser-support)).
+([what sets these](https://prismora.design/docs/browser-support)). The browser suites run in Chrome, Firefox and
+WebKit (`BROWSER=firefox bun test tests/components.test.ts`).
 
 ## Community
 - Questions, ideas and things you built: [Discussions](https://github.com/axxra/prismora/discussions)

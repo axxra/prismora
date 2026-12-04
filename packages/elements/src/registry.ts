@@ -8,6 +8,7 @@ import { PmBanner } from './components/banner';
 import { PmMarquee } from './components/marquee';
 import { PmCompare } from './components/compare';
 import { PmTypewriter } from './components/typewriter';
+import { PmAiResponse } from './components/ai-response';
 import { PmStatus } from './components/status';
 import { PmResult } from './components/result';
 import { PmCollapsible } from './components/collapsible';
@@ -118,6 +119,7 @@ export const TAGS = {
   'pm-marquee': PmMarquee,
   'pm-compare': PmCompare,
   'pm-typewriter': PmTypewriter,
+  'pm-ai-response': PmAiResponse,
   'pm-status': PmStatus,
   'pm-result': PmResult,
   'pm-collapsible': PmCollapsible,

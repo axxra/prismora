@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [basics, components, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+        suite: [basics, components, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -74,3 +74,32 @@ jobs:
       - run: bun test tests/${{ matrix.suite }}.test.ts
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
+
+  engines:
+    name: ${{ matrix.browser }} (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        # Firefox and WebKit (the engine of Safari): the suites where engines differ.
+        browser: [firefox, webkit]
+        suite: [basics, components, ai, utils, app, mobile, rtl, templates, site]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Build the reference apps and the site
+        run: bun run build:apps
+      - name: Install ${{ matrix.browser }}
+        run: node node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }}
+      - run: bun test tests/${{ matrix.suite }}.test.ts
+        env:
+          BROWSER: ${{ matrix.browser }}

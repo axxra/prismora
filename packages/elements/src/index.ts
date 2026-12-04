@@ -56,6 +56,7 @@ export { PmBanner } from './components/banner';
 export { PmMarquee } from './components/marquee';
 export { PmCompare } from './components/compare';
 export { PmTypewriter } from './components/typewriter';
+export { PmAiResponse } from './components/ai-response';
 export { PmStatus } from './components/status';
 export { PmResult } from './components/result';
 export { PmCollapsible } from './components/collapsible';

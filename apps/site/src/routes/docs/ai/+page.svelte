@@ -35,6 +35,8 @@
     <tr><td><code>validate_markup</code></td><td>Flags unknown tags, invalid attribute values and missing labels.</td></tr>
     <tr><td><code>scaffold_page</code></td><td>A whole page from any template (see <a href="/examples">Templates</a>), in your framework. Templates with working controls also return their data and behaviour files.</td></tr>
     <tr><td><code>scaffold_app_shell</code></td><td>The app shell as a layout component: sidebar, app bar and the place for your pages.</td></tr>
+    <tr><td><code>ai_ui_kit</code></td><td>For an app with its own AI chat: the prompt and tool that let its model <a href="/docs/ai-responses">answer with components</a>.</td></tr>
+    <tr><td><code>validate_ai_ui</code></td><td>Checks the components of such an answer against the catalogue.</td></tr>
   </tbody>
 </table>
 

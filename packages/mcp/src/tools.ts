@@ -6,6 +6,7 @@ import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
 import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
+import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
 import {
   DEFAULT_THEME, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/theme';
@@ -322,6 +323,39 @@ export function scaffoldShell(framework: Framework = 'html') {
         : 'Wrap your pages in <AppShell>…</AppShell>, in the root layout of your router. Change the navigation items, brand and account menu in the file.',
     code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell'),
   };
+}
+
+/* ---- AI answers drawn as components (<pm-ai-response>) ---- */
+
+export interface AiUiOptions { actions?: UiAction[]; types?: string[]; tool?: boolean }
+
+/** What an app gives its model so the model answers with Prismora components, and how the app shows the answer. */
+export function aiUiKit(opts: AiUiOptions = {}) {
+  const unknown = (opts.types ?? []).filter((t) => !UI_TYPES.includes(t as UiType));
+  if (unknown.length) throw new Error(`Unknown component type: ${unknown.join(', ')}. Known: ${UI_TYPES.join(', ')}.`);
+  const options = { ...(opts.types?.length ? { types: opts.types as UiType[] } : {}), ...(opts.actions?.length ? { actions: opts.actions } : {}) };
+  return {
+    prompt: uiPrompt(options),
+    ...(opts.tool ? { tool: uiTool(options) } : {}),
+    usage: [
+      "// Server: add the prompt to your system prompt (import { uiPrompt } from '@prismora/elements/ai').",
+      "// Browser: import '@prismora/elements/ai-response'; then, for each chunk of the model's text:",
+      "//   answer.streaming = true; answer.write(chunk);   and answer.streaming = false at the end",
+      "// A button, suggestion or form of the answer fires `pm-action`; send event.detail.text as the next user message.",
+      '<pm-ai-response></pm-ai-response>',
+    ].join('\n'),
+    types: UI_TYPES,
+    docs: `${SITE}/docs/ai-responses`,
+  };
+}
+
+/** Check components a model wrote (a ```ui block or the input of the show_ui tool) against the catalogue. */
+export function validateAiUi(ui: unknown) {
+  let value = ui;
+  if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${(e as Error).message}`] }; } }
+  if (typeof value === 'object' && value !== null && !Array.isArray(value) && !('type' in value) && 'ui' in value) value = (value as { ui: unknown }).ui;
+  const { nodes, problems } = checkUi(value);
+  return { valid: problems.length === 0, components: nodes.length, problems };
 }
 
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);
