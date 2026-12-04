@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
-import { SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
+import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
 
 const BUILD = SITE_BUILD;
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
@@ -26,10 +26,12 @@ describe('axe', () => {
   for (const mode of ['light', 'dark'] as const) {
     test(`all pages pass (${mode})`, async () => {
       const ctx = await browser.newContext({ colorScheme: mode, reducedMotion: 'reduce' });
-      const page = await ctx.newPage();
+      let page = await ctx.newPage();
       const failures: string[] = [];
       for (const [n, route] of ROUTES.entries()) {
         if (n % 8 === 7) await collectGarbage(page as never);
+        // Firefox and WebKit cannot be told to free memory: a new tab every forty pages keeps them under a memory cap.
+        if (BROWSER !== 'chromium' && n % 40 === 39) { await page.close(); page = await ctx.newPage(); }
         await page.goto(`http://localhost:${server.port}${route}`);
         // Until its start-up is through: leaving a page that still loads its scripts interrupts the next one.
         await hydrated(page);
@@ -65,7 +67,8 @@ describe('axe', () => {
       }
       await ctx.close();
       expect(failures).toEqual([]);
-    }, 240000);
+    // Every page of the site, each waited for until it has started up: minutes in Chrome, longer in Firefox and WebKit.
+    }, 1_500_000);
   }
 });
 

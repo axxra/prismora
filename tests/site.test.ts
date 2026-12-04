@@ -59,7 +59,8 @@ describe('site', () => {
       const stage0 = await accent('.stage');
       await page.getByRole('button', { name: 'Display settings' }).click();
       await page.selectOption('#set-theme', 'rose');
-      await page.waitForTimeout(300);
+      // Applied inside a view transition, which starts later in WebKit than a fixed pause allows for.
+      await page.waitForFunction((was) => getComputedStyle(document.documentElement).getPropertyValue('--pm-color-accent-solid') !== was, site0, { timeout: 5000 }).catch(() => undefined);
       expect(await accent('html')).not.toBe(site0);
       expect(await accent('.stage')).toBe(stage0);
       await page.keyboard.press('Escape'); // close the display settings
@@ -152,7 +153,8 @@ describe('site', () => {
       try {
         await page.evaluate((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile);
         await page.reload();
-        await page.waitForTimeout(700);
+        // Every page here is waited for until it has started up: one left while it still loads its scripts reports them as failed.
+        await hydrated(page);
         const open_ = (id: string) => page.locator(`#${id}`).evaluate((e) => e.matches(':popover-open'));
         if (mobile === 'web') {
           // Web: a menu button opens a slide-in panel.
@@ -189,7 +191,7 @@ describe('site', () => {
         expect(await open_('doc-menu')).toBe(false);
         // Component sidebar: filter, then follow a link
         await page.goto(base + '/components/data-table');
-        await page.waitForTimeout(700);
+        await hydrated(page);
         await page.getByRole('button', { name: 'Components', exact: true }).tap();
         await page.waitForTimeout(300);
         await page.locator('#comp-filter').fill('tree');
@@ -207,14 +209,14 @@ describe('site', () => {
         // Nothing on these pages scrolls sideways on a phone.
         for (const path of ['/', '/docs', '/docs/mobile', '/components', '/components/data-table', '/components/table', '/components/tabs', '/generator', '/examples']) {
           await page.goto(base + path);
-          await page.waitForTimeout(500);
+          await hydrated(page);
           const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           expect(over, `${mobile} ${path} overflows by ${over}px`).toBeLessThanOrEqual(0);
         }
         // Template pages fit too, with each device and phone layout selected.
         for (const id of ['dashboard', 'pricing', 'onboarding']) {
           await page.goto(`${base}/examples/${id}`);
-          await page.waitForTimeout(500);
+          await hydrated(page);
           const choices = page.locator('.toolbar input[type="radio"]');
           for (let i = 0; i < await choices.count(); i++) {
             if (!(await choices.nth(i).isVisible())) continue;
@@ -227,7 +229,7 @@ describe('site', () => {
         expect(errors, mobile).toEqual([]);
       } finally { await close(); }
     }
-  }, 90_000);
+  }, 180_000);
 
   test('fonts: self-hosted fonts load; pairings switch families; typography page and prose', async () => {
     const { page, errors, close } = await open('/docs/typography');

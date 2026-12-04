@@ -289,7 +289,8 @@ describe('pm-ai-response', () => {
     // Text that arrives later (a page that is still loading) is added; once `value` is set, the property wins.
     expect(await page.evaluate(async () => {
       const el = document.getElementById('inline') as Answer;
-      el.append('\n- Three');
+      // As the page's parser would hand it over: with the indentation of the markup around it.
+      el.append('\n    - Three');
       await new Promise((done) => setTimeout(done, 50));
       await el.updateComplete;
       const added = el.querySelectorAll('li').length;

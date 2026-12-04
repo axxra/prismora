@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [basics, components, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+        suite: [basics, components, style-controls, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -85,7 +85,7 @@ jobs:
       matrix:
         # Firefox and WebKit (the engine of Safari): the suites where engines differ.
         browser: [firefox, webkit]
-        suite: [basics, components, ai, utils, app, mobile, rtl, templates, site]
+        suite: [basics, components, style-controls, ai, utils, app, mobile, rtl, templates, site]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
