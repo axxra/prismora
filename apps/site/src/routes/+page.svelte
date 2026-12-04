@@ -21,13 +21,13 @@
 </pm-card>`;
   const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
   let fw = $state<Framework>('react');
-  const featured = ['dashboard', 'orders', 'inbox', 'sign-in', 'checkout', 'landing', 'settings', 'pricing'].map((id) => PATTERNS.find((p) => p.id === id)).filter((p) => !!p);
+  const featured = ['dashboard', 'orders', 'analytics', 'inbox', 'board', 'chat', 'checkout', 'landing'].map((id) => PATTERNS.find((p) => p.id === id)).filter((p) => !!p);
   const FAQ = [
     { q: 'Do I need a framework?', a: 'No. The CSS works on plain HTML with classes, and the components are standard custom elements. Wrappers for React, Vue, Svelte, Solid and Angular add typed props and events.' },
     { q: 'Can I use only a few components?', a: 'Yes. Each element is its own module with its own CSS. Import a button and you ship a button; real Vite builds in the test suite check the sizes.' },
     { q: 'How do themes stay accessible?', a: 'Every text and background pair is generated to meet WCAG AA contrast, in light and dark, for any seed colour. The generator shows each ratio and the CLI checks your theme with `prismora doctor`.' },
     { q: 'Does it work with Tailwind CSS?', a: 'Yes. Prismora styles live in cascade layers, so utilities win without !important, and the generator exports a Tailwind preset that maps your theme to utility classes.' },
-    { q: 'Is it good on phones?', a: 'Components adapt on small screens. Add the `mobile` attribute and menus become bottom sheets, navigation becomes a tab bar and lists get swipe actions; remove it for plain responsive web.' },
+    { q: 'Is it good on phones?', a: 'Components adapt on small screens. Add the `mobile` attribute and the app shell becomes a native layout: a tab bar and large titles on phones, a rail and side-by-side panes on tablets, bottom sheets and swipe actions. Remove it for plain responsive web.' },
     { q: 'What does it cost?', a: 'Nothing. Prismora is open source under the MIT licence, with open-licence fonts and icons included.' },
   ];
   const top = CATALOG.filter((e) => !e.childOf);
@@ -36,7 +36,7 @@
     'upload', 'download', 'file-text', 'folder', 'image', 'camera', 'credit-card', 'shopping-cart', 'bar-chart', 'trending-up', 'zap', 'code',
     'terminal', 'database', 'cloud', 'lock', 'shield-check', 'globe', 'map-pin', 'sparkles'];
   const surfaces = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
-  const frameworks = ['HTML', 'React', 'Next.js', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'Astro', 'Angular'];
+  const frameworks = ['HTML', 'React', 'Next.js', 'React Router', 'TanStack Start', 'Preact', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'SolidStart', 'Angular', 'Astro', 'Qwik', 'Lit'];
   const features = [
     { t: 'One seed → every theme', d: 'An OKLCH engine generates 12-step scales for accent, secondary, neutral and status roles — light, dark and any named theme — with contrast guaranteed by tests.' },
     { t: 'Five surface styles', d: 'Flat, outline, gradient, glass and neumorphic are token sets. Every component supports every surface, globally or per component.' },
@@ -87,6 +87,32 @@
       </div>
     {/each}
   </div>
+</section>
+
+<section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
+  <div class="pm-cluster" style="justify-content: space-between; align-items: end">
+    <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
+      <span class="eyebrow">Templates</span>
+      <h2>Start from a real screen</h2>
+      <p class="pm-muted" style="max-inline-size: 44rem">{PATTERNS.length} page templates in which every control works: tables that search, sort and page, forms that check what you type, wizards, chat, checkout. Each comes with typed sample data and one behaviour file that runs in every framework.</p>
+    </div>
+    <a class="pm-button" data-variant="outline" data-tone="neutral" href="/examples">All templates</a>
+  </div>
+  <ul class="tpl-facts pm-text-sm" role="list">
+    <li><strong>Your data in one file.</strong> Replace <code>data.ts</code> with rows from your API; the page reads nothing else.</li>
+    <li><strong>Every state.</strong> Loading, empty and error are designed, and you can preview each.</li>
+    <li><strong>Phone and tablet.</strong> A tab bar, sheets and large titles as a native app, or responsive web.</li>
+    <li><strong>One command.</strong> <code>npx @prismora/cli add orders --write</code></li>
+  </ul>
+  <ul class="tpl-strip" role="list">
+    {#each featured as p}
+      <li><a href="/examples/{p.id}">
+        <img class="shot-light" src="/thumbs/{p.id}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+        <img class="shot-dark" src="/thumbs/{p.id}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+        <span>{p.title}</span>
+      </a></li>
+    {/each}
+  </ul>
 </section>
 
 <section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
@@ -172,7 +198,7 @@ import { check } from '@prismora/icons';`} />
   <div class="pm-cluster">
     {#each frameworks as f}<span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span>{/each}
   </div>
-  <p class="pm-muted" style="max-inline-size: 44rem">Each has a tested <a href="/docs/frameworks">reference app</a>. The same markup in each framework:</p>
+  <p class="pm-muted" style="max-inline-size: 44rem"><code>prismora init</code> sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
   <div class="fw-demo">
     <div class="pm-stack" style="--pm-gap: var(--pm-space-3); min-inline-size: 0">
       <Segmented bind:value={fw} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
@@ -180,26 +206,6 @@ import { check } from '@prismora/icons';`} />
     </div>
     <div class="demo-box fw-live">{@html SAMPLE}</div>
   </div>
-</section>
-
-<section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
-  <div class="pm-cluster" style="justify-content: space-between; align-items: end">
-    <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-      <span class="eyebrow">Templates</span>
-      <h2>Start from a real screen</h2>
-      <p class="pm-muted" style="max-inline-size: 44rem">{PATTERNS.length} page templates with phone previews. Copy the code for your framework.</p>
-    </div>
-    <a class="pm-button" data-variant="outline" data-tone="neutral" href="/examples">All templates</a>
-  </div>
-  <ul class="tpl-strip" role="list">
-    {#each featured as p}
-      <li><a href="/examples/{p.id}">
-        <img class="shot-light" src="/thumbs/{p.id}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
-        <img class="shot-dark" src="/thumbs/{p.id}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
-        <span>{p.title}</span>
-      </a></li>
-    {/each}
-  </ul>
 </section>
 
 <section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
@@ -263,4 +269,6 @@ import { check } from '@prismora/icons';`} />
   .prism-stage { position: relative; display: grid; place-items: center; }
   .surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--pm-space-4); }
   .metric { font-size: var(--pm-font-size-2xl); font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+  .tpl-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-3) var(--pm-space-6); padding: 0; margin: 0; list-style: none; color: var(--pm-color-fg-muted); }
+  .tpl-facts strong { display: block; color: var(--pm-color-fg); }
 </style>

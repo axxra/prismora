@@ -91,7 +91,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
       };
       for (const [key, text] of Object.entries(texts)) ref(`sum-${key}`).textContent = text;
     }
-    forms[to]?.querySelector<HTMLElement>('h1')?.scrollIntoView({ block: 'nearest' });
+    forms[to]?.querySelector<HTMLElement>('h2')?.scrollIntoView({ block: 'nearest' });
   };
   forms.forEach((form, i) => form.addEventListener('submit', async (e) => {
     e.preventDefault();

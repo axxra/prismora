@@ -1,0 +1,18 @@
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and what happens instead?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Markup or code
+      render: html
+  - type: input
+    id: setup
+    attributes:
+      label: Framework and Prismora version
+      placeholder: Nuxt 4, Prismora 0.2.0

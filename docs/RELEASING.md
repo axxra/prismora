@@ -7,11 +7,13 @@ type declarations in `.publish/<dir>/` and packs it (see the comment at the top 
 ## Normal release (GitHub Actions, no token)
 
 ```sh
-bun tools/version.ts 0.2.0            # same version in every package (also refreshes bun.lock)
+bun tools/version.ts 0.2.0            # same version in every package, dates the changelog's "Unreleased" section, refreshes bun.lock
 git commit -am "Release 0.2.0" && git tag v0.2.0
 git push && git push --tags            # .github/workflows/release.yml builds, tests and publishes
 ```
 
+The workflow first checks that every package has the tag's version and that `CHANGELOG.md` has a section for it
+(`tools/release-check.ts`), and after publishing creates the GitHub Release from that section.
 The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 

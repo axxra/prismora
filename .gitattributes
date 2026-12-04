@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+*.ico binary
+
+# Generated files: collapsed in diffs and left out of language statistics.
+bun.lock linguist-generated
+packages/elements/custom-elements.json linguist-generated
+packages/elements/components.json linguist-generated
+packages/elements/src/styles/** linguist-generated
+packages/elements/src/patterns/sources.ts linguist-generated
+packages/icons/src/icons.ts linguist-generated
+packages/icons/src/brands.ts linguist-generated
+apps/site/static/thumbs/** linguist-generated
+tests/__screenshots__/** linguist-generated

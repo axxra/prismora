@@ -734,6 +734,36 @@ describe('components', () => {
     expect(out.wide).toEqual([true, true, true, true]);
   });
 
+  test('the content of an overlay is not in the page before its element is defined', async () => {
+    // A tag that is never defined stands for "the script has not run yet"; the rule lists the real overlay tags.
+    const out = await page.evaluate(() => {
+      const host = document.createElement('main');
+      host.innerHTML = '<pm-menu id="early-menu"><a role="menuitem" href="/a">An item that must not show</a></pm-menu><pm-dialog heading="Early">Body</pm-dialog>';
+      const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${host.innerHTML}</body></html>`, 'text/html');
+      // A document without the element definitions, with the page's stylesheets: what a visitor has before the script.
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const inner = frame.contentDocument!;
+      for (const sheet of document.querySelectorAll('link[rel="stylesheet"], style')) inner.head.append(sheet.cloneNode(true));
+      inner.body.innerHTML = doc.body.innerHTML;
+      return new Promise<{ menu: string; dialog: string; defined: boolean }>((resolve) => {
+        const read = () => {
+          const view = frame.contentWindow!;
+          const result = {
+            menu: view.getComputedStyle(inner.querySelector('pm-menu')!).display,
+            dialog: view.getComputedStyle(inner.querySelector('pm-dialog')!).display,
+            defined: inner.querySelector('pm-menu')!.matches(':defined'),
+          };
+          frame.remove();
+          resolve(result);
+        };
+        const links = [...inner.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
+        Promise.all(links.map((link) => link.sheet ? null : new Promise((done) => { link.onload = link.onerror = done; }))).then(() => setTimeout(read, 50));
+      });
+    });
+    expect(out).toEqual({ menu: 'none', dialog: 'none', defined: false });
+  });
+
   test('an error that is cleared while typing disappears at once, not at the next update', async () => {
     const out = await page.evaluate(async () => {
       const host = document.createElement('main');

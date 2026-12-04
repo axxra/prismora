@@ -16,6 +16,11 @@ for (const p of publicPackages()) {
   if (existsSync(constant)) writeFileSync(constant, readFileSync(constant, 'utf8').replace(/(VERSION = )'[^']*'/, `$1'${version}'`));
   console.log(`${p.name} ${version}`);
 }
+// The changelog's "Unreleased" section becomes this version's section (the release workflow needs it for the notes).
+const changelogFile = join(import.meta.dir, '../CHANGELOG.md');
+const changelog = readFileSync(changelogFile, 'utf8');
+const dated = changelog.replace(/^## Unreleased.*$/m, `## ${version} (${new Date().toISOString().slice(0, 10)})`);
+if (dated !== changelog) { writeFileSync(changelogFile, dated); console.log(`CHANGELOG.md: "Unreleased" is now ${version}`); }
 // bun.lock records workspace versions; refresh it so CI's `bun install --frozen-lockfile` passes.
 const r = Bun.spawnSync(['bun', 'install'], { cwd: join(import.meta.dir, '..'), stdout: 'inherit', stderr: 'inherit' });
 if (r.exitCode !== 0) process.exit(r.exitCode ?? 1);

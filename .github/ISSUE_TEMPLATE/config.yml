@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/axxra/prismora/discussions/categories/q-a
+    about: Ask how to do something, or why something behaves as it does.
+  - name: Idea
+    url: https://github.com/axxra/prismora/discussions/categories/ideas
+    about: Propose something new and see what others think before it becomes an issue.
+  - name: Security problem
+    url: https://github.com/axxra/prismora/security/advisories/new
+    about: Report a vulnerability privately. Please do not open a public issue.

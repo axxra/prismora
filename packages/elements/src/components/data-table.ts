@@ -7,7 +7,7 @@ import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
 import {
   SORT_ICON, alignOf, cellClassOf, cellContent, compare, nameCustomHeaders, watchTemplates, formatValue, headerContent, isNumeric, noWrap, parseArray, sortRows,
-  type Row, type SortDirection, type SortState, type TableColumn,
+  type Row, type SortDirection, type SortState,
 } from '../table-core';
 import { ICON } from '../data-table/icons';
 import { aggregateValue, groupItems, matchNumber, mergeSpans, queryParams, toCsv } from '../data-table/logic';

@@ -1,0 +1,22 @@
+# Response headers for prismora.design (Cloudflare Pages reads this file from the build output).
+# The policy below does not limit scripts or styles yet: the site has an inline no-flash script and SvelteKit's
+# inline start-up script, which need hashes first (see ROADMAP.md). It does stop the site being framed by other
+# origins (the template previews are same-origin frames), plug-ins, and a changed <base> or form target.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'
+
+# Files with a content hash in their name never change.
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/thumbs/*
+  Cache-Control: public, max-age=86400
+
+/schema/*
+  Access-Control-Allow-Origin: *

@@ -4,6 +4,7 @@ import { data } from './data';
 
 const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
   <a href="/" class="pm-brand pm-justify-center"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
+  <h1 class="pm-visually-hidden">Set up your workspace</h1>
   <div class="pm-stack" data-ref="flow">
     <pm-steps label="Set-up steps" current="0" clickable data-ref="steps">
       <pm-step label="Workspace"></pm-step>
@@ -14,7 +15,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
     <pm-card>
       <form class="pm-stack" novalidate data-step="0">
         <div class="pm-stack pm-gap-1">
-          <h1 class="pm-text-2xl pm-heading">Name your workspace</h1>
+          <h2 class="pm-text-2xl pm-heading">Name your workspace</h2>
           <p class="pm-muted">It is where your team's projects live. You can change it later.</p>
         </div>
         <pm-input label="Workspace name" autocomplete="organization" placeholder="Analytical Engines" required data-ref="name"></pm-input>
@@ -31,7 +32,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </form>
       <form class="pm-stack" novalidate data-step="1" hidden>
         <div class="pm-stack pm-gap-1">
-          <h1 class="pm-text-2xl pm-heading">Invite your team</h1>
+          <h2 class="pm-text-2xl pm-heading">Invite your team</h2>
           <p class="pm-muted">Up to {{maxInvites}} people now, more from the Team page later.</p>
         </div>
         <div class="pm-cluster pm-items-start">
@@ -48,7 +49,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </form>
       <form class="pm-stack" novalidate data-step="2" hidden>
         <div class="pm-stack pm-gap-1">
-          <h1 class="pm-text-2xl pm-heading">Make it yours</h1>
+          <h2 class="pm-text-2xl pm-heading">Make it yours</h2>
           <p class="pm-muted">We set up the first screens for what you choose.</p>
         </div>
         <pm-checkbox-group label="What will you use Lumen for?" variant="card" value="{{use}}" data-ref="use">
@@ -69,7 +70,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </form>
       <form class="pm-stack" novalidate data-step="3" hidden>
         <div class="pm-stack pm-gap-1">
-          <h1 class="pm-text-2xl pm-heading">Check and create</h1>
+          <h2 class="pm-text-2xl pm-heading">Check and create</h2>
           <p class="pm-muted">Open a step above to change something.</p>
         </div>
         <pm-description-list divided label="Your workspace">
@@ -88,7 +89,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </form>
     </pm-card>
   </div>
-  <pm-result status="success" heading="Your workspace is ready" heading-level="1" data-ref="done" hidden>
+  <pm-result status="success" heading="Your workspace is ready" heading-level="2" data-ref="done" hidden>
     <pm-button href="/dashboard" icon-end="arrow-right">Open the workspace</pm-button>
   </pm-result>
 </main>`;

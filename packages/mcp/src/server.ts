@@ -29,7 +29,6 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
   const ro = { readOnlyHint: true, openWorldHint: false } as const;
   // Loosely typed on purpose: the SDK's generic ToolCallback inference over zod shapes costs >3 GB in tsc.
   // Inputs are still validated at runtime by the zod schemas below.
-  // biome-ignore lint/suspicious/noExplicitAny: see above
   type Args = any;
   const tool = server.registerTool.bind(server) as unknown as (
     name: string,

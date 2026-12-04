@@ -15,7 +15,16 @@ export const DOC_NAV = [
   { group: 'Guides', items: [
     { href: '/docs/mobile', label: 'Mobile' },
     { href: '/docs/accessibility', label: 'Accessibility' },
+    { href: '/docs/ssr', label: 'Server rendering' },
+    { href: '/docs/cdn', label: 'CDN & script tags' },
+    { href: '/docs/browser-support', label: 'Browser support' },
     { href: '/docs/ai', label: 'AI, MCP & CLI' },
     { href: '/docs/troubleshooting', label: 'Troubleshooting & FAQ' },
+  ] },
+  { group: 'Project', items: [
+    { href: '/docs/changelog', label: 'Changelog' },
+    { href: '/docs/upgrading', label: 'Upgrade guide' },
+    { href: '/docs/versioning', label: 'Versioning & stability' },
+    { href: '/docs/contributing', label: 'Contributing' },
   ] },
 ];

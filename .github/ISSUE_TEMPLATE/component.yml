@@ -1,0 +1,30 @@
+name: New element, template or icon
+description: Something Prismora does not have yet.
+labels: [enhancement, new]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is missing?
+      options: [Element, Page template, Icon, Utility class or helper]
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: Where would you use it?
+      description: The screen or the job it is for. A link or a screenshot of an example elsewhere helps.
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What must it do?
+      description: States, keyboard use, what changes on a phone.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Checked first
+      options:
+        - label: I searched https://prismora.design (components, templates, icons) and it is not there under another name.
+          required: true

@@ -284,7 +284,6 @@ export class PmNavItem extends PmElement {
   }
   override render() {
     const compact = COMPACT.find((m) => this.hasAttribute(`data-${m}`));
-    const bar = compact === 'bar';
     const collapsed = !compact && (this.closest('pm-nav') as PmNav | null)?.mode === 'icons' && !this.parentElement?.closest('pm-nav-item');
     const parent = this.#children.length > 0;
     const hasIcon = !!this.icon || !!this.querySelector(':scope > [slot="icon"]');

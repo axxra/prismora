@@ -19,7 +19,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
-  ['packages/css/dist/foundation.css', 10.9], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1: overlay tags (dialog, drawer, menu, popover, tooltip, command) are hidden until defined, so their content never flashes in the page
+  ['packages/css/dist/foundation.css', 11], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   ['packages/css/dist/theme.css', 5.3],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
@@ -32,7 +33,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
   // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
-  ['packages/css/dist/prismora.css', 40.2],
+  // +0.1: the same rule (see foundation.css)
+  ['packages/css/dist/prismora.css', 40.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options

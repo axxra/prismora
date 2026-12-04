@@ -1,0 +1,73 @@
+# Runs on every push and pull request: build, type-check, unit tests and the packed-package checks, then each
+# browser suite in its own job (one Chrome at a time per job keeps memory low and failures easy to read).
+# Visual tests are not run here: their baselines are specific to the machine that made them.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: 1.4.2
+  NODE_VERSION: 24
+
+jobs:
+  check:
+    name: Build, types, unit tests, packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Generated files are committed
+        run: git diff --exit-code -- . ':!bun.lock' || { echo "Run 'bun run build' and commit the generated files."; exit 1; }
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun test packages
+        env:
+          PRISMORA_NODE: node
+      - name: Pack every package, import each entry in Node, type-check the declarations
+        run: bun run pack
+
+  browser:
+    name: Browser (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [basics, components, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Build the reference apps and the site
+        run: bun run build:apps
+      - name: Chrome
+        id: chrome
+        run: echo "path=$(command -v google-chrome || command -v chromium-browser || command -v chromium)" >> "$GITHUB_OUTPUT"
+      - run: bun test tests/${{ matrix.suite }}.test.ts
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.path }}

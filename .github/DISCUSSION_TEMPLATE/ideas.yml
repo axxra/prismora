@@ -1,0 +1,15 @@
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task or the screen, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like to write or see. Markup, a sketch or a link to an example elsewhere helps.
+    validations:
+      required: true

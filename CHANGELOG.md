@@ -8,19 +8,6 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ### CLI
 
 #### Fixed
-- `--pm-side` and `--pm-split-min` on `.pm-split`, and `--pm-switch-at` on `.pm-switcher`, were ignored (the
-  parts could not read them): the side column was always 18rem and the switcher always folded at 40rem. They
-  work now. **Check pages that set these**: their columns take the size you asked for.
-- The message of a field whose error was cleared while typing disappears at once. It used to stay until the
-  next update of the field (often the next click elsewhere), and move the page then.
-- A required `pm-radio-group` shows the same mark after its label as every other required field.
-- `pm-steps` that are too narrow for every label keep only the label of the current step on screen (the others
-  stay for screen readers) instead of letting the labels run into each other.
-- `pm-segmented full` fills its row also when it has no hint or error.
-- A click that takes focus from an empty required field no longer misses its target. The "required" message used
-  to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
-- The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
-  variant, not only in cards.
 - `prismora init` run a second time no longer resets the theme CSS to the default theme. The CSS is rebuilt from
   your own theme config, and the CSS path, framework and phone layout recorded in `prismora.json` are kept.
 - Node 20 to 22.12: `init` now writes `prismora.theme.mjs` (these versions cannot read a `.ts` config), so
@@ -216,6 +203,24 @@ release.
 - **`<pm-status>`** (a coloured dot with a label, optional pulse) and **`<pm-result>`** (the outcome of an action
   as a whole block: success, error, warning or info, with a code, actions and details).
 
+#### Fixed
+- `--pm-side` and `--pm-split-min` on `.pm-split`, and `--pm-switch-at` on `.pm-switcher`, were ignored (the
+  parts could not read them): the side column was always 18rem and the switcher always folded at 40rem. They
+  work now. **Check pages that set these**: their columns take the size you asked for.
+- The message of a field whose error was cleared while typing disappears at once. It used to stay until the
+  next update of the field (often the next click elsewhere), and move the page then.
+- A required `pm-radio-group` shows the same mark after its label as every other required field.
+- `pm-steps` that are too narrow for every label keep only the label of the current step on screen (the others
+  stay for screen readers) instead of letting the labels run into each other.
+- `pm-segmented full` fills its row also when it has no hint or error.
+- The content of `pm-menu`, `pm-dialog`, `pm-drawer`, `pm-popover`, `pm-tooltip` and `pm-command` no longer shows
+  in the page for a moment before the element's script has run (it could also make a phone page scroll sideways
+  while loading). The base stylesheet hides these tags until they are defined.
+- A click that takes focus from an empty required field no longer misses its target. The "required" message used
+  to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
+- The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
+  variant, not only in cards.
+
 ### Utilities
 
 #### Added
@@ -303,6 +308,15 @@ release.
   changes the layout, and the Desktop preview says why and links to both.
 - The Mobile guide is rewritten around the web and native layouts of each screen size, the app shell, the helpers
   and the ways to ship as an app.
+- New docs pages: [Changelog](https://prismora.design/docs/changelog) (this file), [Upgrade guide](https://prismora.design/docs/upgrading),
+  [Versioning and stability](https://prismora.design/docs/versioning), [Browser support](https://prismora.design/docs/browser-support),
+  [Server rendering](https://prismora.design/docs/ssr), [CDN and script tags](https://prismora.design/docs/cdn) and
+  [Contributing](https://prismora.design/docs/contributing).
+- Template gallery: search (titles, descriptions and tags) and a category filter with counts.
+- Utilities page: sticky side column, pane, table of contents and placeholder art.
+- Footer: the version (linked to the changelog), Discussions, and the project pages.
+- Security headers for the site (`_headers`): no framing by other origins, HSTS, `nosniff`, a referrer policy and
+  a permissions policy; hashed files are cached for a year.
 
 ### Packages
 
@@ -351,6 +365,17 @@ release.
 - `tests/app.test.ts`: the app shell at phone, tablet and desktop widths in web and native mode (layout, drawer, tab
   bar and "More", collapsing title, pinned actions, detail pane, focus), with axe checks of every state.
 - `ROADMAP.md` replaces the old plan document; build output of the example apps is no longer committed.
+- Continuous integration (`.github/workflows/ci.yml`) on every push and pull request: build, generated files up to
+  date, types, lint, unit tests, packed-package checks, then every browser suite in its own job.
+- The release workflow checks that **every** package has the tag's version and that the changelog has a section
+  for it (`tools/release-check.ts`), and creates the GitHub Release from that section. `tools/version.ts` dates
+  the "Unreleased" section.
+- `bun run lint`: Biome with a small rule set (unused code, duplicate keys, unreachable code), no formatting. It
+  found a site test whose duplicate key hid an assertion.
+- Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue forms (bug, feature, new element
+  or template, docs), a pull request template, discussion forms, Dependabot, `CODEOWNERS`, `.editorconfig` and
+  `.gitattributes`.
+- A template's markup may not depend on the day it is built (tested): thumbnails and generated files stay current.
 
 ## 0.1.3 (2026-12-03)
 

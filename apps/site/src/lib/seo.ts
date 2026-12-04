@@ -54,6 +54,13 @@ const DOCS: Record<string, { title: string; description: string; code?: string }
   '/docs/accessibility': { title: 'Accessibility', code: 'WCAG 2.2 AA', description: 'How Prismora meets WCAG 2.2 AA: contrast-checked colours, keyboard support, focus rings, touch target sizes, screen reader labels and forced colours.' },
   '/docs/troubleshooting': { title: 'Troubleshooting and FAQ', code: 'npx @prismora/cli doctor', description: 'Fixes for common problems: missing styles or icons, SSR and hydration, Vue, Angular, Svelte and Solid quirks, forms, dark mode, CSP and testing.' },
   '/docs/ai': { title: 'AI, MCP server and CLI', code: 'prismora mcp', description: 'Build UI with coding agents: an MCP server, a CLI, llms.txt and machine-readable manifests so generated markup is valid on the first try.' },
+  '/docs/ssr': { title: 'Server rendering', code: 'pm-dialog:not(:defined)', description: 'How Prismora behaves in Next.js, Nuxt, SvelteKit, SolidStart and Astro: safe imports on the server, a still first paint, the theme without a flash.' },
+  '/docs/cdn': { title: 'CDN and script tags', code: '<script type="module" src="…">', description: 'Use Prismora without a build step: one stylesheet and one script from jsDelivr or unpkg, with icons, your theme, integrity hashes and a CSP.' },
+  '/docs/browser-support': { title: 'Browser support', code: 'Chrome 123 · Firefox 128 · Safari 17.5', description: 'The browser versions Prismora supports, the platform features that set them, and what improves when a browser has newer features.' },
+  '/docs/changelog': { title: 'Changelog', code: 'CHANGELOG.md', description: 'What was added, changed and fixed in every Prismora release, with migration notes for anything that needs a change in your project.' },
+  '/docs/upgrading': { title: 'Upgrade guide', code: 'npx @prismora/cli update', description: 'Move to a new Prismora version with one command, and the short list of things each version asks you to check in your project.' },
+  '/docs/versioning': { title: 'Versioning and stability', code: 'VERSION', description: 'One version for every package, what counts as public API, how deprecations work, and what the 1.0 release will promise.' },
+  '/docs/contributing': { title: 'Contributing', code: 'bun run dev', description: 'Report a bug, propose an element or send a pull request: where each goes, how to set up the repository and when a change is ready.' },
 };
 
 const DOC_GROUP = new Map(DOC_NAV.flatMap((g) => g.items.map((i) => [i.href, g.group] as const)));

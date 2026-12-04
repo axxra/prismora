@@ -1,7 +1,7 @@
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
-import { RemoteRequest, fetchJson, field, pick, type Loader } from '../remote';
+import { RemoteRequest, fetchJson, field, pick } from '../remote';
 import { PmFormControl } from './form-control';
 import inputCss from '../styles/input';
 import selectCss from '../styles/select';

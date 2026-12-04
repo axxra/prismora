@@ -1,0 +1,64 @@
+/**
+ * CHANGELOG.md as HTML for /docs/changelog. The changelog uses a small, fixed part of Markdown (headings, lists
+ * with wrapped lines, paragraphs, `code`, **bold**, [links](url)), so this is a few lines and not a dependency.
+ * Everything is escaped first: nothing in the file can become markup other than what is produced here.
+ */
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function inline(text: string): string {
+  return escape(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, href: string) => {
+      const local = href.startsWith('https://prismora.design') ? href.slice('https://prismora.design'.length) || '/' : href;
+      const url = /^(https:\/\/|\/|#)/.test(local) ? local : `https://github.com/axxra/prismora/blob/main/${local}`;
+      return `<a href="${url}">${label}</a>`;
+    });
+}
+
+export interface Release { id: string; title: string; html: string }
+
+/** One entry per "## " section: the version (and date), and its body as HTML. */
+export function releases(markdown: string): Release[] {
+  const out: Release[] = [];
+  let html: string[] = [];
+  let item: string[] | undefined;
+  let paragraph: string[] = [];
+  let inList = false;
+  const flush = () => {
+    if (item) { html.push(`<li>${inline(item.join(' '))}</li>`); item = undefined; }
+    if (paragraph.length) { html.push(`<p>${inline(paragraph.join(' '))}</p>`); paragraph = []; }
+  };
+  const endList = () => { flush(); if (inList) { html.push('</ul>'); inList = false; } };
+  const close = () => { endList(); const last = out.at(-1); if (last) last.html = html.join('\n'); html = []; };
+
+  for (const line of markdown.split('\n')) {
+    const heading = /^(#{2,4}) (.+)$/.exec(line);
+    if (heading) {
+      const [, marks = '', text = ''] = heading;
+      if (marks.length === 2) {
+        close();
+        out.push({ id: `v${text.replace(/[^0-9a-z]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`, title: text, html: '' });
+      } else {
+        endList();
+        html.push(`<h${marks.length}>${inline(text)}</h${marks.length}>`);
+      }
+    } else if (!out.length) {
+      // The introduction above the first release is written on the page itself.
+    } else if (line.startsWith('- ')) {
+      flush();
+      if (!inList) { html.push('<ul>'); inList = true; }
+      item = [line.slice(2)];
+    } else if (line.trim() === '') {
+      if (!item) endList();
+      else flush();
+    } else if (item && /^\s+/.test(line)) {
+      item.push(line.trim());
+    } else {
+      endList();
+      paragraph.push(line.trim());
+    }
+  }
+  close();
+  return out;
+}

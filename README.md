@@ -3,17 +3,30 @@
 <h1 align="center">Prismora</h1>
 <p align="center"><b>One seed. Every theme.</b><br>A framework-agnostic design system: OKLCH theme generation, five surface styles, motion, and accessible web components for every framework.</p>
 
+<p align="center">
+  <a href="https://prismora.design"><b>prismora.design</b></a> ·
+  <a href="https://prismora.design/docs">Docs</a> ·
+  <a href="https://prismora.design/components">Components</a> ·
+  <a href="https://prismora.design/examples">Templates</a> ·
+  <a href="https://prismora.design/generator">Theme generator</a>
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/@prismora/elements"><img src="https://img.shields.io/npm/v/@prismora/elements?label=npm&color=7c5cff" alt="npm version"></a>
+  <a href="https://github.com/axxra/prismora/actions/workflows/ci.yml"><img src="https://github.com/axxra/prismora/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+</p>
+
 ## Features
 - **Themes from one colour.** 12-step OKLCH scales for accent, secondary, neutral and status roles, light, dark and any number of named themes. Contrast is tested (WCAG 2.2 AA; AAA with `contrast: 'more'`).
 - **Five surfaces.** Flat, outline, gradient, glass and neumorphic, for every component, globally or per element.
-- **106 elements.** Actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
+- **118 elements.** App shell (`pm-app`, app bar, sidebar, rail and tab-bar navigation), actions (button, copy button, toolbar, ⌘K command palette), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
 - **Over 1,100 icons** in 23 categories, plus brand marks. One stroke style (drawn by Lucide), one named export each.
 - **Every framework.** Plain CSS + web components, with generated typed wrappers for React 19, Vue, Svelte 5, Solid and Angular. Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
-- **Page templates.** Dashboard, orders, inbox, board, settings, auth, pricing, product, checkout, landing, blog, onboarding and booking, previewed on desktop and phone (native or web) and copyable in every framework.
+- **33 page templates you can ship.** App pages (dashboard, analytics, orders, customer, inbox, chat, assistant, board, team, billing, settings), account, store, marketing and flows. Each comes with typed sample data and one framework-neutral behaviour file, so every control works in React, Vue, Svelte, Solid, Angular and plain HTML; with loading, empty and error states, and designed phone layouts. `npx @prismora/cli add orders --write`.
 - **Built for AI agents.** `components.json`, `llms.txt`, an MCP server and a CLI that validates generated markup.
 
 ## Quick start
@@ -66,9 +79,25 @@ Requires [Bun](https://bun.sh) and Chrome (for browser tests).
 ```sh
 bun install
 bun run dev      # docs site + generator at http://localhost:5173
-bun run check    # build, typecheck, unit + browser tests (a11y, visual, frameworks, budgets)
+bun run build && bun run typecheck && bun run lint && bun run test   # what to run before a pull request
+bun test tests/components.test.ts   # one browser suite (tests/ has a11y, rtl, mobile, templates, budgets, …)
 ```
-See [AGENTS.md](AGENTS.md) for conventions.
+CI runs every suite on each push and pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started and
+[AGENTS.md](AGENTS.md) for the map of the code base and its conventions.
+
+## Status, versions and browsers
+Prismora is before 1.0. All packages share one version; patch releases only fix, minor releases may change public
+API and say how to migrate. [Versioning policy](https://prismora.design/docs/versioning) ·
+[Changelog](CHANGELOG.md) · [Upgrade guide](https://prismora.design/docs/upgrading) · [Roadmap](ROADMAP.md).
+
+Supported browsers: Chrome and Edge 123, Firefox 128, Safari 17.5 and newer
+([what sets these](https://prismora.design/docs/browser-support)).
+
+## Community
+- Questions, ideas and things you built: [Discussions](https://github.com/axxra/prismora/discussions)
+- Bugs: [Issues](https://github.com/axxra/prismora/issues/new/choose)
+- Security: see [SECURITY.md](SECURITY.md) (please do not open a public issue)
+- Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Licence
 

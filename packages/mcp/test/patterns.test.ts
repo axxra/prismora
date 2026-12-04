@@ -1,4 +1,5 @@
 /** Every page template is valid, accessible-by-construction markup that converts to every framework. */
+import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { PATTERNS, PATTERN_ROUTES, PATTERN_CATEGORIES } from '@prismora/elements/patterns';
 import { FRAMEWORKS, snippet } from '@prismora/elements/catalog';
@@ -26,6 +27,20 @@ test('ids, titles and categories are unique and known', () => {
  * keep at most two style attributes, and only to set --pm-* variables. Templates written before that rule are listed
  * in inline-styles.json with what they had; the numbers may only go down, and a rebuilt template leaves the list.
  */
+test('the markup of a template does not depend on the day it is built', () => {
+  // Thumbnails and generated files are compared with the markup: a date worked out from "today" in a data.ts
+  // would make them stale every morning. Start from a fixed day and let behavior.ts move it.
+  const hashes = (days: number) => {
+    const run = Bun.spawnSync([process.execPath, '--preload', join(import.meta.dir, 'fixtures/later.ts'), join(import.meta.dir, 'fixtures/template-hashes.ts')],
+      { env: { ...process.env, LATER_DAYS: String(days) } });
+    expect(run.exitCode).toBe(0);
+    return run.stdout.toString().trim().split('\n');
+  };
+  const [today, later] = [hashes(0), hashes(41)];
+  expect(today.length).toBe(PATTERNS.length);
+  expect(today.filter((line, i) => line !== later[i]).map((line) => line.split(' ')[0])).toEqual([]);
+});
+
 test('inline styles: only --pm-* variables, at most two per template (older templates may not get worse)', () => {
   const allowed = baseline as Record<string, { raw: number; all: number }>;
   const worse: string[] = [];

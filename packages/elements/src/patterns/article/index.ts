@@ -19,7 +19,7 @@ ${siteHeader('blog')}
         <div class="pm-cluster">
           <pm-avatar name="{{post.author}}" size="md"></pm-avatar>
           <div class="pm-stack pm-gap-0 pm-grow"><strong>{{post.author}}</strong><span class="pm-text-sm pm-muted">{{post.role}} · {{post.date}} · {{post.minutes}}</span></div>
-          <pm-toggle size="sm" label="Like this post" data-ref="like"><pm-icon name="heart"></pm-icon><span data-ref="likes">{{likesText}}</span></pm-toggle>
+          <pm-toggle size="sm" data-ref="like"><pm-icon name="heart"></pm-icon><span class="pm-visually-hidden">Like this post:</span><span data-ref="likes">{{likesText}}</span><span class="pm-visually-hidden">likes</span></pm-toggle>
           <pm-copy-button size="sm" variant="outline" label="Copy the link to this post" show-label data-ref="share"></pm-copy-button>
         </div>
       </header>

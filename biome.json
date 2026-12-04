@@ -1,0 +1,40 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "packages/*/src/**", "packages/*/test/**", "tools/**", "tests/**", "apps/site/src/**/*.ts",
+      "!packages/elements/src/styles", "!packages/elements/src/patterns/sources.ts", "!packages/icons/src/icons.ts",
+      "!packages/icons/src/brands.ts", "!packages/icons/src/all.ts", "!packages/icons/src/meta.ts", "!packages/icons/src/names.ts",
+      "!packages/react/src", "!packages/vue/src", "!packages/svelte/src", "!packages/solid/src", "!packages/angular/src", "!tests/fixtures", "!tools/test-apps"
+    ]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": false,
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnreachable": "error",
+        "noConstantCondition": "error",
+        "noSelfAssign": "error",
+        "noUnsafeFinally": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noUnusedLabels": "error"
+      },
+      "suspicious": {
+        "noDebugger": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateClassMembers": "error",
+        "noDoubleEquals": "error",
+        "noSelfCompare": "error",
+        "noFallthroughSwitchClause": "error",
+        "noShadowRestrictedNames": "error"
+      }
+    }
+  }
+}

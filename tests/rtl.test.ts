@@ -36,7 +36,7 @@ describe('right-to-left templates', () => {
             const escaped = [...document.querySelectorAll('main *')].filter((el) => {
               const b = el.getBoundingClientRect();
               if (!b.width || !b.height) return false;
-              if (el.closest('[popover], dialog, .pm-table-wrap, pm-table, pm-data-table, pm-carousel, pm-tabs, pm-chat, .pm-scroll-area, .pm-scroll-x, pm-segmented, pm-steps, pm-kanban, [style*="overflow"]')) return false;
+              if (el.closest('[popover], dialog, .pm-table-wrap, pm-table, pm-data-table, pm-carousel, pm-marquee, pm-tabs, pm-chat, .pm-scroll-area, .pm-scroll-x, pm-segmented, pm-steps, pm-kanban, [style*="overflow"]')) return false;
               return b.left < -1 || b.right > d.clientWidth + 1;
             }).slice(0, 3).map((el) => `${el.localName}${el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''}`);
             return {

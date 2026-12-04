@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as the documentation says.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      placeholder: The date picker closes when I pick a year. I expected it to show the months of that year.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest markup or code that shows it
+      description: A few lines are best. A link to a repository or a StackBlitz also works.
+      render: html
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Prismora version
+      description: The output of `npx @prismora/cli doctor` has it.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework
+      options: [Plain HTML, React, Next.js, React Router, TanStack Start, Preact, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart, Angular, Astro, Qwik, Lit, Other]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari 26 on iPhone 17
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `npx @prismora/cli doctor` (optional)
+      render: text

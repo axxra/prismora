@@ -3,21 +3,39 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## 0.2 (in progress)
+## 0.2
 
 - **App shell**: `pm-app` and `pm-app-bar` for sidebar, rail and top-navigation apps, with a designed tablet layout and
   native phone behaviour (tab bar with "More", large titles, back navigation, safe areas, action bars).
 - **Templates you can ship**: every template gets typed sample data, working controls in every framework, loading /
   empty / error states, and designed phone and tablet layouts.
-- **Icons**: about 450 icons from Lucide plus brand marks, with licences stated.
-- **More building blocks**: marquee, compare slider, filter bar, bulk actions, kanban, wizard, notification centre,
-  more chart types, an opt-in utilities stylesheet and small JavaScript helpers.
-- **Project foundations**: CI on every push, a public API contract test, changelog, contributing guide and security
-  policy.
+- **Icons**: over 1,100 icons from Lucide in 23 categories, plus brand marks, with licences stated.
+- **More building blocks**: marquee, compare slider, typewriter, kanban, floating action button, collapsible, result
+  and status, phone input, cookie consent, an opt-in utilities stylesheet and small JavaScript helpers.
+- **Project foundations**: CI on every push, a public API contract test, changelog, versioning policy, contributing
+  guide, security policy and issue templates.
 
 ## 0.3
 
-- Whatever 0.2 defers (listed here when 0.2 is released).
+Moved here from 0.2, so that 0.2 could ship with everything in it finished:
+
+- **Templates**: order detail, calendar and scheduler, file manager, audit log, API keys, integrations, support
+  tickets, reports, printable invoice, two-factor set-up, invitation, storefront home and catalogue with filters,
+  order tracking, features, about, careers, blog index, docs page, status page, and phone-first screens (feed,
+  wallet, food order, grouped settings). A template without the app shell for projects that already have one.
+- **App shell**: workspace switcher and a ⌘K command palette in the shell template; native-phone layouts for pages
+  that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
+- **Elements**: `pm-scroll-area`, `pm-filter-bar` and `pm-bulk-bar` as elements (they are CSS blocks today),
+  `pm-notification-center`, `pm-wizard`, mentions in the composer, image upload with crop, and more chart types
+  (stacked area, bar with line, scatter, radar, funnel, heat map, gauge).
+- **Site**: filters by tag in the template gallery, a CLI reference page, and a
+  Content Security Policy that also limits scripts and styles (the security headers are in place).
+- **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
+  for the reference template today), every overlay in the phone suite, Firefox and Safari runs.
+- **Generated code**: brand-mark imports in the framework snippets of templates.
+
+Also planned for 0.3:
+
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
 - Localisation: one place to set the strings of every element, with shipped translations.
 - A Figma library generated from the same tokens.

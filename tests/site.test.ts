@@ -77,9 +77,9 @@ describe('site', () => {
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
         return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
-          textSize: d.dataset.textSize, motion: d.dataset.motion, mobile: d.getAttribute('mobile'), font: getComputedStyle(d).fontSize };
+          textSize: d.dataset.textSize, motion: d.dataset.motion, mobile: d.getAttribute('mobile'), size: getComputedStyle(d).fontSize };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: '', font: '18px' };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: '', size: '18px' };
       expect(await attrs()).toEqual(applied);
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
       expect(await panel.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
@@ -94,7 +94,7 @@ describe('site', () => {
       expect(await page.locator('#set-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await page.waitForTimeout(400);
-      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, mobile: null, font: '16px' });
+      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, mobile: null, size: '16px' });
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

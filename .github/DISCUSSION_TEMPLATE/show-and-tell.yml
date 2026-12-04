@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build?
+      description: A link, a screenshot, the theme link from the generator: anything others can learn from.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What worked well, and what was hard?

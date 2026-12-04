@@ -1,4 +1,5 @@
-# Publishes every public package to npm when a version tag (v1.2.3) is pushed.
+# Publishes every public package to npm when a version tag (v1.2.3) is pushed, then creates the GitHub Release
+# from that version's section of CHANGELOG.md.
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere. Each package must list this repository and
 # this workflow file (release.yml) and the environment "npm" under Settings → Trusted publishing on npmjs.com.
 # The "npm" environment (GitHub repo → Settings → Environments) can require an approval before anything is published.
@@ -10,12 +11,15 @@ on:
 
 permissions:
   contents: read
-  id-token: write # OIDC token for npm trusted publishing and provenance
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     environment: npm
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub Release
+      id-token: write # OIDC token for npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -26,13 +30,13 @@ jobs:
           node-version: 24 # npm 11.5+ for trusted publishing
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
-      - name: Tag matches the package versions
-        run: |
-          v=$(bun -e "console.log(JSON.parse(await Bun.file('packages/elements/package.json').text()).version)")
-          test "v$v" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $v (run bun tools/version.ts)"; exit 1; }
+      - name: Every package has the version of the tag, and the changelog has its section
+        run: bun tools/release-check.ts "$GITHUB_REF_NAME"
       - run: bun run build
       - run: bun run typecheck
       - run: bun test packages
+        env:
+          PRISMORA_NODE: node
       - run: bun run pack
       - name: Publish (skips versions already on npm, so a failed run can be re-run)
         run: |
@@ -42,3 +46,9 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version already published"; continue; fi
             (cd ".publish/$dir" && npm publish --provenance --access public)
           done
+      - name: GitHub Release with this version's changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release-notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md

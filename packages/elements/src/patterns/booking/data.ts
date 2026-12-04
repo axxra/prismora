@@ -42,7 +42,8 @@ export function book(_booking: { service: string; date: string; time: string; na
   return new Promise((resolve) => setTimeout(() => resolve({ reference: 'BK-58120' }), 800));
 }
 
-const first = nextWorkday();
+// A fixed day keeps the page's markup the same on every build; `behavior.ts` moves it to the next working day.
+const first = '2026-12-07';
 
 export const data = {
   services,

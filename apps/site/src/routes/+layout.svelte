@@ -14,6 +14,7 @@
   import type { ThemeController, ThemeState } from '@prismora/theme';
   import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '@prismora/icons';
   import { github } from '@prismora/icons/brands';
+  import { VERSION } from '@prismora/elements/version';
 
   let { data, children } = $props();
   /** Template previews (/examples/<id>/preview) render alone, without the site chrome, inside an iframe or full screen. */
@@ -136,8 +137,8 @@
   ];
   const FOOTER = [
     { title: 'Product', links: [{ href: '/components', label: 'Components' }, { href: '/examples', label: 'Templates' }, { href: '/generator', label: 'Theme generator' }, { href: '/docs/icons', label: 'Icons' }] },
-    { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }] },
-    { title: 'More', links: [{ href: 'https://github.com/axxra/prismora', label: 'GitHub' }, { href: 'https://github.com/axxra/prismora/issues', label: 'Report an issue' }, { href: '/docs/ai', label: 'AI & MCP' }, { href: '/llms.txt', label: 'llms.txt' }] },
+    { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }, { href: '/docs/ai', label: 'AI & MCP' }] },
+    { title: 'Project', links: [{ href: 'https://github.com/axxra/prismora', label: 'GitHub' }, { href: 'https://github.com/axxra/prismora/discussions', label: 'Discussions' }, { href: 'https://github.com/axxra/prismora/issues/new/choose', label: 'Report an issue' }, { href: '/docs/changelog', label: 'Changelog' }, { href: '/docs/contributing', label: 'Contributing' }, { href: '/llms.txt', label: 'llms.txt' }] },
   ];
   /** Most specific nav link containing the current path. */
   const activeNav = $derived(nav.map((n) => n.href).filter((h) => page.url.pathname === h || page.url.pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]);
@@ -254,6 +255,7 @@
     <div class="foot-brand">
       <a class="brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></a>
       <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
+      <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">· MIT licence</span></p>
     </div>
     {#each FOOTER as col}
       <nav aria-label={col.title}>

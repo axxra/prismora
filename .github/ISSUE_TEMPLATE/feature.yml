@@ -1,0 +1,21 @@
+name: Feature request
+description: A change to something that exists (an attribute, an event, a CLI command, a token).
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, not the solution. "Users must pick several days that are not next to each other."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would solve it?
+      description: The markup or API you would like to write.
+      render: html
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today instead?

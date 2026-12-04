@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "test": "bun test packages",
+    "lint": "biome lint",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/elements --noEmit && tsc -p packages/mcp && bun run typecheck:wrappers && bun tools/check-templates.ts",
     "build": "bun run build:brand && bun run build:css && bun run build:patterns && bun run build:elements && bun run manifest && bun run codegen && bun run build:theme && bun run build:cli",
     "build:patterns": "bun tools/build-patterns.ts",
@@ -24,7 +25,7 @@
     "test:e2e": "bun test tests",
     "build:apps": "for p in react-vite vue-vite solid-vite astro sveltekit nextjs nuxt angular html; do (cd examples/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
     "test:update-screenshots": "UPDATE_SNAPSHOTS=1 bun test tests/visual.test.ts",
-    "check": "bun run build && bun run typecheck && bun run test && bun run build:apps && bun run test:e2e",
+    "check": "bun run build && bun run typecheck && bun run lint && bun run test && bun run build:apps && bun run test:e2e",
     "dev": "cd apps/site && bun run dev",
     "build:thumbs": "bun tools/build-thumbs.ts",
     "build:cli": "cd packages/cli && bun run build",
@@ -33,6 +34,7 @@
     "version:set": "bun tools/version.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@prismora/color": "workspace:*",
     "@prismora/icons": "workspace:*",
