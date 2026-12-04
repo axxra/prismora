@@ -134,6 +134,20 @@ Icons by name: `icon-start` / `icon-end` where a component has start/end slots, 
 slot (`pm-button`'s boolean `icon` means icon-only). Every form control has `label`, `hint`, `error`, `required`,
 `disabled` and a form value; interactive components have `disabled`.
 
+## Style controls (nothing about a surface is fixed)
+Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in
+`packages/theme/src/controls.ts` (`STYLE_CONTROLS`, `STYLE_COLORS`). The theme builder, the saved preferences
+(`ThemeController.tune()`), the generator, the site's Display settings and the docs table all read that list.
+- The system never declares a control. The CSS that reads it carries what applies when it is not set:
+  `var(--pm-border-width, 1px)`. So a control set in a theme, on a section or by a visitor always wins.
+- In component CSS: borders are `var(--pm-border-width, 1px) solid …`, shadows are `--pm-elevation-*` or `--pm-sf-*`
+  (never offsets and blurs written by hand: they would not follow the light direction, depth or strength).
+- A new tunable value means a new entry in that list, read with a fallback equal to its `default`.
+  `packages/theme/test/controls.test.ts` fails when the list and the CSS disagree, and `tests/style-controls.test.ts`
+  checks in a real browser that every control changes what is drawn.
+- A custom property is worked out on the element that declares it, so everything built from the controls (the shadow
+  numbers, the elevations, the `--pm-sf-*` tokens) is declared again on `[data-surface]` and on each named theme.
+
 Server data (`remote.ts`): elements that list or search data take `src` (URL template, `{query}` / `{value}`
 placeholders, JSON response) **or** a `loader` property (`async (query, { signal }) => data`), a `*-path` attribute
 for where the list sits in the response, `*-key` attributes for field names, and a `map*` property for full

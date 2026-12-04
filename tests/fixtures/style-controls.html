@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Style controls fixture</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <style>body { padding: 2rem; display: grid; gap: 2rem; }</style>
+</head>
+<body>
+  <!-- One scope per test: the surface and the controls are set on it, as an app would on a section. -->
+  <section id="scope" data-surface="flat">
+    <div class="pm-card" id="card">Card</div>
+    <div class="pm-surface" id="raised" data-elevation="3">Elevation 3</div>
+    <input class="pm-input" id="field" aria-label="Field" />
+    <button class="pm-button" id="solid">Solid</button>
+    <button class="pm-button" id="soft" data-variant="soft">Soft</button>
+  </section>
+  <!-- A second scope, to check that a control set on one does not reach the other. -->
+  <section id="other" data-surface="flat"><div class="pm-card" id="other-card">Other</div></section>
+  <!-- No surface of its own: follows the root. -->
+  <div class="pm-card" id="root-card">Root</div>
+</body>
+</html>

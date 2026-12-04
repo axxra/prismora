@@ -6,7 +6,7 @@
     align-items: center;
     gap: 0.35em;
     padding: 0.2em 0.6em;
-    border: 1px solid transparent;
+    border: var(--pm-border-width, 1px) solid transparent;
     border-radius: var(--pm-radius-full);
     background: var(--pm-tone-soft);
     color: var(--pm-tone-text);

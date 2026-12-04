@@ -23,7 +23,7 @@
     & :where(.pm-chart-mark[data-dim]) { opacity: 0.45; }
     & :where(.pm-chart-slice) { stroke: var(--pm-color-bg-surface); stroke-width: 2; }
     & :where(.pm-chart-total) { fill: var(--pm-color-fg); font-family: var(--pm-font-display); font-size: 1.5rem; font-weight: var(--pm-font-weight-bold); }
-    & :where(.pm-chart-empty) { display: grid; place-items: center; color: var(--pm-color-fg-muted); border: 1px dashed var(--pm-color-border); border-radius: var(--pm-radius-md); }
+    & :where(.pm-chart-empty) { display: grid; place-items: center; color: var(--pm-color-fg-muted); border: var(--pm-border-width, 1px) dashed var(--pm-color-border); border-radius: var(--pm-radius-md); }
     & :where(.pm-chart-loading) { border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); @media (prefers-reduced-motion: no-preference) { animation: pm-chart-pulse 1.4s ease-in-out infinite; } }
     @media (forced-colors: active) {
       & :where(.pm-chart-grid, .pm-chart-guide) { stroke: CanvasText; }
@@ -40,7 +40,7 @@
   :where(.pm-chart-tip) {
     position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; pointer-events: none;
     display: grid; gap: 2px; min-inline-size: 7rem; max-inline-size: 16rem; padding: var(--pm-space-2) var(--pm-space-3);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md);
     background: var(--pm-color-bg-raised); color: var(--pm-color-fg);
     box-shadow: var(--pm-elevation-3); font-size: var(--pm-font-size-xs); white-space: nowrap;
     & :where(.pm-chart-tip-title) { font-weight: var(--pm-font-weight-semibold); }

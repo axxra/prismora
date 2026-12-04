@@ -11,6 +11,11 @@ export const RULES = `## Rules for agents
   surface (flat|outline|gradient|glass|neumorphic), radius (none|sharp|rounded|soft|pill), density (compact|comfortable|spacious), motion (none|reduced|full).
 - Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.
 - tone/surface/radius/density/motion are contextual: set data-tone, data-surface… on a container and descendants inherit them.
+- Style controls: shadows, borders and each surface's make-up are custom properties, not fixed values. Set them in the theme config
+  (shadow: { angle, depth, softness, strength, color }, border: { width }, glass, gradient, neumorphic) or as CSS on the root or on any
+  element with data-surface: --pm-light-angle (0deg = light from above), --pm-shadow-depth, --pm-shadow-softness, --pm-shadow-strength (1 = as designed),
+  --pm-shadow-ink, --pm-border-width, --pm-glass-blur/-opacity/-saturation/-sheen/-edge/-tint, --pm-gradient-angle/-strength/-sheen/-from/-to,
+  --pm-neu-highlight/-curve/-light. Use --pm-elevation-1…5 for your own shadows so they follow the same light. Full list: ${SITE}/docs/surfaces#controls
 - Every form control needs label="…". Icon-only buttons need label="…".
 - Load the foundation once: import '@prismora/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).

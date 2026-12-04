@@ -8,10 +8,11 @@ import {
   parseColor,
   toOklchString,
 } from '@prismora/color';
-import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_PRESETS, elevation, fontStack, pairingDeclarations, primitiveDeclarations } from '@prismora/tokens';
+import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_PRESETS, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations } from '@prismora/tokens';
 import { motionDeclarations } from '@prismora/motion';
 import { DEFAULT_THEME, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
-import { surfaceDeclarations, surfacesCss } from './surfaces';
+import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, controlValue } from './controls';
+import { shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
 
 export interface ResolvedTheme {
   name: string;
@@ -96,12 +97,25 @@ function colorDeclarations(t: ResolvedTheme): string[] {
   });
   const hue = Math.round(t.light.scales.neutral[8].h);
   d.push(`--pm-neutral-hue: ${hue};`);
-  d.push(
-    `--pm-shadow-color-soft: light-dark(oklch(30% 0.03 ${hue} / 0.08), oklch(0% 0 0 / 0.3));`,
-    `--pm-shadow-color: light-dark(oklch(30% 0.04 ${hue} / 0.14), oklch(0% 0 0 / 0.45));`,
-    `--pm-shadow-color-strong: light-dark(oklch(25% 0.05 ${hue} / 0.24), oklch(0% 0 0 / 0.6));`,
-  );
+  // What shadows are made of. `shadow.color` in a config, or this property in CSS, replaces it.
+  d.push(`--pm-shadow-ink: light-dark(oklch(30% 0.04 ${hue}), oklch(0% 0 0));`, ...shadowColorDeclarations());
   return d;
+}
+
+/** The declarations a config's style options stand for. Nothing for what is not set, or is not a number or a colour. */
+export function styleDeclarations(options: StyleOptions): string[] {
+  const out: string[] = [];
+  const read = (group: StyleGroup, key: string) => (options[group] as Record<string, unknown> | undefined)?.[key];
+  for (const c of STYLE_CONTROLS) {
+    const value = controlValue(c, read(c.group, c.key));
+    if (value !== undefined) out.push(`${c.token}: ${value};`);
+  }
+  for (const c of STYLE_COLORS) {
+    const value = read(c.group, c.key);
+    if (value === undefined || value === null || value === '') continue;
+    try { out.push(`${c.token}: ${css(parseColor(value as Parameters<typeof parseColor>[0]))};`); } catch { /* not a colour: left out */ }
+  }
+  return out;
 }
 
 /**
@@ -146,11 +160,11 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     ...(config.radius === 'pill' ? ['--pm-radius-control: 9999px;'] : []),
     `--pm-density: ${DENSITY_PRESETS[config.density ?? 'comfortable']};`,
     `--pm-motion-scale: ${MOTION_SCALE[config.motion ?? 'full']};`,
-    ...(config.glass?.blur !== undefined ? [`--pm-glass-blur: ${config.glass.blur}px;`] : []),
-    ...(config.glass?.opacity !== undefined ? [`--pm-glass-opacity: ${config.glass.opacity}%;`] : []),
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
     ...colorDeclarations(root),
+    // After the colours: a shadow colour from the config replaces the one worked out from the palette.
+    ...styleDeclarations(config),
     // var() resolves where declared: element-scoped themes must re-point the tone context at their own colours.
     ...(selector === ':root' ? [] : toneDeclarations('accent')),
     ...componentDefaultDeclarations(config),
@@ -165,11 +179,13 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
 
   for (const t of named) {
     const scheme = t.scheme === 'both' ? '' : `color-scheme: ${t.scheme};\n  `;
-    const sf = input.themes?.[t.name]?.surface;
+    const own = input.themes?.[t.name] ?? {};
+    const style = styleDeclarations(own);
+    // A theme with style options of its own draws its surface again with them, even when the surface is the root's.
+    const sf = own.surface ?? (style.length ? config.surface ?? 'flat' : undefined);
     const sfDecls = sf ? `\n  --pm-surface: ${sf};\n  ${surfaceDeclarations(sf).join('\n  ')}` : '';
-    // Elevation shadows embed --pm-shadow-color, which is theme-tinted: re-declare so they resolve per theme.
-    const elev = Object.entries(elevation).map(([k, v]) => `--pm-elevation-${k}: ${v};`);
-    blocks.push(`${attrSelector(`[data-theme="${t.name}"]`)} {\n  ${scheme}${[...colorDeclarations(t), ...elev].join('\n  ')}${sfDecls}\n}`);
+    // Shadows embed --pm-shadow-color, which is theme-tinted, and the style controls: declared again so they resolve per theme.
+    blocks.push(`${attrSelector(`[data-theme="${t.name}"]`)} {\n  ${scheme}${[...colorDeclarations(t), ...style, ...shadowDeclarations()].join('\n  ')}${sfDecls}\n}`);
   }
 
   if (includeSurfaces) {

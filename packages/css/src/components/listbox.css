@@ -13,7 +13,7 @@
     inset: auto;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: var(--pm-radius-lg);
     background: var(--pm-color-bg-surface);
     color: var(--pm-color-fg);
@@ -44,7 +44,7 @@
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
   :where(.pm-listbox-retry) {
     margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
-    border: 1px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg);
     font: inherit; cursor: pointer;
     &:hover { background: var(--pm-color-bg-hover); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }

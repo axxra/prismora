@@ -8,7 +8,7 @@ import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
 import {
-  DEFAULT_THEME, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
+  DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/theme';
 
 export const SITE = 'https://prismora.design';
@@ -97,6 +97,9 @@ export function tokenIndex(): TokenInfo[] {
   for (const k of ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hover', 'soft-active', 'border', 'border-strong', 'text', 'text-strong']) {
     seen.set(`--pm-tone-${k}`, { name: `--pm-tone-${k}`, value: `var(--pm-color-<tone>-${k})`, category: 'tone context' });
   }
+  // Style controls are never declared by the theme (the CSS says what applies when one is not set): listed from their own table.
+  for (const c of STYLE_CONTROLS) seen.set(c.token, { name: c.token, value: `${c.default}${c.unit} when not set (${c.min} to ${c.max}). ${c.about}`, category: 'style control' });
+  for (const c of STYLE_COLORS) seen.set(c.token, { name: c.token, value: `${c.default} when not set. ${c.about}`, category: 'style control' });
   tokenCache = [...seen.values()];
   return tokenCache;
 }

@@ -7,7 +7,7 @@
     gap: var(--pm-space-1) var(--pm-space-3);
     align-items: start;
     padding: calc(var(--pm-space-4) * var(--pm-density, 1));
-    border: 1px solid var(--pm-tone-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
     border-radius: var(--pm-radius-lg);
     background: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix, 100%), transparent);
     backdrop-filter: var(--pm-sf-backdrop);

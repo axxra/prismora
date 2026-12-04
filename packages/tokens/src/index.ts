@@ -129,15 +129,56 @@ export function pairingDeclarations(id: FontPairingId): string[] {
   return d;
 }
 
-/** Layered shadows; colour comes from --pm-shadow-color (theme-aware). */
+/**
+ * Where shadows fall, as numbers every shadow multiplies its own sizes with. They are worked out from three style
+ * controls, which are never declared by the system (each `var()` carries what applies when it is not set):
+ * - `--pm-light-angle`: where the light comes from. 0deg is above (shadows fall straight down), 90deg is from the
+ *   right, 315deg from the top left;
+ * - `--pm-shadow-depth`: how far shadows reach (1 as designed, 0 none, 2 twice as far);
+ * - `--pm-shadow-softness`: how much they blur (1 as designed, 0 a hard edge).
+ *
+ * A custom property is worked out on the element that declares it. So these, and everything built from them, are
+ * declared again wherever a theme or a surface is set: a control changed there moves the shadows below it.
+ */
+export const shadowVector = (name = 'shadow', angle = '0deg'): string[] => [
+  `--pm-${name}-x: calc((0 - sin(var(--pm-light-angle, ${angle}))) * var(--pm-shadow-depth, 1));`,
+  `--pm-${name}-y: calc(cos(var(--pm-light-angle, ${angle})) * var(--pm-shadow-depth, 1));`,
+];
+export const SHADOW_BLUR = '--pm-shadow-blur: calc(var(--pm-shadow-depth, 1) * var(--pm-shadow-softness, 1));';
+
+/**
+ * One shadow: `reach` pixels away from the light, blurred by `blur`, in a colour (a full CSS value). `reach` may be
+ * negative (towards the light), `spread` follows the depth, and `vector` names the numbers above (`shadow`, or a
+ * surface's own).
+ */
+export function shadowLayer(reach: number, blur: number, color: string, opts: { spread?: number; inset?: boolean; vector?: string } = {}): string {
+  const v = opts.vector ?? 'shadow';
+  const spread = opts.spread ? ` calc(var(--pm-shadow-depth, 1)*${opts.spread}px)` : '';
+  return `${opts.inset ? 'inset ' : ''}calc(var(--pm-${v}-x)*${reach}px) calc(var(--pm-${v}-y)*${reach}px) calc(var(--pm-shadow-blur)*${blur}px)${spread} ${color}`;
+}
+
+const soft = 'var(--pm-shadow-color-soft)';
+const mid = 'var(--pm-shadow-color)';
+const strong = 'var(--pm-shadow-color-strong)';
+const layers = (...list: [reach: number, blur: number, color: string, spread?: number][]) =>
+  list.map(([reach, blur, color, spread]) => shadowLayer(reach, blur, color, spread ? { spread } : {})).join(', ');
+
+/** Layered shadows. The colour comes from `--pm-shadow-color` (theme-aware), the geometry from the numbers above. */
 export const elevation: TokenGroup = {
   '0': 'none',
-  '1': '0 1px 2px var(--pm-shadow-color-soft), 0 1px 1px var(--pm-shadow-color-soft)',
-  '2': '0 1px 2px var(--pm-shadow-color-soft), 0 4px 8px -2px var(--pm-shadow-color-soft), 0 2px 4px var(--pm-shadow-color-soft)',
-  '3': '0 2px 4px var(--pm-shadow-color-soft), 0 8px 16px -4px var(--pm-shadow-color), 0 4px 8px var(--pm-shadow-color-soft)',
-  '4': '0 4px 8px var(--pm-shadow-color-soft), 0 16px 32px -8px var(--pm-shadow-color), 0 8px 16px var(--pm-shadow-color-soft)',
-  '5': '0 8px 16px var(--pm-shadow-color-soft), 0 32px 64px -12px var(--pm-shadow-color-strong), 0 16px 32px var(--pm-shadow-color-soft)',
+  '1': layers([1, 2, soft], [1, 1, soft]),
+  '2': layers([1, 2, soft], [4, 8, soft, -2], [2, 4, soft]),
+  '3': layers([2, 4, soft], [8, 16, mid, -4], [4, 8, soft]),
+  '4': layers([4, 8, soft], [16, 32, mid, -8], [8, 16, soft]),
+  '5': layers([8, 16, soft], [32, 64, strong, -12], [16, 32, soft]),
 };
+
+/** The shadow numbers and every elevation: what has to be declared again where a style control may change. */
+export const shadowDeclarations = (): string[] => [
+  ...shadowVector(),
+  SHADOW_BLUR,
+  ...Object.entries(elevation).map(([k, v]) => `--pm-elevation-${k}: ${v};`),
+];
 
 export const zIndex: TokenGroup = {
   base: '0',
@@ -170,7 +211,7 @@ export function primitiveDeclarations(opts: { typeRatio?: number; fontSans?: str
   d.push(`--pm-font-body: var(--pm-font-${opts.fontBody ?? 'sans'});`);
   for (const [k, v] of Object.entries(tracking)) d.push(`--pm-tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(measure)) d.push(`--pm-measure-${k}: ${v};`);
-  for (const [k, v] of Object.entries(elevation)) d.push(`--pm-elevation-${k}: ${v};`);
+  d.push(...shadowDeclarations());
   for (const [k, v] of Object.entries(zIndex)) d.push(`--pm-z-${k}: ${v};`);
   for (const [k, v] of Object.entries(blur)) d.push(`--pm-blur-${k}: ${v};`);
   // On touch screens (pointer: coarse) base.css sets --pm-touch-min / --pm-touch-min-sm so controls meet native

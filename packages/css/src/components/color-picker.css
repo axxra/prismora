@@ -70,6 +70,6 @@
     @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-fast) var(--pm-ease-standard); }
   }
   @media (forced-colors: active) {
-    :where(.pm-color-swatch, .pm-color-preview, .pm-color-area) { forced-color-adjust: none; border: 1px solid CanvasText; }
+    :where(.pm-color-swatch, .pm-color-preview, .pm-color-area) { forced-color-adjust: none; border: var(--pm-border-width, 1px) solid CanvasText; }
   }
 }

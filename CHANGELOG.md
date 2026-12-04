@@ -314,12 +314,54 @@ release.
 #### Fixed
 - A nav with groups and a tab bar had a list role around items that were not list items.
 
+### Surfaces and style controls
+
+#### Added
+- **Nothing about a surface is fixed any more.** Where the light comes from, how far, soft and dark shadows are, the
+  shadow colour, the border width, and what glass, gradient and neumorphic surfaces are made of are **style
+  controls**. Each is one custom property that the system reads but never sets, so whatever sets it wins:
+  - in a theme: `shadow: { angle, depth, softness, strength, color }`, `border: { width }`,
+    `glass: { blur, opacity, saturation, sheen, edge, tint }`, `gradient: { angle, strength, sheen, from, to }`,
+    `neumorphic: { highlight, curve, light }` (also per named theme);
+  - in CSS, on the root or on any element with `data-surface` (or a component's `surface`):
+    `--pm-light-angle`, `--pm-shadow-depth`, `--pm-shadow-softness`, `--pm-shadow-strength`, `--pm-shadow-ink`,
+    `--pm-border-width`, `--pm-glass-*`, `--pm-gradient-*`, `--pm-neu-*`. The nearest one wins, so one section or
+    one card can differ;
+  - by the people who use an app: `ThemeController.tune({ '--pm-shadow-depth': 1.5 })` saves it with their other
+    display choices, and the no-flash script applies it before first paint.
+- One light for everything: elevation shadows, neumorphic highlights and shades, and the sheen of glass and
+  gradient fills all follow `--pm-light-angle`. `--pm-shadow-x`, `--pm-shadow-y` and `--pm-shadow-blur` are tokens,
+  so your own shadows can follow it too.
+- Neumorphic `curve`: the face of a surface can be rounded out (convex) or hollowed (concave).
+- `STYLE_CONTROLS` and `STYLE_COLORS` in `@prismora/theme` list every control with its label, description, range,
+  step and default. The generator, the site's Display settings (Fine-tune), the docs table and the MCP
+  `generate_theme` tool are built from that list; use it for your own settings screen.
+- Generator: sliders and colour fields for every control of the chosen surface. Site: a Fine-tune section in
+  Display settings, and a live playground in the surfaces guide.
+- `tests/style-controls.test.ts` checks in Chrome, Firefox and WebKit that every control changes what is drawn on
+  each surface it belongs to, and that shadows have the offsets and blur the numbers say.
+
+#### Changed
+- Borders of surfaces, fields, tables and dividers read `--pm-border-width` (1px when not set) instead of a fixed
+  1px, and the overlaps that depend on it (button groups, tab indicators, pinned table columns) follow.
+- Shadow colours are one colour, `--pm-shadow-ink`, at three strengths. Before, the three shadow tokens had slightly
+  different tints; the difference is not visible at their opacity.
+  **Migration:** if you set `--pm-shadow-color`, `-soft` or `-strong` yourself, set `--pm-shadow-ink` (the colour)
+  and `--pm-shadow-strength` (how much of it) instead: the three tokens are worked out again wherever a surface
+  is set, so a value written over them does not reach nested surfaces.
+- The generator showed a glass blur of 16 and a tint of 60 when none was set; the real defaults are 18 and 58.
+
+#### Fixed
+- The frozen-column shadow of a data table was a fixed black; it now uses the theme's shadow colour.
+- Sliders in the generator and the icons page filled half their track whatever the value.
+
 ### Size
 
 #### Changed
 - Source comments no longer ship in the CSS files or inside the elements' stylesheets. `prismora.css` went from
   43.5 KB to 37.4 KB gzip **including** the new app shell, `foundation.css` from 12.2 KB to 9.9 KB, and every
   per-element import is 0.6 to 1.6 KB smaller (one button with Lit: 11 KB).
+- Style controls cost 0.4 KB in `theme.css` and 0.7 KB in `prismora.css` (now 41 KB gzip).
 - The all-in-one `prismora.standalone.js` is 188 KB gzip (it holds every element; AI answers added 14 KB). Pages
   that import single elements are not affected: `<pm-ai-response>` loads the elements an answer uses on demand.
 

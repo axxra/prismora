@@ -20,8 +20,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: overlay tags (dialog, drawer, menu, popover, tooltip, command) are hidden until defined, so their content never flashes in the page
-  ['packages/css/dist/foundation.css', 11], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
-  ['packages/css/dist/theme.css', 5.3],
+  // +0.6 (0.2.0): style controls, the same rule as theme.css below (the foundation holds the theme)
+  ['packages/css/dist/foundation.css', 11.6], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
+  // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
+  // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
+  ['packages/css/dist/theme.css', 5.7],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -34,14 +38,16 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: the same rule (see foundation.css)
-  ['packages/css/dist/prismora.css', 40.3],
+  // +0.7 KB (0.2.0): style controls (theme.css above), and every hairline border reads --pm-border-width
+  ['packages/css/dist/prismora.css', 41],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
   // +0.1: .pm-art (stands in for a product photo in the store templates), split and switcher widths read from the container, choice descriptions outside cards
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: .pm-toc (the sections of an article, the one being read marked) and prose rhythm inside <section>
-  ['packages/css/dist/core.css', 35],
+  // +0.2 KB (0.2.0): every hairline border reads --pm-border-width (style controls)
+  ['packages/css/dist/core.css', 35.2],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.6],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

@@ -2,7 +2,7 @@
 @layer pm.components {
   /* ---------- Surface container (applies the active surface style) ---------- */
   :where(.pm-surface, .pm-card) {
-    border: 1px solid var(--pm-sf-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-radius: var(--pm-radius-xl);
     background: var(--pm-sf-image), var(--pm-sf-bg);
     box-shadow: var(--pm-sf-shadow);

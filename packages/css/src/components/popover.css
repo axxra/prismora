@@ -79,7 +79,7 @@
   }
   :where(.pm-menubar) {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5, 0.125rem);
-    padding: var(--pm-space-1); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
     & > :where(button) {
       min-block-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm);
       background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); cursor: pointer;
@@ -102,7 +102,7 @@
     @media (width < 40rem) { inline-size: calc(100vw - 1rem); }
   }
   :where(.pm-menu) {
-    & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: 1px solid var(--pm-color-border); }
+    & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
   }
 }

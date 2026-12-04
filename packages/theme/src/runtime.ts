@@ -1,5 +1,6 @@
 import { buildThemeCss } from './build';
 import type { ThemeConfig } from './config';
+import { STYLE_CONTROLS, cleanTune } from './controls';
 
 export type ModePreference = 'system' | 'light' | 'dark';
 
@@ -18,6 +19,12 @@ export interface ThemeState {
   textSize?: string | null;
   /** Phone UI: 'native' sets the `mobile` attribute (bottom sheets, swipe, tab bar); 'web' keeps responsive web. */
   mobile?: 'native' | 'web' | null;
+  /**
+   * Fine-tuning of the style controls (STYLE_CONTROLS): custom property → value, for example
+   * `{ '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg' }`. Written as inline custom properties on the
+   * root. Anything that is not a control, or not a number in its range, is dropped. `tune()` changes single ones.
+   */
+  tune?: Record<string, string> | null;
 }
 
 const STORAGE_KEY = 'pm-theme';
@@ -29,7 +36,7 @@ const TOKEN = /^[a-z0-9-]{1,32}$/;
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${JSON.stringify(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${JSON.stringify(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n]))d.style.setProperty(n,t[n]);}catch(e){}})();`;
 
 /** Inject (or replace) a runtime-generated theme stylesheet. Returns the CSS. */
 export function createTheme(config: ThemeConfig, target: Document | ShadowRoot = document): string {
@@ -67,10 +74,13 @@ export class ThemeController {
   #root: HTMLElement;
   /** The page's own `mobile` attribute before any saved choice (restored on reset). */
   #pageMobile: string | null | undefined;
+  /** The style controls this controller (or the no-flash script) wrote on the root. */
+  #tuned: Set<string>;
 
   constructor(root: HTMLElement = document.documentElement) {
     this.#root = root;
     this.#state = ThemeController.read();
+    this.#tuned = new Set(Object.keys(this.#state.tune ?? {}));
     this.#apply();
     addEventListener('storage', (e: StorageEvent) => {
       if (e.key !== STORAGE_KEY) return;
@@ -89,6 +99,7 @@ export class ThemeController {
         theme: tok(raw.theme),
         font: tok(raw.font), surface: tok(raw.surface), radius: tok(raw.radius), density: tok(raw.density), motion: tok(raw.motion), textSize: tok(raw.textSize),
         mobile: raw.mobile === 'native' || raw.mobile === 'web' ? raw.mobile : null,
+        tune: cleanTune(raw.tune),
       };
     } catch {
       return { mode: 'system', theme: null };
@@ -116,6 +127,7 @@ export class ThemeController {
     // the transition's callback, and listeners read resolvedMode then.
     const update = () => {
       this.#state = { ...this.#state, ...next };
+      if ('tune' in next) this.#state.tune = cleanTune(next.tune);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
       this.#apply();
       this.#emit();
@@ -163,7 +175,19 @@ export class ThemeController {
 
   /** Forget every saved preference (back to system mode and the theme's defaults). */
   reset(origin?: { x: number; y: number }) {
-    return this.set({ mode: 'system', theme: null, font: null, surface: null, radius: null, density: null, motion: null, textSize: null, mobile: null }, origin);
+    return this.set({ mode: 'system', theme: null, font: null, surface: null, radius: null, density: null, motion: null, textSize: null, mobile: null, tune: null }, origin);
+  }
+
+  /**
+   * Change single style controls and keep the others: `tune({ '--pm-shadow-depth': 1.5 })`. `null` puts a control
+   * back to what the theme says. Values are numbers in the control's own unit (degrees, pixels, percent, or times).
+   */
+  tune(values: Record<string, number | string | null>) {
+    const next: Record<string, unknown> = { ...this.#state.tune };
+    for (const [token, value] of Object.entries(values)) {
+      if (value === null) delete next[token]; else next[token] = value;
+    }
+    return this.set({ tune: next as Record<string, string> });
   }
 
   #apply() {
@@ -180,6 +204,13 @@ export class ThemeController {
     if (this.#pageMobile === undefined) this.#pageMobile = this.#state.mobile ? null : this.#root.getAttribute('mobile');
     const m = this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#pageMobile;
     if (m === null) this.#root.removeAttribute('mobile'); else this.#root.setAttribute('mobile', m);
+    // Style controls: only the ones written here are taken off again, so a page's own inline values stay.
+    const tune = this.#state.tune ?? {};
+    for (const { token } of STYLE_CONTROLS) {
+      const value = tune[token];
+      if (value !== undefined) { this.#root.style.setProperty(token, value); this.#tuned.add(token); }
+      else if (this.#tuned.delete(token)) this.#root.style.removeProperty(token);
+    }
   }
 
   #emit() {

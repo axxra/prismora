@@ -10,6 +10,8 @@
   import PaletteView from '$lib/generator/PaletteView.svelte';
   import ContrastReport from '$lib/generator/ContrastReport.svelte';
   import ExportPanel from '$lib/generator/ExportPanel.svelte';
+  import StyleControls from '$lib/components/StyleControls.svelte';
+  import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
@@ -19,6 +21,15 @@
   const SAVED_KEY = 'pm-gen-saved';
 
   let config = $state<ThemeConfig>(structuredClone(DEFAULT_CONFIG));
+  // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
+  type Bag = Record<string, Record<string, unknown> | undefined>;
+  const styleGet = (c: StyleControl) => (config as unknown as Bag)[c.group]?.[c.key] as number | undefined;
+  const styleColor = (c: StyleColor) => { const v = (config as unknown as Bag)[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
+  const styleSet = (c: StyleControl | StyleColor, value: number | string | null) => {
+    const group = { ...(config as unknown as Bag)[c.group] };
+    if (value === null) delete group[c.key]; else group[c.key] = value;
+    (config as unknown as Bag)[c.group] = Object.keys(group).length ? group : undefined;
+  };
   const snap = $derived(clean($state.snapshot(config) as ThemeConfig));
   const css = $derived(previewCss(snap));
   const report = $derived(audit(snap));
@@ -239,7 +250,7 @@
             onchange={(v) => setPath(config as unknown as Record<string, unknown>, 'secondary', v)} />
           <div class="pm-field">
             <label for="g-nc">Neutral tint <output class="pm-muted">{(config.neutralChroma ?? 0.012).toFixed(3)}</output></label>
-            <input id="g-nc" type="range" class="pm-slider" min="0" max="0.04" step="0.001" value={config.neutralChroma ?? 0.012} oninput={(e) => (config.neutralChroma = +e.currentTarget.value)} />
+            <input id="g-nc" type="range" class="pm-slider" min="0" max="0.04" step="0.001" value={config.neutralChroma ?? 0.012} style="--pm-value: {((config.neutralChroma ?? 0.012) / 0.04) * 100}%" oninput={(e) => (config.neutralChroma = +e.currentTarget.value)} />
           </div>
           <label class="pm-check-label pm-text-sm"><input type="checkbox" switch role="switch" class="pm-switch" checked={config.contrast === 'more'} onchange={(e) => (config.contrast = e.currentTarget.checked ? 'more' : 'normal')} /> High contrast (AAA targets)</label>
         </div>
@@ -355,14 +366,7 @@
           <fieldset class="opts"><legend>Motion</legend>
             {#each MOTIONS as s}<label><input type="radio" name="g-motion" value={s} checked={config.motion === s} onchange={() => (config.motion = s)} />{s}</label>{/each}
           </fieldset>
-          {#if config.surface === 'glass' || Object.values(config.themes ?? {}).some((t) => t.surface === 'glass')}
-            <div class="two">
-              <div class="pm-field"><label for="g-blur">Glass blur <output class="pm-muted">{config.glass?.blur ?? 16}px</output></label>
-                <input id="g-blur" type="range" class="pm-slider" min="0" max="40" value={config.glass?.blur ?? 16} oninput={(e) => (config.glass = { ...config.glass, blur: +e.currentTarget.value })} /></div>
-              <div class="pm-field"><label for="g-op">Tint <output class="pm-muted">{config.glass?.opacity ?? 60}%</output></label>
-                <input id="g-op" type="range" class="pm-slider" min="20" max="95" value={config.glass?.opacity ?? 60} oninput={(e) => (config.glass = { ...config.glass, opacity: +e.currentTarget.value })} /></div>
-            </div>
-          {/if}
+          <StyleControls id="g" surface={config.surface ?? 'flat'} get={styleGet} set={styleSet} getColor={styleColor} setColor={styleSet} />
         </div>
       </details>
 
@@ -391,7 +395,7 @@
             </select></div>
           {/if}
           <div class="pm-field"><label for="g-scale">Type scale <output class="pm-muted">{config.typography?.scale ?? 1.2}</output></label>
-            <input id="g-scale" type="range" class="pm-slider" min="1.067" max="1.5" step="0.001" list="g-ratios" value={config.typography?.scale ?? 1.2}
+            <input id="g-scale" type="range" class="pm-slider" min="1.067" max="1.5" step="0.001" list="g-ratios" value={config.typography?.scale ?? 1.2} style="--pm-value: {(((config.typography?.scale ?? 1.2) - 1.067) / (1.5 - 1.067)) * 100}%"
               oninput={(e) => (config.typography = { ...config.typography, scale: +(+e.currentTarget.value).toFixed(3) })} />
             <datalist id="g-ratios"><option value="1.125"></option><option value="1.2"></option><option value="1.25"></option><option value="1.333"></option><option value="1.5"></option></datalist>
           </div>

@@ -19,7 +19,7 @@
   :where(.pm-drawer[data-side="start"]) {
     inset-inline: 0 auto;
     border-inline-start: 0;
-    border-inline-end: 1px solid var(--pm-sf-border);
+    border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     @media (prefers-reduced-motion: no-preference) { translate: -100% 0; }
   }
   :where(.pm-drawer[data-side="bottom"]) {
@@ -28,7 +28,7 @@
     max-block-size: 85dvh;
     inset: auto 0 0 0;
     border-inline: 0;
-    border-block-start: 1px solid var(--pm-sf-border);
+    border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-start-start-radius: var(--pm-radius-2xl);
     border-start-end-radius: var(--pm-radius-2xl);
     @media (prefers-reduced-motion: no-preference) { translate: 0 100%; }
@@ -39,7 +39,7 @@
     max-block-size: 85dvh;
     inset: 0 0 auto 0;
     border-inline: 0;
-    border-block-end: 1px solid var(--pm-sf-border);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-end-start-radius: var(--pm-radius-2xl);
     border-end-end-radius: var(--pm-radius-2xl);
     @media (prefers-reduced-motion: no-preference) { translate: 0 -100%; }

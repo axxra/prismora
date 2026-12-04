@@ -8,7 +8,7 @@
     gap: var(--pm-space-1);
     overflow-x: auto;
     scrollbar-width: none;
-    border-block-end: 1px solid var(--pm-color-border);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
     anchor-name: --pm-tablist;
   }
   :where(.pm-tablist [role="tab"], .pm-tab) {
@@ -35,7 +35,7 @@
       &::after {
         content: "";
         position: absolute;
-        inset: auto 0 -1px;
+        inset: auto 0 calc(0px - var(--pm-border-width, 1px));
         border-block-end: 2px solid var(--pm-tone-solid);
       }
     }
@@ -84,14 +84,14 @@
   :where(.pm-tablist[aria-orientation="vertical"]) {
     flex-direction: column;
     border-block-end: 0;
-    border-inline-end: 1px solid var(--pm-color-border);
+    border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
     & :where([role="tab"]) { justify-content: flex-start; }
-    & :where([role="tab"][aria-selected="true"])::after { inset: 0 -1px 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
+    & :where([role="tab"][aria-selected="true"])::after { inset: 0 calc(0px - var(--pm-border-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
   }
   /* pm-tabs lays vertical tabs out as a row below 40rem (see tabs.ts), so these only apply from there. */
   @media (width >= 40rem) {
     :where(pm-tabs[orientation="vertical"] > pm-tab) { justify-content: flex-start; }
-    :where(pm-tabs[orientation="vertical"] > pm-tab[aria-selected="true"])::after { inset: 0 -1px 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
+    :where(pm-tabs[orientation="vertical"] > pm-tab[aria-selected="true"])::after { inset: 0 calc(0px - var(--pm-border-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: 2px solid var(--pm-tone-solid); }
   }
   :where(.pm-tab[aria-disabled="true"], [role="tab"][aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
   /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */

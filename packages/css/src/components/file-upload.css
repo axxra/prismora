@@ -26,7 +26,7 @@
     align-items: center;
     gap: var(--pm-space-3);
     padding: var(--pm-space-2) var(--pm-space-3);
-    border: 1px solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: var(--pm-radius-md);
     background: var(--pm-color-bg-surface);
     font-size: var(--pm-font-size-sm);

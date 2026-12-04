@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/theme';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
@@ -58,6 +59,12 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
     annotations: ro,
   }, async ({ query, limit }) => json(searchTokens(query, limit)));
 
+  // The style controls of @prismora/theme, per group: light and shadows, borders, and what each surface is made of.
+  const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.object({
+    ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, z.number().min(c.min).max(c.max).optional().describe(`${c.about} Default ${c.default}${c.unit}.`)])),
+    ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),
+  }).optional()]));
+
   tool('generate_theme', {
     title: 'Generate theme',
     description: 'Generate theme CSS from a seed colour, with a WCAG contrast audit and a generator share URL. Same engine as the online generator.',
@@ -72,6 +79,7 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
       radius: z.enum(['none', 'sharp', 'rounded', 'soft', 'pill']).optional(),
       density: z.enum(['compact', 'comfortable', 'spacious']).optional(),
       motion: z.enum(['none', 'reduced', 'full']).optional(),
+      ...styleSchema,
       themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
         .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
       includeCss: z.boolean().default(true),

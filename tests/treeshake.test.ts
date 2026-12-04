@@ -45,12 +45,12 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.9 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   { entry: 'react-button', keep: ['button'], maxGzipKB: 11.9 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.3 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input)
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.4 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
   { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 12.5 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 30.5 }, // + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 30.6 }, // +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.2 }, // month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 14.8 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once

@@ -15,7 +15,7 @@
   :where(.pm-cascader-panel) {
     display: flex; max-inline-size: min(40rem, 100vw - 1rem); overflow-x: auto; overscroll-behavior: contain;
     & > :where(.pm-listbox) { flex: none; inline-size: 11rem; --pm-listbox-max: 16rem; }
-    & > :where(.pm-listbox + .pm-listbox) { border-inline-start: 1px solid var(--pm-color-border); }
+    & > :where(.pm-listbox + .pm-listbox) { border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option[data-branch])::after { content: ""; flex: none; inline-size: 0.4em; block-size: 0.4em; border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.6; }
     & :where(.pm-option[data-branch]):dir(rtl)::after { rotate: -135deg; }
     & :where(.pm-option[data-open]) { background: var(--pm-color-bg-muted); }
@@ -25,7 +25,7 @@
   /* ---------- Tree select ---------- */
   :where(.pm-tree-panel) {
     inline-size: max(100%, 16rem); max-inline-size: min(26rem, 100vw - 1rem);
-    & :where(.pm-tree-search) { padding: var(--pm-space-2); border-block-end: 1px solid var(--pm-color-border); }
+    & :where(.pm-tree-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option) { padding-inline-start: calc(var(--pm-space-2) + var(--_depth, 0) * 1.25rem); }
     & :where(.pm-tree-twist) {
       flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border: 0; padding: 0; background: none; color: var(--pm-color-fg-muted); cursor: pointer; border-radius: var(--pm-radius-sm);
@@ -47,11 +47,11 @@
   /* ---------- Transfer list ---------- */
   :where(.pm-transfer) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--pm-space-3); align-items: stretch;
-    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: 1px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface); overflow: hidden; }
+    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface); overflow: hidden; }
     &:where([data-invalid]) :where(.pm-transfer-pane:last-child) { border-color: var(--pm-color-danger-border-strong); }
-    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-transfer-count) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); font-variant-numeric: tabular-nums; }
-    & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: 1px solid var(--pm-color-border); }
+    & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-listbox) { --pm-listbox-max: var(--_height, 14rem); block-size: min(var(--_height, 14rem), 60vh); }
     & :where(.pm-listbox):focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & :where(.pm-transfer-actions) { display: grid; align-content: center; gap: var(--pm-space-2); }

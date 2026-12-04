@@ -9,7 +9,7 @@
     font-variant-numeric: tabular-nums;
     & :where(th, td) {
       padding: calc(var(--pm-space-2) * var(--pm-density, 1)) var(--pm-space-3);
-      border-block-end: 1px solid var(--pm-color-border);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
       text-align: start;
       vertical-align: middle;
     }
@@ -29,7 +29,7 @@
   /* ---------- Frame: border, scroll area, sticky header ---------- */
   :where(.pm-table-wrap) {
     position: relative;
-    border: 1px solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: var(--pm-radius-lg);
     background: var(--pm-color-bg-surface);
     overflow: hidden;
@@ -69,7 +69,7 @@
     :where(.pm-table-wrap) :where(.pm-table) {
       display: block;
       & :where(caption) { display: block; }
-      & :where(thead) { display: block; position: static; border-block-end: 1px solid var(--pm-color-border); }
+      & :where(thead) { display: block; position: static; border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
       /* One line of sort buttons that scrolls sideways, not a wrapped copy of the column row. */
       & :where(thead tr) { display: flex; align-items: center; gap: var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-3); overflow-x: auto; scrollbar-width: none; }
       & :where(thead th) { flex: none; }
@@ -78,7 +78,7 @@
       & :where(thead th:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
       & :where(thead:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
       & :where(tbody, tfoot) { display: grid; }
-      & :where(tbody tr, tfoot tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: 1px solid var(--pm-color-border); position: relative; background: var(--_row); }
+      & :where(tbody tr, tfoot tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); position: relative; background: var(--_row); }
       & :where(tbody tr:last-child) { border-block-end: 0; }
       & :where(tbody td, tfoot td) {
         display: grid;

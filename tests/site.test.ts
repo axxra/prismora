@@ -106,6 +106,46 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('display settings, fine-tune: a style control changes what is drawn, is saved, survives a reload and resets', async () => {
+    const { page, errors, close } = await open('/docs/surfaces');
+    try {
+      const shadow = () => page.locator('.demo-box .pm-card[data-surface="flat"]').first().evaluate((e) => getComputedStyle(e).boxShadow);
+      const tuned = () => page.evaluate(() => [...document.documentElement.style].filter((p) => p.startsWith('--pm-')).map((p) => `${p}: ${document.documentElement.style.getPropertyValue(p)}`).sort());
+      const usual = await shadow();
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      const panel = page.locator('#site-settings');
+      await panel.locator('summary', { hasText: 'Fine-tune' }).click();
+      // Sliders are set the way a keyboard user sets them: the value, then the input event the page listens to.
+      const slide = (id: string, value: number) => panel.locator(`[data-control="${id}"]`).evaluate((el, v) => { (el as HTMLInputElement).value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await slide('shadow.depth', 2.5);
+      await slide('shadow.angle', 315);
+      await slide('border.width', 2);
+      expect(await tuned()).toEqual(['--pm-border-width: 2px', '--pm-light-angle: 315deg', '--pm-shadow-depth: 2.5']);
+      // A surface set further down the page (the demos of this guide) follows the control set on the root.
+      expect(await shadow()).not.toBe(usual);
+      expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
+      // The surface's own controls follow the chosen surface.
+      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
+      await panel.locator('#set-surface').selectOption('neumorphic');
+      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      expect(await panel.locator('output[for="tune-shadow-angle"]').textContent()).toBe('315°');
+      // Reload: the inline head script puts them back before the app loads.
+      await page.goto(base + '/docs', { waitUntil: 'commit' });
+      await page.waitForSelector('html[data-surface]', { state: 'attached' });
+      expect(await tuned()).toEqual(['--pm-border-width: 2px', '--pm-light-angle: 315deg', '--pm-shadow-depth: 2.5']);
+      await hydrated(page);
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      // One control back to the theme's value, then everything.
+      await page.getByRole('button', { name: "Border width: back to the theme's value" }).click();
+      expect(await tuned()).toEqual(['--pm-light-angle: 315deg', '--pm-shadow-depth: 2.5']);
+      await page.getByRole('button', { name: 'Reset to defaults' }).click();
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-surface'));
+      expect(await tuned()).toEqual([]);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!).tune)).toBeNull();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('phone: header menu, docs and component sidebars, settings sheet; no sideways scrolling', async () => {
     for (const mobile of ['web', 'native'] as const) {
       const { page, errors, close } = await open('/components/table', true);

@@ -11,7 +11,7 @@
   }
   :where(.pm-dl dt, .pm-dl-label) { color: var(--pm-color-fg-muted); }
   :where(.pm-dl dd, .pm-dl-value) { margin: 0; min-inline-size: 0; color: var(--pm-color-fg); overflow-wrap: break-word; }
-  :where(.pm-dl[data-divided] > div + div, .pm-dl-item[data-divided]) { border-block-start: 1px solid var(--pm-color-border); }
+  :where(.pm-dl[data-divided] > div + div, .pm-dl-item[data-divided]) { border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
   :where(.pm-dl[data-layout="vertical"] > div, .pm-dl-item[data-layout="vertical"]) { grid-template-columns: minmax(0, 1fr); }
   :where(.pm-dl[data-layout="vertical"] dt, .pm-dl-item[data-layout="vertical"] .pm-dl-label) { font-size: var(--pm-font-size-xs); }
   /* Narrow containers (a small card, a phone): labels stack above values. */

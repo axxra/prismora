@@ -2,13 +2,13 @@
 @layer pm.components {
   :where(.pm-editor) { display: block; }
   :where(.pm-editor-box) {
-    display: grid; border: 1px solid var(--pm-sf-control-border, var(--pm-color-border-strong)); border-radius: var(--pm-radius-md); background: var(--pm-sf-control-bg, var(--pm-color-bg-surface)); overflow: hidden;
+    display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border, var(--pm-color-border-strong)); border-radius: var(--pm-radius-md); background: var(--pm-sf-control-bg, var(--pm-color-bg-surface)); overflow: hidden;
     &:focus-within { outline: 2px solid var(--pm-color-ring); outline-offset: 0; border-color: var(--pm-color-ring); }
     &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
     &:where([data-disabled]) { opacity: 0.6; }
   }
   :where(.pm-editor-toolbar) {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: var(--pm-space-1); border-block-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: var(--pm-space-1); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
     & > :where(button) {
       display: inline-grid; place-items: center; min-inline-size: 2rem; min-block-size: 2rem; padding: 0 var(--pm-space-1-5, 0.375rem);
       border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
@@ -22,7 +22,7 @@
     @media (pointer: coarse) { & > :where(button) { min-inline-size: 2.5rem; min-block-size: 2.5rem; } }
   }
   :where(.pm-editor-link) {
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2); border-block-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
     & > :where(input) { flex: 1 1 12rem; }
     &:where([hidden]) { display: none; }
   }

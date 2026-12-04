@@ -25,7 +25,7 @@
     place-items: center;
     inline-size: 2.5rem;
     block-size: 2.5rem;
-    border: 1px solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: 50%;
     background: color-mix(in oklab, var(--pm-color-bg-surface) 88%, transparent);
     backdrop-filter: blur(8px);

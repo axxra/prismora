@@ -11,7 +11,7 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     padding: 2px;
-    &:not(:last-child) { border-inline-end: 1px solid var(--pm-color-border); padding-inline-end: var(--pm-space-1); }
+    &:not(:last-child) { border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); padding-inline-end: var(--pm-space-1); }
     & :where([role="option"]) { justify-content: center; min-block-size: 2rem; font-variant-numeric: tabular-nums; }
     & :where([role="option"]):hover:not([aria-selected="true"], [aria-disabled="true"]) { background: var(--pm-color-bg-hover); }
     & :where([role="option"][aria-selected="true"]) { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); }

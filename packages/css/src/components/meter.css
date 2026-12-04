@@ -24,7 +24,7 @@
     &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: var(--pm-color-bg-muted); }
     &:where([data-segments]) :where(.pm-meter-fill) { position: relative; border-radius: 0; }
     @media (forced-colors: active) {
-      & :where(.pm-meter-track) { border: 1px solid CanvasText; }
+      & :where(.pm-meter-track) { border: var(--pm-border-width, 1px) solid CanvasText; }
       & :where(.pm-meter-fill) { background: Highlight; }
     }
   }

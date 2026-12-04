@@ -7,7 +7,7 @@
       position: relative; flex: none;
       display: inline-flex; align-items: center; gap: var(--pm-space-1-5);
       min-block-size: var(--pm-control-height-md); padding-inline: calc(var(--pm-space-3) * var(--pm-density, 1)) var(--pm-space-2);
-      border: 1px solid var(--pm-sf-control-border, var(--pm-color-border-strong)); border-inline-end: 0;
+      border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border, var(--pm-color-border-strong)); border-inline-end: 0;
       border-start-start-radius: var(--pm-radius-control, var(--pm-radius-md)); border-end-start-radius: var(--pm-radius-control, var(--pm-radius-md));
       background: var(--pm-color-bg-subtle); color: var(--pm-color-fg);
       font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap;

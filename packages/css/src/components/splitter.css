@@ -6,7 +6,7 @@
     display: grid;
     grid-template-columns: minmax(0, var(--_pos)) var(--_bar) minmax(0, 1fr);
     min-block-size: 0;
-    border: 1px solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: var(--pm-radius-lg);
     background: var(--pm-sf-bg, var(--pm-color-bg-surface));
     overflow: hidden;

@@ -83,7 +83,7 @@
 
   /* ---------- Disclosure: native <details class="pm-details"> ---------- */
   :where(.pm-details) {
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
     & > :where(summary) {
       display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); min-block-size: 2.75rem; padding: var(--pm-space-2) var(--pm-space-4);
       cursor: pointer; list-style: none; font-weight: var(--pm-font-weight-medium); border-radius: inherit;
@@ -104,7 +104,7 @@
   /* ---------- Choice cards: radios and checkboxes as selectable cards ---------- */
   :where(.pm-check-label[data-card]) {
     display: flex; align-items: flex-start; gap: var(--pm-space-3); padding: var(--pm-space-3) var(--pm-space-4);
-    border: 1px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
     transition: border-color var(--pm-duration-fast), background-color var(--pm-duration-fast);
     &:hover { background: var(--pm-color-bg-hover); }
     &:has(:checked) { border-color: var(--pm-tone-solid); background: var(--pm-tone-soft); box-shadow: inset 0 0 0 1px var(--pm-tone-solid); }
@@ -117,7 +117,7 @@
 
   /* ---------- Form error summary ---------- */
   :where(.pm-form-summary) {
-    padding: var(--pm-space-3) var(--pm-space-4); border: 1px solid var(--pm-color-danger-border); border-radius: var(--pm-radius-md);
+    padding: var(--pm-space-3) var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-color-danger-border); border-radius: var(--pm-radius-md);
     background: var(--pm-color-danger-soft); color: var(--pm-color-fg); font-size: var(--pm-font-size-sm);
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     & :where(strong) { color: var(--pm-color-danger-text-strong, var(--pm-color-danger-text)); }

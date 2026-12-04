@@ -23,5 +23,5 @@
     & :where(.pm-empty-state-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-3); }
     & :where(.pm-empty-state-actions:empty) { display: none; }
   }
-  :where(.pm-empty-state[data-bordered]) { border: 1px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-xl); }
+  :where(.pm-empty-state[data-bordered]) { border: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-xl); }
 }

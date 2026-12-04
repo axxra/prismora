@@ -12,7 +12,7 @@
     inline-size: var(--_w);
     block-size: var(--_h);
     margin: 0;
-    border: 1px solid var(--pm-sf-control-border, var(--pm-color-border-strong));
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border, var(--pm-color-border-strong));
     border-radius: 999px;
     background: var(--pm-color-bg-active);
     box-shadow: var(--pm-sf-control-shadow, none);

@@ -12,7 +12,7 @@
   .pm-container { inline-size: min(100% - 2 * var(--pm-space-4), var(--pm-container, 72rem)); margin-inline: auto; }
   .pm-center { display: grid; place-items: center; }
   .pm-spacer { flex: 1; }
-  .pm-divider { border: 0; border-block-start: 1px solid var(--pm-color-border); margin: 0; }
+  .pm-divider { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin: 0; }
   .pm-muted { color: var(--pm-color-fg-muted); }
   .pm-text-sm { font-size: var(--pm-font-size-sm); }
   .pm-text-xs { font-size: var(--pm-font-size-xs); }

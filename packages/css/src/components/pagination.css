@@ -16,7 +16,7 @@
     min-inline-size: var(--pm-control-height-sm);
     block-size: var(--pm-control-height-sm);
     padding-inline: var(--pm-space-2);
-    border: 1px solid transparent;
+    border: var(--pm-border-width, 1px) solid transparent;
     border-radius: var(--pm-radius-md);
     background: transparent;
     color: var(--pm-color-fg);

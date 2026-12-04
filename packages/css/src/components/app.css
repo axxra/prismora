@@ -106,7 +106,7 @@
       min-block-size: 3.5rem;
       padding: 0 var(--pm-space-4);
       overflow: visible;
-      border-block-end: 1px solid var(--pm-color-border);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
       background: var(--pm-app-side-bg, var(--pm-color-bg-subtle));
       & > :where(pm-nav) { flex: 1; min-inline-size: 0; }
       & > :where(.pm-spacer, :not(pm-nav, .pm-brand, .pm-app-side-footer)), & :where(.pm-app-full) { display: none; }
@@ -131,7 +131,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--pm-space-5) var(--pm-space-4);
-    border-inline-start: 1px solid var(--pm-color-border);
+    border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
     background: var(--pm-color-bg-surface);
     &:focus { outline: none; }
   }

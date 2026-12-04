@@ -13,7 +13,8 @@
   import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '$lib/versions';
   import { metaFor } from '$lib/seo';
   import { FONT_PAIRINGS } from '@prismora/tokens';
-  import type { ThemeController, ThemeState } from '@prismora/theme';
+  import type { StyleControl, ThemeController, ThemeState } from '@prismora/theme';
+  import StyleControls from '$lib/components/StyleControls.svelte';
   import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '@prismora/icons';
   import { github } from '@prismora/icons/brands';
   import { VERSION } from '@prismora/elements/version';
@@ -149,7 +150,10 @@
   const setMode = (v: 'system' | 'light' | 'dark') => void controller?.set({ mode: v }, lastPointer);
   const setTheme = (v: string) => void controller?.set({ theme: v === 'default' ? null : v });
   const setOpt = (k: OptKey, v: string) => void controller?.set({ [k]: v || null } as Partial<ThemeState>);
-  const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || OPTIONS.some((o) => !!prefs[o.key]));
+  const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || !!prefs.tune || OPTIONS.some((o) => !!prefs[o.key]));
+  // Fine-tuning: the style controls (light, shadows, borders, the surface's own), saved with the other choices.
+  const tuned = (c: StyleControl) => { const v = prefs.tune?.[c.token]; return v === undefined ? undefined : parseFloat(v); };
+  const tune = (c: StyleControl, value: number | null) => void controller?.tune({ [c.token]: value });
 
   const nav = [
     { href: '/docs', label: 'Docs', short: 'Docs', icon: icon(fileText) },
@@ -270,6 +274,10 @@
       </select>
     </div>
   {/each}
+  <details class="fine" open={!!prefs.tune}>
+    <summary>Fine-tune <span class="pm-muted">light, shadows, borders{prefs.surface && !['flat', 'outline'].includes(prefs.surface) ? `, ${prefs.surface}` : ''}</span></summary>
+    <StyleControls id="tune" surface={prefs.surface ?? 'flat'} get={tuned} set={tune} />
+  </details>
   <div class="pm-field">
     <label class="pm-label" for="set-dir">Direction</label>
     <select id="set-dir" class="pm-select" data-size="sm" value={dir} onchange={(e) => setDir(e.currentTarget.value)}>

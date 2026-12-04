@@ -7,7 +7,7 @@
     gap: 0.35em;
     block-size: var(--_h);
     padding-inline: 0.65em;
-    border: 1px solid var(--pm-tone-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
     border-radius: var(--pm-radius-control, var(--pm-radius-md));
     background: var(--pm-tone-soft);
     color: var(--pm-tone-text);

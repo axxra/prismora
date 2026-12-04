@@ -26,10 +26,19 @@
   },
 
   surface: 'glass', radius: 'rounded', density: 'comfortable', motion: 'full',
-  glass: { blur: 18, opacity: 58 },
+
+  // Style options: nothing about a surface is fixed. All optional; see /docs/surfaces#controls.
+  shadow: { angle: 0, depth: 1, softness: 1, strength: 1, color: '#1e1b4b' }, // angle: where the light comes from
+  border: { width: 1 },
+  glass: { blur: 18, opacity: 58, saturation: 170, sheen: 1, edge: 1, tint: '#ffffff' },
+  gradient: { angle: 150, strength: 1, sheen: 1, from: '#ede9fe', to: '#cffafe' },
+  neumorphic: { highlight: 1, curve: 0, light: '#ffffff' },
+
   typography: { sans: "'Inter Variable', system-ui", scale: 1.2 },
   components: { button: { variant: 'soft' }, tabs: { variant: 'pills' } },
 });`} />
+
+<p>Every style option is also a custom property (<code>--pm-shadow-depth</code>, <code>--pm-light-angle</code>, <code>--pm-border-width</code>…) that you can set on any section, and that the people who use your app can change and save. The <a href="/docs/surfaces#controls">surfaces guide</a> lists them all with a live playground.</p>
 
 <h2>Selecting modes and themes</h2>
 <table>

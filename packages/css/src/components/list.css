@@ -1,7 +1,7 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
   :where(.pm-list) { display: grid; }
-  :where(.pm-list[data-bordered]) { border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg, var(--pm-color-bg-surface)); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg, var(--pm-color-bg-surface)); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */

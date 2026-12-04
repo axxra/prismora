@@ -8,7 +8,7 @@
     position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky);
     display: flex; align-items: center; gap: var(--pm-space-4);
     padding: var(--pm-space-3) max(var(--pm-space-4), (100% - var(--pm-container, 72rem)) / 2);
-    border-block-end: 1px solid var(--pm-color-border-subtle);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle);
     background: color-mix(in oklab, var(--pm-color-bg-canvas) 82%, transparent);
     backdrop-filter: blur(12px) saturate(1.4);
   }
@@ -66,13 +66,13 @@
   }
   :where(.pm-hero-media) {
     box-sizing: border-box; inline-size: min(100%, var(--pm-container, 68rem)); margin-block-start: var(--pm-space-6); text-align: start;
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl); background: var(--pm-color-bg-canvas);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-xl); background: var(--pm-color-bg-canvas);
     box-shadow: var(--pm-elevation-5); overflow: clip;
   }
   /* Title bar of the frame: three dots and an optional label. */
   :where(.pm-window-bar) {
     display: flex; align-items: center; gap: var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-4);
-    border-block-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs);
     &::before {
       content: ""; flex: none; inline-size: 0.625rem; block-size: 0.625rem; margin-inline-end: 2rem; border-radius: 50%;
@@ -92,7 +92,7 @@
   :where(.pm-auth-aside) {
     display: none; position: relative; isolation: isolate; overflow: clip;
     flex-direction: column; justify-content: space-between; gap: var(--pm-space-8);
-    padding: var(--pm-space-10); border-inline-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+    padding: var(--pm-space-10); border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
   }
   @media (width >= 60rem) {
     :where(.pm-auth) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
@@ -150,7 +150,7 @@
   :where(.pm-cta) {
     display: grid; justify-items: center; gap: var(--pm-space-4); text-align: center;
     padding: clamp(2rem, 6vw, 4rem) var(--pm-space-6);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-2xl);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-2xl);
     background:
       radial-gradient(60% 120% at 50% 0%, color-mix(in oklab, var(--pm-color-accent-solid) 14%, transparent), transparent 70%),
       var(--pm-color-bg-surface);
@@ -162,7 +162,7 @@
   :where(.pm-site-footer) {
     display: grid; gap: var(--pm-space-8);
     padding: var(--pm-space-12) max(var(--pm-space-4), (100% - var(--pm-container, 72rem)) / 2) var(--pm-space-8);
-    border-block-start: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle); font-size: var(--pm-font-size-sm);
+    border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle); font-size: var(--pm-font-size-sm);
     & :where(h3) { margin: 0; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
     & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; &:hover { color: var(--pm-color-fg); text-decoration: underline; } }
@@ -172,6 +172,6 @@
   @media (width >= 40rem) { :where(.pm-site-footer-cols) > :where(:first-child) { grid-column: span 2; } }
   :where(.pm-site-footer-bottom) {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
-    padding-block-start: var(--pm-space-6); border-block-start: 1px solid var(--pm-color-border); color: var(--pm-color-fg-muted);
+    padding-block-start: var(--pm-space-6); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); color: var(--pm-color-fg-muted);
   }
 }

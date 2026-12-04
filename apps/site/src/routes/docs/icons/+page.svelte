@@ -110,7 +110,7 @@ registerIcons([github, stripe, visa]);
   </div>
   <div class="pm-field">
     <label for="icon-size">Size: {size}px</label>
-    <input id="icon-size" class="pm-slider" type="range" min="16" max="40" step="2" bind:value={size} />
+    <input id="icon-size" class="pm-slider" type="range" min="16" max="40" step="2" bind:value={size} style="--pm-value: {((size - 16) / 24) * 100}%" />
   </div>
   <div class="pm-field">
     <label for="icon-stroke">Stroke: {stroke}</label>

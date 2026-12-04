@@ -40,7 +40,7 @@
     :where(.pm-select)::picker(select) {
       margin-block: var(--pm-space-1);
       padding: var(--pm-space-1);
-      border: 1px solid var(--pm-sf-border, var(--pm-color-border));
+      border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border));
       border-radius: var(--pm-radius-lg);
       background: var(--pm-sf-image, none), var(--pm-sf-bg, var(--pm-color-bg-surface));
       backdrop-filter: var(--pm-sf-backdrop, none);

@@ -1,6 +1,7 @@
 import type { ColorInput, Harmony, StatusRole } from '@prismora/color';
 import type { Density, RadiusPreset } from '@prismora/tokens';
 import type { Surface } from './surfaces';
+import type { StyleOptions } from './controls';
 
 export type MotionLevel = 'none' | 'reduced' | 'full';
 export type Scheme = 'both' | 'light' | 'dark';
@@ -17,7 +18,7 @@ export interface PaletteOptions {
   pins?: Record<string, ColorInput>;
 }
 
-export interface NamedTheme extends PaletteOptions {
+export interface NamedTheme extends PaletteOptions, StyleOptions {
   /** `both` follows light/dark mode; `light`/`dark` force a fixed scheme (e.g. "midnight"). */
   scheme?: Scheme;
   light?: PaletteOptions;
@@ -41,7 +42,7 @@ export interface Typography {
 
 export type ComponentDefaults = Record<string, Record<string, string>>;
 
-export interface ThemeConfig extends PaletteOptions {
+export interface ThemeConfig extends PaletteOptions, StyleOptions {
   name?: string;
   seed: ColorInput;
   /** Per-mode overrides of the root theme. */
@@ -49,12 +50,11 @@ export interface ThemeConfig extends PaletteOptions {
   dark?: PaletteOptions;
   /** Extra named themes selectable with `data-theme="<name>"`. They inherit the root options. */
   themes?: Record<string, NamedTheme>;
+  /** The surface style. Its shadows, borders and make-up are the style options: `shadow`, `border`, `glass`, `gradient`, `neumorphic`. */
   surface?: Surface;
   radius?: RadiusPreset;
   density?: Density;
   motion?: MotionLevel;
-  /** Glass tuning. */
-  glass?: { blur?: number; opacity?: number };
   typography?: Typography;
   /** Default props per component, e.g. `{ button: { variant: 'soft' } }`. */
   components?: ComponentDefaults;
