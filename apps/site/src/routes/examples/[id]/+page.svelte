@@ -103,7 +103,7 @@
         ]} />
       </div>
       {#if p.states?.length}
-        <Segmented name="state" label="State" bind:value={options.state} options={[{ value: 'ready', label: 'Ready' }, ...p.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} />
+        <Segmented name="state" label="State" value={options.state ?? 'ready'} onchange={(value: string) => (options.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} />
       {/if}
       <span class="pm-spacer"></span>
       <Segmented name="mode" label="Colour mode" bind:value={options.mode} onchange={() => (modePicked = true)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />

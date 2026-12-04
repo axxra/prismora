@@ -37,6 +37,8 @@ jobs:
       - name: Generated files are committed
         run: git diff --exit-code -- . ':!bun.lock' || { echo "Run 'bun run build' and commit the generated files."; exit 1; }
       - run: bun run typecheck
+      - name: Type-check the site
+        run: cd apps/site && bun run check -- --threshold error
       - run: bun run lint
       - run: bun test packages
         env:
