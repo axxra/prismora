@@ -20,3 +20,8 @@
 
 /schema/*
   Access-Control-Allow-Origin: *
+
+# The sites of earlier versions read which versions exist from here.
+/versions.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600

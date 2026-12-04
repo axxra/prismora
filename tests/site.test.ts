@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type Page, chromium } from 'playwright-core';
 import { importThemeUrl } from '../packages/mcp/src/tools';
+import { VERSION } from '../packages/elements/src/version';
+import { versionList } from '../apps/site/src/lib/versions';
 import { serve } from './serve';
 
 let browser: Browser;
@@ -242,6 +244,41 @@ describe('site', () => {
       } finally { await close(); }
     }
   });
+
+  test('the version menu lists this version and the site of every earlier line', async () => {
+    const list = versionList(VERSION);
+    expect(await (await fetch(`${base}/versions.json`)).json()).toEqual(list);
+    const { page, errors, close } = await open('/docs/versioning');
+    try {
+      expect((await page.locator('.version-btn').innerText()).replace(/\s+/g, ' ').trim()).toBe(`v${VERSION} , choose a version`);
+      await page.click('.version-btn');
+      await page.waitForTimeout(400);
+      const rows = await page.locator('#site-versions a[role="menuitem"]').evaluateAll((items) => items.map((a) => {
+        const menu = a.closest('pm-menu')!.getBoundingClientRect();
+        const box = a.getBoundingClientRect();
+        return { text: (a as HTMLElement).innerText.replace(/\s+/g, ' ').trim(), href: a.getAttribute('href'), current: a.getAttribute('aria-current'), inside: box.left >= menu.left && box.right <= menu.right && box.width > 0 };
+      }));
+      expect(rows.map((r) => r.href)).toEqual(['/', ...list.versions.slice(1).map((v) => v.url), '/docs/changelog', '/docs/versioning#docs']);
+      expect(rows[0]).toMatchObject({ text: `v${VERSION} Latest (this site)`, current: 'true' });
+      // A link as a menu item stays inside the menu (it used to be wider by its padding).
+      expect(rows.every((r) => r.inside)).toBe(true);
+      // The latest site has no "earlier version" notice and is indexed.
+      expect(await page.locator('.old-version').count()).toBe(0);
+      expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('index, follow');
+      expect(await page.locator('.site-footer a[href="/docs/versioning#docs"]').count()).toBe(1);
+      expect(await page.locator('#docs + p').innerText()).toContain(`v${VERSION}`);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+    // A phone has no room for the menu in the bar: the navigation panel links to the list.
+    const phone = await open('/', true);
+    try {
+      expect(await phone.page.locator('.version-btn').isVisible()).toBe(false);
+      await phone.page.click('.menu-btn');
+      await phone.page.waitForTimeout(500);
+      expect(await phone.page.locator('.nav-version').isVisible()).toBe(true);
+      expect((await phone.page.locator('.nav-version').innerText()).replace(/\s+/g, ' ')).toBe(`v${VERSION} Other versions`);
+    } finally { await phone.close(); }
+  }, 30000);
 
   test('light / dark / system switch sets the colour mode', async () => {
     const { page, errors, close } = await open('/');

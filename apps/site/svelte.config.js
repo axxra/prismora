@@ -17,7 +17,7 @@ export default {
     prerender: {
       origin: 'https://prismora.design',
       handleHttpError: 'warn',
-      entries: ['*', '/llms.txt', '/llms-full.txt', '/search.json'],
+      entries: ['*', '/llms.txt', '/llms-full.txt', '/search.json', '/versions.json'],
       // Component demos use in-page fragment links (#home, #ada) as sample hrefs; real docs anchors stay checked.
       handleMissingId: ({ path, message }) => {
         if (path.startsWith('/components/')) return;

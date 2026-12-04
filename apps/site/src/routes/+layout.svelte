@@ -9,6 +9,8 @@
   import { THEME_NAMES } from '$lib/themes';
   import Seo from '$lib/components/Seo.svelte';
   import SiteSearch from '$lib/components/SiteSearch.svelte';
+  import VersionMenu from '$lib/components/VersionMenu.svelte';
+  import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '$lib/versions';
   import { metaFor } from '$lib/seo';
   import { FONT_PAIRINGS } from '@prismora/tokens';
   import type { ThemeController, ThemeState } from '@prismora/theme';
@@ -20,6 +22,23 @@
   /** Template previews (/examples/<id>/preview) render alone, without the site chrome, inside an iframe or full screen. */
   const bare = $derived(page.route.id === '/examples/[id]/preview');
   const meta = $derived(metaFor(page.url.pathname));
+
+  /**
+   * The versions the menu offers. The frozen site of an earlier version (`data.archive`) knows only itself and what
+   * came before, so it asks the latest site what has been released since.
+   */
+  const own = versionList(VERSION);
+  // svelte-ignore state_referenced_locally (whether this build is a frozen copy never changes)
+  let versions = $state<VersionList>(data.archive ? { ...own, latest: '' } : own);
+  /** On a frozen site: this is not the newest release line (true until the latest site says otherwise). */
+  const outdated = $derived(data.archive && (!versions.latest || lineOf(versions.latest) !== lineOf(VERSION)));
+  onMount(() => {
+    if (!data.archive) return;
+    fetch(`${LATEST_SITE}/versions.json`)
+      .then((answer) => (answer.ok ? answer.json() : null))
+      .then((list) => { if (isVersionList(list)) versions = mergeLatest(own, list, location.origin); })
+      .catch(() => { /* offline or blocked: the menu keeps the link to the latest site */ });
+  });
 
   let controller: ThemeController | undefined;
   /** Re-attach swipe-to-close when a page brings a new sidebar (set once the sheet helper has loaded). */
@@ -147,7 +166,8 @@
 <svelte:head>
   {@html `<style id="pm-site-themes">${data.themeCss}</style>`}
 </svelte:head>
-{#if meta && page.status === 200}<Seo {meta} />{/if}
+<!-- The frozen site of an earlier version stays out of search results; its canonical address is the latest site. -->
+{#if meta && page.status === 200}<Seo meta={data.archive ? { ...meta, noindex: true } : meta} />{/if}
 
 {#snippet modeSwitch(name: string)}
   <div class="mode-seg" role="radiogroup" aria-label="Colour mode">
@@ -166,13 +186,24 @@
   {@render children()}
 {:else}
 <a class="skip pm-button" href="#main">Skip to content</a>
+{#if outdated}
+  <aside class="old-version" aria-label="Version notice">
+    <div class="pm-container">
+      <p>This is the documentation of <strong>Prismora {lineOf(VERSION)}</strong> (v{VERSION}), an earlier version.</p>
+      <a href="{LATEST_SITE}{page.url.pathname}">{versions.latest ? `See this page for v${versions.latest}` : 'See this page for the latest version'}</a>
+    </div>
+  </aside>
+{/if}
 <header class="site-header" data-surface={prefs.surface ? undefined : 'glass'}>
   <div class="pm-container bar">
     <button type="button" class="icon-btn menu-btn" popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
-    <a class="brand" href="/" aria-label="Prismora home">
-      <img src="/mark.svg" alt="" width="30" height="30" />
-      <span>prismora</span>
-    </a>
+    <div class="brand-group">
+      <a class="brand" href="/" aria-label="Prismora home">
+        <img src="/mark.svg" alt="" width="30" height="30" />
+        <span>prismora</span>
+      </a>
+      <span class="wide-only"><VersionMenu list={versions} current={VERSION} archive={data.archive} /></span>
+    </div>
     <!-- One nav: a row on wide screens, a slide-in panel (native popover: Esc and outside tap close it) on narrow ones. -->
     <nav id="site-menu" class="site-nav" popover="auto" aria-label="Main">
       <div class="panel-head">
@@ -184,6 +215,8 @@
           <span class="nav-ico" aria-hidden="true">{@html item.icon}</span><span class="nav-long">{item.label}</span><span class="nav-short">{item.short}</span>
         </a>
       {/each}
+      <!-- Narrow screens have no room for the version menu in the bar: the panel links to the list of versions. -->
+      <a class="nav-version" href="/docs/versioning#docs">v{VERSION}<span class="pm-muted">Other versions</span></a>
     </nav>
     <span class="pm-spacer"></span>
     <div class="site-controls">
@@ -255,7 +288,7 @@
     <div class="foot-brand">
       <a class="brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></a>
       <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
-      <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">· MIT licence</span></p>
+      <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">·</span> <a href="/docs/versioning#docs">Other versions</a> <span class="pm-muted">· MIT licence</span></p>
     </div>
     {#each FOOTER as col}
       <nav aria-label={col.title}>

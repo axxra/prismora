@@ -42,7 +42,14 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .panel-head h2 { margin: 0; font-size: var(--pm-font-size-md); }
 
 /* Main nav: a row on wide screens; a native popover panel that slides in from the start edge on narrow ones. */
-.site-nav .panel-head { display: none; }
+.site-nav .panel-head, .site-nav .nav-version { display: none; }
+/* The brand with the version menu beside it. */
+.brand-group { display: flex; align-items: center; gap: var(--pm-space-3); }
+/* The frozen site of an earlier version says so above every page. */
+.old-version { background: var(--pm-color-warning-soft); color: var(--pm-color-warning-text, var(--pm-color-fg)); font-size: var(--pm-font-size-sm); }
+.old-version > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pm-space-1) var(--pm-space-4); padding-block: var(--pm-space-2); }
+.old-version p { margin: 0; }
+.old-version a { color: inherit; font-weight: var(--pm-font-weight-semibold); }
 @media (width >= 60rem) {
   .menu-btn { display: none; }
   .site-nav[popover] {
@@ -60,6 +67,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   }
   .site-nav[popover]:popover-open { display: flex; }
   .site-nav .panel-head { display: flex; margin-block-end: var(--pm-space-2); }
+  .site-header .site-nav .nav-version { display: flex; justify-content: space-between; margin-block-start: auto; border-block-start: 1px solid var(--pm-color-border); border-radius: 0; font-size: var(--pm-font-size-sm); }
   .site-header .site-nav a { padding: .7rem .8rem; font-size: var(--pm-font-size-md); }
   .wide-only { display: none; }
 }

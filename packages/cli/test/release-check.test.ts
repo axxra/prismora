@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 import { releases } from '../../../apps/site/src/lib/server/changelog';
-import { changelogSection, releaseProblems } from '../../../tools/release-check';
+import { archiveOutgoing, archiveProblems, changelogSection, releaseProblems } from '../../../tools/release-check';
 
 const changelog = '# Changelog\n\n## Unreleased (0.3.0)\n- Next\n\n## 0.2.0 (2026-12-10)\n\n### Added\n- Templates\n\n## 0.1.3 (2026-12-03)\n- Older\n';
 
@@ -18,6 +18,25 @@ test('a release stops when a package has another version or the changelog has no
   expect(releaseProblems('v0.2.0', ok, changelog)).toEqual([]);
   expect(releaseProblems('v0.2.0', [ok[0]!, { name: '@prismora/cli', version: '0.1.3' }], changelog)).toEqual(['@prismora/cli is 0.1.3, the tag says 0.2.0 (run bun tools/version.ts 0.2.0)']);
   expect(releaseProblems('v0.3.0', [{ name: '@prismora/css', version: '0.3.0' }], changelog)[0]).toContain('CHANGELOG.md has no "## 0.3.0 (date)" section');
+});
+
+test('a release that starts a new line makes the outgoing line an earlier version of the site', () => {
+  const site = 'https://prismora.design';
+  const v01 = { line: '0.1', version: '0.1.3', url: 'https://v0-1.prismora.design' };
+  // A patch of the same line changes nothing.
+  expect(archiveOutgoing([], '0.1.2', '0.1.3', site)).toEqual([]);
+  expect(archiveOutgoing([], '0.1.3', '0.2.0', site)).toEqual([v01]);
+  // Already listed (written by hand, or the tool run twice): one entry, with the last release of the line.
+  expect(archiveOutgoing([{ ...v01, version: '0.1.2' }], '0.1.3', '0.2.0', site)).toEqual([v01]);
+  expect(archiveOutgoing([v01], '0.2.4', '1.0.0', site)).toEqual([{ line: '0.2', version: '0.2.4', url: 'https://v0-2.prismora.design' }, v01]);
+  // Going back (a patch of an older line) is not a new line.
+  expect(archiveOutgoing([v01], '0.2.0', '0.1.4', site)).toEqual([v01]);
+});
+
+test('a release stops when its own line is listed as an earlier version', () => {
+  const v01 = { line: '0.1', version: '0.1.3', url: 'https://v0-1.prismora.design' };
+  expect(archiveProblems('v0.2.0', [v01])).toEqual([]);
+  expect(archiveProblems('v0.1.4', [v01])).toEqual(['apps/site/src/lib/versions.json lists 0.1 as an earlier version, but the release is v0.1.4']);
 });
 
 /* ---- The changelog page of the site is built from the same file (apps/site/src/lib/server/changelog.ts) ---- */

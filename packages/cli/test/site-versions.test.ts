@@ -1,0 +1,58 @@
+import { describe, expect, test } from 'bun:test';
+import data from '../../../apps/site/src/lib/versions.json';
+import { compareLines, isArchiveBuild, isVersionList, lineOf, mergeLatest, versionList } from '../../../apps/site/src/lib/versions';
+
+const archived = [
+  { line: '0.1', version: '0.1.3', url: 'https://v0-1.prismora.design' },
+  { line: '0.2', version: '0.2.4', url: 'https://v0-2.prismora.design' },
+];
+
+describe('versions of the site', () => {
+  test('the site of a version lists itself first, then only the earlier lines, newest first', () => {
+    expect(versionList('0.3.0', archived, 'https://prismora.design')).toEqual({
+      latest: '0.3.0',
+      versions: [{ line: '0.3', version: '0.3.0', url: 'https://prismora.design' }, archived[1]!, archived[0]!],
+    });
+    // The line that is being released is never listed as an earlier one, and neither is a later one.
+    expect(versionList('0.1.3', archived, 'https://prismora.design').versions.map((v) => v.line)).toEqual(['0.1']);
+    expect(versionList('0.2.0', archived, 'https://prismora.design').versions.map((v) => v.line)).toEqual(['0.2', '0.1']);
+  });
+  test('lines compare as numbers, not as text', () => {
+    expect(lineOf('0.10.2')).toBe('0.10');
+    expect(compareLines('0.10', '0.9')).toBeGreaterThan(0);
+    expect(compareLines('1.0', '0.12')).toBeGreaterThan(0);
+    expect(compareLines('0.2', '0.2')).toBe(0);
+  });
+  test('a frozen copy takes the newer versions from the latest site and keeps its own address', () => {
+    const own = versionList('0.1.3', [], 'https://prismora.design');
+    const latest = versionList('0.3.0', archived, 'https://prismora.design');
+    const merged = mergeLatest(own, latest, 'https://v0-1.example.pages.dev');
+    expect(merged.latest).toBe('0.3.0');
+    expect(merged.versions.map((v) => `${v.line} ${v.url}`)).toEqual(['0.3 https://prismora.design', '0.2 https://v0-2.prismora.design', '0.1 https://v0-1.example.pages.dev']);
+    // A copy the latest site does not list yet is still in its own menu.
+    expect(mergeLatest(versionList('0.2.4', [], 'x'), versionList('0.3.0', [archived[0]!], 'https://prismora.design'), 'https://here.example').versions.map((v) => v.line)).toEqual(['0.3', '0.2', '0.1']);
+  });
+  test('an answer that is not a list of versions is refused', () => {
+    expect(isVersionList(versionList('0.3.0', archived, 'https://prismora.design'))).toBe(true);
+    for (const bad of [null, {}, { latest: '0.3.0' }, { latest: '0.3.0', versions: [{ line: '0.2', version: '0.2.4', url: 'javascript:alert(1)' }] }, { latest: '0.3.0', versions: [{ line: 'x', version: '0.2.4', url: 'https://a.example' }] }, { latest: 3, versions: [] }]) {
+      expect(isVersionList(bad)).toBe(false);
+    }
+  });
+  test('a build from a release-line branch is a frozen copy; main and feature branches are not', () => {
+    expect(isArchiveBuild({ CF_PAGES_BRANCH: 'v0.1' })).toBe(true);
+    expect(isArchiveBuild({ CF_PAGES_BRANCH: 'v1.12' })).toBe(true);
+    expect(isArchiveBuild({ CF_PAGES_BRANCH: 'main' })).toBe(false);
+    expect(isArchiveBuild({ CF_PAGES_BRANCH: 'v0.1-fix' })).toBe(false);
+    expect(isArchiveBuild({})).toBe(false);
+    expect(isArchiveBuild({ PRISMORA_DOCS_ARCHIVE: '1' })).toBe(true);
+  });
+  test('the committed list: unique lines, the last release of each, an https address made from the line', () => {
+    const lines = data.archived.map((v) => v.line);
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const v of data.archived) {
+      expect(lineOf(v.version)).toBe(v.line);
+      expect(v.url).toBe(`https://v${v.line.replace('.', '-')}.prismora.design`);
+    }
+    expect(isVersionList(versionList('99.0.0'))).toBe(true);
+  });
+});

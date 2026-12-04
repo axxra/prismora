@@ -1,5 +1,9 @@
 <script lang="ts">
   import Code from '$lib/components/Code.svelte';
+  import { VERSION } from '@prismora/elements/version';
+  import { versionList } from '$lib/versions';
+
+  const versions = versionList(VERSION).versions;
 </script>
 
 <h1>Versioning and stability</h1>
@@ -66,6 +70,32 @@ console.log(VERSION); // "0.2.0"`} />
   Two different versions of <code>@prismora/elements</code> on one page share one icon registry, id counter and
   toast stack, and the console warns about the second copy, so a page keeps working while you remove the duplicate.
 </p>
+
+<h2 id="docs">Documentation of each version</h2>
+<p>
+  This site documents <strong>v{VERSION}</strong>. Each earlier release line keeps its own copy of the whole site
+  (documentation, components, templates and the theme generator) as it was at the last release of that line, so what
+  you read matches what you have installed. The version menu in the header switches between them.
+</p>
+<table>
+    <thead><tr><th>Release line</th><th>Documents</th><th>Install</th><th>Site</th></tr></thead>
+    <tbody>
+      {#each versions as v, i (v.line)}
+        <tr>
+          <td>{v.line}{i === 0 ? ' (this site)' : ''}</td>
+          <td>v{v.version}</td>
+          <td><code>@prismora/elements@{i === 0 ? v.version : `~${v.version}`}</code></td>
+          <td>{#if i === 0}<a href="/">Here</a>{:else}<a href={v.url}>{v.url.replace('https://', '')}</a>{/if}</td>
+        </tr>
+      {/each}
+    </tbody>
+</table>
+<ul>
+  <li>Before 1.0 there is one copy for each minor line (0.1, 0.2, …). From 1.0 there is one for each major version.</li>
+  <li>A copy is frozen: it gets corrections to its text, not new features. It says at the top of every page that a newer version exists and links to the same page there.</li>
+  <li>Copies of earlier versions are kept out of search engines, so a search leads to the latest version.</li>
+  <li>What changed between versions is in the <a href="/docs/changelog">changelog</a>; what you have to do is in the <a href="/docs/upgrading">upgrade guide</a>.</li>
+</ul>
 
 <h2 id="plans">What is planned</h2>
 <p>The <a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md">roadmap</a> lists what each coming release is for.</p>

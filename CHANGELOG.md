@@ -231,6 +231,7 @@ release.
   to appear during the click and move the button away from the pointer; it now appears when the pointer is released.
 - The `description` of a `pm-radio` or `pm-checkbox` in a group is on its own line under the label in every
   variant, not only in cards.
+- A link used as a menu item (`<a role="menuitem">` in `pm-menu`) is no longer wider than the menu by its padding.
 - A property set before an element is defined is applied when it is defined, for every element. A framework that
   renders before the elements load (a later chunk, or hydration) could set `collapsed` on `pm-app` or `value` on
   `pm-editor` and see nothing happen; the elements built on Lit already handled this.
@@ -318,6 +319,12 @@ release.
 
 ### Site
 - Header: the Icons link is gone (it is in the docs menu, search and footer), and GitHub is an icon button.
+- **Versions.** The header has a version menu. This site documents the latest version; each earlier release line
+  (0.1, …) keeps a frozen copy of the whole site at its own address (`v0-1.prismora.design`), as it was at the last
+  release of that line. A copy says on every page that it documents an earlier version and links to the same page
+  of the latest site, is kept out of search engines, and learns of newer versions from
+  `prismora.design/versions.json`. [Versioning](https://prismora.design/docs/versioning#docs) lists the copies;
+  `docs/RELEASING.md` has the steps for a new line.
 - Template pages: the "Native app | Responsive web" choice shows with the Phone and Tablet previews, where it
   changes the layout, and the Desktop preview says why and links to both.
 - The Mobile guide is rewritten around the web and native layouts of each screen size, the app shell, the helpers

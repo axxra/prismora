@@ -27,6 +27,30 @@ export function releaseProblems(tag: string, versions: { name: string; version: 
   return problems;
 }
 
+/* ---- The site of each earlier release line (apps/site/src/lib/versions.json) ---- */
+
+export interface ArchivedLine { line: string; version: string; url: string }
+const lineOf = (version: string) => version.split('.').slice(0, 2).join('.');
+const newer = (a: string, b: string) => { const [a1 = 0, a2 = 0] = a.split('.').map(Number); const [b1 = 0, b2 = 0] = b.split('.').map(Number); return (a1 - b1 || a2 - b2) > 0; };
+/** The address of the frozen site of a release line: v0-1.prismora.design for 0.1. */
+export const archiveUrl = (line: string, site: string) => site.replace('https://', `https://v${line.replace('.', '-')}.`);
+
+/**
+ * The list of earlier lines after a version change from `from` to `to`: a release that starts a new line makes the
+ * outgoing line an earlier one, frozen at its last release. A patch of the same line changes nothing.
+ */
+export function archiveOutgoing(archived: ArchivedLine[], from: string, to: string, site: string): ArchivedLine[] {
+  const line = lineOf(from);
+  if (!newer(lineOf(to), line)) return archived;
+  return [{ line, version: from, url: archiveUrl(line, site) }, ...archived.filter((v) => v.line !== line)];
+}
+
+/** Problems with the list for a release: the released line listed as an earlier one, or an earlier line newer than it. */
+export function archiveProblems(tag: string, archived: ArchivedLine[]): string[] {
+  const line = lineOf(tag.replace(/^v/, ''));
+  return archived.filter((v) => !newer(line, v.line)).map((v) => `apps/site/src/lib/versions.json lists ${v.line} as an earlier version, but the release is ${tag}`);
+}
+
 if (import.meta.main) {
   const tag = process.argv[2];
   if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) throw new Error('Usage: bun tools/release-check.ts v<major.minor.patch> [--notes]');
@@ -35,7 +59,8 @@ if (import.meta.main) {
     console.log(changelogSection(changelog, tag.slice(1)) ?? `See CHANGELOG.md for ${tag}.`);
   } else {
     const versions = publicPackages().map((p) => ({ name: p.name, version: (JSON.parse(readFileSync(join(root, 'packages', p.dir, 'package.json'), 'utf8')) as { version: string }).version }));
-    const problems = releaseProblems(tag, versions, changelog);
+    const archived = (JSON.parse(readFileSync(join(root, 'apps/site/src/lib/versions.json'), 'utf8')) as { archived: ArchivedLine[] }).archived;
+    const problems = [...releaseProblems(tag, versions, changelog), ...archiveProblems(tag, archived)];
     for (const problem of problems) console.error(problem);
     if (problems.length) process.exit(1);
     console.log(`${versions.length} packages at ${tag.slice(1)}, changelog section found`);

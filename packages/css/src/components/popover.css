@@ -41,6 +41,7 @@
       display: flex;
       align-items: center;
       gap: var(--pm-space-2);
+      box-sizing: border-box; /* a link as an item is not border-box by default, a button is */
       inline-size: 100%;
       min-block-size: calc(var(--pm-control-height-sm) + 2px);
       padding: 0 var(--pm-space-2-5, 0.625rem);
