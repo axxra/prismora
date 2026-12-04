@@ -61,3 +61,9 @@ export class PmIcon extends PmElement {
 }
 
 defineElement('pm-icon', PmIcon);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-icon': PmIcon;
+  }
+}

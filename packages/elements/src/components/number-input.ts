@@ -72,3 +72,9 @@ export class PmNumberInput extends PmFormControl {
 }
 
 defineElement('pm-number-input', PmNumberInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-number-input': PmNumberInput;
+  }
+}

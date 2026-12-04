@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/tabs';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { showZero: 'show-zero', countLabel: 'count-label' };
+
 /** A tab in `pm-tabs`; matched to the `pm-tab-panel` at the same index. — `<pm-tab>` */
 export const Tab = /* @__PURE__ */ defineComponent({
   name: 'PmTab',
@@ -11,14 +14,14 @@ export const Tab = /* @__PURE__ */ defineComponent({
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
     count: { type: Number as PropType<number>, default: undefined },
     max: { type: Number as PropType<number>, default: undefined },
-    'show-zero': { type: Boolean as PropType<boolean>, default: undefined },
-    'count-label': { type: String as PropType<string>, default: undefined },
+    showZero: { type: Boolean as PropType<boolean>, default: undefined },
+    countLabel: { type: String as PropType<string>, default: undefined },
   },
   emits: [],
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       return h('pm-tab', p, slots.default?.());
     };
   },

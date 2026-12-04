@@ -4,45 +4,16 @@
  * and tests/seo.test.ts checks the built HTML against it.
  */
 import { PATTERNS, patternById } from '@prismora/elements/patterns';
-import { TOP_LEVEL, component, pascalName, splitDoc } from './api';
+import { FRAMEWORK_NAMES, TOP_LEVEL, WRAPPER_NAMES, component, listOf, pascalName, splitDoc } from './api';
 import { DOC_NAV } from './docs';
+import { SITE, type PageMeta } from './seo-page';
 
-export const SITE = {
-  name: 'Prismora',
-  url: 'https://prismora.design',
-  repo: 'https://github.com/axxra/prismora',
-  tagline: 'One seed, every theme',
-  description:
-    'Open-source design system: accessible themes from one colour, web components, glass, gradient and neumorphic surfaces, for every framework.',
-  locale: 'en_GB',
-} as const;
+export * from './seo-page';
 
-export type PageKind = 'home' | 'docs' | 'components' | 'component' | 'examples' | 'example' | 'generator';
-
-export interface PageMeta {
-  path: string;
-  /** Document title without the site suffix. */
-  title: string;
-  description: string;
-  kind: PageKind;
-  /** Short label above the title in the preview image ("Docs · Foundations", "Component · Forms"). */
-  section: string;
-  /** Large text in the preview image (defaults to the title). */
-  heading?: string;
-  /** A code-ish line in the preview image (a tag name, a package). */
-  code?: string;
-  /** Shorter text for the preview image when the description is too long to fit. */
-  cardText?: string;
-  /** Trail from the home page, excluding the page itself. */
-  crumbs: { name: string; path: string }[];
-  noindex?: boolean;
-  /** Canonical path when it differs from `path` (template previews point at their template page). */
-  canonical?: string;
-}
-
-const DOCS: Record<string, { title: string; description: string; code?: string }> = {
+/** Every docs page. `DOC_NAV` (docs.ts) lists the same paths for the sidebar; packages/mcp/test/drift.test.ts compares them and the route folders. */
+export const DOCS: Record<string, { title: string; description: string; code?: string }> = {
   '/docs': { title: 'Getting started', code: 'npx @prismora/cli init', description: 'Set up Prismora in any project with one interactive command, or by hand: CSS, components, framework wrappers, your theme and the no-flash script.' },
-  '/docs/frameworks': { title: 'Framework setup', code: 'React · Vue · Svelte · Solid · Angular', description: 'Use Prismora with React, Next.js, Vue, Nuxt, SvelteKit, Solid, Angular, Astro or plain HTML, with a reference app for each one.' },
+  '/docs/frameworks': { title: 'Framework setup', code: WRAPPER_NAMES.join(' · '), description: 'Use Prismora with React, Next.js, Vue, Nuxt, SvelteKit, Solid, Angular, Astro or plain HTML, with a reference app for each one.' },
   '/docs/theming': { title: 'Theming and colour modes', code: 'defineTheme({ seed })', description: 'Build themes from one seed colour: light, dark and custom modes with light-dark(), nested themes, and runtime switching without a flash.' },
   '/docs/color': { title: 'Colour engine', code: '@prismora/color', description: 'OKLCH colour scales that stay even across hues, mapped into the sRGB gamut and checked against WCAG contrast for every text and border pair.' },
   '/docs/typography': { title: 'Typography and fonts', code: 'data-font="editorial"', description: 'A fluid type scale, self-hosted open-licence fonts, one-attribute font pairings, readable prose styles and text utilities, all as tokens.' },
@@ -54,7 +25,7 @@ const DOCS: Record<string, { title: string; description: string; code?: string }
   '/docs/accessibility': { title: 'Accessibility', code: 'WCAG 2.2 AA', description: 'How Prismora meets WCAG 2.2 AA: contrast-checked colours, keyboard support, focus rings, touch target sizes, screen reader labels and forced colours.' },
   '/docs/troubleshooting': { title: 'Troubleshooting and FAQ', code: 'npx @prismora/cli doctor', description: 'Fixes for common problems: missing styles or icons, SSR and hydration, Vue, Angular, Svelte and Solid quirks, forms, dark mode, CSP and testing.' },
   '/docs/ai-responses': { title: 'AI responses as components', code: '<pm-ai-response>', description: 'Let the model in your product answer with stats, tables, charts and forms instead of plain text: a typed catalogue, a prompt and a renderer safe for streaming.' },
-  '/docs/ai': { title: 'AI, MCP server and CLI', code: 'prismora mcp', description: 'Build UI with coding agents: an MCP server, a CLI, llms.txt and machine-readable manifests so generated markup is valid on the first try.' },
+  '/docs/ai': { title: 'AI, MCP server and CLI', code: 'npx -y @prismora/mcp', description: 'Build UI with coding agents: an MCP server, a CLI, llms.txt and machine-readable manifests so generated markup is valid on the first try.' },
   '/docs/ssr': { title: 'Server rendering', code: 'pm-dialog:not(:defined)', description: 'How Prismora behaves in Next.js, Nuxt, SvelteKit, SolidStart and Astro: safe imports on the server, a still first paint, the theme without a flash.' },
   '/docs/cdn': { title: 'CDN and script tags', code: '<script type="module" src="…">', description: 'Use Prismora without a build step: one stylesheet and one script from jsDelivr or unpkg, with icons, your theme, integrity hashes and a CSP.' },
   '/docs/browser-support': { title: 'Browser support', code: 'Chrome 123 · Firefox 128 · Safari 17.5', description: 'The browser versions Prismora supports, the platform features that set them, and what improves when a browser has newer features.' },
@@ -85,7 +56,7 @@ function componentMeta(slug: string): PageMeta | undefined {
     title: `${name} component`,
     heading: name,
     code: `<${tag}>`,
-    description: clip(`${summary} Accessible, themeable, for React, Vue, Svelte, Solid, Angular and HTML.`),
+    description: clip(`${summary} Accessible, themeable, for ${listOf([...WRAPPER_NAMES, 'HTML'])}.`),
     kind: 'component',
     section: `Component · ${entry.category}`,
     crumbs: [{ name: 'Components', path: '/components' }],
@@ -99,7 +70,7 @@ function exampleMeta(id: string, preview = false): PageMeta | undefined {
     path: `/examples/${id}`,
     title: `${p.title} template`,
     heading: p.title,
-    code: 'HTML · React · Vue · Svelte · Solid',
+    code: FRAMEWORK_NAMES.join(' · '),
     description: clip(p.description),
     kind: 'example',
     section: `Template · ${p.category}`,
@@ -112,7 +83,7 @@ const STATIC: PageMeta[] = [
   {
     path: '/', title: 'Prismora: one seed, every theme', heading: 'One seed, every theme', kind: 'home', section: 'Design system',
     code: 'npx @prismora/cli init', description: SITE.description, crumbs: [],
-    cardText: 'Accessible themes from one colour, web components and five surfaces for React, Vue, Svelte, Solid, Angular and HTML.',
+    cardText: `Accessible themes from one colour, web components and five surfaces for ${listOf([...WRAPPER_NAMES, 'HTML'])}.`,
   },
   {
     path: '/components', title: `${TOP_LEVEL.length} accessible web components`, heading: `${TOP_LEVEL.length} components, one API`, kind: 'components',
@@ -174,50 +145,4 @@ export function metaFor(path: string): PageMeta | undefined {
   m = p.match(/^\/examples\/([a-z-]+)(\/preview)?$/);
   if (m) return exampleMeta(m[1]!, !!m[2]);
   return undefined;
-}
-
-/** Preview image file for a page: /og/home.png, /og/docs-theming.png, /og/components-button.png. */
-export const ogSlug = (path: string) => (path === '/' ? 'home' : path.slice(1).replace(/\/preview$/, '').replaceAll('/', '-'));
-export const ogImage = (path: string) => `${SITE.url}/og/${ogSlug(path)}.png`;
-export const absolute = (path: string) => `${SITE.url}${path === '/' ? '/' : path}`;
-export const fullTitle = (m: PageMeta) => (m.kind === 'home' ? m.title : `${m.title} | ${SITE.name}`);
-
-/** schema.org JSON-LD for a page. */
-export function structuredData(m: PageMeta): object[] {
-  const url = absolute(m.path);
-  const publisher = { '@type': 'Organization', name: SITE.name, url: SITE.url, logo: `${SITE.url}/app-icon-512.png` };
-  const crumbs = m.crumbs.length || m.kind !== 'home'
-    ? [{
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [{ name: 'Home', path: '/' }, ...m.crumbs, { name: m.heading ?? m.title, path: m.path }]
-          .map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absolute(c.path) })),
-      }]
-    : [];
-  const page = (() => {
-    switch (m.kind) {
-      case 'home':
-        return [
-          { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.url, description: m.description, inLanguage: 'en', publisher },
-          {
-            '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: SITE.name, description: m.description, url: SITE.url,
-            codeRepository: SITE.repo, programmingLanguage: ['TypeScript', 'CSS'], runtimePlatform: 'Web browsers', publisher,
-          },
-        ];
-      case 'generator':
-        return [{
-          '@context': 'https://schema.org', '@type': 'WebApplication', name: `${SITE.name} theme generator`, url, description: m.description,
-          applicationCategory: 'DesignApplication', operatingSystem: 'Any (web browser)', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher,
-        }];
-      case 'components':
-      case 'examples':
-        return [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: m.title, url, description: m.description, publisher }];
-      default:
-        return [{
-          '@context': 'https://schema.org', '@type': 'TechArticle', headline: m.heading ?? m.title, description: m.description, url,
-          image: ogImage(m.path), inLanguage: 'en', author: publisher, publisher, isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
-        }];
-    }
-  })();
-  return [...page, ...crumbs];
 }

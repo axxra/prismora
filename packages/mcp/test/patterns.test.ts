@@ -5,7 +5,6 @@ import { PATTERNS, PATTERN_ROUTES, PATTERN_CATEGORIES } from '@prismora/elements
 import { FRAMEWORKS, snippet } from '@prismora/elements/catalog';
 import { ICON_NAMES } from '@prismora/icons/all';
 import { validateMarkup } from '../src/tools';
-import baseline from './inline-styles.json';
 
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 
@@ -22,11 +21,6 @@ test('ids, titles and categories are unique and known', () => {
   for (const c of PATTERN_CATEGORIES) expect(PATTERNS.some((p) => p.category === c)).toBe(true);
 });
 
-/**
- * Inline styles are being replaced by layout classes (.pm-page-header, .pm-filter-bar, .pm-bento, …). A template may
- * keep at most two style attributes, and only to set --pm-* variables. Templates written before that rule are listed
- * in inline-styles.json with what they had; the numbers may only go down, and a rebuilt template leaves the list.
- */
 test('the markup of a template does not depend on the day it is built', () => {
   // Thumbnails and generated files are compared with the markup: a date worked out from "today" in a data.ts
   // would make them stale every morning. Start from a fixed day and let behavior.ts move it.
@@ -41,21 +35,18 @@ test('the markup of a template does not depend on the day it is built', () => {
   expect(today.filter((line, i) => line !== later[i]).map((line) => line.split(' ')[0])).toEqual([]);
 });
 
-test('inline styles: only --pm-* variables, at most two per template (older templates may not get worse)', () => {
-  const allowed = baseline as Record<string, { raw: number; all: number }>;
-  const worse: string[] = [];
-  const stale: string[] = [];
+/**
+ * Layout comes from classes (.pm-page-header, .pm-filter-bar, .pm-bento, …), not from inline styles. A template may
+ * keep at most two style attributes, and only to set --pm-* variables.
+ */
+test('inline styles: only --pm-* variables, at most two per template', () => {
+  const bad: string[] = [];
   for (const p of PATTERNS) {
     const styles = [...p.html.matchAll(/\sstyle="([^"]*)"/g)].map((m) => m[1]!);
     const raw = styles.filter((s) => s.split(';').map((d) => d.trim()).filter(Boolean).some((d) => !d.startsWith('--pm-'))).length;
-    const limit = allowed[p.id] ?? { raw: 0, all: 2 };
-    if (raw > limit.raw || styles.length > Math.max(limit.all, 2)) worse.push(`${p.id}: ${raw} with plain CSS (limit ${limit.raw}), ${styles.length} in all (limit ${Math.max(limit.all, 2)})`);
-    if (allowed[p.id] && (raw < limit.raw || styles.length < limit.all)) stale.push(`${p.id}: now { "raw": ${raw}, "all": ${styles.length} }`);
+    if (raw || styles.length > 2) bad.push(`${p.id}: ${raw} with plain CSS (limit 0), ${styles.length} in all (limit 2)`);
   }
-  expect(worse).toEqual([]);
-  // Lower the recorded numbers when a template improves, so it cannot slip back.
-  expect(stale).toEqual([]);
-  for (const id of Object.keys(allowed)) expect(PATTERNS.some((p) => p.id === id), `inline-styles.json lists "${id}", which is not a template`).toBe(true);
+  expect(bad).toEqual([]);
 });
 
 describe.each(PATTERNS.map((p) => [p.id, p] as const))('%s', (_id, p) => {

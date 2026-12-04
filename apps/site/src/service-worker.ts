@@ -30,8 +30,8 @@ sw.addEventListener('fetch', (event) => {
   if (url.origin !== sw.location.origin || forCrawlers(url.pathname)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    // Build files have their content in their name: the kept copy is always right.
-    if (IMMUTABLE.has(url.pathname)) {
+    // Build files and the themes stylesheet have their content in their name: the kept copy is always right.
+    if (IMMUTABLE.has(url.pathname) || url.pathname.startsWith('/site-themes/')) {
       const hit = await cache.match(url.pathname);
       if (hit) return hit;
     }

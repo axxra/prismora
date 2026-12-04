@@ -4,6 +4,8 @@ import { FieldValidity } from '../field-validity';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
 
+export interface PmToggleGroupEvents { 'pm-change': { value: string; values: string[] } }
+
 /**
  * Toggle button group (text formatting, filters, view options).
  *
@@ -12,10 +14,10 @@ import toggleCss from '../styles/toggle';
  * Form-associated.
  * @tag pm-toggle-group
  * @slot - `pm-toggle` elements.
- * @fires pm-change - Pressed toggles changed. detail: { value, values }
+ * @fires pm-change - Pressed toggles changed. `detail.value` is `detail.values` joined with commas.
  * @example <pm-toggle-group label="Text style" multiple value="bold"><pm-toggle value="bold">B</pm-toggle><pm-toggle value="italic">I</pm-toggle></pm-toggle-group>
  */
-export class PmToggleGroup extends PmElement {
+export class PmToggleGroup extends PmElement<PmToggleGroupEvents> {
   static override componentName = 'toggle-group';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
@@ -124,14 +126,16 @@ export class PmToggleGroup extends PmElement {
   };
 }
 
+export interface PmToggleEvents { 'pm-change': { pressed: boolean } }
+
 /**
  * One toggle button (aria-pressed). Use inside `pm-toggle-group`, or standalone as an on/off button.
  * @tag pm-toggle
  * @slot - Label (text and/or icon). Icon-only toggles need `label`.
- * @fires pm-change - Standalone toggle changed. detail: { pressed }
+ * @fires pm-change - Standalone toggle changed.
  * @example <pm-toggle label="Bold"><pm-icon name="bold"></pm-icon></pm-toggle>
  */
-export class PmToggle extends PmElement {
+export class PmToggle extends PmElement<PmToggleEvents> {
   static override componentName = 'toggle';
   static override styles = [...PmElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; }
     :host(:focus-visible) .pm-toggle { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } .pm-toggle { inline-size: 100%; }`];
@@ -180,3 +184,10 @@ export class PmToggle extends PmElement {
 
 defineElement('pm-toggle-group', PmToggleGroup);
 defineElement('pm-toggle', PmToggle);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-toggle-group': PmToggleGroup;
+    'pm-toggle': PmToggle;
+  }
+}

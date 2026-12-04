@@ -19,3 +19,9 @@ export class PmKbd extends PmElement {
 }
 
 defineElement('pm-kbd', PmKbd);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-kbd': PmKbd;
+  }
+}

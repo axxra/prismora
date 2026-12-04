@@ -4,6 +4,9 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import bannerCss from '../styles/banner';
 import { namedIcon } from '../named-icon';
+import { showFilled } from '../slot';
+
+export interface PmBannerEvents { 'pm-dismiss': void }
 
 /**
  * Banner: a page-wide announcement bar above the content (maintenance, a new release, a trial ending, cookie notice).
@@ -18,7 +21,7 @@ import { namedIcon } from '../named-icon';
  * @fires pm-dismiss - The close button was pressed (cancelable).
  * @example <pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/changelog">See what changed</a></pm-banner>
  */
-export class PmBanner extends PmElement {
+export class PmBanner extends PmElement<PmBannerEvents> {
   static override componentName = 'banner';
   static override styles = [...PmElement.styles, buttonCss, bannerCss, css`:host { display: block; } :host([hidden]) { display: none; } ::slotted(a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; } :host([variant="solid"]) ::slotted(a) { color: inherit !important; } :host([sticky]) { position: sticky; inset-block-start: 0; z-index: 20; }`];
   static override properties: PropertyDeclarations = {
@@ -50,12 +53,18 @@ export class PmBanner extends PmElement {
 
   override render() {
     return html`<div part="base" class="pm-banner" data-variant=${ifDefined(this.variant)} role=${this.live ? 'status' : nothing}>
-      <span class="pm-banner-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : nothing}</slot></span>
+      <span class="pm-banner-icon" aria-hidden="true" ?hidden=${!this.icon && !this.querySelector(':scope > [slot="icon"]')}><slot name="icon" @slotchange=${() => this.requestUpdate()}>${this.icon ? namedIcon(this.icon) : nothing}</slot></span>
       <div class="pm-banner-body" part="body"><slot></slot></div>
-      <div class="pm-banner-actions"><slot name="actions"></slot></div>
+      <div class="pm-banner-actions" hidden><slot name="actions" @slotchange=${showFilled}></slot></div>
       ${this.dismissible ? html`<button type="button" class="pm-button pm-banner-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label="Dismiss" @click=${this.#dismiss}>✕</button>` : nothing}
     </div>`;
   }
 }
 
 defineElement('pm-banner', PmBanner);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-banner': PmBanner;
+  }
+}

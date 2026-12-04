@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTree } from '@prismora/elements/tree';
 import { createComponent } from '../create-component';
 
@@ -39,10 +40,14 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSelect?: (event: CustomEvent) => void;
-  onPmCheck?: (event: CustomEvent) => void;
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmLoadError?: (event: CustomEvent) => void;
+  /** Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`. */
+  loader?: PmTree['loader'];
+  /** Turn one server item into tree item data. */
+  mapItem?: PmTree['mapItem'];
+  onPmSelect?: (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => void;
+  onPmCheck?: (event: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmTree, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmTree, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey');
+export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey', 'loader mapItem');

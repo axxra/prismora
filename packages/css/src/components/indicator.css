@@ -1,14 +1,22 @@
 /* Indicator — a count or dot on the corner of an icon, button or avatar.
-   <span class="pm-indicator"><button …>…</button><span class="pm-indicator-badge" aria-hidden="true">3</span></span> */
+   <span class="pm-indicator"><button …>…</button><span class="pm-indicator-badge" aria-hidden="true">3</span></span>
+   Where the badge sits depends on what it is on (`data-overlap`, worked out when left off):
+   box     hangs off the corner of the box (a labelled button, a card)
+   icon    sits on the corner of the icon inside an icon button, so it stays inside the button and never reaches
+           past a bar the button is in
+   circle  sits on the edge of a round avatar */
 @layer pm.components {
   :where(.pm-indicator) { position: relative; display: inline-flex; vertical-align: middle; }
   :where(.pm-indicator-badge) {
     --_s: 1.15rem;
-    --_x: 35%;
-    --_y: -35%;
+    /* How far in from the corner the badge is centred, and how much of itself then hangs past that point. */
+    --_in: 0%;
+    --_d: 35%;
+    --_x: var(--_d);
+    --_y: calc(-1 * var(--_d));
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
+    inset-block-start: var(--_in);
+    inset-inline-end: var(--_in);
     z-index: 1;
     display: inline-grid;
     place-items: center;
@@ -19,7 +27,7 @@
     background: var(--pm-tone-solid);
     color: var(--pm-tone-on-solid);
     /* A ring in the page colour separates the badge from what it sits on. */
-    box-shadow: 0 0 0 2px var(--pm-color-bg-canvas);
+    box-shadow: 0 0 0 2px var(--pm-sf-page);
     font-size: calc(var(--_s) * 0.62);
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
@@ -27,7 +35,7 @@
     white-space: nowrap;
     pointer-events: none;
     translate: var(--_x) var(--_y);
-    &:dir(rtl) { --_x: -35%; }
+    &:dir(rtl) { --_x: calc(-1 * var(--_d)); }
     &[hidden] { display: none; }
     &[data-dot] { --_s: 0.6rem; padding: 0; min-inline-size: var(--_s); }
     &[data-size="sm"] { --_s: 1rem; }
@@ -46,8 +54,12 @@
     @media (prefers-reduced-motion: reduce) { &[data-pulse]::after { animation: none; } }
     @media (forced-colors: active) { border: var(--pm-border-width, 1px) solid CanvasText; }
   }
-  :where(.pm-indicator[data-placement="top-start"]) > :where(.pm-indicator-badge) { inset-inline: 0 auto; --_x: -35%; &:dir(rtl) { --_x: 35%; } }
-  :where(.pm-indicator[data-placement="bottom-end"]) > :where(.pm-indicator-badge) { inset-block: auto 0; --_y: 35%; }
-  :where(.pm-indicator[data-placement="bottom-start"]) > :where(.pm-indicator-badge) { inset-block: auto 0; inset-inline: 0 auto; --_y: 35%; --_x: -35%; &:dir(rtl) { --_x: 35%; } }
+  :where(.pm-indicator[data-placement="top-start"]) > :where(.pm-indicator-badge) { inset-inline: var(--_in) auto; --_x: calc(-1 * var(--_d)); &:dir(rtl) { --_x: var(--_d); } }
+  :where(.pm-indicator[data-placement="bottom-end"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_in); --_y: var(--_d); }
+  :where(.pm-indicator[data-placement="bottom-start"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_in); inset-inline: var(--_in) auto; --_y: var(--_d); --_x: calc(-1 * var(--_d)); &:dir(rtl) { --_x: var(--_d); } }
+  /* On an icon button: centred on the corner of the icon (a 20px icon in a 40px button starts a quarter in). */
+  :where(.pm-indicator[data-overlap="icon"], .pm-indicator:not([data-overlap]):has(> :is(.pm-button[data-icon], .pm-app-bar-btn))) > :where(.pm-indicator-badge) { --_in: 24%; --_d: 50%; }
+  /* On a round avatar: centred on its edge, where the corner of the box is outside the circle. */
+  :where(.pm-indicator[data-overlap="circle"], .pm-indicator:not([data-overlap]):has(> .pm-avatar)) > :where(.pm-indicator-badge) { --_in: 14.6%; --_d: 50%; }
   @keyframes pm-indicator-pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: 2.2; } }
 }

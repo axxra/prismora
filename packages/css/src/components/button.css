@@ -8,9 +8,9 @@
     --_bg-hover: var(--pm-tone-solid-hover);
     --_fg: var(--pm-tone-on-solid);
     --_border: transparent;
-    --_image: var(--pm-sf-solid-image, none);
-    --_shadow: var(--pm-sf-raise, none);
-    --_shadow-active: var(--pm-sf-press, none);
+    --_image: var(--pm-sf-solid-image);
+    --_shadow: var(--pm-sf-raise);
+    --_shadow-active: var(--pm-sf-press);
 
     display: inline-flex;
     align-items: center;
@@ -64,8 +64,8 @@
 
   /* Variants */
   :where(.pm-button[data-variant="soft"]) {
-    --_bg: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix, 100%), transparent);
-    --_bg-hover: color-mix(in oklab, var(--pm-tone-soft-hover) var(--pm-sf-soft-mix, 100%), transparent);
+    --_bg: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
+    --_bg-hover: color-mix(in oklab, var(--pm-tone-soft-hover) var(--pm-sf-soft-mix), transparent);
     --_fg: var(--pm-tone-text);
     --_image: none;
   }

@@ -1,5 +1,9 @@
 import { SafeHTMLElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import sortableCss from '../styles/sortable';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
+
+export interface PmSortableEvents { 'pm-reorder': { order: string[]; from: number; to: number } }
 
 /**
  * List whose rows can be reordered by dragging or with the keyboard.
@@ -11,20 +15,33 @@ import sortableCss from '../styles/sortable';
  * @attr {string} label - Accessible name of the list.
  * @attr {boolean} disabled - Turn reordering off.
  * @slot - Rows (any elements; give each a `data-value`).
- * @fires pm-reorder - Order changed. detail: { order, from, to }
+ * @fires pm-reorder - Order changed.
  * @example <pm-sortable label="Priorities"><div data-value="a">Alpha</div><div data-value="b">Beta</div><div data-value="c">Gamma</div></pm-sortable>
  */
 export class PmSortable extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmSortableEvents;
   #grabbed: HTMLElement | null = null;
   #start = -1;
   #live?: HTMLElement;
   #mo?: MutationObserver;
   #moving = false;
+  static observedAttributes = ['label'];
+  /** The name this element gave itself: one written in the markup (`aria-label`) is left alone. */
+  #named: string | null = null;
+  attributeChangedCallback() { if (this.isConnected) this.#label(); }
+  #label() {
+    if (this.hasAttribute('aria-label') && this.getAttribute('aria-label') !== this.#named) return;
+    this.#named = this.getAttribute('label');
+    if (this.#named) this.setAttribute('aria-label', this.#named); else this.removeAttribute('aria-label');
+  }
   connectedCallback() {
     this.classList.add('pm-sortable');
     this.setAttribute('role', 'list');
-    const l = this.getAttribute('label');
-    if (l) this.setAttribute('aria-label', l);
+    this.#label();
     this.#live ??= Object.assign(document.createElement('span'), { className: 'pm-visually-hidden' });
     this.#live.setAttribute('aria-live', 'assertive');
     this.#live.setAttribute('data-sortable-live', '');
@@ -64,7 +81,7 @@ export class PmSortable extends SafeHTMLElement {
   }
   #emit(from: number, to: number) {
     this.#prepare();
-    if (from !== to) this.dispatchEvent(new CustomEvent('pm-reorder', { detail: { order: this.value, from, to }, bubbles: true, composed: true }));
+    if (from !== to) this.dispatchEvent(new CustomEvent<PmSortableEvents['pm-reorder']>('pm-reorder', { detail: { order: this.value, from, to }, bubbles: true, composed: true }));
   }
   #move(el: HTMLElement, to: number) {
     const items = this.items.filter((i) => i !== el);
@@ -129,7 +146,7 @@ export class PmSortable extends SafeHTMLElement {
         const before = new Map(this.items.map((x) => [x, x.getBoundingClientRect().top]));
         this.#move(el, to);
         // FLIP the rows that shifted.
-        if (matchMedia('(prefers-reduced-motion: no-preference)').matches) for (const x of this.items) {
+        if (!reducedMotion(this)) for (const x of this.items) {
           if (x === el) continue;
           const dy = before.get(x)! - x.getBoundingClientRect().top;
           if (dy) x.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' });
@@ -149,4 +166,13 @@ export class PmSortable extends SafeHTMLElement {
   };
 }
 
+const SORTABLE_ATTRS = { label: String, disabled: Boolean } as const;
+export interface PmSortable extends AttributeProps<typeof SORTABLE_ATTRS> {}
+attributeProperties(PmSortable, SORTABLE_ATTRS);
 defineElement('pm-sortable', PmSortable, [sortableCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-sortable': PmSortable;
+  }
+}

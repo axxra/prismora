@@ -5,6 +5,7 @@
   import DeviceFrame from '$lib/components/DeviceFrame.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import type { Device, PreviewOptions } from '$lib/preview';
+  import { useSiteSurface } from '$lib/site-surface.svelte';
   import { FRAMEWORKS, snippet, pascalName, catalogEntry, type Framework } from '@prismora/elements/catalog';
 
   let { data } = $props();
@@ -30,7 +31,9 @@
   ]);
   const shown = $derived(files.some((f) => f.id === file) ? file : 'page');
   const code = $derived(shown === 'page' ? pageCode : (data.files?.[shown]?.ts ?? pageCode));
-  const query = $derived(new URLSearchParams(Object.entries(options).filter(([, v]) => v) as [string, string][]).toString());
+  // The preview alone is told the surface: the one picked here, else the one the site is in.
+  const site = useSiteSurface();
+  const query = $derived(new URLSearchParams(Object.entries({ ...options, surface: options.surface || site.current }).filter(([, v]) => v) as [string, string][]).toString());
 
   /** Components used, linked to their docs (child elements link to their parent's page). */
   const used = $derived([...new Set([...p.html.matchAll(/<(pm-[a-z-]+)/g)].map((m) => m[1]!))]
@@ -139,12 +142,13 @@
   .stage {
     display: grid; place-items: center; overflow: hidden;
     block-size: clamp(30rem, 100dvh - 20rem, 64rem);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl);
-    background-color: var(--pm-color-bg-subtle);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl);
+    /* A device stands in a well of the surface in use; the desktop preview is a framed page on it. */
+    background-color: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pm-color-fg) 12%, transparent) 1px, transparent 0);
     background-size: 20px 20px;
   }
-  .stage[data-device='desktop'] { display: block; background: none; }
+  .stage[data-device='desktop'] { display: block; background: none; box-shadow: var(--pm-sf-shadow); }
   .browser { inline-size: 100%; block-size: 100%; }
   .hint { margin: 0; }
   .hint-link { padding: 0; border: 0; background: none; color: var(--pm-color-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
@@ -153,15 +157,15 @@
     .hint { display: none; }
     .stage { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
   }
-  .fw-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); inline-size: fit-content; max-inline-size: 100%; }
+  .fw-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); inline-size: fit-content; max-inline-size: 100%; }
   .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
   .fw-tab.file { font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); }
   .fw-tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .fw-tab:has(:checked) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
+  .fw-tab:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
   .fw-tab:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .tip :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
   .chips a { text-decoration: none; }
-  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); border-block-start: 1px solid var(--pm-color-border); padding-block-start: var(--pm-space-4); }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); padding-block-start: var(--pm-space-4); }
   .pager a { display: grid; gap: 2px; text-decoration: none; }
 </style>

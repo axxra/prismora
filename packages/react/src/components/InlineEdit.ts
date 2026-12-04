@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmInlineEdit } from '@prismora/elements/inline-edit';
 import { createComponent } from '../create-component';
 
@@ -27,8 +28,8 @@ export interface InlineEditProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
-  onPmCancel?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmInlineEdit, 'pm-change'>>) => void;
+  onPmCancel?: (event: CustomEvent<EventDetail<PmInlineEdit, 'pm-cancel'>>) => void;
   children?: React.ReactNode;
 }
 export const InlineEdit = /* @__PURE__ */ createComponent<PmInlineEdit, InlineEditProps>('pm-inline-edit', { onPmChange: 'pm-change', onPmCancel: 'pm-cancel' }, () => import('@prismora/elements/inline-edit'));

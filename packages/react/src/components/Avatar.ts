@@ -11,7 +11,7 @@ export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   src?: string;
   /** Full name: used for alt text and initials. */
   name?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md, lg or xl (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Outline shape. */
   shape?: 'circle' | 'square';

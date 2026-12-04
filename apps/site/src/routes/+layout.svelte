@@ -1,28 +1,30 @@
 <script lang="ts">
   import '@prismora/css';
-  // Every pairing is offered in Display settings; browsers download only the faces a page actually uses.
-  import '@prismora/fonts/all.css';
+  // The fonts of the default pairing. Every other pairing is offered in Display settings: their fonts are a
+  // stylesheet of their own ($lib/other-fonts), which no page waits for unless it draws with them.
+  import '@prismora/fonts/pairing-inter.css';
   import '../site.css';
   import { page } from '$app/state';
-  import { afterNavigate, onNavigate } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { THEME_NAMES } from '$lib/themes';
+  import { SITE_SURFACE, THEME_NAMES } from '$lib/themes';
   import Seo from '$lib/components/Seo.svelte';
   import SiteSearch from '$lib/components/SiteSearch.svelte';
   import VersionMenu from '$lib/components/VersionMenu.svelte';
   import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '$lib/versions';
-  import { metaFor } from '$lib/seo';
-  import { FONT_PAIRINGS } from '@prismora/tokens';
-  import type { StyleControl, ThemeController, ThemeState } from '@prismora/theme';
+  import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
+  import { MOTION_LEVELS, SURFACES, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
   import StyleControls from '$lib/components/StyleControls.svelte';
-  import { fileText, globe, grid, icon, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '@prismora/icons';
-  import { github } from '@prismora/icons/brands';
+  import { icon } from '@prismora/icons';
+  import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '$lib/site-icons';
   import { VERSION } from '@prismora/elements/version';
+  import { registerAll, registerElements } from '$lib/elements';
+  import { loadOtherFonts } from '$lib/other-fonts';
 
   let { data, children } = $props();
   /** Previews (/examples/<id>/preview, /components/<tag>/preview) render alone, without the site chrome, inside an iframe or full screen. */
   const bare = $derived(page.route.id === '/examples/[id]/preview' || page.route.id === '/components/[tag]/preview');
-  const meta = $derived(metaFor(page.url.pathname));
+  const meta = $derived(data.meta);
 
   /**
    * The versions the menu offers. The frozen site of an earlier version (`data.archive`) knows only itself and what
@@ -45,18 +47,37 @@
   /** Re-attach swipe-to-close when a page brings a new sidebar (set once the sheet helper has loaded). */
   let bindSide: (() => void) | undefined;
   let prefs = $state<ThemeState>({ mode: 'system', theme: null });
+  /** The surface the site is drawn on: the visitor's choice, else the site's default. */
+  const surface = $derived(prefs.surface ?? SITE_SURFACE);
+
+  /** Display settings: Prismora's drawer. At the end edge on wide screens, a bottom sheet (swipe down to close) on phones. */
+  let settingsPanel: (HTMLElement & { show?: () => void }) | undefined = $state();
+  let settingsSheet = $state(false);
+  // Every phone, and every phone-sized screen (tablets held upright included) in native mode.
+  $effect(() => {
+    const native = prefs.mobile === 'native';
+    const phone = matchMedia('(width < 40rem)');
+    const narrow = matchMedia('(width < 52rem)');
+    const fit = () => { settingsSheet = phone.matches || (narrow.matches && native); };
+    fit();
+    phone.addEventListener('change', fit);
+    narrow.addEventListener('change', fit);
+    return () => { phone.removeEventListener('change', fit); narrow.removeEventListener('change', fit); };
+  });
 
   /** Every user-adjustable option. `''` means "the theme's default". Saved in this browser and restored before first paint. */
   const OPTIONS = [
     { key: 'font', label: 'Font', values: Object.keys(FONT_PAIRINGS), names: Object.fromEntries(Object.entries(FONT_PAIRINGS).map(([k, p]) => [k, p.label])) },
-    { key: 'surface', label: 'Surface', values: ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] },
-    { key: 'radius', label: 'Corners', values: ['none', 'sharp', 'rounded', 'soft', 'pill'] },
-    { key: 'density', label: 'Density', values: ['compact', 'comfortable', 'spacious'] },
+    { key: 'surface', label: 'Surface', values: SURFACES },
+    { key: 'radius', label: 'Corners', values: Object.keys(RADIUS_PRESETS) },
+    { key: 'density', label: 'Density', values: Object.keys(DENSITY_PRESETS) },
     { key: 'textSize', label: 'Text size', values: ['sm', 'md', 'lg', 'xl'], names: { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Extra large' } },
-    { key: 'motion', label: 'Motion', values: ['full', 'reduced', 'none'] },
+    { key: 'motion', label: 'Motion', values: [...MOTION_LEVELS].reverse() },
     { key: 'mobile', label: 'Phone layout', values: ['native', 'web'], names: { native: 'Native style (sheets, swipe, tab bar)', web: 'Web (responsive only)' } },
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
+  /** What the empty choice of an option means, where "Theme default" does not say enough. */
+  const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
 
   /** Text direction for trying right-to-left layouts. A site setting (apps set `dir` on <html> from the user's language). */
   let dir = $state<'' | 'rtl'>('');
@@ -65,6 +86,10 @@
     document.documentElement.dir = dir || 'ltr';
     try { if (dir) localStorage.setItem('pm-site-dir', dir); else localStorage.removeItem('pm-site-dir'); } catch { /* storage blocked: applies for this visit */ }
   };
+
+  // The first page loads only the elements it shows. Moving on within the site, the rest is fetched, so the pages
+  // that follow have their elements at once, as when every page registered all of them.
+  beforeNavigate((navigation) => { if (!navigation.willUnload && navigation.to && navigation.to.url.pathname !== navigation.from?.url.pathname) registerAll(); });
 
   // Cross-fade between pages where the browser supports view transitions and motion is welcome.
   onNavigate((navigation) => {
@@ -76,31 +101,26 @@
     });
   });
 
-  /** Start-up: the elements, the icons, the saved theme and the sheets. The page answers to input once it is through. */
+  /**
+   * Start-up: the elements this page shows (and the icons they name), the saved theme and the sheets. The page
+   * answers to input once it is through.
+   */
   async function start() {
-    await import('@prismora/elements/define');
+    await registerElements();
     try { if (!bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
-    if (bare) {
-      const [{ registerIcons }, { ICONS }] = await Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]);
-      registerIcons(ICONS);
-      return;
-    }
-    // The docs showcase every icon by name in <pm-icon>; apps register only the icons they use.
-    const [{ registerIcons }, { ICONS }] = await Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]);
-    registerIcons(ICONS);
+    if (bare) return;
     const { ThemeController } = await import('@prismora/theme');
     controller = new ThemeController();
     // One-time move of the old separate surface key into the saved preferences.
     const legacy = localStorage.getItem('pm-surface');
     if (legacy) {
       localStorage.removeItem('pm-surface');
-      if (!controller.state.surface && legacy !== 'flat') await controller.set({ surface: legacy });
+      if (!controller.state.surface && legacy !== SITE_SURFACE) await controller.set({ surface: legacy });
     }
     controller.subscribe((s) => { prefs = s; });
-    // Bottom sheets on phones can be swiped down to close: settings always, the docs/component sidebar in native mode.
+    // Bottom sheets on phones can be swiped down to close: the settings drawer does that itself, the docs/component
+    // sidebar in native mode gets it here.
     const { enableSheetDrag } = await import('@prismora/elements/sheet');
-    const sheet = document.getElementById('site-settings')!;
-    enableSheetDrag(sheet, () => sheet.hidePopover(), { enabled: () => matchMedia('(width < 40rem)').matches });
     const native = () => matchMedia('(width < 52rem)').matches && nativeMobile();
     let side: HTMLElement | null = null;
     let undo: (() => void) | undefined;
@@ -112,8 +132,12 @@
     };
     bindSide();
   }
-  // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause.
-  onMount(() => { void start().finally(() => { document.documentElement.dataset.hydrated = ''; }); });
+  // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause. Ready
+  // includes the other pairings' fonts, which are asked for at once and held up by nothing else.
+  onMount(() => {
+    const fonts = loadOtherFonts();
+    void start().then(() => fonts).finally(() => { document.documentElement.dataset.hydrated = ''; });
+  });
 
   /** Native-style phone layout is on (the `mobile` attribute, unless set to false/off/web). */
   const nativeMobile = () => { const m = document.documentElement.getAttribute('mobile'); return m !== null && !['false', 'off', 'web'].includes(m); };
@@ -171,15 +195,16 @@
 </script>
 
 <svelte:head>
-  {@html `<style id="pm-site-themes">${data.themeCss}</style>`}
+  <!-- In the head of the prerendered page, so the saved theme is drawn at first paint. -->
+  {#if data.themes}<link id="pm-site-themes" rel="stylesheet" href={data.themes} />{/if}
 </svelte:head>
 <!-- The frozen site of an earlier version stays out of search results; its canonical address is the latest site. -->
 {#if meta && page.status === 200}<Seo meta={data.archive ? { ...meta, noindex: true } : meta} />{/if}
 
 {#snippet modeSwitch(name: string)}
-  <div class="mode-seg" role="radiogroup" aria-label="Colour mode">
+  <div class="pm-segmented mode-seg" role="radiogroup" aria-label="Colour mode">
     {#each MODES as m}
-      <label class="mode-opt" title={m.label}>
+      <label class="pm-segment mode-opt" data-checked={prefs.mode === m.v ? '' : undefined} title={m.label}>
         <input type="radio" {name} value={m.v} checked={prefs.mode === m.v} aria-label={m.label}
           onpointerdown={(e) => (lastPointer = { x: e.clientX, y: e.clientY })}
           onchange={() => setMode(m.v)} />
@@ -201,9 +226,9 @@
     </div>
   </aside>
 {/if}
-<header class="site-header" data-surface={prefs.surface ? undefined : 'glass'}>
+<header class="site-header" data-site-chrome>
   <div class="pm-container bar">
-    <button type="button" class="icon-btn menu-btn" popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
+    <button type="button" class="pm-button icon-btn menu-btn" data-variant="soft" data-tone="neutral" data-icon popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
     <div class="brand-group">
       <a class="brand" href="/" aria-label="Prismora home">
         <img src="/mark.svg" alt="" width="30" height="30" />
@@ -215,7 +240,7 @@
     <nav id="site-menu" class="site-nav" popover="auto" aria-label="Main">
       <div class="panel-head">
         <span class="brand"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></span>
-        <button type="button" class="icon-btn" popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
+        <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
       </div>
       {#each nav as item}
         <a href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}>
@@ -228,67 +253,67 @@
     <span class="pm-spacer"></span>
     <div class="site-controls">
       <SiteSearch />
-      <a class="icon-btn gh-link" href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
+      <a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
       <span class="wide-only">{@render modeSwitch('site-mode')}</span>
       <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
-      <div class="mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
-        <label class="mode-opt" title="Native style: bottom sheets, swipe, tab bar">
+      <div class="pm-segmented mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
+        <label class="pm-segment mode-opt" data-checked={prefs.mobile === 'native' ? '' : undefined} title="Native style: bottom sheets, swipe, tab bar">
           <input type="radio" name="site-mobile" value="native" checked={prefs.mobile === 'native'} aria-label="Native phone layout" onchange={() => setOpt('mobile', 'native')} />
           {@html icon(phone)}<span class="seg-text">Native</span>
         </label>
-        <label class="mode-opt" title="Web: responsive only">
+        <label class="pm-segment mode-opt" data-checked={prefs.mobile !== 'native' ? '' : undefined} title="Web: responsive only">
           <input type="radio" name="site-mobile" value="web" checked={prefs.mobile !== 'native'} aria-label="Web phone layout" onchange={() => setOpt('mobile', 'web')} />
           {@html icon(globe)}<span class="seg-text">Web</span>
         </label>
       </div>
-      <button type="button" class="icon-btn" popovertarget="site-settings" aria-label="Display settings" title="Display settings">
+      <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
+      <button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
+        aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onclick={() => settingsPanel?.show?.()}>
         {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
       </button>
     </div>
   </div>
 </header>
 
-<section id="site-settings" class="settings" popover="auto" aria-labelledby="settings-title">
-  <span class="grab" aria-hidden="true"></span>
-  <div class="panel-head">
-    <h2 id="settings-title">Display settings</h2>
-    <button type="button" class="icon-btn" popovertarget="site-settings" popovertargetaction="hide" aria-label="Close settings">{@html icon(x)}</button>
-  </div>
-  <p class="pm-text-xs pm-muted hint">Changes apply instantly and are saved in this browser.</p>
-  <div class="pm-field">
-    <span class="pm-label" id="set-mode-l">Colour mode</span>
-    <div aria-labelledby="set-mode-l">{@render modeSwitch('settings-mode')}</div>
-  </div>
-  <div class="pm-field">
-    <label class="pm-label" for="set-theme">Theme</label>
-    <select id="set-theme" class="pm-select" data-size="sm" value={prefs.theme ?? 'default'} onchange={(e) => setTheme(e.currentTarget.value)}>
-      {#each THEME_NAMES as t}<option value={t}>{t}</option>{/each}
-    </select>
-  </div>
-  {#each OPTIONS as o}
+<!-- Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. -->
+<pm-drawer id="site-settings" class="settings" data-site-chrome bind:this={settingsPanel} heading="Display settings"
+  description="Changes apply instantly and are saved in this browser." side={settingsSheet ? 'bottom' : 'end'}>
+  <div class="settings-fields">
     <div class="pm-field">
-      <label class="pm-label" for="set-{o.key}">{o.label}</label>
-      <select id="set-{o.key}" class="pm-select" data-size="sm" value={prefs[o.key] ?? ''} onchange={(e) => setOpt(o.key, e.currentTarget.value)}>
-        <option value="">{o.key === 'mobile' ? 'Page default' : o.key === 'motion' ? 'Follow device' : o.key === 'font' ? 'Theme default (Inter)' : 'Theme default'}</option>
-        {#each o.values as v}<option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option>{/each}
+      <span class="pm-label" id="set-mode-l">Colour mode</span>
+      <div aria-labelledby="set-mode-l">{@render modeSwitch('settings-mode')}</div>
+    </div>
+    <div class="pm-field">
+      <label class="pm-label" for="set-theme">Theme</label>
+      <select id="set-theme" class="pm-select" data-size="sm" value={prefs.theme ?? 'default'} onchange={(e) => setTheme(e.currentTarget.value)}>
+        {#each THEME_NAMES as t}<option value={t}>{t}</option>{/each}
       </select>
     </div>
-  {/each}
-  <details class="fine" open={!!prefs.tune}>
-    <summary>Fine-tune <span class="pm-muted">light, shadows, borders{prefs.surface && !['flat', 'outline'].includes(prefs.surface) ? `, ${prefs.surface}` : ''}</span></summary>
-    <StyleControls id="tune" surface={prefs.surface ?? 'flat'} get={tuned} set={tune} />
-  </details>
-  <div class="pm-field">
-    <label class="pm-label" for="set-dir">Direction</label>
-    <select id="set-dir" class="pm-select" data-size="sm" value={dir} onchange={(e) => setDir(e.currentTarget.value)}>
-      <option value="">Left to right</option>
-      <option value="rtl">Right to left (Arabic, Hebrew…)</option>
-    </select>
+    {#each OPTIONS as o}
+      <div class="pm-field">
+        <label class="pm-label" for="set-{o.key}">{o.label}</label>
+        <select id="set-{o.key}" class="pm-select" data-size="sm" value={prefs[o.key] ?? ''} onchange={(e) => setOpt(o.key, e.currentTarget.value)}>
+          <option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
+          {#each o.values as v}<option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option>{/each}
+        </select>
+      </div>
+    {/each}
+    <details class="fine" open={!!prefs.tune}>
+      <summary>Fine-tune <span class="pm-muted">light, shadows, borders{['flat', 'outline'].includes(surface) ? '' : `, ${surface}`}</span></summary>
+      <StyleControls id="tune" {surface} get={tuned} set={tune} />
+    </details>
+    <div class="pm-field">
+      <label class="pm-label" for="set-dir">Direction</label>
+      <select id="set-dir" class="pm-select" data-size="sm" value={dir} onchange={(e) => setDir(e.currentTarget.value)}>
+        <option value="">Left to right</option>
+        <option value="rtl">Right to left (Arabic, Hebrew…)</option>
+      </select>
+    </div>
   </div>
-  <button type="button" class="pm-button reset" data-variant="soft" data-size="sm" disabled={!changed} onclick={() => { setDir(''); void controller?.reset(); }}>
+  <button slot="footer" type="button" class="pm-button reset" data-variant="soft" data-size="sm" disabled={!changed} onclick={() => { setDir(''); void controller?.reset(); }}>
     {@html icon(rotateCcw)} Reset to defaults
   </button>
-</section>
+</pm-drawer>
 
 <main id="main">
   {@render children()}

@@ -3,6 +3,9 @@
  * scroll locking, focus trapping and touch gestures. Each returns a function that undoes it, so they fit any
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
+import { isMac } from '../is-mac';
+import { reducedMotion } from '../reduced-motion';
+
 const hasDom = () => typeof document !== 'undefined';
 const noop = () => {};
 
@@ -15,7 +18,6 @@ export interface HotkeyOptions {
   /** Call `preventDefault()` on a match (default true). */
   preventDefault?: boolean;
 }
-const isMac = () => typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 const typing = (e: Event) => {
   const el = e.composedPath()[0] as HTMLElement | undefined;
   return !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName ?? ''));
@@ -112,8 +114,8 @@ export function watchBreakpoint(fn: (bp: Breakpoint) => void): () => void {
   const offs = [watchMedia('(width < 40rem)', check), watchMedia('(width < 64rem)', check)];
   return () => offs.forEach((off) => off());
 }
-/** True when the reader asked for less motion. */
-export const prefersReducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** True when the reader asked for less motion: what the theme set on the page (`data-motion`), else the system setting. */
+export const prefersReducedMotion = (): boolean => reducedMotion();
 
 // ---- Visibility ----
 export interface InViewOptions { /** Stop after the first time it is seen. */ once?: boolean; /** Grow or shrink the area that counts, e.g. `'200px'` to load early. */ margin?: string; /** Part that must be visible, 0 to 1. */ threshold?: number }

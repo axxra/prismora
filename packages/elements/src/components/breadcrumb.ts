@@ -44,13 +44,16 @@ export class PmBreadcrumb extends PmElement {
   }
 }
 
+/** Not part of the API: only the breadcrumb listens. */
+type ItemSignals = { 'pm-expand': void };
+
 /**
  * Breadcrumb entry (a link, or plain text for the current page).
  * @tag pm-breadcrumb-item
  * @slot - Label.
  * @example <pm-breadcrumb-item href="/projects">Projects</pm-breadcrumb-item>
  */
-export class PmBreadcrumbItem extends PmElement {
+export class PmBreadcrumbItem extends PmElement<ItemSignals> {
   static override componentName = 'breadcrumb-item';
   static override styles = [...PmElement.styles, breadcrumbCss, css`
     :host { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
@@ -80,3 +83,10 @@ export class PmBreadcrumbItem extends PmElement {
 
 defineElement('pm-breadcrumb', PmBreadcrumb);
 defineElement('pm-breadcrumb-item', PmBreadcrumbItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-breadcrumb': PmBreadcrumb;
+    'pm-breadcrumb-item': PmBreadcrumbItem;
+  }
+}

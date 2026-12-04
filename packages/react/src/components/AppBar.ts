@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmAppBar } from '@prismora/elements/app-bar';
 import { createComponent } from '../create-component';
 
@@ -24,7 +25,7 @@ behaviour. `none`: never. */
   /** Accessible name of the back button (default "Back"). */
   backLabel?: string;
   /** Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out). */
-  mobile?: string;
+  mobile?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -33,8 +34,8 @@ behaviour. `none`: never. */
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmBack?: (event: CustomEvent) => void;
-  onPmNavToggle?: (event: CustomEvent) => void;
+  onPmBack?: (event: CustomEvent<EventDetail<PmAppBar, 'pm-back'>>) => void;
+  onPmNavToggle?: (event: CustomEvent<EventDetail<PmAppBar, 'pm-nav-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const AppBar = /* @__PURE__ */ createComponent<PmAppBar, AppBarProps>('pm-app-bar', { onPmBack: 'pm-back', onPmNavToggle: 'pm-nav-toggle' }, () => import('@prismora/elements/app-bar'), 'showBack navToggle titleMode menuLabel backLabel');

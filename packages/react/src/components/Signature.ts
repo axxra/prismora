@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSignature } from '@prismora/elements/signature';
 import { createComponent } from '../create-component';
 
@@ -33,7 +34,7 @@ export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'), 'lineWidth clearLabel');

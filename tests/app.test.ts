@@ -86,12 +86,23 @@ describe('desktop', () => {
   });
   test('the sidebar column is painted to the end of a page taller than the screen', async () => {
     const page = await open('desktop', false);
-    const paint = await page.evaluate(() => {
+    // The sidebar is a region of the surface in use that stays on screen (it was a stripe painted on the shell):
+    // at the end of the page it still fills the height of the screen, and it is not see-through.
+    const paint = await page.evaluate(async () => {
       const app = document.getElementById('app')!;
-      return { tall: app.offsetHeight >= document.documentElement.scrollHeight && app.offsetHeight > innerHeight * 1.5, bg: getComputedStyle(app).backgroundImage };
+      const tall = app.offsetHeight >= document.documentElement.scrollHeight && app.offsetHeight > innerHeight * 1.5;
+      scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const side = app.querySelector<HTMLElement>('.pm-app-side')!;
+      const r = side.getBoundingClientRect();
+      const cs = getComputedStyle(side);
+      return { tall, scrolled: scrollY > 0, box: [Math.round(r.top) + 0, Math.round(r.height), innerHeight], painted: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' };
     });
     expect(paint.tall).toBe(true);
-    expect(paint.bg).toContain('linear-gradient');
+    expect(paint.scrolled).toBe(true);
+    expect(paint.box[0]).toBe(0);
+    expect(paint.box[1]).toBe(paint.box[2]);
+    expect(paint.painted).toBe(true);
   });
   test('the menu button folds the sidebar to icons, and the choice is remembered', async () => {
     const page = await open('desktop', false);
@@ -177,7 +188,7 @@ describe('tablet', () => {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(250);
     const s = await shell(page);
-    expect(s.detail![0] + s.detail![2]).toBe(820);
+    expect(s.detail![0]! + s.detail![2]!).toBe(820);
     expect(s.detail![3]).toBe(720);
     expect(s.main[2]).toBe(820 - 64);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');
@@ -198,8 +209,8 @@ describe('tablet', () => {
     await tap(page.locator('#open-detail'));
     await page.waitForTimeout(250);
     s = await shell(page);
-    expect(s.detail![0] + s.detail![2]).toBe(820);
-    expect(s.main[0] + s.main[2]).toBe(s.detail![0]);
+    expect(s.detail![0]! + s.detail![2]!).toBe(820);
+    expect(s.main[0]! + s.main[2]!).toBe(s.detail![0]!);
   });
   test('tablet-nav="sidebar" and "drawer" choose other navigation', async () => {
     expect((await shell(await open('tablet', false, 'tablet-nav=sidebar'))).nav).toBe('sidebar');

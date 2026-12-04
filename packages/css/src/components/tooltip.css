@@ -10,7 +10,7 @@
     color: var(--pm-color-fg-inverse);
     font-size: var(--pm-font-size-xs);
     line-height: var(--pm-line-height-snug);
-    box-shadow: var(--pm-elevation-2);
+    box-shadow: var(--pm-elevation-2); /* surface: fixed, a tooltip is the inverse colour on every surface */
     pointer-events: auto; /* hoverable (WCAG 1.4.13) */
     transition-duration: var(--pm-duration-fast);
   }

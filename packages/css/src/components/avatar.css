@@ -25,7 +25,7 @@
   :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-md); }
   :where(.pm-avatar-group) {
     display: inline-flex;
-    & > :where(.pm-avatar) { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); }
+    & > :where(.pm-avatar) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); }
     & > :where(.pm-avatar:not(:first-child)) { margin-inline-start: calc(var(--_size, 2.5rem) * -0.2); }
   }
 }

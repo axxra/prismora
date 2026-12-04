@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmNavItem } from '@prismora/elements/nav';
 import { createComponent } from '../create-component';
 
@@ -35,7 +36,7 @@ export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmToggle?: (event: CustomEvent) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const NavItem = /* @__PURE__ */ createComponent<PmNavItem, NavItemProps>('pm-nav-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/nav'), 'countLabel');

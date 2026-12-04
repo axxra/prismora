@@ -2,6 +2,11 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import compareCss from '../styles/compare';
 
+export interface PmCompareEvents {
+  'pm-input': { value: number };
+  'pm-change': { value: number };
+}
+
 /**
  * Compare: two pictures in one frame with a handle to drag between them, for before and after, old and new.
  *
@@ -17,7 +22,7 @@ import compareCss from '../styles/compare';
  * @cssprop --pm-compare-radius - Corner radius of the frame.
  * @example <pm-compare label="Before and after the redesign" before-label="Before" after-label="After"><img slot="before" src="before.jpg" alt="The old dashboard"><img slot="after" src="after.jpg" alt="The new dashboard"></pm-compare>
  */
-export class PmCompare extends PmElement {
+export class PmCompare extends PmElement<PmCompareEvents> {
   static override componentName = 'compare';
   static override styles = [...PmElement.styles, compareCss, css`:host { display: block; } ::slotted(*) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }`];
   static override properties: PropertyDeclarations = {
@@ -63,3 +68,9 @@ export class PmCompare extends PmElement {
 }
 
 defineElement('pm-compare', PmCompare);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-compare': PmCompare;
+  }
+}

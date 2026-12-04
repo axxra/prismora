@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/format-number';
+  import { split } from './props';
 
   interface Props {
     value?: number;
@@ -24,8 +25,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { countUp: 'count-up' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-format-number {...rest}
+<pm-format-number bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-format-number>

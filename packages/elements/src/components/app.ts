@@ -4,10 +4,17 @@ import { isMobile, onMobileChange } from '../sheet';
 import appCss from '../styles/app';
 import appBarCss from '../styles/app-bar';
 import type { NavPresentation, PmNav } from './nav';
+import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
 
 /** How the shell shows its navigation now. */
 export type AppNav = 'sidebar' | 'icons' | 'rail' | 'drawer' | 'bar' | 'top' | 'none';
 export interface AppLayoutDetail { size: AppSize; native: boolean; nav: AppNav }
+export interface PmAppEvents {
+  'pm-layout-change': AppLayoutDetail;
+  'pm-collapse': { collapsed: boolean };
+  'pm-nav-toggle': { open: boolean };
+  'pm-detail-toggle': { open: boolean };
+}
 
 const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', icons: 'icons', rail: 'rail', drawer: 'list', bar: 'bar', top: 'top', none: 'list' };
 
@@ -31,18 +38,25 @@ const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', ico
  * @attr {'rail' | 'sidebar' | 'drawer'} tablet-nav - Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer.
  * @attr {number} max-tabs - Most tabs in the phone tab bar (default 5); further items go under "More".
  * @attr {boolean} detail-open - Show the detail pane (`showDetail()` / `hideDetail()`).
- * @fires pm-layout-change - The size class, mode or navigation changed. detail: { size, native, nav }
- * @fires pm-collapse - The sidebar was folded or unfolded. detail: { collapsed }
- * @fires pm-nav-toggle - The drawer opened or closed. detail: { open }
- * @fires pm-detail-toggle - The detail pane opened or closed. detail: { open }
+ * @fires pm-layout-change - The size class, mode or navigation changed.
+ * @fires pm-collapse - The sidebar was folded or unfolded.
+ * @fires pm-nav-toggle - The drawer opened or closed.
+ * @fires pm-detail-toggle - The detail pane opened or closed.
  * @slot - `aside.pm-app-side`, `.pm-app-main` and optionally `aside.pm-app-detail`.
  * @example <pm-app mobile><aside class="pm-app-side" aria-label="Workspace"><pm-nav label="Main"><pm-nav-item href="/" label="Home" icon="home" current></pm-nav-item></pm-nav></aside><div class="pm-app-main"><pm-app-bar nav-toggle></pm-app-bar><main class="pm-app-content"><h1>Home</h1></main></div></pm-app>
  */
 export class PmApp extends SafeHTMLElement {
   static observedAttributes = ['layout', 'collapsible', 'collapsed', 'persist', 'mobile', 'mobile-nav', 'tablet-nav', 'max-tabs', 'detail-open'];
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmAppEvents;
   #size: AppSize = 'desktop';
   #native = false;
   #nav: AppNav = 'sidebar';
+  /** The sidebar became a popover here (one the page wrote is not touched). */
+  #madePopover = false;
   #off: (() => void)[] = [];
   #children?: MutationObserver;
   #returnFocus: HTMLElement | null = null;
@@ -149,7 +163,9 @@ export class PmApp extends SafeHTMLElement {
     this.dataset.nav = nav;
     const side = this.#side;
     // The drawer is the sidebar itself, shown as a popover: Esc and a tap outside close it.
-    if (side && !side.hasAttribute('popover') && (nav === 'drawer' || nav === 'icons')) side.setAttribute('popover', 'auto');
+    const drawer = nav === 'drawer' || nav === 'icons';
+    if (side && drawer && !side.hasAttribute('popover')) { side.setAttribute('popover', 'auto'); this.#madePopover = true; }
+    else if (side && !drawer && this.#madePopover) { side.removeAttribute('popover'); this.#madePopover = false; }
     if (side && this.navOpen && nav !== 'drawer' && !(nav === 'icons' && size === 'tablet')) { try { side.hidePopover(); } catch { /* not open */ } }
     const presentation = this.navOpen ? 'list' : NAV_PRESENTATION[nav];
     const max = this.getAttribute('max-tabs');
@@ -192,7 +208,16 @@ export class PmApp extends SafeHTMLElement {
     this.hideDetail();
   };
 
-  #emit(name: string, detail: unknown) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
+  #emit<K extends keyof PmAppEvents>(name: K, detail: PmAppEvents[K]) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
 }
 
+const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number } as const;
+export interface PmApp extends AttributeProps<typeof APP_ATTRS> {}
+attributeProperties(PmApp, APP_ATTRS);
 defineElement('pm-app', PmApp, [appCss, appBarCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-app': PmApp;
+  }
+}

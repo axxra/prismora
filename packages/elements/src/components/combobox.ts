@@ -8,7 +8,7 @@ import comboboxCss from '../styles/combobox';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import tagCss from '../styles/tag';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
 
 export interface ComboboxOption {
   value: string;
@@ -28,6 +28,17 @@ export type ComboboxLoader = Loader<string, unknown>;
 const CHEVRON = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
+export interface PmComboboxEvents extends PmFormControlEvents {
+  /** Not fired: typing searches (`pm-search`), choosing changes the value (`pm-change`). */
+  'pm-input': never;
+  /** `values` comes with `multiple`, and when the field is cleared: the chosen values, which `value` joins with commas. */
+  'pm-change': { value: string; values?: string[] };
+  'pm-search': { query: string };
+  'pm-create': { value: string };
+  'pm-load': { query: string; options: ComboboxOption[] };
+  'pm-load-error': { query: string; error: unknown };
+}
+
 /**
  * Combobox / autocomplete: a searchable select.
  *
@@ -42,13 +53,13 @@ const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none"
  * and show loading, empty and error (with Retry) states. Selected values keep their labels across searches.
  * Without either, you can still filter yourself: `filter="none"`, listen for `pm-search` and set `options`.
  * @tag pm-combobox
- * @fires pm-search - The query changed. detail: { query }
- * @fires pm-create - A new entry was created (with `creatable`). detail: { value }
- * @fires pm-load - Server results arrived. detail: { query, options }
- * @fires pm-load-error - A server search failed. detail: { query, error }
+ * @fires pm-search - The query changed.
+ * @fires pm-create - A new entry was created (with `creatable`).
+ * @fires pm-load - Server results arrived.
+ * @fires pm-load-error - A server search failed.
  * @example <pm-combobox label="Country" placeholder="Search…"><option value="de">Germany</option><option value="fr">France</option><option value="jp">Japan</option></pm-combobox>
  */
-export class PmCombobox extends PmFormControl {
+export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   static override componentName = 'combobox';
   static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
   static override properties: PropertyDeclarations = {
@@ -404,3 +415,9 @@ export class PmCombobox extends PmFormControl {
 }
 
 defineElement('pm-combobox', PmCombobox);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-combobox': PmCombobox;
+  }
+}

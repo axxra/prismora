@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import typewriterCss from '../styles/typewriter';
 
 const wordList = {
@@ -15,6 +16,11 @@ const letters = (text: string): string[] => {
   return Seg ? Array.from(new Seg(undefined, { granularity: 'grapheme' }).segment(text), (s) => s.segment) : Array.from(text);
 };
 
+export interface PmTypewriterEvents {
+  'pm-change': { index: number; word: string | undefined };
+  'pm-finish': void;
+}
+
 /**
  * Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.
  *
@@ -23,12 +29,12 @@ const letters = (text: string): string[] => {
  * with reduced motion (the system setting, or `motion="none"` / `"reduced"`) it shows the first phrase and stays
  * still. Between phrases only the letters that differ are retyped.
  * @tag pm-typewriter
- * @fires pm-change - A phrase was typed in full. `detail.index` and `detail.word`.
+ * @fires pm-change - A phrase was typed in full.
  * @fires pm-finish - With `once`: the last phrase was typed.
  * @csspart cursor - The blinking cursor.
  * @example <h1>Build apps that are <pm-typewriter words="fast|accessible|yours"></pm-typewriter></h1>
  */
-export class PmTypewriter extends PmElement {
+export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   static override componentName = 'typewriter';
   static override styles = [...PmElement.styles, typewriterCss, css`:host { display: inline; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
   static override properties: PropertyDeclarations = {
@@ -73,10 +79,7 @@ export class PmTypewriter extends PmElement {
   /** Go on typing. */
   play() { this.paused = false; }
 
-  get #still() {
-    return this.motion === 'none' || this.motion === 'reduced'
-      || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
+  get #still() { return reducedMotion(this); }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -147,3 +150,9 @@ export class PmTypewriter extends PmElement {
 }
 
 defineElement('pm-typewriter', PmTypewriter);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-typewriter': PmTypewriter;
+  }
+}

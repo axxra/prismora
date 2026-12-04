@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmNumberInput } from '@prismora/elements/number-input';
 import { createComponent } from '../create-component';
 
@@ -45,8 +46,8 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'), 'hideButtons hideLabel');

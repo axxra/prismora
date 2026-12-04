@@ -7,7 +7,8 @@
     gap: 2px;
     padding: 3px;
     border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
-    background: var(--pm-color-bg-muted);
+    background: var(--pm-sf-well);
+    box-shadow: var(--pm-sf-well-shadow);
     isolation: isolate;
     /* More options than fit (a narrow phone): the row scrolls sideways instead of pushing the page wider. */
     max-inline-size: 100%;
@@ -35,9 +36,8 @@
     cursor: pointer;
     transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
     &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); }
-    &:is([aria-checked="true"], [data-checked]) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1), 0 0 0 1px var(--pm-color-border); }
+    &:is([aria-checked="true"], [data-checked]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
     &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
   }
-  :where([data-surface="neumorphic"]) :where(.pm-segmented) { background: var(--pm-sf-bg); box-shadow: var(--pm-sf-inset, inset 2px 2px 4px var(--pm-shadow-color-soft)); }
   @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
 }

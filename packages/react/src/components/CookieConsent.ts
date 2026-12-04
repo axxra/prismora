@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCookieConsent } from '@prismora/elements/cookie-consent';
 import { createComponent } from '../create-component';
 
@@ -14,7 +15,7 @@ export interface CookieConsentProps extends Omit<React.HTMLAttributes<HTMLElemen
   /** One or two sentences on what the cookies are for. */
   description?: string;
   /** The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing. */
-  categories?: unknown[];
+  categories?: NonNullable<PmCookieConsent['categories']>;
   /** Name of the stored choice (default `consent`). Use the same key on every page of a site. */
   storageKey?: string;
   /** Version of your cookie list (default `1`). A stored choice of another version is asked again. */
@@ -39,7 +40,7 @@ export interface CookieConsentProps extends Omit<React.HTMLAttributes<HTMLElemen
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmConsent?: (event: CustomEvent) => void;
+  onPmConsent?: (event: CustomEvent<EventDetail<PmCookieConsent, 'pm-consent'>>) => void;
   children?: React.ReactNode;
 }
 export const CookieConsent = /* @__PURE__ */ createComponent<PmCookieConsent, CookieConsentProps>('pm-cookie-consent', { onPmConsent: 'pm-consent' }, () => import('@prismora/elements/cookie-consent'), 'storageKey acceptLabel rejectLabel customizeLabel saveLabel');

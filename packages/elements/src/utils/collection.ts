@@ -2,6 +2,8 @@
  * Small list helpers for tables, filters and search: sort, group, search and sum without a library.
  * All of them return new arrays and leave the input alone.
  */
+import { localeOf } from '../locale';
+
 type Key<T> = keyof T | ((item: T) => unknown);
 const read = <T>(item: T, key: Key<T>): unknown => (typeof key === 'function' ? key(item) : item[key]);
 
@@ -9,7 +11,7 @@ const read = <T>(item: T, key: Key<T>): unknown => (typeof key === 'function' ? 
 export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], direction: 'asc' | 'desc' | ('asc' | 'desc')[] = 'asc', locale?: string): T[] {
   const list = Array.isArray(keys) ? keys : [keys];
   const dirs = list.map((_, i) => ((Array.isArray(direction) ? direction[i] ?? 'asc' : direction) === 'desc' ? -1 : 1));
-  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  const collator = new Intl.Collator(localeOf(locale), { numeric: true, sensitivity: 'base' });
   const empty = (v: unknown) => v === null || v === undefined || v === '';
   return [...items].sort((a, b) => {
     for (let i = 0; i < list.length; i++) {

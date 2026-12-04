@@ -16,34 +16,14 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { ROLES } from '@prismora/color';
 import { DEFAULT_THEME, buildThemeCss, toneDeclarations } from '@prismora/theme';
+import { stripComments } from './css-minify';
+
+export { stripComments };
 
 const pkg = join(import.meta.dir, '../packages/css');
 const src = join(pkg, 'src');
 const dist = join(pkg, 'dist');
 mkdirSync(join(dist, 'components'), { recursive: true });
-
-/**
- * Source comments explain the CSS to people who edit it; they are not shipped. They were a fifth of the compressed
- * size, in the CSS files and again inside every element's stylesheet string, which no bundler can strip.
- * Quoted strings are left alone, and lines that held only a comment are removed.
- */
-export function stripComments(css: string): string {
-  let out = '';
-  let quote = '';
-  for (let i = 0; i < css.length; i++) {
-    const c = css[i]!;
-    if (quote) {
-      out += c;
-      if (c === '\\') out += css[++i] ?? '';
-      else if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") { quote = c; out += c; }
-    else if (c === '/' && css[i + 1] === '*') {
-      const end = css.indexOf('*/', i + 2);
-      i = end < 0 ? css.length : end + 1;
-    } else out += c;
-  }
-  return out.replace(/[ \t]+$/gm, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n');
-}
 
 const read = (f: string) => stripComments(readFileSync(join(src, f), 'utf8'));
 
@@ -86,10 +66,10 @@ for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'compon
 for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${read(`components/${f}`)}`);
 
 const layers = read('layers.css');
-const tone = toneCss();
+const tone = stripComments(toneCss());
 const typography = read('typography.css');
 const core = [layers, read('reset.css'), read('base.css'), tone, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
-const theme = buildThemeCss(DEFAULT_THEME);
+const theme = stripComments(buildThemeCss(DEFAULT_THEME));
 
 writeFileSync(join(dist, 'core.css'), core);
 writeFileSync(join(dist, 'theme.css'), `${layers}\n${theme}`);
@@ -101,7 +81,7 @@ writeFileSync(join(dist, 'tone.css'), tone);
 const coreClasses = new Set([...core.matchAll(/\.(pm-[a-z0-9-]+)/g)].map((m) => m[1]!));
 const clash = utilityClasses().filter((c) => coreClasses.has(c));
 if (clash.length) throw new Error(`tools/utilities-css.ts repeats classes of the core CSS: ${clash.join(', ')}`);
-writeFileSync(join(dist, 'utilities.css'), `${layers}\n${utilityCss()}`);
+writeFileSync(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCss())}`);
 writeFileSync(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).

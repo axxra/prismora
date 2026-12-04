@@ -86,7 +86,7 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
-  .pair { margin: 0; display: grid; gap: var(--pm-space-2); padding: var(--pm-space-4); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-surface); min-inline-size: 0; }
+  .pair { margin: 0; display: grid; gap: var(--pm-space-2); padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop); min-inline-size: 0; }
   .pair p { margin: 0; }
   .pair code { background: none; padding: 0; font-size: var(--pm-font-size-sm); overflow-wrap: anywhere; }
   .scale { display: grid; gap: var(--pm-space-2); }
@@ -94,5 +94,5 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
   .row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (width < 40rem) { .row { grid-template-columns: minmax(0, 1fr); gap: 0; } }
   .controls label { display: grid; gap: 2px; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-  .sample { padding: var(--pm-space-6); border: 1px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-lg); }
+  .sample { padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg); }
 </style>

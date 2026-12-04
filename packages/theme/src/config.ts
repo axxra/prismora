@@ -3,7 +3,9 @@ import type { Density, RadiusPreset } from '@prismora/tokens';
 import type { Surface } from './surfaces';
 import type { StyleOptions } from './controls';
 
-export type MotionLevel = 'none' | 'reduced' | 'full';
+import type { MotionLevel } from '@prismora/motion';
+
+export type { MotionLevel };
 export type Scheme = 'both' | 'light' | 'dark';
 
 /** Colour options that can be set globally, per mode, or per named theme. */

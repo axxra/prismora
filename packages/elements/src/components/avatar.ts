@@ -12,11 +12,11 @@ export class PmAvatar extends PmElement {
   static override componentName = 'avatar';
   static override styles = [...PmElement.styles, avatarCss, css`:host { display: inline-flex; vertical-align: middle; position: relative; }
     .pm-avatar-status { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: 28%; block-size: 28%; min-inline-size: 8px; min-block-size: 8px;
-      border-radius: 50%; border: 2px solid var(--pm-color-bg-surface); background: var(--pm-color-neutral-solid, gray); }
+      border-radius: 50%; border: 2px solid var(--pm-sf-opaque); background: var(--pm-color-neutral-solid, gray); }
     .pm-avatar-status[data-status='online'] { background: var(--pm-color-success-solid); }
     .pm-avatar-status[data-status='away'] { background: var(--pm-color-warning-solid); }
     .pm-avatar-status[data-status='busy'] { background: var(--pm-color-danger-solid); }
-    .pm-avatar-status[data-status='offline'] { background: var(--pm-color-bg-surface); box-shadow: inset 0 0 0 2px var(--pm-color-border-strong); }
+    .pm-avatar-status[data-status='offline'] { background: var(--pm-sf-opaque); box-shadow: inset 0 0 0 2px var(--pm-color-border-strong); }
     @media (forced-colors: active) { .pm-avatar-status { forced-color-adjust: none; } }`];
   static override properties: PropertyDeclarations = { src: {}, name: {}, size: { reflect: true }, shape: { reflect: true }, status: { reflect: true }, _failed: { state: true } };
   /** Presence dot: online, away, busy or offline (included in the accessible name). */
@@ -55,3 +55,9 @@ export class PmAvatar extends PmElement {
 }
 
 defineElement('pm-avatar', PmAvatar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-avatar': PmAvatar;
+  }
+}

@@ -5,6 +5,8 @@ import pullRefreshCss from '../styles/pull-refresh';
 /** `pm-refresh` detail: call `waitUntil(promise)` to keep the spinner until your data has loaded. */
 export interface PullRefreshDetail { waitUntil(work: Promise<unknown>): void }
 
+export interface PmPullRefreshEvents { 'pm-refresh': PullRefreshDetail }
+
 /**
  * Pull down from the top of a list or page to reload it on touch screens, with a spinner while it refreshes.
  *
@@ -16,10 +18,10 @@ export interface PullRefreshDetail { waitUntil(work: Promise<unknown>): void }
  * @tag pm-pull-refresh
  * @slot - The scrolling content.
  * @csspart indicator - The circle with the arrow or spinner.
- * @fires pm-refresh - The user pulled to refresh. detail: { waitUntil(promise) }
+ * @fires pm-refresh - The user pulled to refresh. Pass your work to `detail.waitUntil(promise)`: the spinner stays until it settles.
  * @example <pm-pull-refresh style="block-size: 20rem"><pm-list divided>…</pm-list></pm-pull-refresh>
  */
-export class PmPullRefresh extends PmElement {
+export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   static override componentName = 'pull-refresh';
   static override styles = [...PmElement.styles, pullRefreshCss, css`:host { display: block; position: relative; overscroll-behavior-y: contain; } :host([style*="block-size"]), :host([style*="height"]) { overflow-y: auto; }`];
   static override properties: PropertyDeclarations = {
@@ -107,3 +109,9 @@ export class PmPullRefresh extends PmElement {
 }
 
 defineElement('pm-pull-refresh', PmPullRefresh);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-pull-refresh': PmPullRefresh;
+  }
+}

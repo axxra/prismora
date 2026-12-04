@@ -26,6 +26,11 @@ export class PmList extends PmElement {
   }
 }
 
+export interface PmListItemEvents {
+  'pm-swipe': { side: 'start' | 'end' | null };
+  'pm-select': { value: string | undefined };
+}
+
 /**
  * One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.
  *
@@ -36,14 +41,14 @@ export class PmList extends PmElement {
  * @tag pm-list-item
  * @slot swipe-start - Actions revealed by swiping toward the end (e.g. Archive, Mark read).
  * @slot swipe-end - Actions revealed by swiping toward the start (e.g. Delete).
- * @fires pm-swipe - The row opened to a side (or closed: side is null). detail: { side }
+ * @fires pm-swipe - The row opened to a side (or closed: `detail.side` is null).
  * @slot start - Leading avatar, icon or checkbox.
  * @slot - Extra content under the description.
  * @slot end - Trailing meta, badge or actions.
- * @fires pm-select - An interactive row was activated. detail: { value }
+ * @fires pm-select - An interactive row was activated.
  * @example <pm-list-item heading="Notifications" description="Email and push"><pm-switch slot="end" label="Notifications" hide-label></pm-switch></pm-list-item>
  */
-export class PmListItem extends PmElement {
+export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
   static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: 1px solid var(--pm-color-border); }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
@@ -171,3 +176,10 @@ export class PmListItem extends PmElement {
 
 defineElement('pm-list', PmList);
 defineElement('pm-list-item', PmListItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-list': PmList;
+    'pm-list-item': PmListItem;
+  }
+}

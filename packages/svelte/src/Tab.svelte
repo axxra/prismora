@@ -2,14 +2,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/tabs';
+  import { split } from './props';
 
   interface Props {
     closable?: boolean;
     disabled?: boolean;
     count?: number;
     max?: number;
-    'show-zero'?: boolean;
-    'count-label'?: string;
+    showZero?: boolean;
+    countLabel?: string;
 
 
     children?: Snippet;
@@ -17,8 +18,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { showZero: 'show-zero', countLabel: 'count-label' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-tab {...rest}
+<pm-tab bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-tab>

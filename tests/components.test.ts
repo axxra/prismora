@@ -436,6 +436,53 @@ describe('components', () => {
     });
   });
 
+  test('stat: a number keeps its order on a right-to-left page', async () => {
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div'); host.dir = 'rtl';
+      host.innerHTML = '<pm-stat label="Revenue" value="$48.2k" delta="+12.5%"></pm-stat>';
+      document.body.append(host);
+      const stat = host.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> };
+      await stat.updateComplete;
+      // Where the first and the last character of a text are drawn.
+      const ends = (selector: string) => {
+        const text = [...[...stat.shadowRoot!.querySelector(selector)!.querySelectorAll('bdi')].at(-1)!.childNodes].find((n) => n.nodeType === 3) as Text;
+        const at = (i: number) => { const range = document.createRange(); range.setStart(text, i); range.setEnd(text, i + 1); return range.getBoundingClientRect().left; };
+        return at(0) < at(text.length - 1);
+      };
+      const out = { value: ends('.pm-stat-value'), delta: ends('.pm-stat-delta') };
+      host.remove();
+      return out;
+    });
+    expect(r).toEqual({ value: true, delta: true });
+  });
+
+  test('tabs: the panel of every tab is drawn when its tab is chosen', async () => {
+    // Two tabs, then three: with one hidden panel Chrome 158 never drew it (it had no slot), so the second tab
+    // of every pair of tabs was empty.
+    const r = await page.evaluate(async () => {
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      const out: Record<string, boolean[]> = {};
+      for (const n of [2, 3]) {
+        const host = document.createElement('div');
+        host.innerHTML = `<pm-tabs label="Probe">${Array.from({ length: n }, (_, i) => `<pm-tab>Tab ${i}</pm-tab>`).join('')}${Array.from({ length: n }, (_, i) => `<pm-tab-panel><p>Panel ${i}</p></pm-tab-panel>`).join('')}</pm-tabs>`;
+        document.body.append(host);
+        const tabs = host.firstElementChild as HTMLElement & { selected: number; updateComplete: Promise<unknown> };
+        await tabs.updateComplete; await wait(80);
+        const seen: boolean[] = [];
+        for (let i = 0; i < n; i++) {
+          tabs.selected = i; await tabs.updateComplete; await wait(40);
+          const panels = [...tabs.querySelectorAll('pm-tab-panel')];
+          // Only the chosen panel shows its text, and it has a size.
+          seen.push(panels.every((panel, k) => (panel.firstElementChild as HTMLElement).checkVisibility({ contentVisibilityAuto: true }) === (k === i) && (k !== i || panel.getBoundingClientRect().height > 0)));
+        }
+        out[n] = seen;
+        host.remove();
+      }
+      return out;
+    });
+    expect(r).toEqual({ 2: [true, true], 3: [true, true, true] });
+  });
+
   test('tabs: manual activation, disabled skipped, Delete closes a closable tab', async () => {
     const tabs = page.locator('#tabs2 pm-tab');
     await tabs.first().focus();
@@ -542,7 +589,7 @@ describe('components', () => {
         await until(() => groups().includes('Results'));
         out.cmdGroups = groups();
         out.cmdItems = [...cmd.shadowRoot!.querySelectorAll('.pm-option-label')].map((e) => e.textContent);
-        (cmd as HTMLElement & { hide(): void }).hide();
+        (cmd as unknown as { hide(): void }).hide();
         host.remove();
         return out;
       });
@@ -590,6 +637,8 @@ describe('components', () => {
       const out: Record<string, unknown> = { ind: badge().textContent, indHidden: badge().hidden, desc: btn.getAttribute('aria-description') };
       const rb = badge().getBoundingClientRect(), rh = btn.getBoundingClientRect();
       out.corner = rb.right > rh.right - 4 && rb.top < rh.top + 4; // sits on the top-end corner
+      // On an icon button the badge sits on the icon, inside the button: it cannot reach past a bar the button is in.
+      out.inside = rb.top >= rh.top - 0.5 && rb.right <= rh.right + 0.5;
       ind.count = 120; await wait(50);
       out.capped = badge().textContent;
       ind.count = 0; await wait(50);
@@ -606,7 +655,7 @@ describe('components', () => {
       host.remove();
       return out;
     });
-    expect(r).toEqual({ ind: '3', indHidden: false, desc: '3 unread', corner: true, capped: '99+', zeroHidden: true, zeroDesc: null,
+    expect(r).toEqual({ ind: '3', indHidden: false, desc: '3 unread', corner: true, inside: true, capped: '99+', zeroHidden: true, zeroDesc: null,
       tab: '5', tabDesc: '5 unread', tabZero: null, nav: '99+', navName: 'Inbox, 99+ unread 99+' });
   });
 
@@ -1636,6 +1685,10 @@ describe('components', () => {
     await page.waitForTimeout(50);
     const active = (id: string) => inShadow<string | null>(id, `(r) => r.querySelector('[data-active]')?.id ?? null`);
     expect(await active('ts-one')).toBe('t-docs');
+    // The panel is as wide as the field or its rows, not as wide as the screen.
+    const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').getBoundingClientRect().width, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
+    expect(widths[0]!).toBeGreaterThanOrEqual(Math.floor(widths[1]!));
+    expect(widths[0]!).toBeLessThan(Math.max(widths[1]! + 1, 420));
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     expect(await active('ts-one')).toBe('t-invoices');
@@ -1694,7 +1747,7 @@ describe('components', () => {
     expect(await page.evaluate(() => document.getElementById('tr')!.matches(':invalid'))).toBe(true);
     await inShadow('tr', `(r) => r.querySelector('[aria-label="Add all to Selected"]').click()`);
     await page.waitForTimeout(50);
-    expect((await lists())[1].length).toBe(7);
+    expect((await lists())[1]!.length).toBe(7);
     expect(await page.evaluate(() => document.getElementById('tr')!.matches(':valid'))).toBe(true);
   });
 

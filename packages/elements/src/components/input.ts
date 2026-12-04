@@ -3,9 +3,11 @@ import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'l
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
 import { namedIcon } from '../named-icon';
+
+export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }
 
 /**
  * Single-line text field for text, email, numbers, passwords, search and more.
@@ -17,7 +19,7 @@ import { namedIcon } from '../named-icon';
  * @fires pm-clear - The clear button was pressed.
  * @example <pm-input label="Email" type="email" name="email" required></pm-input>
  */
-export class PmInput extends PmFormControl {
+export class PmInput extends PmFormControl<PmInputEvents> {
   static override styles = [...PmFormControl.styles, inputCss];
   static override componentName = 'input';
   static override properties: PropertyDeclarations = { mask: {}, strength: { type: Boolean }, iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
@@ -119,7 +121,7 @@ export class PmInput extends PmFormControl {
     const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
     const text = score < 0 ? '' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
     return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:3px;font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
-      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:2px;background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-color-bg-muted)'}"></span>`)}
+      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:2px;background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
       <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">Password strength: </span>${text}` : nothing}</span>
     </span>`;
   }
@@ -202,3 +204,9 @@ export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
 }
 
 defineElement('pm-input', PmInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-input': PmInput;
+  }
+}

@@ -3,7 +3,8 @@
    * The version of the site, and the way to the documentation of every other version. Each release line has its
    * own copy of the site (see `$lib/versions`); this menu links to them.
    */
-  import { check, chevronDown, icon } from '@prismora/icons';
+  import { icon } from '@prismora/icons';
+  import { check, chevronDown } from '$lib/site-icons';
   import { LATEST_SITE, lineOf, type VersionList } from '$lib/versions';
 
   let { list, current, archive = false, id = 'site-versions' }: { list: VersionList; current: string; archive?: boolean; id?: string } = $props();
@@ -13,7 +14,7 @@
 </script>
 
 <!-- The visible text is part of the name ("v0.2.0, choose a version"), so voice control finds the button by what it shows. -->
-<button type="button" class="version-btn" popovertarget={id} aria-haspopup="menu">
+<button type="button" class="pm-button version-btn" data-variant="soft" data-tone="neutral" data-size="xs" popovertarget={id} aria-haspopup="menu">
   v{current}<span class="pm-visually-hidden">, choose a version</span>{@html icon(chevronDown)}
 </button>
 <pm-menu {id} label="Versions">
@@ -33,13 +34,8 @@
 </pm-menu>
 
 <style>
-  .version-btn {
-    display: inline-flex; align-items: center; gap: .2rem; padding: .2rem .45rem .2rem .6rem; border: 1px solid var(--pm-color-border);
-    border-radius: var(--pm-radius-full, 999px); background: none; color: var(--pm-color-fg-muted); cursor: pointer;
-    font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  .version-btn:hover, .version-btn:focus-visible { color: var(--pm-color-fg); border-color: var(--pm-color-border-strong); }
-  .version-btn:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  /* A Prismora button (soft, neutral): raised where the surface raises. */
+  .version-btn { gap: .2rem; padding-inline: .6rem .45rem; border-radius: var(--pm-radius-full, 999px); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
   .version-btn :global(svg) { inline-size: .9rem; block-size: .9rem; }
   .v-name { font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
   .v-note { margin-inline-start: auto; white-space: nowrap; padding-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }

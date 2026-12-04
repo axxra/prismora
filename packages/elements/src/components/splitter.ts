@@ -2,16 +2,18 @@ import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import splitterCss from '../styles/splitter';
 
+export interface PmSplitterEvents { 'pm-resize': { position: number } }
+
 /**
  * Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support
  * (±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).
  * @tag pm-splitter
  * @slot start - First pane.
  * @slot end - Second pane.
- * @fires pm-resize - Position changed. detail: { position } (percent of the first pane)
+ * @fires pm-resize - Position changed. `detail.position` is the percent of the first pane.
  * @example <pm-splitter position="30" label="Sidebar"><nav slot="start">…</nav><main slot="end">…</main></pm-splitter>
  */
-export class PmSplitter extends PmElement {
+export class PmSplitter extends PmElement<PmSplitterEvents> {
   static override componentName = 'splitter';
   static override styles = [...PmElement.styles, splitterCss, css`:host { display: block; min-block-size: 12rem; } .pm-splitter { block-size: 100%; }`];
   static override properties: PropertyDeclarations = {
@@ -88,3 +90,9 @@ export class PmSplitter extends PmElement {
 }
 
 defineElement('pm-splitter', PmSplitter);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-splitter': PmSplitter;
+  }
+}

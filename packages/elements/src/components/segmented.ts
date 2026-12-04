@@ -4,14 +4,16 @@ import { FieldValidity } from '../field-validity';
 import fieldCss from '../styles/field';
 import segmentedCss from '../styles/segmented';
 
+export interface PmSegmentedEvents { 'pm-change': { value: string } }
+
 /**
  * Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.
  * @tag pm-segmented
  * @slot - `pm-segment` elements.
- * @fires pm-change - Selection changed. detail: { value }
+ * @fires pm-change - Selection changed.
  * @example <pm-segmented label="View" value="grid"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment><pm-segment value="board">Board</pm-segment></pm-segmented>
  */
-export class PmSegmented extends PmElement {
+export class PmSegmented extends PmElement<PmSegmentedEvents> {
   static override componentName = 'segmented';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; max-inline-size: 100%; } .pm-field { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
@@ -125,11 +127,14 @@ export class PmSegment extends PmElement {
   declare label?: string;
   declare checked: boolean;
   declare groupDisabled: boolean;
+  /** The `aria-label` on the host came from `label` (one the page wrote is not touched). */
+  #named = false;
   constructor() { super(); this.value = ''; this.disabled = false; this.checked = false; this.groupDisabled = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'radio'); }
   protected override updated() {
     this.setAttribute('aria-checked', String(this.checked));
-    if (this.label) this.setAttribute('aria-label', this.label);
+    if (this.label) { this.setAttribute('aria-label', this.label); this.#named = true; }
+    else if (this.#named) { this.removeAttribute('aria-label'); this.#named = false; }
     if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');
     else this.removeAttribute('aria-disabled');
   }
@@ -140,3 +145,10 @@ export class PmSegment extends PmElement {
 
 defineElement('pm-segmented', PmSegmented);
 defineElement('pm-segment', PmSegment);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-segmented': PmSegmented;
+    'pm-segment': PmSegment;
+  }
+}

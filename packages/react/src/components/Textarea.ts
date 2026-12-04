@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTextarea } from '@prismora/elements/textarea';
 import { createComponent } from '../create-component';
 
@@ -47,8 +48,8 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmTextarea, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTextarea, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Textarea = /* @__PURE__ */ createComponent<PmTextarea, TextareaProps>('pm-textarea', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/textarea'), 'maxRows showCount hideLabel');

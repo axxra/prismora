@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/relative-time';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { dateStyle: 'date-style', timeStyle: 'time-style' };
+
 /** Relative time ("5 minutes ago", "in 2 days") that keeps itself up to date. Renders a `<time>` with the full date — `<pm-relative-time>` */
 export const RelativeTime = /* @__PURE__ */ defineComponent({
   name: 'PmRelativeTime',
@@ -24,7 +27,7 @@ export const RelativeTime = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       return h('pm-relative-time', p, slots.default?.());
     };
   },

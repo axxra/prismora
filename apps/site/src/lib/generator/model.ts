@@ -1,13 +1,18 @@
-import { parseColor, toHex, type Harmony, type Oklch } from '@prismora/color';
-import { auditTheme, buildThemeCss, type ThemeConfig } from '@prismora/theme';
+import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/color';
+import { COMPONENTS } from '@prismora/elements/manifest';
+import { DEFAULT_THEME, MOTION_LEVELS, SURFACES, auditTheme, buildThemeCss, type MotionLevel, type ThemeConfig } from '@prismora/theme';
+import { DENSITY_PRESETS, RADIUS_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
 
-export const HARMONIES: Harmony[] = ['analogous', 'complementary', 'triadic', 'split', 'mono'];
-export const SURFACES = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
-export const RADII = ['none', 'sharp', 'rounded', 'soft', 'pill'] as const;
-export const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
-export const MOTIONS = ['full', 'reduced', 'none'] as const;
-export const STATUS = ['success', 'warning', 'danger', 'info'] as const;
-export const PIN_ROLES = ['accent', 'secondary', 'neutral', ...STATUS] as const;
+// Every option list comes from the package that owns it; only the order shown is chosen here.
+/** The harmonies with a second hue first, one colour last. */
+export const HARMONIES: Harmony[] = [...ALL_HARMONIES.filter((h) => h !== 'mono'), 'mono'];
+export { SURFACES };
+export const RADII = Object.keys(RADIUS_PRESETS) as RadiusPreset[];
+export const DENSITIES = Object.keys(DENSITY_PRESETS) as Density[];
+/** Most motion first. */
+export const MOTIONS: MotionLevel[] = [...MOTION_LEVELS].reverse();
+export const STATUS = Object.keys(STATUS_SEEDS) as StatusRole[];
+export const PIN_ROLES = ROLES;
 
 /** System font stacks (no web-font downloads; works offline). */
 export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
@@ -21,30 +26,15 @@ export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
   { id: 'industrial', label: 'Industrial', stack: "Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif" },
 ];
 
-/** Component defaults exposed in the generator: component → prop → allowed values. */
-export const COMPONENT_DEFAULTS: { component: string; prop: string; values: readonly string[] }[] = [
-  { component: 'button', prop: 'variant', values: ['solid', 'soft', 'outline', 'ghost'] },
-  { component: 'button', prop: 'radius', values: RADII },
-  { component: 'badge', prop: 'variant', values: ['soft', 'solid', 'outline'] },
-  { component: 'card', prop: 'surface', values: SURFACES },
-  { component: 'card', prop: 'elevation', values: ['0', '1', '2', '3', '4', '5'] },
-  { component: 'input', prop: 'surface', values: SURFACES },
-  { component: 'tabs', prop: 'variant', values: ['line', 'pills'] },
-  { component: 'dialog', prop: 'surface', values: SURFACES },
-];
+/** Component defaults exposed in the generator: component → prop. The allowed values are the element's own, from the manifest. */
+export const COMPONENT_DEFAULTS: { component: string; prop: string; values: readonly string[] }[] = ([
+  ['button', 'variant'], ['button', 'radius'], ['badge', 'variant'], ['card', 'surface'], ['card', 'elevation'], ['input', 'surface'], ['tabs', 'variant'], ['dialog', 'surface'],
+] as const).map(([component, prop]) => ({
+  component, prop, values: COMPONENTS.find((c) => c.tag === `pm-${component}`)?.attributes.find((a) => a.name === prop)?.values ?? [],
+}));
 
-export const DEFAULT_CONFIG: ThemeConfig = {
-  name: 'my-theme',
-  seed: '#7c5cff',
-  harmony: 'analogous',
-  neutralChroma: 0.012,
-  contrast: 'normal',
-  surface: 'flat',
-  radius: 'rounded',
-  density: 'comfortable',
-  motion: 'full',
-  typography: { scale: 1.2 },
-};
+/** The system's default theme, with the two palette options the generator shows a value for. */
+export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme', neutralChroma: 0.012, contrast: 'normal', typography: { ...DEFAULT_THEME.typography } };
 
 export const PRESETS: { name: string; config: ThemeConfig }[] = [
   { name: 'Prismora', config: DEFAULT_CONFIG },

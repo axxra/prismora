@@ -2,9 +2,14 @@ import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { SafeHTMLElement, defineElement } from '../base';
-import { PmFormControl } from './form-control';
+import { PmChoiceGroup } from './choice-group';
+import type { PmFormControlEvents } from './form-control';
 import checkboxCss from '../styles/checkbox';
 import helpersCss from '../styles/helpers';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
+
+/** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
+export interface PmCheckboxGroupEvents extends PmFormControlEvents { 'pm-input': never }
 
 /**
  * Checkbox group: choose any number of options under one label.
@@ -13,11 +18,11 @@ import helpersCss from '../styles/helpers';
  * receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how
  * many. `variant="card"` shows options as cards with an optional description.
  * @tag pm-checkbox-group
- * @fires pm-change - The selection changed. detail: { value, values }
+ * @fires pm-change - The selection changed. `detail.value` is the chosen values joined with commas.
  * @example <pm-checkbox-group label="Notify me about" name="topics" value="mentions"><pm-choice value="mentions">Mentions</pm-choice><pm-choice value="replies">Replies</pm-choice></pm-checkbox-group>
  */
-export class PmCheckboxGroup extends PmFormControl {
-  static override styles = [...PmFormControl.styles, checkboxCss, helpersCss];
+export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
+  static override styles = [...PmChoiceGroup.styles, checkboxCss, helpersCss];
   static override componentName = 'checkbox-group';
   static override properties: PropertyDeclarations = { orientation: { reflect: true }, variant: { reflect: true }, min: { type: Number }, max: { type: Number } };
   declare orientation: 'vertical' | 'horizontal';
@@ -74,28 +79,19 @@ export class PmCheckboxGroup extends PmFormControl {
     this.values = this.#items.map((i) => i.value).filter((v) => set.has(v));
     this.onChange();
   }
-  protected override onChange() {
-    super.onChange();
-  }
-
   override render() {
     const chosen = new Set(this.values);
     const full = this.max !== undefined && chosen.size >= this.max;
     const card = this.variant === 'card';
     const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
-    return html`<fieldset class="pm-field" part="field" style="border:0;margin:0;padding:0;min-inline-size:0" aria-describedby=${ifDefined(this.describedBy())}>
-      ${this.label ? html`<legend class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} part="label"
-            style="padding:0;margin-block-end:var(--pm-space-1-5);font-size:var(--pm-font-size-sm);font-weight:var(--pm-font-weight-medium)">${this.label}${this.required ? html`<span aria-hidden="true" style="color:var(--pm-color-danger-text)"> *</span>` : nothing}</legend>` : nothing}
-      <div class=${card ? 'pm-choice-grid' : this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack'} style="--pm-gap:var(--pm-space-2)">
-        ${this.#items.map((it) => html`<label class="pm-check-label" ?data-card=${card}>
+    return this.group(
+      this.#items.map((it) => html`<label class="pm-check-label" ?data-card=${card} data-size=${ifDefined(this.size)}>
             <input type="checkbox" class="pm-checkbox" value=${it.value} .checked=${live(chosen.has(it.value))}
               ?disabled=${this.disabled || it.disabled || (full && !chosen.has(it.value))} aria-invalid=${message ? 'true' : nothing}
               @change=${(e: Event) => { if (this.readonly) { (e.target as HTMLInputElement).checked = chosen.has(it.value); return; } this.#toggle(it.value, (e.target as HTMLInputElement).checked); }} />
-            <span class="pm-check-text"><span>${it.label}</span>${it.description ? html`<span class="pm-check-desc">${it.description}</span>` : nothing}</span></label>`)}
-      </div>
-      ${this.hint ? html`<span class="pm-hint" id=${`${this.controlId}-hint`}>${this.hint}</span>` : nothing}
-      ${message ? html`<span class="pm-error" id=${`${this.controlId}-err`} role="alert">${message}</span>` : nothing}
-    </fieldset>`;
+            <span class="pm-check-text"><span>${it.label}</span>${it.description ? html`<span class="pm-check-desc">${it.description}</span>` : nothing}</span></label>`),
+      card ? 'pm-choice-grid' : this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack',
+    );
   }
 }
 
@@ -114,4 +110,14 @@ export class PmChoice extends SafeHTMLElement {
 }
 
 defineElement('pm-checkbox-group', PmCheckboxGroup);
+const CHOICE_ATTRS = { value: String, description: String, disabled: Boolean } as const;
+export interface PmChoice extends AttributeProps<typeof CHOICE_ATTRS> {}
+attributeProperties(PmChoice, CHOICE_ATTRS);
 defineElement('pm-choice', PmChoice);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-checkbox-group': PmCheckboxGroup;
+    'pm-choice': PmChoice;
+  }
+}

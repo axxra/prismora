@@ -1,5 +1,6 @@
 import { SafeHTMLElement, defineElement } from '../base';
 import popoverCss from '../styles/popover';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 /**
  * Menu bar (role="menubar"): a row of buttons that each open a `<pm-menu>`, as in desktop applications.
@@ -98,4 +99,13 @@ export class PmMenubar extends SafeHTMLElement {
   };
 }
 
+const MENUBAR_ATTRS = { label: String } as const;
+export interface PmMenubar extends AttributeProps<typeof MENUBAR_ATTRS> {}
+attributeProperties(PmMenubar, MENUBAR_ATTRS);
 defineElement('pm-menubar', PmMenubar, [popoverCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-menubar': PmMenubar;
+  }
+}

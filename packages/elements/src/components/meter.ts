@@ -65,3 +65,9 @@ export class PmMeter extends PmElement {
 }
 
 defineElement('pm-meter', PmMeter);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-meter': PmMeter;
+  }
+}

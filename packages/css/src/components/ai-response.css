@@ -39,7 +39,7 @@
     block-size: 0.5rem;
     inline-size: min(12rem, 40%);
     border-radius: var(--pm-radius-full, 999px);
-    background: linear-gradient(90deg, var(--pm-color-bg-muted) 25%, var(--pm-color-border) 50%, var(--pm-color-bg-muted) 75%) 0 0 / 200% 100%;
+    background: linear-gradient(90deg, var(--pm-sf-neutral) 25%, var(--pm-color-border) 50%, var(--pm-sf-neutral) 75%) 0 0 / 200% 100%;
     animation: pm-ai-pending 1.4s linear infinite;
   }
   @keyframes pm-ai-caret { from { opacity: 0.6; } to { opacity: 0; } }

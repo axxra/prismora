@@ -78,13 +78,14 @@
   .style-controls label { display: flex; justify-content: space-between; gap: var(--pm-space-2); }
   .row { display: flex; align-items: center; gap: var(--pm-space-2); }
   .row .pm-slider { flex: 1; min-inline-size: 0; }
-  .swatch { flex: none; inline-size: 2.25rem; block-size: 2rem; padding: 2px; border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; cursor: pointer; }
+  .swatch { flex: none; inline-size: 2.25rem; block-size: 2rem; padding: 2px; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-sm); background: none; cursor: pointer; }
   /* Not chosen yet: the field shows a placeholder grey, faded so it does not read as the colour in use. */
   .swatch.unset { opacity: .45; }
   .note { flex: 1; min-inline-size: 0; font-size: var(--pm-font-size-xs); line-height: 1.35; }
   .style-controls + :global(.style-controls) { margin-block-start: var(--pm-space-2); }
   .back { flex: none; inline-size: 1.75rem; block-size: 1.75rem; display: grid; place-items: center; border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); font: inherit; line-height: 1; cursor: pointer; }
-  .back:hover:not(:disabled) { background: var(--pm-color-neutral-soft); color: var(--pm-color-fg); }
+  .back:hover:not(:disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
+  .back:active:not(:disabled) { background: var(--pm-sf-active); }
   .back:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   .back:disabled { opacity: .35; cursor: default; }
 </style>

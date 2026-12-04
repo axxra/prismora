@@ -109,6 +109,8 @@ describe('csv and storage', () => {
     const csv = toCsv([{ id: 1, name: 'Ada "the first"', note: 'a,b', amount: -40 }, { id: 2, name: '=HYPERLINK("x")', note: 'line\nbreak', amount: 5 }]);
     expect(csv.split('\r\n')).toEqual(['id,name,note,amount', '1,"Ada ""the first""","a,b",-40', '2,"\'=HYPERLINK(""x"")","line\nbreak",5']);
     expect(toCsv([{ a: 1, b: 2 }], [{ key: 'b', label: 'Total' }, { key: (r) => r.a + r.b, label: 'Sum' }])).toBe('Total,Sum\r\n2,3');
+    // Objects and lists are written as JSON, dates as ISO text, empty cells as nothing.
+    expect(toCsv([{ o: { x: 1 }, l: ['=1'], d: new Date('2026-01-02T03:04:05Z'), n: null, t: true }])).toBe('o,l,d,n,t\r\n"{""x"":1}","[""=1""]",2026-01-02T03:04:05.000Z,,true');
     expect(toCsv([])).toBe('');
   });
   test('persisted works without storage (a server, private mode): the value lives in memory', () => {

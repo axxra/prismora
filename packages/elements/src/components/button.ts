@@ -119,6 +119,7 @@ export class PmButton extends PmElement {
       ?disabled=${this.disabled}
       aria-busy=${this.loading ? 'true' : nothing}
       aria-label=${ifDefined(this.label)}
+      @pointerdown=${this.#onDown}
       @click=${this.#onClick}
     >
       ${content}
@@ -151,11 +152,19 @@ export class PmButton extends PmElement {
     }
   }
 
+  /** The element `commandfor` / `popovertarget` names. */
+  get #target(): HTMLElement | null {
+    const id = this.commandfor ?? this.popovertarget;
+    return id ? ((this.getRootNode() as Document | ShadowRoot).getElementById?.(id) ?? document.getElementById(id)) : null;
+  }
+  // A press outside an open popover closes it before the click arrives (the browser knows its own buttons as the
+  // popover's, not this element): that click must leave it closed, not open it again.
+  #wasOpen = false;
+  #onDown = () => { try { this.#wasOpen = !!this.#target?.matches(':popover-open'); } catch { this.#wasOpen = false; } };
+
   /** Mirrors native invoker semantics for the element referenced by commandfor / popovertarget. */
   #invoke() {
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const id = this.commandfor ?? this.popovertarget!;
-    const target = root.getElementById?.(id) ?? document.getElementById(id);
+    const target = this.#target;
     if (!target) return;
     const command = this.commandfor ? (this.command ?? '') : 'toggle-popover';
     const source = this.renderRoot.querySelector<HTMLElement>('.pm-button') ?? this;
@@ -167,6 +176,9 @@ export class PmButton extends PmElement {
       else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: () => void }).requestClose?.();
     } else if (target.hasAttribute('popover')) {
       const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
+      const closedByPress = this.#wasOpen && !p.matches(':popover-open');
+      this.#wasOpen = false;
+      if (command === 'toggle-popover' && closedByPress) return;
       const opts = { source };
       try {
         if (command === 'toggle-popover') p.togglePopover(opts);
@@ -181,3 +193,9 @@ export class PmButton extends PmElement {
 }
 
 defineElement('pm-button', PmButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-button': PmButton;
+  }
+}

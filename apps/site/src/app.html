@@ -7,9 +7,11 @@
     <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0a1f" media="(prefers-color-scheme: dark)" />
+    <!-- The page colour of the site's default surface (SITE_SURFACE in lib/themes.ts); the layout keeps it in step after that. -->
+    <meta name="theme-color" content="#e7e7ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#202027" media="(prefers-color-scheme: dark)" />
     <script>%pm.noflash%</script>
+    %pm.fonts%
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

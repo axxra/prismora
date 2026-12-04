@@ -138,7 +138,7 @@ export const data = {
   summary: start.summary,
   kpis: start.kpis,
   labels: start.labels,
-  visitorSeries: [{ name: 'New visitors', values: start.fresh }, { name: 'Returning', values: start.returning, tone: 'secondary' }],
+  visitorSeries: [{ name: 'New visitors', values: start.fresh }, { name: 'Returning', values: start.returning, tone: 'secondary' as const }],
   sourceLabels: SOURCES,
   sourceOptions: [{ value: 'all', label: 'All sources' }, ...SOURCES.map((s) => ({ value: s, label: s }))],
   sources: start.sources,

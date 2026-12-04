@@ -4,7 +4,6 @@
   :where(.pm-dialog) {
     inline-size: min(100% - 2rem, var(--pm-dialog-width, 32rem));
     max-block-size: min(100dvh - 2rem, 48rem);
-    padding: calc(var(--pm-space-6) * var(--pm-density, 1));
     border-radius: var(--pm-radius-2xl);
     corner-shape: squircle;
     @media (prefers-reduced-motion: no-preference) {
@@ -12,6 +11,11 @@
       translate: 0 8px;
       transition-timing-function: var(--pm-ease-spring);
     }
+  }
+  /* Padding, header, body and footer are the same in a drawer (a dialog at an edge). */
+  :where(.pm-dialog, .pm-drawer) {
+    --_pad: calc(var(--pm-space-6) * var(--pm-density, 1));
+    padding: var(--_pad);
     & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
     & :where(h1, h2, .pm-dialog-title) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
@@ -21,6 +25,18 @@
       justify-content: flex-end;
       flex-wrap: wrap;
       margin-block-start: var(--pm-space-6);
+    }
+    /* Regions: header, body, footer in a column. The body takes the height that is left and scrolls, so the header
+       and the actions stay in view. It reaches the side edges (the scrollbar sits at the edge) and into the gaps
+       above and below it, so a focus ring of what is inside is not cut. Without a body the dialog itself scrolls. */
+    &:where([open]) { display: flex; flex-direction: column; }
+    & > :where(.pm-dialog-body) {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      margin: calc(var(--pm-space-3) * -1) calc(var(--_pad) * -1);
+      padding: var(--pm-space-3) var(--_pad);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   }
   :where(.pm-dialog[data-size="sm"]) { --pm-dialog-width: 24rem; }

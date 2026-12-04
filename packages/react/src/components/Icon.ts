@@ -11,7 +11,7 @@ export interface IconProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   name?: string;
   /** Accessible name. Omit for decorative icons. */
   label?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md, lg or xl (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Stroke width (default `--pm-icon-stroke`, 2). */
   strokeWidth?: number;

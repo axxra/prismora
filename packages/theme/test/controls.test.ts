@@ -75,13 +75,14 @@ describe('style controls', () => {
     expect(css).not.toContain('zzz');
   });
 
-  test('a named theme with style options of its own draws its surface again', () => {
+  test('every named theme draws its surface again, from its own colours and style options', () => {
     const css = buildThemeCss({ seed: '#7c5cff', surface: 'neumorphic', themes: { deep: { shadow: { depth: 2 } }, plain: { seed: '#0ea5e9' } } });
     const block = (name: string) => css.slice(css.indexOf(`[data-theme="${name}"] {`), css.indexOf('}', css.indexOf(`[data-theme="${name}"] {`)));
     expect(block('deep')).toContain('--pm-shadow-depth: 2;');
     expect(block('deep')).toContain('--pm-sf-shadow:');
     expect(block('deep')).toContain('--pm-elevation-3:');
-    expect(block('plain')).not.toContain('--pm-sf-shadow:');
+    expect(block('plain')).toContain('--pm-sf-shadow:');
+    expect(block('plain')).toContain('--pm-sf-page:');
   });
 
   test('saved fine-tuning: only controls, as numbers in range', () => {

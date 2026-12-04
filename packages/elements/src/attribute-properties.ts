@@ -1,0 +1,65 @@
+/**
+ * Properties for the attributes of an element that is not built on Lit (the light-DOM ones: `pm-app`, `pm-toolbar`,
+ * `pm-tab`…). `el.label = 'x'` writes the attribute and `el.label` reads it, so code and frameworks that set
+ * properties (Angular's `[label]`, a ref in React, `.label=` in Lit) work exactly like the attribute does.
+ * The attribute stays the one place the value lives. A name the class or the browser already has is left alone.
+ *
+ * The same map gives the properties their types:
+ *   const ATTRS = { label: String, orientation: ['horizontal', 'vertical'] } as const;
+ *   export interface PmToolbar extends AttributeProps<typeof ATTRS> {}
+ *   attributeProperties(PmToolbar, ATTRS);
+ */
+
+/**
+ * `mobile`: on when present, and off with `mobile="false"` (also `off` and `web`) where an ancestor switched it on.
+ * Not set at all means "as the ancestors say", so the property is `undefined` then.
+ */
+export const INHERITED = 'inherited';
+
+type AttributeType = typeof String | typeof Boolean | typeof Number | typeof INHERITED | readonly string[];
+
+type Camel<S extends string> = S extends `${infer A}-${infer B}` ? `${A}${Capitalize<Camel<B>>}` : S;
+
+/** The properties a map of attributes gives an element: `'max-tabs': Number` is `maxTabs?: number`. */
+export type AttributeProps<M> = {
+  -readonly [K in keyof M & string as Camel<K>]:
+    M[K] extends typeof Boolean ? boolean
+    : M[K] extends typeof INHERITED ? boolean | undefined
+    : M[K] extends typeof Number ? number | undefined
+    : M[K] extends readonly (infer V)[] ? V | undefined
+    : string | undefined;
+};
+
+/** A value of an inherited boolean attribute that switches it off. */
+export const switchedOff = (value: string | null): boolean => value === 'false' || value === 'off' || value === 'web';
+
+/** The same rule for an element built on Lit: `mobile: { reflect: true, converter: inheritedBoolean }`. */
+export const inheritedBoolean = {
+  fromAttribute: (value: string | null): boolean | undefined => (value === null ? undefined : !switchedOff(value)),
+  toAttribute: (value: unknown): string | null => (value === undefined || value === null ? null : value ? '' : 'false'),
+};
+
+export const camelCase = (name: string): string => name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+
+export function attributeProperties(ctor: { prototype: object }, attributes: Readonly<Record<string, AttributeType>>): void {
+  for (const [name, type] of Object.entries(attributes)) {
+    const property = camelCase(name);
+    // A name the class has is a mistake in the map (its own accessor wins, so the entry would do nothing).
+    if (Object.hasOwn(ctor.prototype, property)) throw new Error(`attributeProperties: ${property} is already a member of the element`);
+    if (property in ctor.prototype) continue;
+    Object.defineProperty(ctor.prototype, property, {
+      configurable: true,
+      enumerable: true,
+      get(this: HTMLElement) {
+        const value = this.getAttribute(name);
+        if (type === Boolean) return value !== null;
+        if (type === INHERITED) return inheritedBoolean.fromAttribute(value);
+        return value === null ? undefined : type === Number ? Number(value) : value;
+      },
+      set(this: HTMLElement, value: unknown) {
+        const text = type === INHERITED ? inheritedBoolean.toAttribute(value) : value === null || value === undefined || value === false ? null : value === true ? '' : String(value);
+        if (text === null) this.removeAttribute(name); else this.setAttribute(name, text);
+      },
+    });
+  }
+}

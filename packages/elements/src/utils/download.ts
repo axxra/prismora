@@ -1,4 +1,5 @@
 /** Save data as a file from the browser: CSV for spreadsheets, JSON, or any text or Blob. */
+import { csvField } from '../csv-field';
 
 export interface CsvColumn<T> {
   /** Key of the row, or a function that returns the cell. */
@@ -14,12 +15,8 @@ export interface CsvColumn<T> {
  */
 export function toCsv<T extends object>(rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): string {
   const cols: CsvColumn<T>[] = (columns ?? (Object.keys(rows[0] ?? {}) as (keyof T)[])).map((c) => (typeof c === 'object' && c !== null ? c as CsvColumn<T> : { key: c as keyof T }));
-  const cell = (v: unknown): string => {
-    if (v === null || v === undefined) return '';
-    let s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
+  // Objects and arrays are written as JSON; everything else follows the shared field rule.
+  const cell = (v: unknown): string => csvField(v !== null && typeof v === 'object' && !(v instanceof Date) ? JSON.stringify(v) : v);
   const head = cols.map((c) => cell(c.label ?? (typeof c.key === 'function' ? '' : String(c.key))));
   const body = rows.map((row) => cols.map((c) => cell(typeof c.key === 'function' ? c.key(row) : row[c.key])).join(','));
   return [head.join(','), ...body].join('\r\n');

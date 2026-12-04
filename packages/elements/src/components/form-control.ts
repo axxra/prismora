@@ -4,13 +4,19 @@ import fieldCss from '../styles/field';
 
 export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
+/** What every form control fires. A control with more events, or more in a detail, extends this map and passes its own. */
+export interface PmFormControlEvents {
+  'pm-input': { value: string };
+  'pm-change': { value: string };
+}
+
 /**
  * Form-associated base: label/hint/error wiring, validity mirroring, form reset/restore.
- * @fires pm-input - On every value change while editing. detail: { value }
- * @fires pm-change - When the value is committed. detail: { value }
  * Label, hint and error render inside the same shadow root as the control so ARIA ids resolve.
+ * @fires pm-input - On every value change while editing.
+ * @fires pm-change - When the value is committed.
  */
-export class PmFormControl extends PmElement {
+export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> extends PmElement<E> {
   static formAssociated = true;
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
   static override styles = [...PmElement.styles, fieldCss,
@@ -127,11 +133,16 @@ export class PmFormControl extends PmElement {
   }
 
   protected onInput(e: Event) {
-    this.value = (e.target as NativeControl).value;
+    const control = e.target as NativeControl;
+    // A select and a range have no `readonly` of their own in HTML: the value people picked is put back.
+    // Drawn again from the value: a range that is handed back an empty one would jump to its middle.
+    if (this.readonly && control.value !== this.value) { control.value = this.value; this.requestUpdate(); return; }
+    this.value = control.value;
     this.emit('pm-input', { value: this.value });
   }
 
   protected onChange() {
+    if (this.readonly) return;
     this.#touch();
     this.emit('pm-change', { value: this.value });
   }

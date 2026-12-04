@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTag } from '@prismora/elements/tag';
 import { createComponent } from '../create-component';
 
@@ -11,7 +12,7 @@ export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   iconStart?: string;
   /** Visual style. */
   variant?: 'soft' | 'solid' | 'outline';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Shows a remove button; removes the tag unless `pm-remove` is cancelled. */
   removable?: boolean;
@@ -31,8 +32,8 @@ export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmRemove?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmRemove?: (event: CustomEvent<EventDetail<PmTag, 'pm-remove'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTag, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Tag = /* @__PURE__ */ createComponent<PmTag, TagProps>('pm-tag', { onPmRemove: 'pm-remove', onPmChange: 'pm-change' }, () => import('@prismora/elements/tag'), 'iconStart');

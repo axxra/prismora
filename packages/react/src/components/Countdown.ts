@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCountdown } from '@prismora/elements/countdown';
 import { createComponent } from '../create-component';
 
@@ -11,7 +12,7 @@ export interface CountdownProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   to?: string;
   /** Accessible name, e.g. "Offer ends in". */
   label?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm or md (md when not set). */
   size?: 'sm' | 'md';
   /** blocks (default: big numbers with labels) or inline (fits in a sentence: "2d 4h 10m 5s"). */
   variant?: 'blocks' | 'inline';
@@ -25,7 +26,7 @@ export interface CountdownProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmComplete?: (event: CustomEvent) => void;
+  onPmComplete?: (event: CustomEvent<EventDetail<PmCountdown, 'pm-complete'>>) => void;
   children?: React.ReactNode;
 }
 export const Countdown = /* @__PURE__ */ createComponent<PmCountdown, CountdownProps>('pm-countdown', { onPmComplete: 'pm-complete' }, () => import('@prismora/elements/countdown'));

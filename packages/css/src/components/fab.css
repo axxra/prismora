@@ -24,7 +24,7 @@
     position: relative; display: grid; justify-items: end;
     & :where(.pm-fab-main) {
       min-inline-size: 3.5rem; min-block-size: 3.5rem; padding-inline: var(--pm-space-4);
-      border-radius: var(--pm-radius-full); box-shadow: var(--pm-elevation-4);
+      border-radius: var(--pm-radius-full); box-shadow: var(--pm-sf-float-shadow);
       gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold);
     }
     &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: 2.75rem; min-block-size: 2.75rem; padding-inline: var(--pm-space-3); }

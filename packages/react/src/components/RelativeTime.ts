@@ -15,9 +15,9 @@ export interface RelativeTimeProps extends Omit<React.HTMLAttributes<HTMLElement
   format?: 'relative' | 'datetime';
   /** "auto" says "yesterday"; "always" says "1 day ago". */
   numeric?: 'auto' | 'always';
-  /** Date format of the full timestamp in the tooltip (Intl dateStyle). */
+  /** How the date is written with `format="datetime"` (Intl dateStyle, default medium). */
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
-  /** Time format of the full timestamp in the tooltip (Intl timeStyle). */
+  /** How the time is written with `format="datetime"` (Intl timeStyle; no time when left off). */
   timeStyle?: 'full' | 'long' | 'medium' | 'short';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';

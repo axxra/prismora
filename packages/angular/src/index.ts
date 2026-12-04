@@ -7,22 +7,29 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 // Components that use <pm-*> tags add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) themselves: Angular's
 // compiler reads schemas statically and cannot see the value of a constant exported by a compiled library.
 
-/** ngModel / formControl support for value-based Prismora controls. */
+/** The empty value of the controls whose value is not text (a new one each time: a list must not be shared). */
+const EMPTY: Record<string, () => unknown> = { 'pm-rating': () => 0, 'pm-transfer': () => [] };
+
+/** ngModel / formControl support for value-based Prismora controls. The value has the type of the control's `value`. */
 @Directive({
   selector: 'pm-cascader[ngModel],pm-cascader[formControl],pm-cascader[formControlName],pm-checkbox-group[ngModel],pm-checkbox-group[formControl],pm-checkbox-group[formControlName],pm-color-picker[ngModel],pm-color-picker[formControl],pm-color-picker[formControlName],pm-combobox[ngModel],pm-combobox[formControl],pm-combobox[formControlName],pm-date-picker[ngModel],pm-date-picker[formControl],pm-date-picker[formControlName],pm-editor[ngModel],pm-editor[formControl],pm-editor[formControlName],pm-input[ngModel],pm-input[formControl],pm-input[formControlName],pm-number-input[ngModel],pm-number-input[formControl],pm-number-input[formControlName],pm-phone-input[ngModel],pm-phone-input[formControl],pm-phone-input[formControlName],pm-pin-input[ngModel],pm-pin-input[formControl],pm-pin-input[formControlName],pm-radio-group[ngModel],pm-radio-group[formControl],pm-radio-group[formControlName],pm-range-slider[ngModel],pm-range-slider[formControl],pm-range-slider[formControlName],pm-rating[ngModel],pm-rating[formControl],pm-rating[formControlName],pm-segmented[ngModel],pm-segmented[formControl],pm-segmented[formControlName],pm-select[ngModel],pm-select[formControl],pm-select[formControlName],pm-slider[ngModel],pm-slider[formControl],pm-slider[formControlName],pm-textarea[ngModel],pm-textarea[formControl],pm-textarea[formControlName],pm-time-picker[ngModel],pm-time-picker[formControl],pm-time-picker[formControlName],pm-toggle-group[ngModel],pm-toggle-group[formControl],pm-toggle-group[formControlName],pm-transfer[ngModel],pm-transfer[formControl],pm-transfer[formControlName],pm-tree-select[ngModel],pm-tree-select[formControl],pm-tree-select[formControlName]',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PmValueAccessor), multi: true }],
 })
 export class PmValueAccessor implements ControlValueAccessor {
-  #el = inject(ElementRef<HTMLElement & { value: string; disabled: boolean }>);
-  #onChange: (v: string) => void = () => {};
+  #el = inject(ElementRef<HTMLElement & { value: unknown; disabled: boolean }>);
+  #onChange: (v: unknown) => void = () => {};
   #onTouched: () => void = () => {};
-  writeValue(v: string | null) { this.#el.nativeElement.value = v ?? ''; }
-  registerOnChange(fn: (v: string) => void) { this.#onChange = fn; }
+  writeValue(v: unknown) {
+    const el = this.#el.nativeElement;
+    const empty = EMPTY[el.localName];
+    el.value = v ?? (empty ? empty() : '');
+  }
+  registerOnChange(fn: (v: unknown) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
   @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
-  onEvent(e: Event) { this.#onChange((e as CustomEvent<{ value?: string }>).detail?.value ?? this.#el.nativeElement.value); }
+  onEvent(e: Event) { this.#onChange((e as CustomEvent<{ value?: unknown }>).detail?.value ?? this.#el.nativeElement.value); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
@@ -46,3 +53,4 @@ export class PmCheckedAccessor implements ControlValueAccessor {
 
 export const PRISMORA_FORMS = [PmValueAccessor, PmCheckedAccessor] as const;
 export { toast, type ToastOptions } from '@prismora/elements/toast';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail } from '@prismora/elements';

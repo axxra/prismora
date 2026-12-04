@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmRadioGroup } from '@prismora/elements/radio-group';
 import { createComponent } from '../create-component';
 
@@ -39,8 +40,7 @@ export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmRadioGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/radio-group'), 'hideLabel');
+export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/radio-group'), 'hideLabel');

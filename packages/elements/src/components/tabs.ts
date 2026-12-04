@@ -3,6 +3,12 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
+
+export interface PmTabsEvents {
+  'pm-change': { index: number };
+  'pm-close': { index: number; tab: HTMLElement };
+}
 
 /**
  * Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs.
@@ -13,11 +19,11 @@ import tabsCss from '../styles/tabs';
  * tab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are
  * skipped. Panels use hidden="until-found" (find-in-page).
  * @tag pm-tabs
- * @fires pm-change - detail: { index }
- * @fires pm-close - Cancelable; by default the tab and its panel are removed. detail: { index, tab }
+ * @fires pm-change - Another tab was selected.
+ * @fires pm-close - A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed.
  * @example <pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab-panel>…</pm-tab-panel><pm-tab-panel>…</pm-tab-panel></pm-tabs>
  */
-export class PmTabs extends PmElement {
+export class PmTabs extends PmElement<PmTabsEvents> {
   static override componentName = 'tabs';
   static override styles = [...PmElement.styles, tabsCss,
     css`
@@ -31,16 +37,16 @@ export class PmTabs extends PmElement {
       .pm-tablist-wrap > .pm-tablist[data-variant="pills"] { flex: 0 1 auto; }
       [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
       .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
-        background: var(--pm-color-bg-canvas, transparent); color: var(--pm-color-fg-muted); cursor: pointer; }
+        background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
       .pm-tab-scroll:hover { color: var(--pm-color-fg); }
       .pm-tab-scroll[hidden] { display: none; }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
-        background: var(--pm-color-bg-surface);
+        background: var(--pm-sf-raise-bg);
         color: var(--pm-color-fg);
-        box-shadow: var(--pm-sf-raise, var(--pm-elevation-1));
-        outline: 1px solid var(--pm-color-border);
+        box-shadow: var(--pm-sf-raise);
+        outline: 1px solid var(--pm-sf-border);
       }
     `,
   ];
@@ -207,6 +213,18 @@ export class PmTabs extends PmElement {
         panel.onbeforematch = () => this.select(i);
       }
     });
+    this.#slotted();
+    requestAnimationFrame(this.#slotted);
+  };
+
+  /**
+   * Chrome 158 leaves a panel out of the page when it is the only one hidden at the start: it is a child, the slot
+   * lists it, and yet it has no slot and is never drawn, also once it is shown. Naming a slot and taking the name
+   * away again puts it back. A browser that slotted the panel is left alone.
+   */
+  #slotted = () => {
+    if (!this.shadowRoot) return;
+    for (const panel of this.panels) if (!panel.assignedSlot) { panel.slot = 'pm-none'; panel.removeAttribute('slot'); }
   };
 
   select(index: number, focus = false) {
@@ -274,5 +292,16 @@ export class PmTab extends SafeHTMLElement {}
 export class PmTabPanel extends SafeHTMLElement {}
 
 defineElement('pm-tabs', PmTabs);
+const TAB_ATTRS = { closable: Boolean, disabled: Boolean, count: Number, max: Number, 'show-zero': Boolean, 'count-label': String } as const;
+export interface PmTab extends AttributeProps<typeof TAB_ATTRS> {}
+attributeProperties(PmTab, TAB_ATTRS);
 defineElement('pm-tab', PmTab, [tabsCss]);
 defineElement('pm-tab-panel', PmTabPanel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tabs': PmTabs;
+    'pm-tab': PmTab;
+    'pm-tab-panel': PmTabPanel;
+  }
+}

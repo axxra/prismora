@@ -2,12 +2,15 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/nav';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { autoCurrent: 'auto-current', mobileVariant: 'mobile-variant', maxTabs: 'max-tabs', moreLabel: 'more-label' };
+
 /** App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a — `<pm-nav>` */
 export const Nav = /* @__PURE__ */ defineComponent({
   name: 'PmNav',
   inheritAttrs: false,
   props: {
-    mobile: { type: String as PropType<string>, default: undefined },
+    mobile: { type: Boolean as PropType<boolean>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     collapsed: { type: Boolean as PropType<boolean>, default: undefined },
     autoCurrent: { type: Boolean as PropType<boolean>, default: undefined },
@@ -26,7 +29,7 @@ export const Nav = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
       return h('pm-nav', p, slots.default?.());
     };
   },

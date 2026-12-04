@@ -1,0 +1,259 @@
+/**
+ * Surfaces in a real browser: every component and every page template is opened on a surface and every element of
+ * it (inside shadow roots too) is checked. Nothing may be painted with a fixed neutral colour or a fixed shadow:
+ * that is what makes a sidebar or a table look the same on every surface. The app shell is checked on all five
+ * surfaces, and text contrast is measured where the surface changes the colour under the text.
+ *
+ * How the check works: on the neumorphic surface everything is made of one base colour. The test sets that base to a
+ * colour no theme has, so whatever is still painted in one of the theme's own neutral colours did not come from the
+ * surface. packages/theme/test/surface-contract.test.ts checks the same rule in the stylesheets themselves.
+ */
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type Page } from 'playwright-core';
+import { CATALOG } from '../packages/elements/src/catalog';
+import { PATTERNS } from '../packages/elements/src/patterns';
+import { SURFACES, surfaceTokens } from '../packages/theme/src/surfaces';
+import { SITE_SURFACE } from '../apps/site/src/lib/themes';
+import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve } from './serve';
+
+setDefaultTimeout(30_000);
+const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
+const COMPONENTS = CATALOG.filter((e) => !e.childOf).map((e) => e.tag.replace(/^pm-/, ''));
+
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let base = '';
+beforeAll(async () => {
+  server = serve(SITE_BUILD);
+  base = `http://localhost:${server.port}`;
+  browser = await launch();
+});
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+const ready = async (page: Page) => {
+  await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+  // Every element has drawn itself: a busy machine does not turn a missing shadow root into a failure.
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('*')].map((el) => (el as { updateComplete?: Promise<unknown> }).updateComplete)));
+  await page.waitForTimeout(250);
+};
+
+/** Runs in the page: elements painted with one of the theme's fixed neutral colours or shadows, not with the surface. */
+function fixedPaint(drawnOnly = false): string[] {
+  const root = document.documentElement;
+  root.style.setProperty('--pm-neu-base', 'rgb(1, 99, 3)');
+  const probe = document.createElement('div');
+  document.body.append(probe);
+  const colours = new Map<string, string>();
+  for (const name of ['canvas', 'surface', 'subtle', 'muted', 'raised', 'hover', 'active']) {
+    probe.style.backgroundColor = `var(--pm-color-bg-${name})`;
+    const value = getComputedStyle(probe).backgroundColor;
+    if (!colours.has(value)) colours.set(value, `--pm-color-bg-${name}`);
+  }
+  probe.style.backgroundColor = '';
+  // The shadows of the flat surface: a box that still has one of them was not given a shadow by this surface.
+  probe.dataset.surface = 'flat';
+  const shadows = new Map<string, string>();
+  for (const n of [1, 2, 3, 4, 5]) {
+    probe.style.boxShadow = `var(--pm-elevation-${n})`;
+    shadows.set(getComputedStyle(probe).boxShadow, `--pm-elevation-${n}`);
+  }
+  probe.remove();
+  const found = new Set<string>();
+  const name = (el: Element, host: string) => `${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`;
+  const walk = (el: Element, host: string) => {
+    // A part of the page with a surface of its own draws with that surface's tokens: not what is checked here.
+    if (el !== root && (el.hasAttribute('data-surface') || el.hasAttribute('surface'))) return;
+    if (!['style', 'script', 'template', 'link', 'svg'].includes(el.localName)) {
+      const cs = getComputedStyle(el);
+      // WebKit does not work out custom properties again inside what is not displayed: a hidden row still reports
+      // the page colour from before the probe colour was set. There, only what is drawn is looked at.
+      if (drawnOnly && cs.display === 'none') return;
+      // A code block is light text on dark ink on every surface (in dark mode that ink is the surface colour).
+      const colour = el.matches('.pm-code') ? undefined : colours.get(cs.backgroundColor);
+      if (colour) found.add(`${name(el, host)} background ${colour}`);
+      // A tooltip is the inverse colour on every surface, its shadow with it; a stuck sticky header says "scrolled".
+      const shadow = shadows.get(cs.boxShadow);
+      if (shadow && !el.matches('.pm-tooltip, .pm-sticky-inner')) found.add(`${name(el, host)} shadow ${shadow}`);
+      for (const child of el.children) walk(child, host);
+    }
+    if (el.shadowRoot) for (const child of el.shadowRoot.children) walk(child, `${el.localName} >> `);
+  };
+  walk(root, '');
+  return [...found];
+}
+
+describe('surfaces', () => {
+  test('found the components and the templates', () => {
+    expect(COMPONENTS.length).toBeGreaterThan(90);
+    expect(PATTERNS.length).toBeGreaterThan(30);
+  });
+
+  test('no component is painted around the surface', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
+    let page = await ctx.newPage();
+    const found: string[] = [];
+    for (const [n, name] of COMPONENTS.entries()) {
+      if (n % 25 === 24) { await page.close(); page = await ctx.newPage(); }
+      await page.goto(`${base}/components/${name}/preview?mode=dark&surface=neumorphic`);
+      await ready(page);
+      for (const f of await page.evaluate(fixedPaint, BROWSER === 'webkit')) found.push(`${name}: ${f}`);
+    }
+    await ctx.close();
+    expect(found).toEqual([]);
+  }, 600_000);
+
+  for (const [device, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
+    test(`no template is painted around the surface (${device})`, async () => {
+      const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(device === 'phone' && BROWSER !== 'firefox' && { isMobile: true, hasTouch: true }) });
+      let page = await ctx.newPage();
+      const found: string[] = [];
+      for (const [n, p] of PATTERNS.entries()) {
+        if (n % 12 === 11) { await page.close(); page = await ctx.newPage(); }
+        await page.goto(`${base}/examples/${p.id}/preview?mode=dark&surface=neumorphic${device === 'phone' ? '&mobile=native' : ''}`);
+        await ready(page);
+        for (const f of await page.evaluate(fixedPaint, BROWSER === 'webkit')) found.push(`${p.id}: ${f}`);
+      }
+      await ctx.close();
+      expect(found).toEqual([]);
+    }, 600_000);
+  }
+
+  test('the app shell is drawn by every surface: page, sidebar, app bar, cards, table', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const looks = new Set<string>();
+    for (const surface of SURFACES) {
+      for (const mode of ['light', 'dark']) {
+        await page.goto(`${base}/examples/dashboard/preview?mode=${mode}&surface=${surface}`);
+        await ready(page);
+        const drawn = await page.evaluate(() => {
+          const probe = document.createElement('div');
+          document.body.append(probe);
+          const token = (property: 'backgroundColor' | 'boxShadow' | 'backdropFilter', value: string) => {
+            probe.style[property] = value;
+            const computed = getComputedStyle(probe)[property];
+            probe.style[property] = '';
+            return computed;
+          };
+          const style = (el: Element | null | undefined) => {
+            if (!el) throw new Error('The dashboard has no such part');
+            const cs = getComputedStyle(el);
+            return { background: cs.backgroundColor, shadow: cs.boxShadow, backdrop: cs.backdropFilter };
+          };
+          const out = {
+            want: {
+              page: token('backgroundColor', 'var(--pm-sf-page)'),
+              region: { background: token('backgroundColor', 'var(--pm-sf-region-bg)'), shadow: token('boxShadow', 'var(--pm-sf-region-shadow)'), backdrop: token('backdropFilter', 'var(--pm-sf-region-backdrop)') },
+              container: { background: token('backgroundColor', 'var(--pm-sf-bg)'), shadow: token('boxShadow', 'var(--pm-sf-shadow)'), backdrop: token('backdropFilter', 'var(--pm-sf-backdrop)') },
+            },
+            page: style(document.querySelector('pm-app')).background,
+            side: style(document.querySelector('.pm-app-side')),
+            bar: style(document.querySelector('pm-app-bar')?.shadowRoot?.querySelector('.pm-app-bar')),
+            card: style(document.querySelector('.pm-app-content pm-card:not([surface])')?.shadowRoot?.querySelector('.pm-card')),
+            table: style(document.querySelector('.pm-app-content .pm-table-wrap') ?? document.querySelector('.pm-app-content pm-data-table')?.shadowRoot?.querySelector('.pm-table-wrap')).background,
+          };
+          probe.remove();
+          return out;
+        });
+        const at = `${surface} ${mode}`;
+        expect(drawn.page, `${at}: page`).toBe(drawn.want.page);
+        expect(drawn.side, `${at}: sidebar`).toEqual(drawn.want.region);
+        expect(drawn.bar, `${at}: app bar`).toEqual(drawn.want.region);
+        expect(drawn.card, `${at}: card`).toEqual(drawn.want.container);
+        expect(drawn.table, `${at}: table`).toBe(drawn.want.container.background);
+        if (mode === 'light') looks.add(JSON.stringify([drawn.page, drawn.side, drawn.card]));
+      }
+    }
+    // Five surfaces, five different shells.
+    expect(looks.size).toBe(SURFACES.length);
+    await ctx.close();
+  }, 120_000);
+
+  test("the site's own chrome is drawn by the surface: header, docs sidebar, code block", async () => {
+    // A docs page has all three. `undefined` is a first visit: the site's default surface, with no attribute.
+    for (const chosen of [undefined, ...SURFACES]) {
+      const surface = chosen ?? SITE_SURFACE;
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+      // A visitor's choice is in their saved preferences, applied before first paint.
+      if (chosen) await ctx.addInitScript((s) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'dark', theme: null, surface: s })), chosen);
+      const page = await ctx.newPage();
+      await page.goto(`${base}/docs`);
+      await hydrated(page);
+      const drawn = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        document.body.append(probe);
+        const token = (property: 'backgroundColor' | 'boxShadow' | 'backdropFilter', value: string) => {
+          probe.style[property] = value;
+          const computed = getComputedStyle(probe)[property];
+          probe.style[property] = '';
+          return computed;
+        };
+        const style = (selector: string) => {
+          const el = document.querySelector(selector);
+          if (!el) throw new Error(`The page has no ${selector}`);
+          const cs = getComputedStyle(el);
+          return { background: cs.backgroundColor, shadow: cs.boxShadow, backdrop: cs.backdropFilter };
+        };
+        const region = { background: token('backgroundColor', 'var(--pm-sf-region-bg)'), shadow: token('boxShadow', 'var(--pm-sf-region-shadow)'), backdrop: token('backdropFilter', 'var(--pm-sf-region-backdrop)') };
+        const out = {
+          attribute: document.documentElement.dataset.surface,
+          name: getComputedStyle(document.documentElement).getPropertyValue('--pm-surface').trim(),
+          want: { region, well: { background: token('backgroundColor', 'var(--pm-sf-well)'), shadow: token('boxShadow', 'var(--pm-sf-well-shadow)') } },
+          header: style('.site-header'),
+          sidebar: style('#doc-menu'),
+          code: style('.code-wrap'),
+        };
+        probe.remove();
+        return out;
+      });
+      await ctx.close();
+      const at = chosen ?? 'first visit';
+      expect(drawn.attribute, at).toBe(chosen);
+      expect(drawn.name, at).toBe(surface);
+      expect(drawn.header, `${at}: header`).toEqual(drawn.want.region);
+      expect(drawn.sidebar, `${at}: docs sidebar`).toEqual(drawn.want.region);
+      expect({ background: drawn.code.background, shadow: drawn.code.shadow }, `${at}: code block`).toEqual(drawn.want.well);
+      // Where the surface gives a bar a shadow, a blur or a fill, the site's bar has one: `none` or a see-through
+      // box here would mean the tokens did not reach the page.
+      const tokens = surfaceTokens[surface];
+      if (tokens['sf-region-shadow'] !== 'none') { expect(drawn.header.shadow, `${at}: header shadow`).not.toBe('none'); expect(drawn.sidebar.shadow, `${at}: sidebar shadow`).not.toBe('none'); }
+      if (tokens['sf-region-backdrop'] !== 'none') expect(drawn.header.backdrop, `${at}: header backdrop`).toContain('blur');
+      if (tokens['sf-well-shadow'] !== 'none') expect(drawn.code.shadow, `${at}: code block shadow`).not.toBe('none');
+      expect(drawn.header.background, `${at}: header fill`).not.toBe('rgba(0, 0, 0, 0)');
+      if (tokens['sf-well'] !== 'transparent') expect(drawn.code.background, `${at}: code block fill`).not.toBe('rgba(0, 0, 0, 0)');
+    }
+    // Neumorphic presses code into the page and raises the bars; glass blurs what is under them.
+    expect(surfaceTokens.neumorphic['sf-well-shadow']).toContain('inset');
+    expect(SITE_SURFACE).toBe('neumorphic');
+  }, 120_000);
+
+  test('text keeps its contrast where the surface changes the colour under it', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    let page = await ctx.newPage();
+    const failures: string[] = [];
+    let n = 0;
+    // Neumorphic gives the page a tone of its own and outline removes the fills: every template, light and dark.
+    // Glass and gradient put text on layers a contrast check cannot read; their fills are the theme's own colours.
+    for (const surface of ['neumorphic', 'outline']) {
+      for (const mode of ['light', 'dark']) {
+        for (const p of PATTERNS) {
+          if (++n % 8 === 0) await collectGarbage(page as never);
+          if (n % 30 === 0) { await page.close(); page = await ctx.newPage(); }
+          await page.goto(`${base}/examples/${p.id}/preview?mode=${mode}&surface=${surface}`);
+          await ready(page);
+          await page.addScriptTag({ content: AXE });
+          const v = await page.evaluate(async () => {
+            // @ts-expect-error injected
+            const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] } });
+            type V = { id: string; nodes: { target: string[]; failureSummary: string }[] };
+            return (r.violations as V[]).flatMap((x) => x.nodes.slice(0, 4).map((node) => `${node.target.join(' ')} — ${node.failureSummary.split('\n').slice(1, 2).join(' ').trim()}`));
+          });
+          for (const f of v) failures.push(`${p.id} ${surface} ${mode}: ${f}`);
+        }
+      }
+    }
+    await ctx.close();
+    expect(failures).toEqual([]);
+  }, 1_500_000);
+});

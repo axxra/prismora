@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmContextMenu } from '@prismora/elements/context-menu';
 import { createComponent } from '../create-component';
 
@@ -13,7 +14,7 @@ export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLElement>
   menu?: string;
   /** Use the browser's own context menu instead. */
   disabled?: boolean;
-  onPmOpen?: (event: CustomEvent) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => void;
   children?: React.ReactNode;
 }
 export const ContextMenu = /* @__PURE__ */ createComponent<PmContextMenu, ContextMenuProps>('pm-context-menu', { onPmOpen: 'pm-open' }, () => import('@prismora/elements/context-menu'));

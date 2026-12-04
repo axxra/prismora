@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import marqueeCss from '../styles/marquee';
 
 /**
@@ -93,8 +94,8 @@ export class PmMarquee extends PmElement {
     if (changed.has('vertical')) this.#measure();
   }
 
-  /** No movement: asked for by the page (`motion`) or by the reader's system setting. */
-  get #still() { return this._calm || this.motion === 'none' || this.motion === 'reduced'; }
+  /** No movement: asked for by the page (`motion`, here or further up) or by the reader's system setting (`_calm` redraws when that changes). */
+  get #still() { return reducedMotion(this); }
   #items() { return [...this.children].filter((c) => !c.hasAttribute('data-pm-copy') && !c.hasAttribute('slot')); }
 
   /** Width of one run, and as many copies as it takes to fill the box plus one run. */
@@ -146,3 +147,9 @@ export class PmMarquee extends PmElement {
 }
 
 defineElement('pm-marquee', PmMarquee);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-marquee': PmMarquee;
+  }
+}

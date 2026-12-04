@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSortable } from '@prismora/elements/sortable';
 import { createComponent } from '../create-component';
 
@@ -11,7 +12,7 @@ export interface SortableProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   label?: string;
   /** Turn reordering off. */
   disabled?: boolean;
-  onPmReorder?: (event: CustomEvent) => void;
+  onPmReorder?: (event: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => void;
   children?: React.ReactNode;
 }
 export const Sortable = /* @__PURE__ */ createComponent<PmSortable, SortableProps>('pm-sortable', { onPmReorder: 'pm-reorder' }, () => import('@prismora/elements/sortable'));

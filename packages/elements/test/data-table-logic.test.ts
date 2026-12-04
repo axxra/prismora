@@ -76,6 +76,8 @@ describe('CSV', () => {
     expect(csvField('=SUM(A1)')).toBe("'=SUM(A1)");
     expect(csvField('-1')).toBe("'-1");
     expect(csvField(-1)).toBe('-1');
+    // Anything but a number is guarded, not only text: a list is written as its items.
+    expect(csvField(['=SUM(A1)'])).toBe("'=SUM(A1)");
     expect(csvField(null)).toBe('');
     expect(csvField(new Date('2026-01-02T03:04:05Z'))).toBe('2026-01-02T03:04:05.000Z');
   });

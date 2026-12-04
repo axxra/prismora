@@ -4,6 +4,8 @@ import buttonCss from '../styles/button';
 import fabCss from '../styles/fab';
 import { namedIcon } from '../named-icon';
 
+export interface PmFabEvents { 'pm-toggle': { open: boolean } }
+
 /**
  * Floating action button: the main action of a screen, fixed in a corner, with an optional menu of actions.
  *
@@ -14,12 +16,12 @@ import { namedIcon } from '../named-icon';
  * @tag pm-fab
  * @slot - Actions of the speed dial: `<pm-button>` elements, buttons or links.
  * @slot icon - Your own icon for the main button.
- * @fires pm-toggle - The speed dial opened or closed. `detail.open`.
+ * @fires pm-toggle - The speed dial opened or closed.
  * @csspart button - The main button.
  * @csspart actions - The list of actions.
  * @example <pm-fab label="Create" icon="plus"><pm-button icon-start="file-text">Document</pm-button><pm-button icon-start="folder">Folder</pm-button></pm-fab>
  */
-export class PmFab extends PmElement {
+export class PmFab extends PmElement<PmFabEvents> {
   static override componentName = 'fab';
   static override styles = [...PmElement.styles, buttonCss, fabCss, css`:host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -115,3 +117,9 @@ export class PmFab extends PmElement {
 }
 
 defineElement('pm-fab', PmFab, [fabCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-fab': PmFab;
+  }
+}

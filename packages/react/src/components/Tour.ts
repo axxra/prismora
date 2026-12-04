@@ -2,18 +2,19 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTour } from '@prismora/elements/tour';
 import { createComponent } from '../create-component';
 
 /** Product tour: a card that points at one part of the page at a time, with Back, Next and Skip. — `<pm-tour>` */
 export interface TourProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** JSON array of `{ target, title, text }` (also a property). */
-  steps?: string;
+  steps?: NonNullable<PmTour['steps']>;
   /** Accessible name of the tour (default "Tour"). */
   label?: string;
-  onPmStep?: (event: CustomEvent) => void;
-  onPmFinish?: (event: CustomEvent) => void;
-  onPmSkip?: (event: CustomEvent) => void;
+  onPmStep?: (event: CustomEvent<EventDetail<PmTour, 'pm-step'>>) => void;
+  onPmFinish?: (event: CustomEvent<EventDetail<PmTour, 'pm-finish'>>) => void;
+  onPmSkip?: (event: CustomEvent<EventDetail<PmTour, 'pm-skip'>>) => void;
   children?: React.ReactNode;
 }
 export const Tour = /* @__PURE__ */ createComponent<PmTour, TourProps>('pm-tour', { onPmStep: 'pm-step', onPmFinish: 'pm-finish', onPmSkip: 'pm-skip' }, () => import('@prismora/elements/tour'));

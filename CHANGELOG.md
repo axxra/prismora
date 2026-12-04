@@ -8,6 +8,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ### CLI
 
 #### Fixed
+- `prismora theme generate` checks `--surface`, `--radius`, `--density`, `--motion`, `--harmony`, `--contrast` and
+  `--secondary` like `init` does. A value no theme has (`--surface shiny`) used to be written into the CSS as it was.
 - `prismora init` run a second time no longer resets the theme CSS to the default theme. The CSS is rebuilt from
   your own theme config, and the CSS path, framework and phone layout recorded in `prismora.json` are kept.
 - Node 20 to 22.12: `init` now writes `prismora.theme.mjs` (these versions cannot read a `.ts` config), so
@@ -184,7 +186,7 @@ release.
   its own navigation item, every state can be shown, and each Orders control changes what it should.
 - `tools/check-templates.ts` (part of `bun run typecheck`) compiles the generated React and Solid pages with their
   data and behaviour files, strictly.
-- Inline styles in templates may only go down (`packages/mcp/test/inline-styles.json`).
+- Inline styles in templates: only `--pm-*` variables, at most two per template (`packages/mcp/test/patterns.test.ts`).
 - `tools/check-templates.ts` also compiles the template files with the options a new Angular project adds to
   `strict` (`noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noImplicitOverride`,
   `noFallthroughCasesInSwitch`).
@@ -224,7 +226,39 @@ release.
 - **`<pm-status>`** (a coloured dot with a label, optional pulse) and **`<pm-result>`** (the outcome of an action
   as a whole block: success, error, warning or info, with a code, actions and details).
 
+- `size` (`sm`, `lg`) on `pm-checkbox`, `pm-switch`, `pm-textarea`, `pm-radio-group` and `pm-checkbox-group`, as on
+  the other fields. In CSS: `data-size` on `.pm-check-label`, or `--pm-check-size`, `--pm-switch-width` and
+  `--pm-switch-height`.
+- `readonly` on `pm-select`, `pm-slider` and `pm-radio-group`: the value shows, can be focused and is submitted, and
+  cannot be changed (`aria-readonly`).
+- `hide-label` on `pm-checkbox` and `pm-switch` (the label stays for screen readers).
+- `pm-radio-group` shows its `error` under the choices, like `pm-checkbox-group`. Both are drawn by one function.
+- `mobile` is a real property on every element that has the attribute: `true` (native pattern), `false` (opt out),
+  not set (as the ancestors say). `el.mobile = false` writes `mobile="false"`.
+
 #### Fixed
+- **Removing an attribute no longer leaves `null` in the property.** Frameworks remove an attribute to say "not
+  set" (`value={undefined}` in React, `:value="undefined"` in Vue); Lit then put `null` in the property and several
+  components stopped drawing (`pm-textarea`, `pm-input`, date and number fields). The property now goes back to
+  what the component starts with. One fix in the base class, for every component.
+- **A `locale` or `lang` the browser cannot read no longer breaks a component.** Calendar, date and time pickers,
+  scheduler, relative time, slider, tables, charts and the format helpers fall back to the page's language, then
+  the browser's.
+- `tone`, `surface`, `radius`, `density`, `motion` and `elevation` did nothing on `pm-calendar`, `pm-table` and
+  `pm-data-table`. They do now.
+- `pm-time-picker` stopped drawing with a value such as `9` or `2:30 pm` set from outside; any time it can read is
+  now shown.
+- **Elements that are not built on Lit have a property for every attribute**: `pm-app`, `pm-toolbar`, `pm-tab`,
+  `pm-radio`, `pm-choice`, `pm-command-item`, `pm-form`, `pm-popover`, `pm-tooltip`, `pm-menu`, `pm-menubar`,
+  `pm-context-menu`, `pm-toaster`, `pm-editor`, `pm-tour`, `pm-sortable`. `el.disabled = true` or Angular's
+  `[label]="…"` did nothing on them before; only the attribute worked.
+- The React, Vue and Svelte wrappers (Preact uses the React ones) of `pm-app`, `pm-form`, `pm-tab` and `pm-toaster` had
+  props named like attributes (`'mobile-nav'`, `'max-tabs'`, `'keep-position'`); they are camel case like every
+  other prop (`mobileNav`, `maxTabs`, `keepPosition`). **Migration:** rename them where you used the quoted form.
+- `pm-context-menu`: setting `menu` as a property threw (it had a getter only). `menu` is now the id, as the
+  attribute is, and `menuElement` is the menu it names. **Migration:** read `menuElement` where you read `menu`
+  for the element.
+- `pm-tour` `steps` was documented as text; it is a list (`TourStep[]`) in the manifest and the wrappers.
 - `<pm-radio>` and `<pm-choice>` could not be made with `document.createElement` once they were defined (they gave
   themselves an attribute in their constructor), which is how React, Vue, Solid and Angular make elements: the
   choice stayed an unknown element and showed its text twice. Found by a new test that makes every element this way.
@@ -256,6 +290,72 @@ release.
 - A property set before an element is defined is applied when it is defined, for every element. A framework that
   renders before the elements load (a later chunk, or hydration) could set `collapsed` on `pm-app` or `value` on
   `pm-editor` and see nothing happen; the elements built on Lit already handled this.
+
+- **Every attribute of every element is now tested in a browser** (`tests/props.test.ts`, 1,500 attributes): it has
+  a property, no value throws, the property draws what the attribute draws, removing it restores the element, and
+  it changes something that can be seen. What that found, besides the fixes above:
+  - a read-only field took a value that a script or autofill wrote into its inner control and fired `pm-change`;
+    a read-only `pm-slider` could still be moved;
+  - `pm-segment` kept the `aria-label` of a `label` that was removed; `pm-app` kept the drawer's `popover`
+    attribute on the sidebar after the layout changed; `pm-data-table` kept the offsets of columns that were no
+    longer pinned;
+  - `pm-description-list` did not redraw its items when `layout` or `divided` changed; `pm-avatar-group` did not
+    take its `size` back from the avatars when it was removed;
+  - `pm-nav` marked an item without `href` as the current page; `pm-time-picker` showed a value outside `min` and
+    `max` as valid when it was written as `9:00` instead of `09:00`;
+  - `pm-phone-input` kept text that is no number in its field when the value was set from outside;
+  - `pm-indicator` treated a square avatar as a round one; the label of `pm-checkbox hide-label` was still shown;
+  - two elements made from one class shared the same default list (`options`, `columns`): changing one changed the
+    other.
+  - a list attribute that held something else (`presets="{}"` on `pm-date-picker`) broke the component; it is
+    ignored now, for every list attribute of every component;
+  - `pm-step` did not redraw when its `status` or `disabled` changed; `pm-toaster` and `pm-sortable` kept the
+    name of a `label` that was changed or removed;
+  - `pm-data-table` stayed in server mode (no sorting or paging of its own, the last error still shown) after
+    `src` or `loader` was removed.
+  - `mobile="false"` on a `pm-context-menu` did not keep its menu out of the bottom sheet when the page had
+    native mobile on: the menu stands beside the context menu and followed the page.
+- **What an attribute does when someone uses the element is tested as well** (`tests/props-behaviour.test.ts`):
+  the attributes a picture cannot show (server data and its field names, timing, what is remembered in the browser,
+  keyboard and pointer behaviour, the value an element reports) each have a check that uses the element and looks
+  at the result. An attribute can no longer be added to the list of exceptions without one. What that found:
+  - a second click on a `pm-button popovertarget="…"` (or `command="toggle-popover"`) opened the popover again
+    instead of closing it: the press had already closed it, and the click toggled it back;
+  - `auto-current` set on a `pm-nav` that was already on the page (as frameworks set properties) marked nothing;
+  - the documented default of `summary-title` on `pm-form` was not the text it shows ("Please fix 2 fields").
+- **Header, content and footer are real regions** in `pm-card`, `pm-dialog`, `pm-drawer` and `pm-popover`: when
+  the height is limited the body scrolls and the header and footer stay where they are (the whole dialog
+  scrolled, and a drawer's footer was not at the bottom). A drawer's header and footer are the dialog's.
+  Scrolling the body of a sheet no longer starts the drag that closes it.
+  - Card media goes edge to edge and is cut to the card's corners; a picture or video is 16:9. New parts on the
+    card: `media`, `header`, `title`, `description`, `body`, `footer`; on dialog and drawer: `title`, `close`,
+    `body`, `footer`; on `pm-result`: `actions`, `extra`. `pm-accordion-item` documents its `heading` slot and
+    its parts.
+  - A popover with `<header>`, `.pm-popover-body` and `<footer>` is a column whose body scrolls; every popover
+    stays inside the screen's height.
+  - Regions nobody filled take no room: the actions and extra of `pm-result`, the actions and icon of
+    `pm-empty-state` and `pm-banner`, the top row of `pm-composer` left gaps. A custom icon in `pm-result` has
+    the size of the built-in one.
+  - **Every component page shows each of its named slots** (a card with a picture, a header, content and
+    actions; a drawer with a footer; …), and a test fails when a documented slot is missing from the demo or a
+    slot of a template is not documented.
+- `pm-stat`: on a right-to-left page "+12.5%" was drawn as "12.5%+" and "$48.2k" as "48.2k$". Value and change
+  keep their own order.
+- `pm-tabs` with two tabs showed nothing in the second one in Chrome 158: the one panel hidden at the start was
+  left out of the page by the browser (it had no slot) and stayed out when its tab was chosen. The tabs put such
+  a panel back, and a test now chooses every tab of a set of two and of three and looks for the panel's text.
+- `pm-tree-select`: the panel was as wide as the screen on a desktop. It is as wide as the field, or as its rows
+  when they are longer. A test opens every element of the catalog on a desktop and measures what it put above
+  the page, so a popup sized with a percentage (which is of the screen there) cannot come back.
+- The size of a file (`pm-file-upload`, the `bytes` column of a table) is written one way everywhere: decimal
+  units, in the language of the page ("1.5 kB", "5.2 MB", "1.5 GB"). The table counted in 1024s and the upload
+  list wrote "1430.5 MB" for 1.5 GB.
+- Tables sort, group and merge cells in their `locale` (or the page's `lang`), not always in the browser's.
+- Exporting a data table as CSV guards every cell that a spreadsheet would run as a formula, not only text ones.
+- `motion="none"` or `motion="reduced"` (and `data-motion` on an ancestor) now also stops what scripts animate:
+  marquee, typewriter, counting numbers, carousel, chat scrolling, the tour, sorting, back-to-top, a bottom
+  sheet swiped away, page transitions and haptics. Before, only the system setting did; `motion="full"` allows movement where the system
+  asks for less.
 
 ### Utilities
 
@@ -321,8 +421,9 @@ release.
   shadow colour, the border width, and what glass, gradient and neumorphic surfaces are made of are **style
   controls**. Each is one custom property that the system reads but never sets, so whatever sets it wins:
   - in a theme: `shadow: { angle, depth, softness, strength, color }`, `border: { width }`,
-    `glass: { blur, opacity, saturation, sheen, edge, tint }`, `gradient: { angle, strength, sheen, from, to }`,
-    `neumorphic: { highlight, curve, light }` (also per named theme);
+    `glass: { blur, opacity, saturation, sheen, edge, backdrop, tint }`,
+    `gradient: { angle, strength, sheen, from, to }`, `neumorphic: { highlight, curve, light, base }` (also per
+    named theme);
   - in CSS, on the root or on any element with `data-surface` (or a component's `surface`):
     `--pm-light-angle`, `--pm-shadow-depth`, `--pm-shadow-softness`, `--pm-shadow-strength`, `--pm-shadow-ink`,
     `--pm-border-width`, `--pm-glass-*`, `--pm-gradient-*`, `--pm-neu-*`. The nearest one wins, so one section or
@@ -340,6 +441,25 @@ release.
   Display settings, and a live playground in the surfaces guide.
 - `tests/style-controls.test.ts` checks in Chrome, Firefox and WebKit that every control changes what is drawn on
   each surface it belongs to, and that shadows have the offsets and blur the numbers say.
+- **Every component and the app shell follow the surface.** Before, a surface changed cards, fields and buttons;
+  the sidebar, the app bar, tables, menus, tabs, tracks, sticky headers and about fifty other components painted
+  fixed colours and looked the same on glass or neumorphic as on flat. Now everything a component paints is a
+  **surface role**, and each surface defines every role: the page (`--pm-sf-page`, `--pm-sf-page-image`), bars and
+  side panels (`--pm-sf-region-*`), layers above the page (`--pm-sf-float-*`), recessed tracks (`--pm-sf-well`,
+  `--pm-sf-well-shadow`), raised pieces (`--pm-sf-raise-bg`), quiet, hover and pressed fills (`--pm-sf-subtle`,
+  `--pm-sf-hover`, `--pm-sf-active`), neutral fills (`--pm-sf-neutral`), a fill that hides what scrolls under it
+  (`--pm-sf-opaque`) and the five elevation levels (`--pm-sf-lift-1` to `5`). The surfaces guide lists them from
+  `SURFACE_TOKENS` (`@prismora/theme`), and `Record<SurfaceToken, string>` types a surface of your own.
+- A surface set on the whole app draws the page: glass has soft colour behind it to show through (`glass.backdrop`,
+  `--pm-glass-backdrop`, 0 for a plain page) and neumorphic has the tone everything is made of (`neumorphic.base`,
+  `--pm-neu-base`). `class="pm-surface-page"` gives a region with its own surface that page.
+- `pm-indicator overlap="box | icon | circle"`: on an icon button the badge sits on the corner of the icon, inside
+  the button (it used to hang over the button's corner and reached the edge of an app bar); on an avatar it sits on
+  the edge of the circle. Worked out from what is wrapped when left off.
+- The rule is checked, not looked for: `packages/theme/test/surface-contract.test.ts` fails on a fixed background
+  or shadow in a component, and `tests/surfaces.test.ts` opens every component and every template in a browser
+  and fails when anything is still painted around the surface, on the app shell for all five surfaces, and on
+  text contrast under neumorphic and outline.
 
 #### Changed
 - Borders of surfaces, fields, tables and dividers read `--pm-border-width` (1px when not set) instead of a fixed
@@ -350,9 +470,40 @@ release.
   and `--pm-shadow-strength` (how much of it) instead: the three tokens are worked out again wherever a surface
   is set, so a value written over them does not reach nested surfaces.
 - The generator showed a glass blur of 16 and a tint of 60 when none was set; the real defaults are 18 and 58.
+- `html` and the app shell paint `--pm-sf-page` instead of `--pm-color-bg-canvas`. Flat, outline and gradient look
+  as before; on glass and neumorphic the page changes with the surface.
+  **Migration:** a page background of your own on `html`, `body` or `.pm-app` still wins. If you set
+  `--pm-app-side-bg` or `--pm-app-bar-bg` they still win too.
+- The neutral tone's soft fills (`tone="neutral"` badges, buttons, avatars) come from the surface
+  (`--pm-sf-neutral`, `--pm-sf-hover`, `--pm-sf-active`). Same colours as before on flat, outline and gradient;
+  on glass and neumorphic they now show (on dark neumorphic they were the page's own colour).
+- `elevation="1"` to `"5"` draw the surface's own shadow for that level (`--pm-sf-lift-N`): on neumorphic the lit
+  and shaded pair reaches further, instead of a drop shadow replacing it.
+- A named theme always writes its surface tokens again (they are worked out from the theme's own colours).
+- Component CSS no longer reads `--pm-color-bg-*` or `--pm-elevation-*` for what it paints. The tokens still exist
+  for your own CSS. **Migration:** if you restyled a component by overriding `--pm-color-bg-muted` or
+  `--pm-color-bg-hover` on it, override the role instead (`--pm-sf-well`, `--pm-sf-hover`).
+
+- **A named theme inside a surface is drawn in that surface.** `<div data-theme="ocean">` inside
+  `data-surface="glass"` used to fall back to the theme's own surface (flat). It keeps the surrounding one unless
+  the theme config names a `surface`.
+- The fallbacks for people and browsers that cannot have see-through surfaces (no `backdrop-filter`, "reduce
+  transparency", "more contrast") now always win over a theme: they lost to a named theme before.
+- A recessed track always has its shadow (`--pm-sf-well` with `--pm-sf-well-shadow`): skeletons, images that are
+  loading, code, meters and file thumbnails were invisible on neumorphic and outline. Fills that are not tracks
+  (chat bubbles, counts, a read-only field, a group row) use `--pm-sf-neutral`.
+- Panels inside a container (a table's frame, the scheduler, transfer lists, the menubar, `details`, choice cards,
+  file rows) have the surface's own shadow for that (`--pm-sf-region-shadow`): raised on neumorphic, edged on
+  glass, nothing on flat and outline.
+- Outline: a raised piece (switch thumb, slider thumb, selected segment) no longer gets a ring that doubled the
+  border of solid buttons.
 
 #### Fixed
 - The frozen-column shadow of a data table was a fixed black; it now uses the theme's shadow colour.
+- Sticky table headers, footers and pinned columns are opaque on every surface. On outline, glass and neumorphic
+  the rows showed through them while scrolling.
+- A card with `hover` lost its shadow on surfaces whose lift is `none` (the whole declaration was invalid).
+- Tested: no shadow that can be `none` is one of several in a list, and every well has its shadow.
 - Sliders in the generator and the icons page filled half their track whatever the value.
 
 ### Size
@@ -361,9 +512,23 @@ release.
 - Source comments no longer ship in the CSS files or inside the elements' stylesheets. `prismora.css` went from
   43.5 KB to 37.4 KB gzip **including** the new app shell, `foundation.css` from 12.2 KB to 9.9 KB, and every
   per-element import is 0.6 to 1.6 KB smaller (one button with Lit: 11 KB).
-- Style controls cost 0.4 KB in `theme.css` and 0.7 KB in `prismora.css` (now 41 KB gzip).
-- The all-in-one `prismora.standalone.js` is 188 KB gzip (it holds every element; AI answers added 14 KB). Pages
-  that import single elements are not affected: `<pm-ai-response>` loads the elements an answer uses on demand.
+- Style controls and the surface contract (what a well, a neutral fill, an inner panel, an opaque layer and a
+  raised control are made of, on every surface) cost 1.1 KB in `theme.css` (now 6.4 KB gzip). Components read those
+  tokens and carry no rule per surface any more, so the bundles did not grow with it (see the sizes below).
+- The all-in-one `prismora.standalone.js` held Lit's development build (it logged "Lit is in dev mode" on every
+  page that used the script tag). It is built with the production build now and is 181 KB gzip instead of 187
+  (it holds every element; AI answers added 14 KB). The build fails if the development build gets in again.
+  Pages that import single elements are not affected: `<pm-ai-response>` loads the elements an answer uses on demand.
+- The CSS files that ship have no indentation or line breaks either (`tools/css-minify.ts`, tested): `prismora.css`
+  is 38.7 KB gzip with everything this release added, `core.css` 32.2 KB. Class names, custom properties and the
+  order of rules are untouched.
+- A page that imports single elements grew by 0.3 to 0.6 KB again (one button with Lit: 11.6 KB), for fixes every
+  element needed. The largest part (0.25 KB): an attribute that is removed puts its property back to what it was at
+  the start, and a list attribute that does not hold a list is ignored (both in the base class, for every element).
+  The markup of choice groups left the form-control base (`choice-group.ts`), so a page with one input or one
+  switch does not carry it.
+- The size budgets of the tests (`tests/budget.test.ts`) were lowered to the sizes above, so a later change cannot
+  quietly take the savings back.
 
 ### Icons
 
@@ -383,6 +548,18 @@ release.
 - Licences are stated: Lucide's licence text ships in the icons package and `NOTICE.md` lists third-party work.
 
 ### Site
+- **Pages load a fraction of what they did.** Measured on the built site (gzip): the home page's HTML went from
+  53 KB to 21 KB and the script it starts with from about 567 KB to 191 KB; a docs page starts with about 114 KB in
+  place of 614 KB, a component page with 260 KB in place of 572 KB. What changed:
+  - the showcase themes are one cached stylesheet (`/site-themes/<hash>.css`, 14 KB) and no longer sit inside every
+    page and every page's data file (each of the 295 data files went from about 160 KB to about 1 KB);
+  - a page loads the elements it shows (`$lib/elements.ts`, from the manifest) and not all 119; the rest follow in
+    the background after the first in-site navigation;
+  - the header's 16 icons are copies checked against `@prismora/icons` at build time, so the 1,111-icon file is
+    loaded only where icons are shown; search data, template lists and page sources are read on the server;
+  - only the default font pairing is in the first stylesheet (38 font faces in place of 100); the others load
+    after start-up, or at once for a visitor who saved another pairing;
+  - the first four pictures of a gallery load eagerly, the first with high priority.
 - **A first visit no longer downloads the whole site.** The service worker fetched every page and file for offline
   use, over 130 MB. It now keeps only what was visited: build files the first time they are used, pages when read.
 - New guide: AI responses (`/docs/ai-responses`), with a live demo that streams an answer next to the text the model
@@ -412,6 +589,22 @@ release.
   [Server rendering](https://prismora.design/docs/ssr), [CDN and script tags](https://prismora.design/docs/cdn) and
   [Contributing](https://prismora.design/docs/contributing).
 - Template gallery: search (titles, descriptions and tags) and a category filter with counts.
+- **The site's default surface is neumorphic**, and the site itself is drawn with the surface in use: header,
+  footer, sidebars, code blocks, search, preview stages, generator panels and the icon grid are regions, wells,
+  floats and raised controls of the surface contract, in light and dark. Before, most of it was painted with
+  fixed colours and stayed flat whatever was chosen. A saved choice in Display settings still wins; component and
+  template previews follow the site's surface unless one is picked in their toolbar.
+  - Code blocks are wells of the surface, with syntax colours that keep 4.5:1 on every surface.
+  - Display settings is a `pm-drawer`: the title and the close button stay at the top, the fields scroll, and
+    "Reset to defaults" is in the footer. On a phone it is a bottom sheet.
+  - The closed docs and components menu on a phone was still there: visible with reduced motion, and reachable
+    by keyboard off screen otherwise. It is hidden when closed.
+  - The surface contract test fails when a style of the site paints a background, a line or a shadow with a
+    fixed colour, and a browser check looks at the header, the docs sidebar and a code block on every surface.
+- The components page has the same search and filter as the template gallery (one component, `GalleryFilter`):
+  every word of a search has to match, categories show how many components match, and nothing found reads the
+  same on both. The numbers agree: the heading, "All" and the cards count components; the two pages of CSS
+  classes (typography, layout) are a group of their own. It said "101 components" above "103 shown".
 - Utilities page: sticky side column, pane, table of contents and placeholder art.
 - Footer: the version (linked to the changelog), Discussions, and the project pages.
 - Security headers for the site (`_headers`): no framing by other origins, HSTS, `nosniff`, a referrer policy and
@@ -441,8 +634,48 @@ release.
   changes: the tour card and the selected scheduler view button have their shadow, and filter inputs in a data-table
   header are regular weight.
 - `custom-elements.json` lists modules in a stable order.
+- **Vue `v-model` and Svelte `bind:value` did not follow `Combobox`, `DatePicker`, `TimePicker`, `RadioGroup` and
+  `CheckboxGroup`.** The wrappers listened for `pm-input`, which these controls never fire (a choice is `pm-change`).
+  They listen for `pm-change` now, and `pm-input` is no longer listed as an event of these controls or of
+  `pm-checkbox` and `pm-switch`. **Migration:** an `onPmInput` / `@pm-input` handler on one of them never ran;
+  use `pm-change`.
+- Vue and Svelte wrote multi-word props into server-rendered HTML under their camel-case name (`iconStart="…"`,
+  which a browser reads as `iconstart`), so the element saw them only after hydration, and `pm-app`, which lays
+  itself out from its attributes in CSS, was drawn with the wrong navigation until then. Text and numbers now go
+  out as the element's attributes (`icon-start`, `mobile-nav`, `max-tabs`), as in the React wrapper.
+- **Svelte: a prop with a name of more than one word that is not text or a number never reached its element.**
+  `<Input hideLabel />`, `<Slider showValue />` or `<DataTable pageSizes={[10, 20]} />` did nothing: Svelte
+  lowercases the names it spreads on an element (`hidelabel`), and no element reads those. Booleans now go out
+  as the element's attribute (`hide-label`), lists, objects and functions are set as properties. Found by the new
+  browser test of the wrappers (`tests/wrappers.test.ts`).
+- Vue: a multi-word boolean (`hideLabel`) was written into server-rendered HTML as `hidelabel="true"`; it is
+  `hide-label` now. A boolean that is on unless switched off (`columnMenu`) keeps its `false`.
+- Vue: `:mobile="false"` was dropped (it means "off here", not "not set").
+- The Angular value accessor writes `0` to a number control and `[]` to a list control when the model is `null`
+  (it wrote an empty text to every control).
 
 #### Added
+- **Typed events.** Every element exports the events it fires with the type of each `detail` (`PmInputEvents`,
+  `PmDataTableEvents<Row>`…), and `EventDetail<PmInput, 'pm-change'>` reads one. Handlers in the React, Vue,
+  Svelte and Solid wrappers are typed by it (`onPmChange={(e) => e.detail.value}` needs no cast and a wrong field
+  is an error), `components.json` and the MCP server carry the detail type, and the build fails when the
+  documented events and the typed ones differ.
+  **Migration (TypeScript only):** a subclass of `PmElement` that calls `this.emit()` passes its events
+  (`extends PmElement<{ 'my-event': { id: string } }>`); a handler annotated with a detail the element does not
+  fire is now an error.
+- **Typed data props in every wrapper.** `steps` of `Tour` is `TourStep[]`, `columns` of `DataTable` is
+  `DataTableColumn[]`, not `unknown[]`: the types are read from the element classes, never copied. Props that have
+  no attribute (`Combobox.options`, `loader`, `renderDetail`, `isDateDisabled`…) exist in React, Vue, Svelte and
+  Solid. Vue `v-model` has the type of the value (`string[]` for `Transfer`, `number` for `Rating`). 34 data types
+  (`ComboboxOption`, `TreeNode`, `ChartSeries`…) can be imported from each wrapper package.
+- `document.querySelector('pm-button')`, `createElement('pm-toast')` and `closest('pm-dialog')` return the element's
+  class: every element declares its tag in `HTMLElementTagNameMap`.
+- `language` of `pm-code-block` and `error-correction` of `pm-qr-code` are listed with their values (they were
+  typed as free text).
+- `ThemeController` state is typed with the system's values: `set({ surface: 'glass', density: 'compact' })`
+  completes in the editor (a name of your own is still accepted).
+- Lists that were only types before are exported, so an app can build a picker from them: `MOTION_LEVELS`
+  (`@prismora/theme`), `HARMONIES` (`@prismora/color`), `PRESETS` (`@prismora/motion`).
 - `--pm-space-2-5` (0.625rem) is a real spacing token; thirteen components already used that step through a fallback.
 - `VERSION` export in `@prismora/elements` (also `@prismora/elements/version`), `theme`, `color`, `tokens`, `motion`,
   `icons` and `mcp/tools`.
@@ -468,6 +701,16 @@ release.
 - `ROADMAP.md` replaces the old plan document; build output of the example apps is no longer committed.
 - Continuous integration (`.github/workflows/ci.yml`) on every push and pull request: build, generated files up to
   date, types, lint, unit tests, packed-package checks, then every browser suite in its own job.
+- **Nothing is typed twice.** Lists that several places need (surfaces, frameworks, motion levels, harmonies,
+  template categories, style controls) are one `as const` array each, the type comes from the array, and the site,
+  the CLI and the MCP server import it. Where a copy cannot be avoided (READMEs, the CI matrix, registries),
+  `packages/mcp/test/drift.test.ts` compares the copies and says which file to edit. It found and fixed: a
+  validator that required a label on 5 of 23 form controls, `llms.txt` without Angular and without the style
+  controls, a documented `prismora mcp` command that does not exist, and two browser suites missing from CI.
+- `bun run typecheck` also covers the browser tests in `tests/` and the CLI (nothing checked them), with
+  `noImplicitOverride` and `noFallthroughCasesInSwitch` on for every package. `bun run check` includes the site's
+  type check and the packed-package check, as CI does. One Bun version for local work and CI (`packageManager`).
+- `validate_markup` (MCP) and `prismora validate` understand Angular bindings (`[prop]`, `(event)`, `*directive`).
 - The release workflow checks that **every** package has the tag's version and that the changelog has a section
   for it (`tools/release-check.ts`), and creates the GitHub Release from that section. `tools/version.ts` dates
   the "Unreleased" section.

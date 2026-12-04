@@ -2,12 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/toaster';
+  import { split } from './props';
 
   interface Props {
+    label?: string;
     position?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
     max?: number;
-    'keep-position'?: boolean;
-    label?: string;
+    keepPosition?: boolean;
 
 
     children?: Snippet;
@@ -15,8 +16,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { keepPosition: 'keep-position' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-toaster {...rest}
+<pm-toaster bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-toaster>

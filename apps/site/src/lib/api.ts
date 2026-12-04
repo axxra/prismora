@@ -1,22 +1,21 @@
-import { CATALOG, catalogEntry, pascalName } from '@prismora/elements/catalog';
+import { CATALOG, CATALOG_CATEGORIES, FRAMEWORKS, catalogEntry, pascalName } from '@prismora/elements/catalog';
+import { ROLES } from '@prismora/color';
 
 import { COMPONENTS, type ApiAttribute, type ApiComponent } from '@prismora/elements/manifest';
+import { inlineMd } from './md';
 export { COMPONENTS, type ApiAttribute, type ApiComponent };
 export const component = (tag: string) => COMPONENTS.find((c) => c.tag === tag);
 export const TOP_LEVEL = CATALOG.filter((e) => !e.childOf);
-export const CATEGORIES = ['Actions', 'Forms', 'Display', 'Data', 'Overlays', 'Navigation'] as const;
+export const CATEGORIES = CATALOG_CATEGORIES;
+/** The frameworks code is written for, as prose names: HTML, React, Vue… */
+export const FRAMEWORK_NAMES = FRAMEWORKS.map((f) => (f === 'html' ? 'HTML' : f[0]!.toUpperCase() + f.slice(1)));
+/** The ones with a package of their own (@prismora/react, …): all but plain HTML. */
+export const WRAPPER_NAMES = FRAMEWORK_NAMES.filter((n) => n !== 'HTML');
+/** "a, b and c". */
+export const listOf = (items: readonly string[], last = 'and') => (items.length > 1 ? `${items.slice(0, -1).join(', ')} ${last} ${items.at(-1)}` : items.join(''));
 export { catalogEntry, pascalName };
 
-/** Escape text and render inline Markdown used in JSDoc: `code`, **bold**, *emphasis*. Code spans are left untouched. */
-export function inlineMd(text = ''): string {
-  const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  return esc
-    .split(/(`[^`]+`)/g)
-    .map((part) => (part.startsWith('`') && part.endsWith('`') && part.length > 1
-      ? `<code>${part.slice(1, -1)}</code>`
-      : part.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s.,;:)]|$)/g, '$1<em>$2</em>')))
-    .join('');
-}
+export { inlineMd };
 
 /**
  * Block Markdown for JSDoc descriptions: paragraphs (blank-line separated, soft-wrapped lines joined) and "- " bullet
@@ -93,7 +92,6 @@ export interface ExampleSet { id: string; title: string; note: string; items: { 
 
 /** Components where a tone changes the meaning of the element itself (not just its container). */
 const TONED = new Set(['pm-progress', 'pm-switch', 'pm-checkbox', 'pm-slider', 'pm-range-slider', 'pm-spinner', 'pm-rating', 'pm-radio-group', 'pm-segmented', 'pm-indicator', 'pm-avatar']);
-const TONES = ['accent', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'];
 const STATES: [attr: string, label: string][] = [['disabled', 'Disabled'], ['readonly', 'Read-only'], ['loading', 'Loading'], ['required', 'Required'], ['indeterminate', 'Indeterminate']];
 
 /**
@@ -111,7 +109,7 @@ export function autoExamples(demo: string, api: ApiComponent): ExampleSet[] {
   if (variant?.type === 'enum' && (variant.values?.length ?? 0) > 1) out.push({ id: 'variants', title: 'Variants', note: 'Set with the `variant` attribute.', items: vary('variant', variant.values!) });
   const size = attr('size');
   if (size?.type === 'enum' && (size.values?.length ?? 0) > 1) out.push({ id: 'sizes', title: 'Sizes', note: 'Set with the `size` attribute; controls keep touch-sized targets on phones.', items: vary('size', size.values!) });
-  if (attr('tone') && (variant || TONED.has(api.tag))) out.push({ id: 'tones', title: 'Tones', note: 'Set `tone` on the element, or `data-tone` on any ancestor to tone a whole area.', items: vary('tone', TONES) });
+  if (attr('tone') && (variant || TONED.has(api.tag))) out.push({ id: 'tones', title: 'Tones', note: 'Set `tone` on the element, or `data-tone` on any ancestor to tone a whole area.', items: vary('tone', ROLES) });
   const states = STATES.filter(([name]) => attr(name)?.type === 'boolean').map(([name, label]) => ({ label, html: applyAttrs(base, api.tag, { [name]: true }) }));
   if (api.formAssociated && attr('error')) states.push({ label: 'Error', html: applyAttrs(base, api.tag, { error: 'This field needs a value.' }) });
   if (api.formAssociated && attr('hint') && !/\shint=/.test(base)) states.push({ label: 'With a hint', html: applyAttrs(base, api.tag, { hint: 'Shown below the control.' }) });

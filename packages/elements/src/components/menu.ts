@@ -4,6 +4,9 @@ import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
 import { enableSheetDrag, isCompact } from '../sheet';
+import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+
+export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: boolean } }
 
 /**
  * Menu (role="menu") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.
@@ -15,11 +18,16 @@ import { enableSheetDrag, isCompact } from '../sheet';
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
  * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators, nested `<pm-menu>` submenus.
- * @fires pm-select - detail: { item, checked? } (`checked` for checkbox and radio items)
+ * @fires pm-select - An item was chosen. `detail.checked` is there for checkbox and radio items.
  * @example <button popovertarget="m" aria-haspopup="menu">Actions</button>
  * <pm-menu id="m"><button role="menuitem">Rename</button><button role="menuitem" data-tone="danger">Delete</button></pm-menu>
  */
 export class PmMenu extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmMenuEvents;
   connectedCallback() {
     this.classList.add('pm-menu');
     this.setAttribute('role', 'menu');
@@ -119,14 +127,14 @@ export class PmMenu extends SafeHTMLElement {
     if (role === 'menuitemcheckbox') {
       const checked = item.getAttribute('aria-checked') !== 'true';
       item.setAttribute('aria-checked', String(checked));
-      this.dispatchEvent(new CustomEvent('pm-select', { detail: { item, checked }, bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent<PmMenuEvents['pm-select']>('pm-select', { detail: { item, checked }, bubbles: true, composed: true }));
       return;
     }
     if (role === 'menuitemradio') {
       const group = item.closest('[role="group"]') ?? this;
       for (const r of group.querySelectorAll('[role="menuitemradio"]')) if (r.closest('pm-menu') === this) r.setAttribute('aria-checked', String(r === item));
     }
-    this.dispatchEvent(new CustomEvent('pm-select', { detail: role === 'menuitemradio' ? { item, checked: true } : { item }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent<PmMenuEvents['pm-select']>('pm-select', { detail: role === 'menuitemradio' ? { item, checked: true } : { item }, bubbles: true, composed: true }));
     // Close the whole chain: this menu and the menus it was opened from.
     let root: PmMenu = this;
     for (let m: PmMenu | null = this; m; m = m.parentElement?.closest<PmMenu>('pm-menu') ?? null) { root = m; this.#close(m); }
@@ -134,4 +142,13 @@ export class PmMenu extends SafeHTMLElement {
   };
 }
 
+const MENU_ATTRS = { mobile: INHERITED } as const;
+export interface PmMenu extends AttributeProps<typeof MENU_ATTRS> {}
+attributeProperties(PmMenu, MENU_ATTRS);
 defineElement('pm-menu', PmMenu, [overlayCss, popoverCss, sheetCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-menu': PmMenu;
+  }
+}

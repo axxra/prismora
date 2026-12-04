@@ -117,7 +117,9 @@ export async function withViewTransition(
   }
 }
 
-export type Preset = 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'blur' | 'pop';
+/** Every preset (`data-animate` in CSS, `animate()` here). The type comes from this list. */
+export const PRESETS = ['fade', 'scale', 'pop', 'slide-up', 'slide-down', 'slide-start', 'slide-end', 'blur'] as const;
+export type Preset = (typeof PRESETS)[number];
 
 const KEYFRAMES: Record<Preset, Keyframe[]> = {
   fade: [{ opacity: 0 }, { opacity: 1 }],

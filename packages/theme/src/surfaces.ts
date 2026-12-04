@@ -1,30 +1,71 @@
 /**
- * Surface styles. Each surface is a set of inherited UI-tier tokens (`--pm-sf-*`).
- * Components only read these tokens, so every component supports every surface,
- * and a surface can be set on any ancestor (nearest wins through inheritance) or
- * on a single component.
+ * Surface styles. A surface is one set of inherited tokens (`--pm-sf-*`), the same names on every surface. Components
+ * paint with these and never with a fixed background colour or shadow, so every component follows every surface,
+ * and a surface can be set on the root, on any ancestor (nearest wins) or on a single component.
  *
- * Contract:
- *  --pm-sf-bg            container background colour
- *  --pm-sf-image         extra background layer (gradient / sheen) or `none`
- *  --pm-sf-border        container border colour (meets 3:1 where it is the only boundary)
- *  --pm-sf-shadow        container shadow
- *  --pm-sf-backdrop      backdrop-filter value or `none`
- *  --pm-sf-control-bg    text-input / select field background
- *  --pm-sf-control-border field border colour (≥ 3:1)
- *  --pm-sf-control-shadow field shadow (inset for neumorphic)
- *  --pm-sf-raise         shadow for raised controls (buttons, switches)
- *  --pm-sf-press         shadow for pressed controls
- *  --pm-sf-solid-image   overlay for solid fills (gradient sheen) or `none`
- *  --pm-sf-soft-mix      % of the soft tone mixed with transparency (glass translucency)
+ * The tokens are named for what is being painted (SURFACE_TOKENS below): the page, a container on it, a bar or side
+ * panel at its edge, a floating layer, a field, a recessed track, a raised piece, a quiet fill, a hover fill.
+ * `Record<Surface, Record<SurfaceToken, string>>` makes a surface that leaves one out a type error, and
+ * packages/theme/test/surface-contract.test.ts fails when a component paints around them.
  *
  * No size, angle, strength or colour of a surface is fixed here: each one reads a style control (controls.ts) and
  * says in its `var()` what applies when the control is not set.
  */
 import { shadowDeclarations, shadowLayer, shadowVector } from '@prismora/tokens';
 
-export type Surface = 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
-export const SURFACES: Surface[] = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'];
+/** Every surface. The type comes from this list, so a surface cannot be in one and not the other. */
+export const SURFACES = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
+export type Surface = (typeof SURFACES)[number];
+
+/**
+ * The surface contract: every token a surface defines, and what a component paints with it.
+ * The docs table, the type of `surfaceTokens` and the contract test all read this list.
+ */
+export const SURFACE_TOKENS = {
+  'sf-page': 'The page: the colour everything sits on.',
+  'sf-page-image': 'A layer over the page colour (what shows through glass), or `none`.',
+  'sf-bg': 'A container: card, panel, table, list.',
+  'sf-image': 'A layer over a container (gradient, sheen, curve), or `none`.',
+  'sf-border': 'The line around a container, bar or floating layer.',
+  'sf-shadow': 'The shadow of a container.',
+  'sf-lift-1': 'The shadow of a container with `elevation="1"`: the lowest.',
+  'sf-lift-2': 'The shadow with `elevation="2"`.',
+  'sf-lift-3': 'The shadow with `elevation="3"`.',
+  'sf-lift-4': 'The shadow with `elevation="4"`.',
+  'sf-lift-5': 'The shadow with `elevation="5"`: the highest.',
+  'sf-backdrop': 'The `backdrop-filter` of a container, or `none`.',
+  'sf-opaque': 'A container colour that hides what scrolls under it: sticky headers, pinned columns, rings around avatars and badges.',
+  'sf-subtle': 'A quiet fill inside a container: table head, group row, footer.',
+  'sf-well': 'A recessed track or chip: segmented control, progress track, skeleton, inline code.',
+  'sf-well-shadow': 'The shadow of a recessed track (pressed in on neumorphic, a ring on outline), or `none`.',
+  'sf-neutral': 'The fill of neutral things that carry no tone: a neutral badge or button, an avatar, a count.',
+  'sf-hover': 'The fill under the pointer on rows, items and quiet buttons.',
+  'sf-active': 'The fill while such a row or item is pressed.',
+  'sf-region-bg': 'A bar or side panel at the edge of the page: app bar, sidebar, tab bar.',
+  'sf-region-shadow': 'The shadow of a bar or side panel, and of a panel that sits in a container (table, list box, choice card), or `none`.',
+  'sf-region-backdrop': 'The `backdrop-filter` of a bar or side panel, or `none`.',
+  'sf-float-bg': 'A layer above the page: menu, popover, dialog, drawer, toast, tooltip card.',
+  'sf-float-shadow': 'The shadow of a layer above the page.',
+  'sf-float-backdrop': 'The `backdrop-filter` of a layer above the page, or `none`.',
+  'sf-control-bg': 'A text field or select.',
+  'sf-control-border': 'The line around a field (3:1 against the page).',
+  'sf-control-shadow': 'The shadow of a field (pressed in on neumorphic), or `none`.',
+  'sf-raise-bg': 'The face of a raised piece: switch and slider thumb, the selected segment or pill.',
+  'sf-raise': 'The shadow of a raised piece or button.',
+  'sf-press': 'The shadow of a button while pressed.',
+  'sf-solid-image': 'A layer over solid colour fills (gloss), or `none`.',
+  'sf-soft-mix': 'How much of a soft tone fill is its own colour (less on glass).',
+} as const;
+export type SurfaceToken = keyof typeof SURFACE_TOKENS;
+
+type Lifts = Record<`sf-lift-${1 | 2 | 3 | 4 | 5}`, string>;
+/** What `elevation="1"` to `"5"` draw on a surface. */
+const lifts = (shadow: (level: 1 | 2 | 3 | 4 | 5) => string): Lifts =>
+  Object.fromEntries(([1, 2, 3, 4, 5] as const).map((n) => [`sf-lift-${n}`, shadow(n)])) as Lifts;
+const elevations = lifts((n) => `var(--pm-elevation-${n})`);
+/** The page colour moved towards the light: a fill that stays readable under muted text on any base colour. */
+const lit = (light: number, dark: number) =>
+  `light-dark(color-mix(in oklab, var(--pm-neu-light, white) ${light}%, var(--pm-sf-page)), color-mix(in oklab, var(--pm-neu-light, white) ${dark}%, var(--pm-sf-page)))`;
 
 /** `k` times the control, as an alpha or any other number. */
 const times = (k: number, control: string) => `calc(${k}*var(${control}, 1))`;
@@ -46,7 +87,30 @@ export const shadowColorDeclarations = (): string[] => [
   `--pm-shadow-color-strong: ${part('var(--pm-shadow-ink)', 24, 60, '--pm-shadow-strength')};`,
 ];
 
+/** A colour at `light` or `dark` percent of itself, the rest transparent: a fill that works on any colour under it. */
+const veil = (colour: string, light: number, dark: number) =>
+  `light-dark(color-mix(in oklab, ${colour} ${light}%, transparent), color-mix(in oklab, ${colour} ${dark}%, transparent))`;
+/** Bars at the edge of the page let a little of what scrolls under them through, softened. */
+const BAR_BLUR = 'blur(var(--pm-blur-md, 12px))';
+const bar = (colour: string) => `color-mix(in oklab, ${colour} 88%, transparent)`;
+const RING = 'inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong)';
+
 const GLASS = 'var(--pm-glass-tint, var(--pm-color-bg-surface))';
+const GLASS_BLUR = 'blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%))';
+const glass = (more: number) => `color-mix(in oklab, ${GLASS} ${more ? `min(100%, calc(var(--pm-glass-opacity, 58%) + ${more}%))` : 'var(--pm-glass-opacity, 58%)'}, transparent)`;
+/** What shows through glass: soft light in the accent and secondary colours behind the page (`glass.backdrop` scales it). */
+const glow = (at: string, colour: string, light: number, dark: number) =>
+  `radial-gradient(ellipse at ${at}, ${part(colour, light, dark, '--pm-glass-backdrop')}, transparent 62%)`;
+const GLASS_PAGE = [
+  glow('8% -6%', 'var(--pm-color-accent-solid)', 34, 40),
+  glow('104% 12%', 'var(--pm-color-secondary-solid)', 28, 34),
+  glow('46% 112%', 'var(--pm-color-accent-solid)', 22, 28),
+].join(', ');
+/**
+ * Neumorphic: everything is made of the page, so the page needs a tone that both a highlight and a shade show on.
+ * Between the canvas and the pressed fill in light mode, the muted fill in dark mode: text keeps its contrast there.
+ */
+const NEU_PAGE = 'var(--pm-neu-base, light-dark(color-mix(in oklab, var(--pm-color-bg-canvas) 35%, var(--pm-color-bg-active)), var(--pm-color-bg-muted)))';
 const EDGE = '--pm-glass-edge';
 const neu = { vector: 'neu' } as const;
 const value = (declaration: string) => declaration.slice(declaration.indexOf(': ') + 2, -1);
@@ -62,81 +126,179 @@ const curve = (amount: string, order: 'out' | 'in') => {
   return `linear-gradient(${awayFromLight('315deg')}, ${order === 'out' ? `${lit}, ${dim}` : `${dim}, ${lit}`})`;
 };
 
-export const surfaceTokens: Record<Surface, Record<string, string>> = {
+/** Values a surface works out for itself before its tokens read them (the neumorphic shadow numbers). */
+const surfaceLocals: Partial<Record<Surface, Record<string, string>>> = {
+  neumorphic: {
+    // Its own shadow numbers: lit from the top left unless a light direction is set.
+    'neu-x': NEU_VECTOR.x,
+    'neu-y': NEU_VECTOR.y,
+    'neu-lit': part('var(--pm-neu-light, white)', 85, 9, '--pm-neu-highlight'),
+    'neu-shade': part('var(--pm-shadow-ink)', 22, 55, '--pm-shadow-strength'),
+  },
+};
+
+export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
   flat: {
+    'sf-page': 'var(--pm-color-bg-canvas)',
+    'sf-page-image': 'none',
     'sf-bg': 'var(--pm-color-bg-surface)',
     'sf-image': 'none',
     'sf-border': 'var(--pm-color-border)',
     'sf-shadow': 'var(--pm-elevation-1)',
     'sf-backdrop': 'none',
+    'sf-opaque': 'var(--pm-color-bg-surface)',
+    'sf-subtle': 'var(--pm-color-bg-subtle)',
+    'sf-well': 'var(--pm-color-bg-muted)',
+    'sf-well-shadow': 'none',
+    'sf-neutral': 'var(--pm-color-neutral-soft)',
+    ...elevations,
+    'sf-hover': 'var(--pm-color-bg-hover)',
+    'sf-active': 'var(--pm-color-bg-active)',
+    'sf-region-bg': bar('var(--pm-color-bg-subtle)'),
+    'sf-region-shadow': 'none',
+    'sf-region-backdrop': BAR_BLUR,
+    'sf-float-bg': 'var(--pm-color-bg-surface)',
+    'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-float-backdrop': 'none',
     'sf-control-bg': 'var(--pm-color-bg-surface)',
     'sf-control-border': 'var(--pm-color-border-strong)',
     'sf-control-shadow': 'none',
+    'sf-raise-bg': 'var(--pm-color-bg-surface)',
     'sf-raise': 'var(--pm-elevation-1)',
     'sf-press': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
   },
   outline: {
+    'sf-page': 'var(--pm-color-bg-canvas)',
+    'sf-page-image': 'none',
     'sf-bg': 'transparent',
     'sf-image': 'none',
     'sf-border': 'var(--pm-color-border-strong)',
     'sf-shadow': 'none',
     'sf-backdrop': 'none',
+    'sf-opaque': 'var(--pm-color-bg-canvas)',
+    'sf-subtle': 'transparent',
+    // Lines only: a track is drawn as its outline.
+    'sf-well': 'transparent',
+    'sf-well-shadow': RING,
+    'sf-neutral': 'var(--pm-color-neutral-soft)',
+    ...elevations,
+    'sf-hover': 'var(--pm-color-bg-hover)',
+    'sf-active': 'var(--pm-color-bg-active)',
+    'sf-region-bg': bar('var(--pm-color-bg-canvas)'),
+    'sf-region-shadow': 'none',
+    'sf-region-backdrop': BAR_BLUR,
+    // Layers above the page always need a fill, whatever the surface.
+    'sf-float-bg': 'var(--pm-color-bg-surface)',
+    'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-float-backdrop': 'none',
     'sf-control-bg': 'transparent',
     'sf-control-border': 'var(--pm-color-border-strong)',
     'sf-control-shadow': 'none',
-    'sf-raise': 'none',
+    'sf-raise-bg': 'var(--pm-color-bg-surface)',
+    // Lines only: nothing is raised. Not `none`, because components put this in a list with other shadows.
+    'sf-raise': '0 0 0 0 transparent',
     'sf-press': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
   },
   gradient: {
+    'sf-page': 'var(--pm-color-bg-canvas)',
+    'sf-page-image': 'none',
     'sf-bg': 'var(--pm-color-bg-surface)',
-    'sf-image':
-      `linear-gradient(var(--pm-gradient-angle, 150deg) in oklab, color-mix(in oklab, var(--pm-gradient-from, var(--pm-color-accent-soft)) calc(75%*var(--pm-gradient-strength, 1)), transparent), transparent 55%, color-mix(in oklab, var(--pm-gradient-to, var(--pm-color-secondary-soft)) calc(70%*var(--pm-gradient-strength, 1)), transparent))`,
+    'sf-image': `linear-gradient(var(--pm-gradient-angle, 150deg) in oklab, color-mix(in oklab, var(--pm-gradient-from, var(--pm-color-accent-soft)) calc(75%*var(--pm-gradient-strength, 1)), transparent), transparent 55%, color-mix(in oklab, var(--pm-gradient-to, var(--pm-color-secondary-soft)) calc(70%*var(--pm-gradient-strength, 1)), transparent))`,
     'sf-border': 'color-mix(in oklab, var(--pm-color-accent-border) 70%, var(--pm-color-border))',
     'sf-shadow': 'var(--pm-elevation-2)',
     'sf-backdrop': 'none',
+    'sf-opaque': 'var(--pm-color-bg-surface)',
+    'sf-subtle': 'var(--pm-color-bg-subtle)',
+    'sf-well': 'var(--pm-color-bg-muted)',
+    'sf-well-shadow': 'none',
+    'sf-neutral': 'var(--pm-color-neutral-soft)',
+    ...elevations,
+    'sf-hover': 'var(--pm-color-bg-hover)',
+    'sf-active': 'var(--pm-color-bg-active)',
+    'sf-region-bg': bar('var(--pm-color-bg-surface)'),
+    'sf-region-shadow': 'var(--pm-elevation-1)',
+    'sf-region-backdrop': BAR_BLUR,
+    'sf-float-bg': 'var(--pm-color-bg-surface)',
+    'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-float-backdrop': 'none',
     'sf-control-bg': 'var(--pm-color-bg-surface)',
     'sf-control-border': 'var(--pm-color-border-strong)',
     'sf-control-shadow': 'none',
+    'sf-raise-bg': 'var(--pm-color-bg-surface)',
     'sf-raise': 'var(--pm-elevation-2)',
     'sf-press': 'var(--pm-elevation-1)',
-    'sf-solid-image':
-      `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.22, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
+    'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.22, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
     'sf-soft-mix': '100%',
   },
   glass: {
-    'sf-bg': `color-mix(in oklab, ${GLASS} var(--pm-glass-opacity, 58%), transparent)`,
+    'sf-page': 'var(--pm-color-bg-canvas)',
+    'sf-page-image': GLASS_PAGE,
+    'sf-bg': glass(0),
     'sf-image': `linear-gradient(${awayFromLight('340deg')} in oklab, ${white(0.5, 0.08, '--pm-glass-sheen')}, oklch(100% 0 0 / 0) 40%)`,
     'sf-border': white(0.6, 0.14, EDGE),
     'sf-shadow': `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-3)`,
-    'sf-backdrop': 'blur(var(--pm-glass-blur, 18px)) saturate(var(--pm-glass-saturation, 170%))',
+    'sf-backdrop': GLASS_BLUR,
+    // What must hide the rows scrolling under it cannot be see-through.
+    'sf-opaque': GLASS,
+    'sf-subtle': veil('var(--pm-color-fg)', 4, 6),
+    'sf-well': veil('var(--pm-color-fg)', 8, 12),
+    'sf-well-shadow': 'none',
+    'sf-neutral': veil('var(--pm-color-fg)', 8, 12),
+    ...lifts((n) => `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-${n})`),
+    'sf-hover': veil('var(--pm-color-fg)', 7, 10),
+    'sf-active': veil('var(--pm-color-fg)', 11, 15),
+    'sf-region-bg': glass(0),
+    'sf-region-shadow': 'var(--pm-elevation-1)',
+    'sf-region-backdrop': GLASS_BLUR,
+    // Menus and dialogs are read over anything: more solid than the glass of a card.
+    'sf-float-bg': glass(28),
+    'sf-float-shadow': `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-4)`,
+    'sf-float-backdrop': GLASS_BLUR,
     // Fields and soft fills are a little more solid than the glass they sit on.
-    'sf-control-bg': `color-mix(in oklab, ${GLASS} calc(var(--pm-glass-opacity, 58%) + 12%), transparent)`,
+    'sf-control-bg': glass(12),
     'sf-control-border': 'var(--pm-color-border-strong)',
     'sf-control-shadow': `inset 0 1px 0 ${white(0.5, 0.06, EDGE)}`,
+    'sf-raise-bg': glass(34),
     'sf-raise': `inset 0 1px 0 oklch(100% 0 0 / ${times(0.25, EDGE)}), var(--pm-elevation-1)`,
     'sf-press': 'none',
     'sf-solid-image': `linear-gradient(${awayFromLight('0deg')}, oklch(100% 0 0 / ${times(0.2, '--pm-glass-sheen')}), oklch(100% 0 0 / 0) 60%)`,
     'sf-soft-mix': 'calc(var(--pm-glass-opacity, 58%) + 14%)',
   },
   neumorphic: {
-    // Its own shadow numbers: lit from the top left unless a light direction is set.
-    'neu-x': NEU_VECTOR.x,
-    'neu-y': NEU_VECTOR.y,
-    'neu-lit': part('var(--pm-neu-light, white)', 85, 6, '--pm-neu-highlight'),
-    'neu-shade': part('var(--pm-shadow-ink)', 22, 55, '--pm-shadow-strength'),
-    'sf-bg': 'var(--pm-color-bg-canvas)',
+    'sf-page': NEU_PAGE,
+    'sf-page-image': 'none',
+    'sf-bg': NEU_PAGE,
     'sf-image': `${curve(`max(0, ${CURVE})`, 'out')}, ${curve(`max(0, 0 - ${CURVE})`, 'in')}`,
     // A visible boundary is kept so components meet WCAG 1.4.11 without relying on shadows.
     'sf-border': 'color-mix(in oklab, var(--pm-color-border) 70%, transparent)',
     'sf-shadow': `${shadowLayer(-8.49, 14, LIT, neu)}, ${shadowLayer(8.49, 16, SHADE, neu)}`,
     'sf-backdrop': 'none',
-    'sf-control-bg': 'var(--pm-color-bg-canvas)',
-    'sf-control-border': 'var(--pm-color-border-strong)',
+    'sf-opaque': NEU_PAGE,
+    'sf-subtle': veil('var(--pm-color-fg)', 3, 5),
+    // A track is pressed into the page.
+    'sf-well': NEU_PAGE,
+    'sf-well-shadow': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
+    // Fills under text go towards the light: a darker one would take muted text under 4.5:1 on this page tone.
+    'sf-neutral': lit(40, 5),
+    'sf-hover': lit(70, 9),
+    'sf-active': veil('var(--pm-color-fg)', 10, 14),
+    // Higher is further from the page: both shadows reach further and blur more.
+    ...lifts((n) => `${shadowLayer(-2.83 * (n + 0.5), 5 + 4 * n, LIT, neu)}, ${shadowLayer(2.83 * (n + 0.5), 6 + 4.5 * n, SHADE, neu)}`),
+    'sf-region-bg': NEU_PAGE,
+    'sf-region-shadow': `${shadowLayer(-4.24, 8, LIT, neu)}, ${shadowLayer(4.24, 10, SHADE, neu)}`,
+    'sf-region-backdrop': 'none',
+    'sf-float-bg': NEU_PAGE,
+    'sf-float-shadow': `${shadowLayer(-8.49, 14, LIT, neu)}, ${shadowLayer(8.49, 16, SHADE, neu)}, var(--pm-elevation-3)`,
+    'sf-float-backdrop': 'none',
+    'sf-control-bg': NEU_PAGE,
+    // The page is a tone darker than the canvas here: the line is a little stronger to stay 3:1 against it.
+    'sf-control-border': 'color-mix(in oklab, var(--pm-color-border-strong) 78%, var(--pm-color-fg))',
     'sf-control-shadow': `${shadowLayer(4.24, 6, SHADE, { ...neu, inset: true })}, ${shadowLayer(-4.24, 6, LIT, { ...neu, inset: true })}`,
+    'sf-raise-bg': NEU_PAGE,
     'sf-raise': `${shadowLayer(-4.24, 8, LIT, neu)}, ${shadowLayer(4.24, 8, SHADE, neu)}`,
     'sf-press': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
     'sf-solid-image': 'none',
@@ -145,25 +307,34 @@ export const surfaceTokens: Record<Surface, Record<string, string>> = {
 };
 
 export function surfaceDeclarations(surface: Surface): string[] {
-  return Object.entries(surfaceTokens[surface]).map(([k, v]) => `--pm-${k}: ${v};`);
+  return Object.entries({ ...surfaceLocals[surface], ...surfaceTokens[surface] }).map(([k, v]) => `--pm-${k}: ${v};`);
 }
 
-/** CSS for all `[data-surface]` selectors plus accessibility fallbacks. */
-export function surfacesCss(): string {
+/**
+ * CSS for all `[data-surface]` selectors plus accessibility fallbacks.
+ *
+ * A named theme inside a surface draws that surface again with its own colours (surface tokens are worked out where
+ * they are declared), unless the theme names a surface of its own (`ownSurface`: those theme names).
+ */
+export function surfacesCss(ownSurface: readonly string[] = []): string {
+  const themed = `[data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')})`;
   const blocks = SURFACES.map(
-    (s) => `:root[data-surface="${s}"], [data-surface="${s}"] {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
+    (s) => `:root[data-surface="${s}"], [data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
   );
   // A style control set where a surface is set (or above it) changes the shadows there: they are worked out again.
   const shadows = `:root[data-surface], [data-surface] {\n  ${[...shadowColorDeclarations(), ...shadowDeclarations()].join('\n  ')}\n}`;
+  // What people asked their system for comes last and wins wherever a surface or a theme is declared: the id that
+  // no element has only lifts these rules above every selector before them.
+  const everywhere = ':is(:root, [data-surface], [data-theme]):not(#_)';
   return `${shadows}\n${blocks.join('\n')}
 /* Glass fallbacks: opaque when blur is unsupported or the user prefers less transparency. */
 @supports not (backdrop-filter: blur(1px)) {
-  [data-surface="glass"], :root { --pm-glass-opacity: 96%; }
+  ${everywhere} { --pm-glass-opacity: 96%; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root, [data-surface] { --pm-glass-opacity: 96%; --pm-sf-backdrop: none; }
+  ${everywhere} { --pm-glass-opacity: 96%; --pm-sf-backdrop: none; --pm-sf-float-backdrop: none; }
 }
 @media (prefers-contrast: more) {
-  :root, [data-surface] { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); }
+  ${everywhere} { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); }
 }`;
 }

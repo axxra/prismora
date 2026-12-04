@@ -6,11 +6,15 @@
    * Fills its parent; the page decides the frame's size and chrome.
    */
   import type { PreviewOptions, PropValues } from '$lib/preview';
+  import { useSiteSurface } from '$lib/site-surface.svelte';
 
   let { src, title, options, values }: { src: string; title: string; options: PreviewOptions; values?: PropValues } = $props();
 
   let frame: HTMLIFrameElement | undefined = $state();
   let loaded = $state(false);
+  // A preview that names no surface has the site's: the frame is a document of its own and has to be told.
+  const site = useSiteSurface();
+  const shown = $derived({ ...options, surface: options.surface || site.current });
 
   function apply() {
     const root = frame?.contentDocument?.documentElement;
@@ -18,16 +22,16 @@
     root.dataset.mode = options.mode;
     root.dataset.theme = options.theme;
     for (const k of ['surface', 'radius', 'density'] as const) {
-      if (options[k]) root.setAttribute(`data-${k}`, options[k]); else root.removeAttribute(`data-${k}`);
+      if (shown[k]) root.setAttribute(`data-${k}`, shown[k]); else root.removeAttribute(`data-${k}`);
     }
     // Templates opt into native patterns on their own app shell; "web" switches them off everywhere.
     root.setAttribute('mobile', options.mobile === 'native' ? '' : 'false');
     for (const el of root.querySelectorAll('[mobile]')) el.setAttribute('mobile', options.mobile === 'native' ? '' : 'false');
     // The preview keeps the options too, and re-applies them when its own links swap the page.
-    frame?.contentWindow?.postMessage({ type: 'pm-preview-options', options: { ...options } }, location.origin);
+    frame?.contentWindow?.postMessage({ type: 'pm-preview-options', options: { ...shown } }, location.origin);
     if (values) frame?.contentWindow?.postMessage({ type: 'pm-preview-props', props: { ...values } }, location.origin);
   }
-  $effect(() => { void [options.mode, options.theme, options.surface, options.radius, options.density, options.mobile, options.state, JSON.stringify(values)]; apply(); });
+  $effect(() => { void [options.mode, options.theme, shown.surface, options.radius, options.density, options.mobile, options.state, JSON.stringify(values)]; apply(); });
   // The preview says when it has hydrated (after the iframe's load event): send the options again then.
   $effect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -46,7 +50,7 @@
 </div>
 
 <style>
-  .preview { position: relative; inline-size: 100%; block-size: 100%; background: var(--pm-color-bg-canvas); }
+  .preview { position: relative; inline-size: 100%; block-size: 100%; background: var(--pm-sf-page); }
   iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
   .wait { position: absolute; inset: 0; border-radius: 0; }
   .preview:not([data-loaded]) iframe { visibility: hidden; }

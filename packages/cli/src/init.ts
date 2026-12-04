@@ -8,13 +8,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/color';
-import { buildThemeCss, noFlashScript, type ThemeConfig } from '@prismora/theme';
+import { DEFAULT_THEME, SURFACES, buildThemeCss, noFlashScript, type Surface, type ThemeConfig } from '@prismora/theme';
 import type { Framework } from '@prismora/elements/catalog';
 import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
 import { type Choice, Prompter } from './prompt';
 
 export type Kind = 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
-type Surface = NonNullable<ThemeConfig['surface']>;
 export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm';
 
 export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[]; fw: Framework; wrapper?: string }> = {
@@ -37,7 +36,7 @@ export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[];
   html: { label: 'Plain HTML (no bundler)', fw: 'html' },
 };
 /** Meta-frameworks first: a Next app also depends on react. */
-const DETECT_ORDER: Kind[] = ['sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
+export const DETECT_ORDER: Kind[] = ['sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
 export const isKind = (v: string): v is Kind => v in KINDS;
 
 /** prismora.json, written by init: what later commands (add, theme build, doctor, update) need to know. */
@@ -215,16 +214,16 @@ export function defaultCssPath(p: Project, kind: Kind) {
   }
 }
 
+/** The theme a new project starts from is the system's own default (it sets all four). */
+const THEME = DEFAULT_THEME as ThemeConfig & { seed: string; surface: Surface; radius: RadiusPreset; density: Density };
+
 /** Defaults for init. A project that was set up before keeps what prismora.json recorded (framework, CSS path, …). */
 export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): InitOptions {
   const s = p.settings;
   const kind = given.kind ?? (s.framework && isKind(s.framework) ? s.framework : p.kind);
   return {
     kind,
-    seed: '#7c5cff',
-    surface: 'flat',
-    radius: 'rounded',
-    density: 'comfortable',
+    seed: THEME.seed, surface: THEME.surface, radius: THEME.radius, density: THEME.density,
     font: s.font ?? (kind === 'html' ? 'system' : 'inter'),
     mode: s.mode ?? 'system',
     mobile: s.mobile ?? 'native',
@@ -239,13 +238,15 @@ export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): In
 
 /* ------------------------------------------------------------------ questions */
 
-const SURFACES: Choice<Surface>[] = [
-  { value: 'flat', label: 'Flat', hint: 'solid fills, hairline borders' },
-  { value: 'outline', label: 'Outline', hint: 'transparent fills, strong borders' },
-  { value: 'gradient', label: 'Gradient', hint: 'soft colour gradients' },
-  { value: 'glass', label: 'Glass', hint: 'translucent, blurred backdrop' },
-  { value: 'neumorphic', label: 'Neumorphic', hint: 'soft extruded shadows' },
-];
+/** One line per surface: a new surface without one is a type error. */
+const SURFACE_HINTS: Record<Surface, { label: string; hint: string }> = {
+  flat: { label: 'Flat', hint: 'solid fills, hairline borders' },
+  outline: { label: 'Outline', hint: 'transparent fills, strong borders' },
+  gradient: { label: 'Gradient', hint: 'soft colour gradients' },
+  glass: { label: 'Glass', hint: 'translucent, blurred backdrop' },
+  neumorphic: { label: 'Neumorphic', hint: 'soft extruded shadows' },
+};
+const SURFACE_CHOICES: Choice<Surface>[] = SURFACES.map((value) => ({ value, ...SURFACE_HINTS[value] }));
 
 export const validSeed = (v: string) => {
   try { parseColor(v); return undefined; } catch { return 'Enter a colour such as #7c5cff, rgb(124 92 255) or oklch(0.62 0.21 285).'; }
@@ -259,7 +260,7 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   // The project already has a theme config: colour, surface, corners and density come from it, so they are not asked.
   const keep = !!p.themeFile;
   const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed }));
-  const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACES, d.surface));
+  const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACE_CHOICES, d.surface));
   const radius = given.radius ?? (keep ? d.radius : await prompt.select('Corners', (Object.keys(RADIUS_PRESETS) as RadiusPreset[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.radius));
   const density = given.density ?? (keep ? d.density : await prompt.select('Density', (Object.keys(DENSITY_PRESETS) as Density[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.density));
   const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);

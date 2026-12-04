@@ -5,7 +5,7 @@
   :where(.pm-fab) {
     position: fixed; z-index: 30;
     inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + env(safe-area-inset-bottom, 0px)); inset-inline-end: var(--pm-fab-offset, var(--pm-space-6));
-    min-inline-size: 3.5rem; min-block-size: 3.5rem; border-radius: 999px; box-shadow: var(--pm-elevation-4);
+    min-inline-size: 3.5rem; min-block-size: 3.5rem; border-radius: 999px; box-shadow: var(--pm-sf-float-shadow);
   }
   :where(.pm-fab[data-position="start"]) { inset-inline: var(--pm-fab-offset, var(--pm-space-6)) auto; }
   :where(.pm-fab[data-position="center"]) { inset-inline: 50% auto; translate: -50% 0; }
@@ -31,11 +31,11 @@
      queries, a shadow appears only once it is actually stuck. */
   :where(.pm-sticky) {
     position: sticky; inset-block-start: var(--pm-sticky-offset, 0); z-index: 10; container-type: scroll-state;
-    background: var(--pm-sticky-bg, var(--pm-color-bg-surface));
+    background: var(--pm-sticky-bg, var(--pm-sf-opaque));
     &:where([data-edge="bottom"]) { inset-block: auto var(--pm-sticky-offset, 0); }
   }
-  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); } }
-  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); } }
+  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, the shadow says "content is scrolling under this" on every surface */ } }
+  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, as above */ } }
 
   /* ---------- Countdown ---------- */
   :where(.pm-countdown) {
@@ -83,7 +83,7 @@
 
   /* ---------- Disclosure: native <details class="pm-details"> ---------- */
   :where(.pm-details) {
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
     & > :where(summary) {
       display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); min-block-size: 2.75rem; padding: var(--pm-space-2) var(--pm-space-4);
       cursor: pointer; list-style: none; font-weight: var(--pm-font-weight-medium); border-radius: inherit;
@@ -104,9 +104,9 @@
   /* ---------- Choice cards: radios and checkboxes as selectable cards ---------- */
   :where(.pm-check-label[data-card]) {
     display: flex; align-items: flex-start; gap: var(--pm-space-3); padding: var(--pm-space-3) var(--pm-space-4);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
     transition: border-color var(--pm-duration-fast), background-color var(--pm-duration-fast);
-    &:hover { background: var(--pm-color-bg-hover); }
+    &:hover { background: var(--pm-sf-hover); }
     &:has(:checked) { border-color: var(--pm-tone-solid); background: var(--pm-tone-soft); box-shadow: inset 0 0 0 1px var(--pm-tone-solid); }
     &:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &:has(:disabled) { opacity: 0.6; }

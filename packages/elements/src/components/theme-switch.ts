@@ -4,13 +4,15 @@ import buttonCss from '../styles/button';
 import segmentedCss from '../styles/segmented';
 
 type Mode = 'light' | 'dark' | 'system';
-interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
+export interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
 
 const ICONS: Record<Mode, string> = {
   light: 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   dark: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   system: 'M4 5h16v11H4zM9 20h6M12 16v4',
 };
+
+export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
 
 /**
  * Light / dark / system switch.
@@ -20,10 +22,10 @@ const ICONS: Record<Mode, string> = {
  *
  * `variant="toggle"` is one button that flips between light and dark; the default shows all three choices.
  * @tag pm-theme-switch
- * @fires pm-change - The mode changed. detail: { mode }
+ * @fires pm-change - The mode changed.
  * @example <pm-theme-switch></pm-theme-switch>
  */
-export class PmThemeSwitch extends PmElement {
+export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override componentName = 'theme-switch';
   static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -94,3 +96,9 @@ export class PmThemeSwitch extends PmElement {
 }
 
 defineElement('pm-theme-switch', PmThemeSwitch);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-theme-switch': PmThemeSwitch;
+  }
+}

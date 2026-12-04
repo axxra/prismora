@@ -1,9 +1,14 @@
 // Bundles @prismora/elements for browsers (ESM). Lit is kept external for npm consumers
 // and bundled into a standalone CDN-style build for plain HTML.
-import { readdirSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '../packages/elements');
+// Lit ships a development build (checks and a console warning) and a production one. The bundler takes the
+// development one unless the process was started with NODE_ENV=production: `bun run build:elements` does that,
+// and the check below fails the build when it was not.
+// Chunk names carry a hash of their content: without this every build left its old chunks behind (117 MB after a week).
+rmSync(join(root, 'dist'), { recursive: true, force: true });
 const shared = { target: 'browser' as const, format: 'esm' as const, minify: true, sourcemap: 'linked' as const };
 
 const npm = await Bun.build({
@@ -29,6 +34,7 @@ const standalone = await Bun.build({
   plugins: [{ name: 'no-lazy-elements', setup(build) { build.onLoad({ filter: /[\\/]ai[\\/]load\.ts$/ }, () => ({ contents: 'export const need = () => {};', loader: 'ts' })); } }],
 });
 for (const r of [npm, standalone]) if (!r.success) { console.error(r.logs); process.exit(1); }
+if ((await Bun.file(join(root, 'dist/prismora.standalone.js')).text()).includes('Lit is in dev mode')) throw new Error('prismora.standalone.js holds the development build of Lit: run this with NODE_ENV=production (bun run build:elements)');
 const size = (await Bun.file(join(root, 'dist/prismora.standalone.js')).arrayBuffer()).byteLength;
 const gz = Bun.gzipSync(new Uint8Array(await Bun.file(join(root, 'dist/prismora.standalone.js')).arrayBuffer())).length;
 console.log(`elements: standalone ${(size / 1024).toFixed(1)} KB (${(gz / 1024).toFixed(1)} KB gzip)`);

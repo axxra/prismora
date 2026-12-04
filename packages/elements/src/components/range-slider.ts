@@ -4,6 +4,12 @@ import { PmElement, defineElement, nextId } from '../base';
 import { FieldValidity } from '../field-validity';
 import fieldCss from '../styles/field';
 import rangeSliderCss from '../styles/range-slider';
+import { elementLocale } from '../locale';
+
+export interface PmRangeSliderEvents {
+  'pm-input': { value: string; low: number; high: number };
+  'pm-change': { value: string; low: number; high: number };
+}
 
 /**
  * Two-thumb range slider (price filters, time windows).
@@ -11,11 +17,11 @@ import rangeSliderCss from '../styles/range-slider';
  * Value is "low,high"; with `name` both numbers are submitted under that name. Thumbs never cross and keep `min-gap`
  * apart. Each thumb is a native range input (full keyboard support), labelled "Minimum …" / "Maximum …".
  * @tag pm-range-slider
- * @fires pm-input - While dragging. detail: { value, low, high }
- * @fires pm-change - When committed. detail: { value, low, high }
+ * @fires pm-input - While dragging.
+ * @fires pm-change - When committed.
  * @example <pm-range-slider label="Price" min="0" max="500" value="100,350" step="10" show-value></pm-range-slider>
  */
-export class PmRangeSlider extends PmElement {
+export class PmRangeSlider extends PmElement<PmRangeSliderEvents> {
   static override componentName = 'range-slider';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, rangeSliderCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
@@ -84,7 +90,7 @@ export class PmRangeSlider extends PmElement {
     const [lo, hi] = this.#pair();
     const span = this.max - this.min || 1;
     const p = (n: number) => ((n - this.min) / span) * 100;
-    const fmt = (n: number) => `${n.toLocaleString(this.closest('[lang]')?.getAttribute('lang') ?? undefined)}${this.unit ?? ''}`;
+    const fmt = (n: number) => `${n.toLocaleString(elementLocale(this))}${this.unit ?? ''}`;
     const labelId = `${this.#id}-l`;
     const thumb = (which: 0 | 1) => html`<input type="range" class="pm-range-input" part=${which ? 'thumb-high' : 'thumb-low'} min=${this.min} max=${this.max} step=${this.step}
       .value=${live(String(which ? hi : lo))} ?disabled=${this.disabled}
@@ -107,3 +113,9 @@ export class PmRangeSlider extends PmElement {
 }
 
 defineElement('pm-range-slider', PmRangeSlider);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-range-slider': PmRangeSlider;
+  }
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { ROLES } from '@prismora/color';
   let { uid = 'sc' }: { uid?: string } = $props();
-  const tones = ['accent', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'];
+  const tones = ROLES;
 </script>
 
 <div class="ex-show">

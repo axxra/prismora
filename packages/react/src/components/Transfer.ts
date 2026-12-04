@@ -2,15 +2,16 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTransfer } from '@prismora/elements/transfer';
 import { createComponent } from '../create-component';
 
 /** Transfer list: move items between "available" and "selected" (assign permissions, pick table columns). — `<pm-transfer>` */
 export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Every item that can be chosen. */
-  options?: unknown[];
+  options?: NonNullable<PmTransfer['options']>;
   /** Values of the selected items, in the order they were added. */
-  value?: string[];
+  value?: NonNullable<PmTransfer['value']>;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Accessible name (and visible label where the component shows one). */
@@ -39,7 +40,7 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'), 'sourceLabel targetLabel');

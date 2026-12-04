@@ -6,13 +6,15 @@ import ratingCss from '../styles/rating';
 
 const STAR = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg>`;
 
+export interface PmRatingEvents { 'pm-change': { value: number } }
+
 /**
  * Star rating. Radio-group keyboard behaviour; form-associated; `readonly` for display.
  * @tag pm-rating
- * @fires pm-change - Value changed. detail: { value }
+ * @fires pm-change - Value changed.
  * @example <pm-rating label="Rate this product" value="4"></pm-rating>
  */
-export class PmRating extends PmElement {
+export class PmRating extends PmElement<PmRatingEvents> {
   static override componentName = 'rating';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } :host([hidden]) { display: none; } .pm-field { justify-items: start; }`];
@@ -86,3 +88,9 @@ export class PmRating extends PmElement {
 }
 
 defineElement('pm-rating', PmRating);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-rating': PmRating;
+  }
+}

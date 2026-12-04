@@ -13,7 +13,7 @@ export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   max?: number;
   /** Visible label and accessible name. */
   label?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** `linear` (default) or `circular`. */
   variant?: 'linear' | 'circular';

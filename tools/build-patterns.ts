@@ -17,7 +17,7 @@ const out = join(dir, 'sources.ts');
 const exported = Object.keys((JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports);
 
 /** `../../toast` → `@prismora/elements/toast`; type imports → `@prismora/elements`; files of the same template stay relative. */
-export function rewriteImports(code: string, file: string): string {
+function rewriteImports(code: string, file: string): string {
   return code.replace(/^(import\s+(type\s+)?[^'"\n]*from\s+)(['"])([^'"\n]+)\3/gm, (all, head: string, typeOnly: string | undefined, quote: string, spec: string) => {
     if (!spec.startsWith('.')) return all;
     if (spec.startsWith('./')) return all;
@@ -31,7 +31,7 @@ export function rewriteImports(code: string, file: string): string {
 }
 
 /** Type annotations removed, everything else (comments, layout) kept as far as the compiler allows. */
-export function toJs(code: string): string {
+function toJs(code: string): string {
   // The file's opening comment sits on a type import the compiler removes: keep it apart.
   const head = code.match(/^\/\*\*[\s\S]*?\*\/\n/)?.[0] ?? '';
   // The compiler drops blank lines: mark them, then put them back.

@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, SafeHTMLElement, defineElement } from '../base';
+import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
 import { closeTopLayer } from '../top-layer';
 import commandCss from '../styles/command';
@@ -7,6 +8,7 @@ import dialogCss from '../styles/dialog';
 import kbdCss from '../styles/kbd';
 import listboxCss from '../styles/listbox';
 import overlayCss from '../styles/overlay';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 export interface CommandItem {
   value: string;
@@ -37,7 +39,13 @@ export function commandScore(item: CommandItem, query: string): number {
   return k === q.length ? 1 : 0;
 }
 
-const isMac = () => /Mac|iP(hone|ad|od)/.test(globalThis.navigator?.platform ?? '');
+export interface PmCommandEvents {
+  'pm-select': { value: string; item: CommandItem };
+  'pm-open': void;
+  'pm-close': void;
+  'pm-load': { query: string; items: CommandItem[] };
+  'pm-load-error': { query: string; error: unknown };
+}
 
 /**
  * Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.
@@ -50,14 +58,14 @@ const isMac = () => /Mac|iP(hone|ad|od)/.test(globalThis.navigator?.platform ?? 
  * Local commands still match instantly; server results follow under their own group (`results-group`), debounced,
  * with loading and error (Retry) states.
  * @tag pm-command
- * @fires pm-select - An item was chosen. detail: { value, item }
+ * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
- * @fires pm-load - Server results arrived. detail: { query, items }
- * @fires pm-load-error - A server search failed. detail: { query, error }
+ * @fires pm-load - Server results arrived.
+ * @fires pm-load-error - A server search failed.
  * @example <pm-command><pm-command-item value="new" group="Actions" shortcut="⌘ N">New project</pm-command-item><pm-command-item value="settings" group="Pages" href="/settings">Settings</pm-command-item></pm-command>
  */
-export class PmCommand extends PmElement {
+export class PmCommand extends PmElement<PmCommandEvents> {
   static override componentName = 'command';
   static override styles = [...PmElement.styles, overlayCss, dialogCss, listboxCss, kbdCss, commandCss, css`:host { display: contents; }`];
   static override properties: PropertyDeclarations = {
@@ -286,4 +294,14 @@ export class PmCommand extends PmElement {
 export class PmCommandItem extends SafeHTMLElement {}
 
 defineElement('pm-command', PmCommand);
+const COMMAND_ITEM_ATTRS = { value: String, group: String, keywords: String, shortcut: String, href: String, disabled: Boolean } as const;
+export interface PmCommandItem extends AttributeProps<typeof COMMAND_ITEM_ATTRS> {}
+attributeProperties(PmCommandItem, COMMAND_ITEM_ATTRS);
 defineElement('pm-command-item', PmCommandItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-command': PmCommand;
+    'pm-command-item': PmCommandItem;
+  }
+}

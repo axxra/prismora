@@ -208,6 +208,41 @@ CASES.push(
       expect(s).toContain('<head>\n        <script dangerouslySetInnerHTML={noFlashScript} />');
     },
   },
+  {
+    kind: 'preact',
+    files: { 'package.json': pkg({ preact: '10' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': "import { render } from 'preact';\n" },
+    expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.tsx', 'src/prismora.theme.css'],
+    check: (d) => {
+      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { render } from 'preact';\n");
+      expect(read(d, 'index.html')).toContain('<script data-prismora>');
+      // Preact takes the React wrappers (its Vite preset aliases react to preact/compat).
+      expect(init(d, ['--dry-run']).packages).toContain('@prismora/react');
+    },
+  },
+  {
+    kind: 'svelte',
+    // Svelte with Vite, no SvelteKit: wired through src/main.ts and index.html, not a layout.
+    files: { 'package.json': pkg({ svelte: '5' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.ts': "import { mount } from 'svelte';\nimport './app.css';\n" },
+    expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.ts', 'src/prismora.theme.css'],
+    check: (d) => {
+      expect(read(d, 'src/main.ts')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { mount } from 'svelte';\n");
+      expect(read(d, 'index.html')).toContain('<script data-prismora>');
+      expect(existsSync(join(d, 'src/routes/+layout.svelte'))).toBe(false);
+      expect(init(d, ['--dry-run']).packages).toContain('@prismora/svelte');
+    },
+  },
+  {
+    kind: 'lit',
+    // The Vite starter's entry is the element itself.
+    files: { 'package.json': pkg({ lit: '3' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/my-element.ts': "import { LitElement } from 'lit';\n" },
+    expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/my-element.ts', 'src/prismora.theme.css'],
+    check: (d) => {
+      expect(read(d, 'src/my-element.ts')).toContain("import './prismora.theme.css';\nimport '@prismora/elements/define';\nimport { LitElement } from 'lit';\n");
+      expect(read(d, 'index.html')).toContain('<html lang="en" mobile>');
+      // No wrapper package: Lit uses the elements themselves.
+      expect(init(d, ['--dry-run']).packages.filter((n) => /react|vue|svelte|solid|angular/.test(n))).toEqual([]);
+    },
+  },
 );
 
 describe('prismora init', () => {
@@ -292,6 +327,26 @@ describe('prismora init', () => {
       expect(r.code).toBe(1);
       expect(r.err).toContain(msg);
     }
+  });
+
+  test('theme generate takes only values a theme can have', () => {
+    const dir = project('bad-theme', {});
+    for (const [args, msg] of [
+      [['--surface', 'shiny'], '--surface must be one of flat, outline, gradient, glass, neumorphic'],
+      [['--radius', 'huge'], '--radius must be one of'],
+      [['--density', 'tiny'], '--density must be one of'],
+      [['--motion', 'wild'], '--motion must be one of'],
+      [['--harmony', 'jazz'], '--harmony must be one of'],
+      [['--contrast', 'most'], '--contrast must be one of normal, more'],
+      [['--secondary', 'nope'], '--secondary: Enter a colour'],
+    ] as const) {
+      const r = cli(dir, ['theme', 'generate', '--seed', '#3366ff', ...args]);
+      expect(r.code, args.join(' ')).toBe(1);
+      expect(r.err).toContain(msg);
+    }
+    const ok = cli(dir, ['theme', 'generate', '--seed', '#3366ff', '--surface', 'glass', '--motion', 'reduced', '--harmony', 'triadic', '--contrast', 'more']);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain('--pm-color-accent');
   });
 
   test('keeps an existing theme config and AGENTS.md content', () => {

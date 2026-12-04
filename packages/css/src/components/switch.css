@@ -2,8 +2,8 @@
 @layer pm.components {
   /* ---------- Switch: <input type="checkbox" switch role="switch" class="pm-switch"> ---------- */
   :where(.pm-switch) {
-    --_w: calc(2.5rem * var(--pm-density, 1));
-    --_h: calc(1.4rem * var(--pm-density, 1));
+    --_w: calc(var(--pm-switch-width, 2.5rem) * var(--pm-density, 1));
+    --_h: calc(var(--pm-switch-height, 1.4rem) * var(--pm-density, 1));
     --_pad: 3px;
     --_thumb: calc(var(--_h) - var(--_pad) * 2 - 2px);
     appearance: none;
@@ -12,10 +12,10 @@
     inline-size: var(--_w);
     block-size: var(--_h);
     margin: 0;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border, var(--pm-color-border-strong));
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     border-radius: 999px;
-    background: var(--pm-color-bg-active);
-    box-shadow: var(--pm-sf-control-shadow, none);
+    background: var(--pm-sf-active);
+    box-shadow: var(--pm-sf-control-shadow);
     cursor: pointer;
     transition: background-color var(--pm-duration-normal) var(--pm-ease-standard), border-color var(--pm-duration-normal);
 
@@ -27,20 +27,20 @@
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
       border-radius: 50%;
-      background: var(--pm-color-bg-surface);
+      background: var(--pm-sf-raise-bg);
       /* Thumb outline keeps ≥ 3:1 against the off track */
-      box-shadow: 0 0 0 1px var(--pm-color-border-strong), var(--pm-sf-raise, var(--pm-elevation-1));
+      box-shadow: 0 0 0 1px var(--pm-color-border-strong), var(--pm-sf-raise);
       @media (prefers-reduced-motion: no-preference) {
         transition: translate var(--pm-duration-moderate) var(--pm-ease-spring);
       }
     }
     &:checked {
-      background: var(--pm-sf-solid-image, none), var(--pm-tone-solid);
+      background: var(--pm-sf-solid-image), var(--pm-tone-solid);
       border-color: var(--pm-tone-solid);
       &::before {
         translate: calc(var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) 0;
         background: var(--pm-tone-on-solid);
-        box-shadow: var(--pm-elevation-1);
+        box-shadow: var(--pm-sf-raise);
       }
       &:dir(rtl)::before { translate: calc((var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) * -1) 0; }
     }

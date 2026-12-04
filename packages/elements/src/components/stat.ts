@@ -33,11 +33,12 @@ export class PmStat extends PmElement {
   override render() {
     const trend = this.trend ?? (this.delta?.trim().startsWith('-') || this.delta?.trim().startsWith('−') ? 'down' : this.delta ? 'up' : 'neutral');
     const words = { up: 'increase', down: 'decrease', neutral: 'no change' } as const;
+    // A number keeps its own order on a right-to-left page: "+12.5%" was drawn as "12.5%+", "$48.2k" as "48.2k$".
     return html`<div class="pm-stat" part="base" data-size=${this.size ?? nothing}>
       <span class="pm-stat-label" part="label"><slot name="icon">${namedIcon(this.icon)}</slot>${this.label}</span>
-      <span class="pm-stat-value" part="value">${this.value}</span>
+      <span class="pm-stat-value" part="value"><bdi>${this.value}</bdi></span>
       <span class="pm-stat-footer">
-        ${this.delta ? html`<span class="pm-stat-delta" part="delta" data-trend=${trend} ?data-inverse=${!!this.inverse}><span class="pm-visually-hidden">${words[trend]} of </span>${this.delta}</span>` : nothing}
+        ${this.delta ? html`<span class="pm-stat-delta" part="delta" data-trend=${trend} ?data-inverse=${!!this.inverse}><span class="pm-visually-hidden">${words[trend]} of </span><bdi>${this.delta}</bdi></span>` : nothing}
         ${this.description ? html`<span>${this.description}</span>` : nothing}
         <slot></slot>
       </span>
@@ -46,3 +47,9 @@ export class PmStat extends PmElement {
 }
 
 defineElement('pm-stat', PmStat);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-stat': PmStat;
+  }
+}

@@ -16,10 +16,10 @@ export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   /** Highest count shown before "+" (default 99). */
   max?: number;
   /** Keep the count badge at 0. */
-  'show-zero'?: boolean;
+  showZero?: boolean;
   /** What the count means for screen readers; `{count}` is filled in ("{count} unread"). */
-  'count-label'?: string;
+  countLabel?: string;
 
   children?: React.ReactNode;
 }
-export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, () => import('@prismora/elements/tabs'));
+export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, () => import('@prismora/elements/tabs'), 'showZero countLabel');

@@ -155,8 +155,10 @@
       margin-inline: calc(-1 * var(--pm-space-4));
       padding: var(--pm-space-3) var(--pm-space-4) max(var(--pm-space-3), var(--pm-safe-bottom, 0px) - var(--pm-bottom-inset, 0px));
       border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
-      background: color-mix(in oklab, var(--pm-color-bg-surface) 90%, transparent);
-      backdrop-filter: blur(var(--pm-blur-md, 12px));
+      background: var(--pm-sf-image), var(--pm-sf-region-bg);
+      box-shadow: var(--pm-sf-region-shadow);
+      backdrop-filter: var(--pm-sf-region-backdrop);
+      -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
       & > * { flex: 1 1 0; }
     }
   }

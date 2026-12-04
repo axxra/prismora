@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTreeItem } from '@prismora/elements/tree';
 import { createComponent } from '../create-component';
 
@@ -35,7 +36,7 @@ export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmToggle?: (event: CustomEvent) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmTreeItem, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const TreeItem = /* @__PURE__ */ createComponent<PmTreeItem, TreeItemProps>('pm-tree-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/tree'));

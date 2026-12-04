@@ -24,3 +24,9 @@ export class PmBadge extends PmElement {
 }
 
 defineElement('pm-badge', PmBadge);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-badge': PmBadge;
+  }
+}

@@ -2,6 +2,8 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 
+export interface PmCountdownEvents { 'pm-complete': void }
+
 /**
  * Countdown to a date and time (a launch, an offer ending, a session expiring).
  *
@@ -12,7 +14,7 @@ import helpersCss from '../styles/helpers';
  * @fires pm-complete - The target time was reached.
  * @example <pm-countdown to="2027-01-01T00:00:00Z" label="Launch in"></pm-countdown>
  */
-export class PmCountdown extends PmElement {
+export class PmCountdown extends PmElement<PmCountdownEvents> {
   static override componentName = 'countdown';
   static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { to: {}, label: {}, size: { reflect: true }, variant: { reflect: true }, units: {}, _now: { state: true } };
@@ -66,3 +68,9 @@ export class PmCountdown extends PmElement {
 }
 
 defineElement('pm-countdown', PmCountdown);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-countdown': PmCountdown;
+  }
+}

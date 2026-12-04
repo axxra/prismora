@@ -9,6 +9,7 @@ import colorPickerCss from '../styles/color-picker';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import { PmFormControl } from './form-control';
+import { inheritedBoolean } from '../attribute-properties';
 
 export interface Hsva { h: number; s: number; v: number; a: number }
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -67,9 +68,12 @@ export class PmColorPicker extends PmFormControl {
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
   static override properties: PropertyDeclarations = {
+    mobile: { reflect: true, converter: inheritedBoolean },
     alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: {}, placeholder: {},
     _open: { state: true }, _hsva: { state: true }, _text: { state: true },
   };
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
+  declare mobile?: boolean;
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */
   declare alpha: boolean;
   /** Render the panel inline instead of in a popup. */
@@ -247,3 +251,9 @@ export class PmColorPicker extends PmFormControl {
 }
 
 defineElement('pm-color-picker', PmColorPicker);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-color-picker': PmColorPicker;
+  }
+}

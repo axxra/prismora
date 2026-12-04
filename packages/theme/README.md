@@ -29,6 +29,11 @@ Each one is also a custom property (`--pm-shadow-depth`, `--pm-light-angle`, …
 `data-surface`, and `STYLE_CONTROLS` lists them all with label, range, step and default, to build your own sliders.
 [All controls](https://prismora.design/docs/surfaces#controls).
 
+A surface is a set of role tokens (`--pm-sf-page`, `--pm-sf-bg`, `--pm-sf-region-bg`, `--pm-sf-float-bg`,
+`--pm-sf-hover` and the rest), and every component and the app shell paint only with them, so one attribute
+changes the whole app. `SURFACE_TOKENS` lists the roles; `Record<SurfaceToken, string>` types a surface of your
+own. [The roles](https://prismora.design/docs/surfaces#contract).
+
 Build it with `npx @prismora/cli theme build`. In the browser:
 
 ```ts

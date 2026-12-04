@@ -2,7 +2,7 @@
 @layer pm.components {
   /* ---------- Checkbox & radio (native inputs, custom-drawn for every surface) ---------- */
   :where(.pm-checkbox, .pm-radio) {
-    --_size: calc(1.125rem * var(--pm-density, 1));
+    --_size: calc(var(--pm-check-size, 1.125rem) * var(--pm-density, 1));
     appearance: none;
     flex: none;
     display: inline-grid;
@@ -10,10 +10,10 @@
     inline-size: var(--_size);
     block-size: var(--_size);
     margin: 0;
-    border: 1.5px solid var(--pm-sf-control-border, var(--pm-color-border-strong));
+    border: 1.5px solid var(--pm-sf-control-border);
     border-radius: var(--pm-radius-xs);
-    background: var(--pm-sf-control-bg, var(--pm-color-bg-surface));
-    box-shadow: var(--pm-sf-control-shadow, none);
+    background: var(--pm-sf-control-bg);
+    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-tone-on-solid);
     cursor: pointer;
     vertical-align: middle;
@@ -58,6 +58,13 @@
     cursor: pointer;
     &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }
   }
+  /* Read-only: the choice shows and cannot be changed. */
+  :where([data-readonly]) :where(.pm-check-label), :where(.pm-checkbox, .pm-radio, .pm-switch)[aria-readonly="true"] { cursor: default; }
+  /* Sizes, on the label (box and text together) or on the input alone. */
+  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="sm"] { --pm-check-size: 1rem; --pm-switch-width: 2rem; --pm-switch-height: 1.15rem; }
+  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="lg"] { --pm-check-size: 1.3125rem; --pm-switch-width: 3rem; --pm-switch-height: 1.65rem; }
+  :where(.pm-check-label)[data-size="sm"] { gap: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
+  :where(.pm-check-label)[data-size="lg"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-md); }
   /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
   :where(.pm-hint) { margin-block-start: var(--pm-space-1); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) {

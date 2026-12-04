@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSelect } from '@prismora/elements/select';
 import { createComponent } from '../create-component';
 
@@ -12,7 +13,7 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
   autocomplete?: string;
   /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
-  options?: unknown[];
+  options?: NonNullable<PmSelect['options']>;
   /** URL of the options (JSON). */
   src?: string;
   /** Where the list is in the response (dotted path; empty = the response itself). */
@@ -51,10 +52,14 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmLoadError?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  /** Your own options loader (takes precedence over `src`): `async ({ signal }) => items`. */
+  loader?: PmSelect['loader'];
+  /** Turn one server item into an option. */
+  mapOption?: PmSelect['mapOption'];
+  onPmLoad?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel');
+export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel', 'loader mapOption');

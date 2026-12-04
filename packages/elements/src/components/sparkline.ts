@@ -52,3 +52,9 @@ export class PmSparkline extends PmElement {
 }
 
 defineElement('pm-sparkline', PmSparkline);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-sparkline': PmSparkline;
+  }
+}

@@ -219,8 +219,8 @@
           <label class="pm-check-label pm-text-sm"><input type="checkbox" class="pm-checkbox" bind:checked={locks[k as keyof Locks]} /> {label}</label>
         {/each}
       </div>
-      <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" onclick={copyLink}>Copy link</button>
-      <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" onclick={copyPrompt}>Copy AI prompt</button>
+      <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" onclick={copyLink}>Copy link</button>
+      <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" onclick={copyPrompt}>Copy AI prompt</button>
       <pm-button commandfor="export-dlg" command="--open">Export</pm-button>
     </div>
   </header>
@@ -512,57 +512,63 @@
   @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
   @media (width < 62rem) {
     .gen-body { grid-template-columns: minmax(0, 1fr); }
-    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-elevation-3); }
+    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-sf-lift-3); }
     .gen { padding-block-end: 4.5rem; }
     .controls:popover-open {
       position: fixed; inset: auto 0 0 0; inline-size: 100%; max-inline-size: none; max-block-size: min(78dvh, 40rem); margin: 0;
       border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; border-block-end: 0; padding-block-end: env(safe-area-inset-bottom);
-      box-shadow: var(--pm-elevation-4); overscroll-behavior: contain;
+      background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); overscroll-behavior: contain;
+      backdrop-filter: var(--pm-sf-float-backdrop); -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     }
-    .controls::backdrop { background: color-mix(in oklch, var(--pm-color-bg-inverse) 30%, transparent); }
+    .controls::backdrop { background: var(--pm-color-overlay); }
     .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);
-      background: var(--pm-color-bg-surface); border-block-end: 1px solid var(--pm-color-border); }
+      background: var(--pm-sf-opaque); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   }
 
   .controls {
     position: sticky; inset-block-start: 4.5rem; max-block-size: calc(100dvh - 5.5rem); overflow: auto;
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
+    /* A panel of the surface in use. */
+    background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow);
+    backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop);
     scrollbar-width: thin;
   }
-  details { border-block-end: 1px solid var(--pm-color-border); }
+  details { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   details:last-child { border-block-end: 0; }
   summary { padding: .8rem 1rem; font-weight: 600; font-size: var(--pm-font-size-sm); cursor: pointer; display: flex; gap: .5rem; align-items: center; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: '+'; margin-inline-start: auto; color: var(--pm-color-fg-muted); font-weight: 400; }
   details[open] > summary::after { content: '−'; }
-  summary:hover { background: var(--pm-color-bg-hover); }
+  summary:hover { background: var(--pm-sf-hover); }
   .sec { display: grid; gap: var(--pm-space-3); padding: 0 1rem 1rem; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
-  .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); }
+  .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
 
   .opts { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
   .opts legend { font-size: var(--pm-font-size-sm); font-weight: 500; margin-block-end: .3rem; padding: 0; }
-  .opts label, .seg label { position: relative; padding: .25rem .6rem; border-radius: var(--pm-radius-sm); border: 1px solid var(--pm-color-border); font-size: var(--pm-font-size-xs); cursor: pointer; text-transform: capitalize; }
+  /* Choices are raised pieces of the surface in use; the chosen one is pressed in. */
+  .opts label, .seg label { position: relative; padding: .25rem .6rem; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); font-size: var(--pm-font-size-xs); cursor: pointer; text-transform: capitalize; }
   .opts input, .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
-  .opts label:has(:checked) { background: var(--pm-color-accent-soft); border-color: var(--pm-color-accent-border-strong); color: var(--pm-color-accent-text); font-weight: 600; }
+  .opts label:has(:checked) { background: var(--pm-color-accent-soft); border-color: var(--pm-color-accent-border-strong); box-shadow: var(--pm-sf-press); color: var(--pm-color-accent-text); font-weight: 600; }
   :is(.opts, .seg) label:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 
-  .drop { display: grid; gap: .25rem; place-items: center; text-align: center; padding: 1.25rem; border: 2px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-md); cursor: pointer; font-size: var(--pm-font-size-sm); }
+  .drop { display: grid; gap: .25rem; place-items: center; text-align: center; padding: 1.25rem; border: 2px dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-md); cursor: pointer; font-size: var(--pm-font-size-sm); }
   .drop.dragging, .drop:hover { border-color: var(--pm-color-accent-solid); background: var(--pm-color-accent-soft); }
   .drop:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; border: 2px solid var(--pm-color-bg-surface); box-shadow: 0 0 0 1px var(--pm-color-border-strong); cursor: pointer; padding: 0; display: inline-block; }
+  .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); box-shadow: 0 0 0 1px var(--pm-sf-control-border); cursor: pointer; padding: 0; display: inline-block; }
   .chip.small { inline-size: .9rem; block-size: .9rem; border-width: 1px; cursor: default; flex: none; }
   .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .preset { display: grid; justify-items: start; gap: 2px; padding: .5rem .6rem; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; cursor: pointer; text-align: start; }
-  .preset:hover { border-color: var(--pm-color-accent-border-strong); background: var(--pm-color-bg-hover); }
-  .dots { display: flex; } .dots i { inline-size: .9rem; block-size: .9rem; border-radius: 50%; border: 2px solid var(--pm-color-bg-surface); margin-inline-end: -4px; }
+  .preset { display: grid; justify-items: start; gap: 2px; padding: .5rem .6rem; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; cursor: pointer; text-align: start; }
+  .preset:hover { border-color: var(--pm-color-accent-border-strong); background: var(--pm-sf-hover); }
+  .preset:active { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); }
+  .dots { display: flex; } .dots i { inline-size: .9rem; block-size: .9rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); margin-inline-end: -4px; }
 
   .main { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }
   .toolbar { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); align-items: center; }
-  .seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); }
-  .seg label { border: 0; text-transform: none; font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
-  .seg label:has(:checked) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
+  .seg label { border: 0; background: none; box-shadow: none; text-transform: none; font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
+  .seg label:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
   .vis { display: flex; gap: .4rem; align-items: center; }
 
   .panes { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }
@@ -570,11 +576,11 @@
   @media (width < 90rem) { .panes.split { grid-template-columns: minmax(0, 1fr); } }
   .pane {
     position: relative; padding: clamp(1rem, 2.5vw, 2rem); padding-block-start: 2.5rem; border-radius: var(--pm-radius-xl);
-    border: 1px solid var(--pm-color-border); color: var(--pm-color-fg); font-family: var(--pm-font-sans); font-size: var(--pm-font-size-md);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); color: var(--pm-color-fg); font-family: var(--pm-font-sans); font-size: var(--pm-font-size-md);
     background:
       radial-gradient(circle at 8% 0%, color-mix(in oklab, var(--pm-accent-6) 55%, transparent), transparent 38%),
       radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--pm-secondary-6) 55%, transparent), transparent 42%),
-      var(--pm-color-bg-canvas);
+      var(--pm-sf-page);
     min-inline-size: 0;
   }
   .pane :global(:is(h1, h2, h3)) { font-family: var(--pm-font-display, var(--pm-font-sans)); }

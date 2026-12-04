@@ -1,6 +1,8 @@
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
+import { elementLocale } from '../locale';
+import { reducedMotion } from '../reduced-motion';
 
 /**
  * Formatted number: locale-aware decimal, currency, percent or compact ("1.2K") output, with an optional count-up
@@ -43,12 +45,12 @@ export class PmFormatNumber extends PmElement {
       : this.format === 'percent' ? { style: 'percent' } : this.format === 'compact' ? { notation: 'compact', maximumFractionDigits: 1 } : {};
     if (this.digits !== undefined) { o.minimumFractionDigits = this.digits; o.maximumFractionDigits = this.digits; }
     else if (this.format === 'currency' && Number.isInteger(this.value)) o.maximumFractionDigits = 0;
-    try { return new Intl.NumberFormat(this.locale || this.closest('[lang]')?.getAttribute('lang') || undefined, o).format(n); } catch { return String(n); }
+    try { return new Intl.NumberFormat(elementLocale(this, this.locale), o).format(n); } catch { return String(n); }
   }
 
   #run(from: number, to: number) {
     cancelAnimationFrame(this.#raf);
-    if (!this.countUp || matchMedia('(prefers-reduced-motion: reduce)').matches) { this._shown = to; return; }
+    if (!this.countUp || reducedMotion(this)) { this._shown = to; return; }
     const start = performance.now(); const ms = this.duration ?? 900;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / ms);
@@ -82,3 +84,9 @@ export class PmFormatNumber extends PmElement {
 }
 
 defineElement('pm-format-number', PmFormatNumber);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-format-number': PmFormatNumber;
+  }
+}

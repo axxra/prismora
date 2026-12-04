@@ -7,7 +7,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-  Strict-Transport-Security: max-age=31536000
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'
 
@@ -15,8 +16,19 @@
 /_app/immutable/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The showcase themes: one stylesheet with a hash of its content in its name (src/lib/server/site-themes.ts).
+/site-themes/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Same address when the picture changes, so a day and no longer.
 /thumbs/*
   Cache-Control: public, max-age=86400
+
+# The logo is on every page and changes rarely: a week, and it is asked for again in the background after that.
+/mark.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/favicon.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /schema/*
   Access-Control-Allow-Origin: *

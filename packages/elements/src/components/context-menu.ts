@@ -1,7 +1,10 @@
 import { SafeHTMLElement, defineElement } from '../base';
-import { isCompact } from '../sheet';
+import { isCompact, isMobile } from '../sheet';
 import type { PmMenu } from './menu';
 import './menu';
+import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+
+export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target: EventTarget | null } }
 
 /**
  * Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`
@@ -11,11 +14,16 @@ import './menu';
  * @attr {string} menu - id of the `pm-menu` to open.
  * @attr {boolean} disabled - Use the browser's own context menu instead.
  * @slot - The region that owns the menu.
- * @fires pm-open - The menu opened. detail: { x, y, target }
+ * @fires pm-open - The menu opened.
  * @example <pm-context-menu menu="file-menu"><div>Right-click me</div></pm-context-menu>
  * <pm-menu id="file-menu"><button role="menuitem">Rename</button><button role="menuitem">Delete</button></pm-menu>
  */
 export class PmContextMenu extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmContextMenuEvents;
   #timer?: ReturnType<typeof setTimeout>;
   #returnFocus?: HTMLElement | null;
   connectedCallback() {
@@ -30,22 +38,26 @@ export class PmContextMenu extends SafeHTMLElement {
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('pointerdown', this.#onDown);
   }
-  get menu(): PmMenu | null {
+  /** The `pm-menu` the `menu` attribute names, when it is on the page. */
+  get menuElement(): PmMenu | null {
     const id = this.getAttribute('menu');
     return (id ? this.getRootNode() as Document | ShadowRoot : null)?.querySelector?.(`#${CSS.escape(id!)}`) as PmMenu | null ?? null;
   }
+  /** The menu's `mobile` was written by this element, not by the page. */
+  #carried = false;
   /** Open the menu at viewport coordinates. */
   openAt(x: number, y: number, target: EventTarget | null = this) {
-    const m = this.menu;
+    const m = this.menuElement;
     if (!m) return;
     this.#returnFocus = (this.getRootNode() as Document).activeElement as HTMLElement | null;
     try { if (m.matches(':popover-open')) m.hidePopover(); } catch { /* not open */ }
-    // A `mobile` setting on the context menu (or its ancestors) carries over to its menu.
-    if (isCompact(this) && !m.hasAttribute('mobile')) m.setAttribute('mobile', '');
+    // The menu follows the `mobile` of the context menu (its own or its ancestors'), on or off, unless it was
+    // given one of its own: it stands elsewhere in the page, where its ancestors may say something else.
+    if (!m.hasAttribute('mobile') || this.#carried) { this.#carried = true; m.setAttribute('mobile', isMobile(this) ? '' : 'false'); }
     if (isCompact(m)) {
       // Phones: the menu opens as a bottom action sheet (pm-menu handles it).
       m.showPopover();
-      this.dispatchEvent(new CustomEvent('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
       return;
     }
     m.style.position = 'fixed';
@@ -65,10 +77,10 @@ export class PmContextMenu extends SafeHTMLElement {
       if (this.#returnFocus && this.contains(this.#returnFocus) && !m.contains(document.activeElement)) this.#returnFocus.focus();
     };
     m.addEventListener('toggle', restore);
-    this.dispatchEvent(new CustomEvent('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
   }
   #onContext = (e: MouseEvent) => {
-    const m = this.menu;
+    const m = this.menuElement;
     if (!m || this.hasAttribute('disabled')) return;
     e.preventDefault();
     // Where the menu opens as the button goes down (Linux, macOS), Firefox and Safari count the release that follows
@@ -79,7 +91,7 @@ export class PmContextMenu extends SafeHTMLElement {
   };
   #onKey = (e: KeyboardEvent) => {
     if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
-      if (!this.menu || this.hasAttribute('disabled')) return;
+      if (!this.menuElement || this.hasAttribute('disabled')) return;
       e.preventDefault();
       const r = (e.target as HTMLElement).getBoundingClientRect();
       this.openAt(r.left + 8, r.top + Math.min(r.height, 32), e.target);
@@ -96,4 +108,13 @@ export class PmContextMenu extends SafeHTMLElement {
   };
 }
 
+const CONTEXT_MENU_ATTRS = { mobile: INHERITED, menu: String, disabled: Boolean } as const;
+export interface PmContextMenu extends AttributeProps<typeof CONTEXT_MENU_ATTRS> {}
+attributeProperties(PmContextMenu, CONTEXT_MENU_ATTRS);
 defineElement('pm-context-menu', PmContextMenu);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-context-menu': PmContextMenu;
+  }
+}

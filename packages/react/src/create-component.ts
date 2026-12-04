@@ -14,15 +14,18 @@ const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
  * array as "[object Object]". So the wrapper does not leave that choice to React:
  *   - text, numbers and `true` are written as the element's attributes (`icon-start`, from `attrs`): right in
  *     server HTML, before the element is defined, and after;
- *   - objects, arrays, functions and `false` are set as properties once the element is defined.
+ *   - objects, arrays, functions and `false` are set as properties once the element is defined; so is any value of
+ *     a prop the element has no attribute for (`properties`).
  */
 export function createComponent<E extends HTMLElement, P extends object>(
   tag: string,
   events: Record<string, string>,
   load: () => Promise<unknown>,
   attrs = '',
+  properties = '',
 ) {
   let loaded = false;
+  const propertyOnly = properties ? properties.split(' ') : [];
   const names: Record<string, string> = {};
   for (const a of attrs ? attrs.split(' ') : []) {
     const [prop, attr] = a.split(':') as [string, string?];
@@ -37,7 +40,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
       else if (k === 'children') continue;
       else if (OWN.test(k)) rest[k] = v;
-      else if (v === false || (v !== null && (typeof v === 'object' || typeof v === 'function'))) late[k] = v;
+      else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) late[k] = v;
       else rest[names[k] ?? k] = v;
     }
     const latest = React.useRef(handlers);

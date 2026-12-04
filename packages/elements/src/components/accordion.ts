@@ -29,12 +29,19 @@ export class PmAccordion extends PmElement {
   }
 }
 
+export interface PmAccordionItemEvents { 'pm-toggle': { open: boolean } }
+
 /**
  * Accordion item built on `<details>` (find-in-page and keyboard for free).
  * @tag pm-accordion-item
- * @fires pm-toggle - detail: { open }
+ * @slot - The content that opens.
+ * @slot heading - Rich heading (text with a badge or an icon), instead of the `heading` attribute.
+ * @csspart base - The `<details>` element.
+ * @csspart summary - The row that opens and closes the item.
+ * @csspart content - The content that opens.
+ * @fires pm-toggle - The item opened or closed.
  */
-export class PmAccordionItem extends PmElement {
+export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   static override styles = [...PmElement.styles, accordionCss,
     css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: 1px solid var(--pm-color-border); }`,
   ];
@@ -67,3 +74,10 @@ export class PmAccordionItem extends PmElement {
 
 defineElement('pm-accordion', PmAccordion);
 defineElement('pm-accordion-item', PmAccordionItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-accordion': PmAccordion;
+    'pm-accordion-item': PmAccordionItem;
+  }
+}

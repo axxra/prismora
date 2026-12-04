@@ -8,8 +8,8 @@
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 4px);
-    background: var(--pm-sf-bg, var(--pm-color-bg-surface));
-    box-shadow: var(--pm-sf-shadow, none);
+    background: var(--pm-sf-bg);
+    box-shadow: var(--pm-sf-shadow);
   }
   :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; }
   :where(.pm-toolbar[data-plain]) { padding: 0; border: 0; background: none; box-shadow: none; }

@@ -17,6 +17,8 @@ export function dedent(text: string): string {
   return lines.map((l, i) => (inline && i === 0 ? l : l.slice(Math.min(indent, width(l))))).join('\n');
 }
 
+export interface PmCodeBlockEvents { 'pm-copy': { value: string } }
+
 /**
  * Code snippet with syntax colours, a copy button and optional line numbers.
  *
@@ -24,10 +26,10 @@ export function dedent(text: string): string {
  * is detected when not given. Long snippets can start collapsed with `max-lines`.
  * @tag pm-code-block
  * @slot - The code, as text (used when `code` is not set).
- * @fires pm-copy - The code was copied. detail: { value }
+ * @fires pm-copy - The code was copied.
  * @example <pm-code-block label="install" language="shell">npm install @prismora/elements</pm-code-block>
  */
-export class PmCodeBlock extends PmElement {
+export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   static override componentName = 'code-block';
   static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -105,3 +107,9 @@ export class PmCodeBlock extends PmElement {
 }
 
 defineElement('pm-code-block', PmCodeBlock);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-code-block': PmCodeBlock;
+  }
+}

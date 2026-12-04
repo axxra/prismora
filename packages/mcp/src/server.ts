@@ -7,12 +7,18 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/theme';
+import { HARMONIES } from '@prismora/color';
+import { MANIFEST } from '@prismora/elements/manifest';
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/theme';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
-const framework = z.enum(FRAMEWORKS as [string, ...string[]]).default('html').describe('Output flavour: html, react, vue, svelte, solid or angular.');
+const framework = z.enum(FRAMEWORKS).default('html').describe(`Output flavour: ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
+/** The frameworks with a wrapper package, as names: React/Vue/… */
+const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
+/** The values of a shared attribute, from the manifest (which takes them from the tokens). */
+const context = (name: string) => z.enum(MANIFEST.contextAttributes[name] as [string, ...string[]]);
 
 const json = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] });
 const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }] });
@@ -21,7 +27,7 @@ export function createServer() {
   const server = new McpServer(
     { name: 'prismora', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
     {
-      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for React/Vue/Svelte/Solid).
+      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.
 Shared attributes on every component: variant, tone, size, surface, radius, density, motion. Docs: ${SITE}/llms.txt`,
     },
@@ -72,13 +78,13 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
       seed: z.string().describe('Brand colour: hex, rgb(), hsl() or oklch().'),
       name: z.string().optional(),
       secondary: z.string().optional(),
-      harmony: z.enum(['mono', 'analogous', 'complementary', 'triadic', 'split']).optional(),
+      harmony: z.enum(HARMONIES).optional(),
       neutralChroma: z.number().min(0).max(0.05).optional(),
       contrast: z.enum(['normal', 'more']).optional(),
-      surface: z.enum(['flat', 'outline', 'gradient', 'glass', 'neumorphic']).optional(),
-      radius: z.enum(['none', 'sharp', 'rounded', 'soft', 'pill']).optional(),
-      density: z.enum(['compact', 'comfortable', 'spacious']).optional(),
-      motion: z.enum(['none', 'reduced', 'full']).optional(),
+      surface: z.enum(SURFACES).optional(),
+      radius: context('radius').optional(),
+      density: context('density').optional(),
+      motion: context('motion').optional(),
       ...styleSchema,
       themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
         .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),

@@ -20,6 +20,7 @@ export class PmIndicator extends PmElement {
   static override properties: PropertyDeclarations = {
     count: { type: Number, reflect: true }, max: { type: Number }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
     placement: { reflect: true }, label: {}, pulse: { type: Boolean, reflect: true }, live: { type: Boolean }, size: { reflect: true },
+    overlap: { reflect: true },
   };
   /** Number to show. */
   declare count?: number;
@@ -39,6 +40,14 @@ export class PmIndicator extends PmElement {
   declare live: boolean;
   /** Badge size. */
   declare size?: 'sm' | 'md' | 'lg';
+  /**
+   * What the badge sits on: `box` hangs it off the corner, `icon` puts it on the corner of the icon inside an icon
+   * button (it stays inside the button), `circle` on the edge of a round avatar. Worked out from the wrapped
+   * element when left off.
+   */
+  declare overlap?: 'box' | 'icon' | 'circle';
+  /** What the wrapped element was found to be. */
+  #found: 'box' | 'icon' | 'circle' = 'box';
   #target?: HTMLElement;
   #announced = '';
 
@@ -54,6 +63,8 @@ export class PmIndicator extends PmElement {
   async #describe() {
     const el = this.querySelector<HTMLElement>(':scope > *');
     if (!el) return;
+    const found = el.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box';
+    if (found !== this.#found) { this.#found = found; this.requestUpdate(); }
     await (el as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
     const target = el.shadowRoot?.querySelector<HTMLElement>('button, a[href], input, [tabindex]:not([tabindex="-1"])') ?? el;
     if (this.#target && this.#target !== target) this.#target.removeAttribute('aria-description');
@@ -74,7 +85,7 @@ export class PmIndicator extends PmElement {
     const desc = this.#description;
     const announce = this.live && this.hasUpdated && desc !== this.#announced ? desc : '';
     this.#announced = desc;
-    return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing}>
+    return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${this.overlap ?? this.#found}>
       <slot @slotchange=${() => void this.#describe()}></slot>
       <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.tone ?? 'danger'} data-size=${this.size ?? nothing}
         ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!this.#visible}>${text}</span>
@@ -83,3 +94,9 @@ export class PmIndicator extends PmElement {
 }
 
 defineElement('pm-indicator', PmIndicator);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-indicator': PmIndicator;
+  }
+}

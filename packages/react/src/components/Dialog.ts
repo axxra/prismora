@@ -2,20 +2,21 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmDialog } from '@prismora/elements/dialog';
 import { createComponent } from '../create-component';
 
 /** Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return). — `<pm-dialog>` */
 export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
-  mobile?: string;
+  mobile?: boolean;
   /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */
   open?: boolean;
   /** Title text. */
   heading?: string;
   /** Supporting text under the title. */
   description?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md, lg or full (md when not set). */
   size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   dismiss?: 'any' | 'closerequest' | 'none';
@@ -29,8 +30,8 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmOpen?: (event: CustomEvent) => void;
-  onPmClose?: (event: CustomEvent) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
 export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/dialog'), 'mobileVariant');

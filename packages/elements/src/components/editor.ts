@@ -3,6 +3,7 @@ import editorCss from '../styles/editor';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import buttonCss from '../styles/button';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 const ALLOWED = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'A']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK']);
@@ -60,6 +61,11 @@ const TOOLS: Record<string, Tool> = {
 const SHORTCUTS: Record<string, string> = { b: 'bold', i: 'italic', u: 'underline' };
 const DEFAULT_TOOLBAR = 'bold italic underline | h2 h3 | bullet number quote | link clear | undo redo';
 
+export interface PmEditorEvents {
+  'pm-input': { value: string; text: string };
+  'pm-change': { value: string; text: string };
+}
+
 /**
  * Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML.
  *
@@ -78,11 +84,16 @@ const DEFAULT_TOOLBAR = 'bold italic underline | h2 h3 | bullet number quote | l
  * @attr {boolean} readonly - Not editable, still submitted.
  * @attr {string} toolbar - Tools to show, space-separated, with `|` for a divider: bold italic underline strike h2 h3 bullet number quote code link clear undo redo.
  * @attr {number} maxlength - Longest allowed text, in characters.
- * @fires pm-input - The content changed. detail: { value, text }
- * @fires pm-change - The content changed and the editor lost focus. detail: { value, text }
+ * @fires pm-input - The content changed.
+ * @fires pm-change - The content changed and the editor lost focus.
  * @example <pm-editor label="Description" name="description" placeholder="Describe the change…"></pm-editor>
  */
 export class PmEditor extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmEditorEvents;
   static formAssociated = true;
   static get observedAttributes() { return ['label', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'toolbar', 'maxlength']; }
   #internals = this.attachInternals?.();
@@ -183,7 +194,7 @@ export class PmEditor extends SafeHTMLElement {
 
   get #locked() { return this.disabled || this.hasAttribute('readonly') || this.hasAttribute('data-form-disabled'); }
   #isEmpty() { return !this.text && !this.#area?.querySelector('li, pre, blockquote'); }
-  #notify(name: string) { this.dispatchEvent(new CustomEvent(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
+  #notify(name: keyof PmEditorEvents) { this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
   #render() {
     // A form may tell the editor it is disabled before the editor is in the page (Firefox does): nothing to draw yet.
@@ -356,4 +367,13 @@ export class PmEditor extends SafeHTMLElement {
   };
 }
 
+const EDITOR_ATTRS = { label: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, toolbar: String, maxlength: Number, name: String } as const;
+export interface PmEditor extends AttributeProps<typeof EDITOR_ATTRS> {}
+attributeProperties(PmEditor, EDITOR_ATTRS);
 defineElement('pm-editor', PmEditor, [fieldCss, inputCss, buttonCss, editorCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-editor': PmEditor;
+  }
+}

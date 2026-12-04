@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCompare } from '@prismora/elements/compare';
 import { createComponent } from '../create-component';
 
@@ -25,8 +26,8 @@ export interface CompareProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmCompare, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCompare, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Compare = /* @__PURE__ */ createComponent<PmCompare, CompareProps>('pm-compare', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/compare'), 'beforeLabel afterLabel');

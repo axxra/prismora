@@ -65,8 +65,7 @@
     ui({ type: 'suggestions', items: ['Sales summary', 'Compare the plans'] }),
   ].join('\n\n');
 
-  type Answer = HTMLElement & { value: string; streaming: boolean };
-  let answer: Answer | undefined = $state();
+  let answer: HTMLElementTagNameMap['pm-ai-response'] | undefined = $state();
   let source = $state(SAMPLES['sales']!.answer);
   let question = $state(SAMPLES['sales']!.question);
   let streaming = $state(false);
@@ -410,10 +409,10 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
   .ai-source {
     margin: 0; padding: var(--pm-space-3); block-size: 30rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); line-height: 1.6;
-    background: var(--pm-color-bg-subtle); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md);
+    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); border-radius: var(--pm-radius-md);
   }
-  .ai-answer { min-block-size: 30rem; padding: var(--pm-space-4); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface); display: grid; gap: var(--pm-space-4); align-content: start; }
-  .ai-question { margin: 0; justify-self: end; padding: var(--pm-space-2) var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-muted); font-size: var(--pm-font-size-sm); }
+  .ai-answer { min-block-size: 30rem; padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop); display: grid; gap: var(--pm-space-4); align-content: start; }
+  .ai-question { margin: 0; justify-self: end; padding: var(--pm-space-2) var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-neutral); font-size: var(--pm-font-size-sm); }
   .ai-event { margin: 0; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); overflow-wrap: anywhere; }
   .ai-props code { white-space: nowrap; }
   @media (max-width: 40rem) { .ai-source { block-size: 14rem; } }

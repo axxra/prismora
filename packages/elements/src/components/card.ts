@@ -7,16 +7,30 @@ import cardCss from '../styles/card';
 /**
  * Card container that renders the active surface style.
  * @tag pm-card
+ *
+ * Four regions, each drawn only when it is used: `media` (full width, clipped to the card's corners), the header
+ * (`heading` and `description`, or your own in the `header` slot), the body and the `footer`. In a card with a
+ * limited height the body scrolls and the header and footer stay where they are.
  * @slot media - Full-bleed image/video at the top.
  * @slot header - Custom header (overrides heading/description).
  * @slot - Body.
  * @slot footer - Actions.
  * @csspart base - The card container.
+ * @csspart media - The box around the media.
+ * @csspart header - The header.
+ * @csspart title - The heading text.
+ * @csspart description - The description text.
+ * @csspart body - The body: the part that scrolls in a card with a limited height.
+ * @csspart footer - The footer.
  * @example <pm-card heading="Usage" description="Last 30 days" surface="glass">…</pm-card>
  */
 export class PmCard extends PmElement {
   static override componentName = 'card';
-  static override styles = [...PmElement.styles, surfaceCss, cardCss, css`:host { display: block; } .pm-card { block-size: 100%; }`];
+  static override styles = [...PmElement.styles, surfaceCss, cardCss, css`
+    :host { display: block; }
+    .pm-card { block-size: 100%; max-block-size: inherit; }
+    ::slotted(:is(img, video)[slot="media"]) { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  `];
   static override properties: PropertyDeclarations = {
     heading: {},
     description: {},
@@ -29,24 +43,33 @@ export class PmCard extends PmElement {
   /** Hover and press feedback for cards that act as one big link or button. */
   declare interactive?: boolean;
 
+  #regions = () => this.requestUpdate();
+
   override render() {
-    const hasMedia = this.querySelector(':scope > [slot="media"]');
-    const hasFooter = this.querySelector(':scope > [slot="footer"]');
-    const hasHeader = this.querySelector(':scope > [slot="header"]');
+    const has = (name: string) => !!this.querySelector(`:scope > [slot="${name}"]`);
+    // A region that is not used leaves only its slot, hidden: something put in it later draws the region.
+    const unused = (name: string) => html`<slot name=${name} hidden @slotchange=${this.#regions}></slot>`;
+    const hasBody = [...this.childNodes].some((n) => (n.nodeType === 1 ? !(n as Element).slot : n.nodeType === 3 && !!n.textContent?.trim()));
     return html`<article part="base" class="pm-card" data-size=${ifDefined(this.size)} ?data-interactive=${this.interactive}>
-      ${hasMedia ? html`<div class="pm-card-media"><slot name="media"></slot></div>` : nothing}
-      ${hasHeader
-        ? html`<header><slot name="header"></slot></header>`
-        : this.heading || this.description
-          ? html`<header>
+      ${has('media') ? html`<div class="pm-card-media" part="media"><slot name="media" @slotchange=${this.#regions}></slot></div>` : unused('media')}
+      ${has('header')
+        ? html`<header part="header"><slot name="header" @slotchange=${this.#regions}></slot></header>`
+        : html`${this.heading || this.description
+          ? html`<header part="header">
               ${this.heading ? html`<div class="pm-card-title" part="title">${this.heading}</div>` : nothing}
               ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
             </header>`
-          : nothing}
-      <slot></slot>
-      ${hasFooter ? html`<footer part="footer"><slot name="footer"></slot></footer>` : nothing}
+          : nothing}${unused('header')}`}
+      <div class="pm-card-body" part="body" ?hidden=${!hasBody}><slot @slotchange=${this.#regions}></slot></div>
+      ${has('footer') ? html`<footer part="footer"><slot name="footer" @slotchange=${this.#regions}></slot></footer>` : unused('footer')}
     </article>`;
   }
 }
 
 defineElement('pm-card', PmCard);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-card': PmCard;
+  }
+}

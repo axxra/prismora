@@ -5,6 +5,8 @@ import buttonCss from '../styles/button';
 import alertCss from '../styles/alert';
 import { namedIcon } from '../named-icon';
 
+export interface PmAlertEvents { 'pm-dismiss': void }
+
 /**
  * Inline alert / callout. Not a live region by default; set `live` for dynamic messages.
  * @tag pm-alert
@@ -14,7 +16,7 @@ import { namedIcon } from '../named-icon';
  * @fires pm-dismiss - When the close button is pressed (cancelable).
  * @example <pm-alert tone="warning" heading="Heads up">Your trial ends in 3 days.</pm-alert>
  */
-export class PmAlert extends PmElement {
+export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';
   static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean } };
@@ -50,3 +52,9 @@ export class PmAlert extends PmElement {
 }
 
 defineElement('pm-alert', PmAlert);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-alert': PmAlert;
+  }
+}

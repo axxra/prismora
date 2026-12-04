@@ -1,10 +1,3 @@
-
-
-/* ------------------------------------------------------------------ */
-/* Light-DOM popover hosts: the element itself is the popover, so      */
-/* native popovertarget / interestfor / ARIA ids work in the same tree. */
-/* ------------------------------------------------------------------ */
-
 /** Position a popover next to its anchor when CSS anchor positioning is unavailable. */
 export function fallbackPosition(pop: HTMLElement, anchor: Element, placement: 'top' | 'bottom' | 'start' | 'end' = 'bottom') {
   if (globalThis.CSS?.supports?.('position-area: block-end')) return;

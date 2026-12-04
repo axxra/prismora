@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { SITE_SURFACE } from '../apps/site/src/lib/themes';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SITE_BUILD, serve } from '../tests/serve';
@@ -25,7 +26,14 @@ export const THUMB_MODES = ['light', 'dark'] as const;
 const VIEW = { width: 1280, height: 800 };
 const OUT = { width: 640, height: 400 };
 
-export const thumbHash = (html: string) => createHash('sha256').update(html).digest('hex').slice(0, 16);
+/**
+ * The surface the pictures are taken on: the one the site is drawn on, so a card of the gallery looks like the page
+ * it opens. It is part of the hash: when the site's surface changes, every picture is out of date and
+ * tests/seo.test.ts says so.
+ */
+const SURFACE = SITE_SURFACE;
+
+export const thumbHash = (html: string) => createHash('sha256').update(`${SURFACE}\n${html}`).digest('hex').slice(0, 16);
 
 /** Component pictures live in their own folder, named like the component's page: `components/button-light.webp`. */
 export const COMPONENT_THUMB_DIR = join(THUMB_DIR, 'components');
@@ -93,7 +101,7 @@ if (import.meta.main) {
     let bytes = 0;
     for (const p of PATTERNS) {
       for (const mode of THUMB_MODES) {
-        await page.goto(`${base}/examples/${p.id}/preview?mode=${mode}`);
+        await page.goto(`${base}/examples/${p.id}/preview?mode=${mode}&surface=${SURFACE}`);
         await page.addStyleTag({ content: still });
         await page.waitForFunction(defined);
         await page.waitForTimeout(500);
@@ -127,7 +135,7 @@ if (import.meta.main) {
       const view = wide ? WIDE_VIEW : COLUMN_VIEW;
       await page.setViewportSize(view);
       for (const mode of THUMB_MODES) {
-        await page.goto(`${base}/components/${c.page}/preview?mode=${mode}`);
+        await page.goto(`${base}/components/${c.page}/preview?mode=${mode}&surface=${SURFACE}`);
         await page.addStyleTag({ content: `${still}${wide && !WIDE_COLUMN[c.tag] ? '' : ` .demo-content { max-inline-size: ${WIDE_COLUMN[c.tag] ?? COLUMN}; }`}${FIRST_ONLY.has(c.tag) ? ' .demo-content > :not(:first-child) { display: none; }' : ''}` });
         await page.waitForFunction(defined);
         await page.waitForTimeout(350);

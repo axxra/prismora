@@ -2,21 +2,24 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/toaster';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { keepPosition: 'keep-position' };
+
 /** Where toasts appear and how many stack. Optional: `toast()` works without it. — `<pm-toaster>` */
 export const Toaster = /* @__PURE__ */ defineComponent({
   name: 'PmToaster',
   inheritAttrs: false,
   props: {
+    label: { type: String as PropType<string>, default: undefined },
     position: { type: String as PropType<'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end'>, default: undefined },
     max: { type: Number as PropType<number>, default: undefined },
-    'keep-position': { type: Boolean as PropType<boolean>, default: undefined },
-    label: { type: String as PropType<string>, default: undefined },
+    keepPosition: { type: Boolean as PropType<boolean>, default: undefined },
   },
   emits: [],
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       return h('pm-toaster', p, slots.default?.());
     };
   },

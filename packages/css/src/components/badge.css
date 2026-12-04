@@ -16,7 +16,7 @@
     white-space: nowrap;
     & > :where(.pm-badge-dot) { inline-size: 0.5em; block-size: 0.5em; border-radius: 50%; background: currentColor; }
   }
-  :where(.pm-badge[data-variant="solid"]) { background: var(--pm-sf-solid-image, none), var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
+  :where(.pm-badge[data-variant="solid"]) { background: var(--pm-sf-solid-image), var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
   :where(.pm-badge[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); }
   :where(.pm-badge[data-size="lg"]) { font-size: var(--pm-font-size-sm); }
 }

@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/button';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end' };
+
 /** Button for actions, or a link styled as a button when `href` is set. — `<pm-button>` */
 export const Button = /* @__PURE__ */ defineComponent({
   name: 'PmButton',
@@ -34,7 +37,7 @@ export const Button = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       return h('pm-button', p, slots.default?.());
     };
   },

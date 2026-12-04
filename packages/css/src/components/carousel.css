@@ -27,10 +27,10 @@
     block-size: 2.5rem;
     border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: 50%;
-    background: color-mix(in oklab, var(--pm-color-bg-surface) 88%, transparent);
+    background: var(--pm-sf-raise-bg);
     backdrop-filter: blur(8px);
     color: var(--pm-color-fg);
-    box-shadow: var(--pm-elevation-2);
+    box-shadow: var(--pm-sf-raise);
     cursor: pointer;
     &:disabled { opacity: 0; pointer-events: none; }
     &[data-dir="prev"] { inset-inline-start: var(--pm-space-2); }

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmAlert } from '@prismora/elements/alert';
 import { createComponent } from '../create-component';
 
@@ -25,7 +26,7 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmDismiss?: (event: CustomEvent) => void;
+  onPmDismiss?: (event: CustomEvent<EventDetail<PmAlert, 'pm-dismiss'>>) => void;
   children?: React.ReactNode;
 }
 export const Alert = /* @__PURE__ */ createComponent<PmAlert, AlertProps>('pm-alert', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/alert'));

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmAccordionItem } from '@prismora/elements/accordion';
 import { createComponent } from '../create-component';
 
@@ -21,7 +22,7 @@ export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElemen
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmToggle?: (event: CustomEvent) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const AccordionItem = /* @__PURE__ */ createComponent<PmAccordionItem, AccordionItemProps>('pm-accordion-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/accordion'));

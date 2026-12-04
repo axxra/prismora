@@ -5,7 +5,8 @@
    */
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { icon, search } from '@prismora/icons';
+  import { icon } from '@prismora/icons';
+  import { search } from '$lib/site-icons';
 
   type Palette = HTMLElement & { items?: unknown[]; show(): void; hide(): void };
   let palette: Palette | undefined = $state();
@@ -38,19 +39,23 @@
   onpm-open={load} onpm-select={onSelect}></pm-command>
 
 <style>
+  /* A field you press: drawn as a text field of the surface in use (pressed in on neumorphic). */
   .search-btn {
-    position: relative; display: inline-flex; align-items: center; gap: .5rem; min-block-size: 2.25rem; padding-inline: .7rem .45rem;
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-control, var(--pm-radius-md));
-    background: color-mix(in oklab, var(--pm-color-bg-surface) 70%, transparent); color: var(--pm-color-fg-muted);
+    position: relative; display: inline-flex; align-items: center; gap: .5rem; min-block-size: var(--pm-control-height-md); padding-inline: .7rem .45rem;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    background: var(--pm-sf-control-bg); box-shadow: var(--pm-sf-control-shadow); color: var(--pm-color-fg-muted);
     font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer;
     transition: border-color var(--pm-duration-fast), color var(--pm-duration-fast);
   }
-  .search-btn:hover { border-color: var(--pm-color-border-strong); color: var(--pm-color-fg); }
+  .search-btn:hover { border-color: var(--pm-color-accent-border-strong); color: var(--pm-color-fg); }
+  .search-btn:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   .search-btn :global(svg) { inline-size: 1.05em; block-size: 1.05em; }
   .search-text { min-inline-size: 5.5rem; text-align: start; }
-  /* Narrow headers: icon only. */
+  /* Narrow headers: icon only, a raised button like the ones beside it. */
   @media (width < 68rem) {
-    .search-btn { padding-inline: .55rem; border-color: transparent; background: none; font-size: 1.15rem; min-inline-size: 2.25rem; justify-content: center; }
+    .search-btn { padding-inline: .55rem; border-color: transparent; background: var(--pm-sf-neutral); box-shadow: var(--pm-sf-raise); font-size: 1.15rem; min-inline-size: var(--pm-control-height-md); justify-content: center; }
+    .search-btn:hover { border-color: transparent; background: var(--pm-sf-hover); }
+    .search-btn:active { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); }
     .search-btn kbd { display: none; }
     /* Still the button's name for screen readers. */
     .search-text { position: absolute; inline-size: 1px; block-size: 1px; min-inline-size: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -21,7 +21,7 @@
   });
 </script>
 
-  <button type="button" class="pm-button doc-menu-btn" data-variant="outline" data-size="sm" popovertarget="doc-menu">
+  <button type="button" class="pm-button doc-menu-btn" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="doc-menu">
     <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     Components
   </button>
@@ -29,7 +29,7 @@
     <div class="sheet-head">
     <span class="grab" aria-hidden="true"></span>
     <div class="panel-head doc-close"><strong>Components</strong>
-      <button type="button" class="icon-btn" popovertarget="doc-menu" popovertargetaction="hide" aria-label="Close menu"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="doc-menu" popovertargetaction="hide" aria-label="Close menu"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <a href="/components" class="all">All components <span class="count">{TOP_LEVEL.length}</span></a>
     <label class="pm-visually-hidden" for="comp-filter">Filter components</label>
@@ -62,7 +62,7 @@
     {/each}
     </div>
     <div class="sheet-foot doc-close">
-      <a href="/examples" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm">Templates</a>
+      <a href="/examples" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>
       <a href="/generator" class="pm-button" data-variant="soft" data-size="sm">Theme generator <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </nav>
@@ -77,12 +77,12 @@
   .group summary { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem; border-radius: var(--pm-radius-sm); list-style: none; cursor: pointer;
     font-size: var(--pm-font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pm-color-fg-muted); }
   .group summary::-webkit-details-marker { display: none; }
-  .group summary:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
+  .group summary:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
   .group summary:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   .chev { flex: none; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
   .group[open] .chev { rotate: 90deg; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-  .group ul { list-style: none; margin: 2px 0 var(--pm-space-2); padding: 0; display: grid; gap: 1px; border-inline-start: 1px solid var(--pm-color-border); margin-inline-start: 1rem; }
+  .group ul { list-style: none; margin: 2px 0 var(--pm-space-2); padding: 0; display: grid; gap: 1px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); margin-inline-start: 1rem; }
   .group li a { display: block; position: relative; padding: .3rem .6rem; margin-inline-start: -1px; border-inline-start: 2px solid transparent; border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0; }
   .group li a[aria-current='page'] { border-inline-start-color: var(--pm-color-accent-solid); }
   .empty { padding: .4rem .6rem; }

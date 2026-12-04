@@ -5,18 +5,18 @@
     display: block;
     min-block-size: 1em;
     border-radius: var(--pm-radius-sm);
-    background: var(--pm-color-bg-muted);
+    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     @media (prefers-reduced-motion: no-preference) {
-      background:
-        linear-gradient(90deg in oklab, transparent, color-mix(in oklab, var(--pm-color-bg-surface) 70%, transparent), transparent) 0 0 / 50% 100% no-repeat,
-        var(--pm-color-bg-muted);
+      background-image: linear-gradient(90deg in oklab, transparent, color-mix(in oklab, var(--pm-sf-raise-bg) 70%, transparent), transparent);
+      background-size: 50% 100%;
+      background-repeat: no-repeat;
       animation: pm-shimmer 1.6s var(--pm-ease-standard) infinite;
     }
   }
   :where(.pm-skeleton[data-shape="circle"]) { border-radius: 50%; aspect-ratio: 1; }
   :where(.pm-skeleton[data-shape="text"]) { block-size: 0.8em; margin-block: 0.25em; }
   @keyframes pm-shimmer {
-    from { background-position: -50% 0, 0 0; }
-    to { background-position: 150% 0, 0 0; }
+    from { background-position: -50% 0; }
+    to { background-position: 150% 0; }
   }
 }

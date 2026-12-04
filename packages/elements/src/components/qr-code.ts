@@ -61,3 +61,9 @@ export class PmQrCode extends PmElement {
 }
 
 defineElement('pm-qr-code', PmQrCode);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-qr-code': PmQrCode;
+  }
+}

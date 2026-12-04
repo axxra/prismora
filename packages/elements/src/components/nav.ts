@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement, defineElement, nextId } from '../base';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
+import { inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, isMobile, onMobileChange } from '../sheet';
 import { countLabel, formatCount } from '../count';
 import { namedIcon } from '../named-icon';
@@ -36,13 +37,13 @@ export class PmNav extends PmElement {
     :host([data-bar]) { position: fixed; z-index: var(--pm-z-sticky, 100); inset: auto 0 0 0; inline-size: auto !important; }
     .pm-nav-more-item { display: none; flex: 1 1 0; min-inline-size: 0; }
     .pm-nav[data-bar] .pm-nav-more-item { display: grid; }
-    .pm-nav-more[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-color-bg-surface); color: var(--pm-color-fg); border: 1px solid var(--pm-color-border); }
+    .pm-nav-more[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     .pm-nav-more[data-sheet]:not(:popover-open) { display: none; }
     .pm-nav-more[data-sheet]:popover-open { display: grid; gap: 2px; }
     .pm-nav-more .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = {
     label: {}, collapsed: { type: Boolean, reflect: true }, autoCurrent: { type: Boolean, attribute: 'auto-current' },
-    mobile: {}, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
+    mobile: { reflect: true, converter: inheritedBoolean }, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
     presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' },
   };
   /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
@@ -53,7 +54,7 @@ export class PmNav extends PmElement {
   declare moreLabel?: string;
   /** The presentation in use now. */
   get mode(): NavPresentation { return this.presentation ?? (this._bar ? 'bar' : this.collapsed ? 'icons' : 'list'); }
-  declare mobile?: string;
+  declare mobile?: boolean;
   /** Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`. */
   declare mobileVariant?: 'bar' | 'sidebar' | 'none';
   declare _bar: boolean;
@@ -83,10 +84,13 @@ export class PmNav extends PmElement {
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     if (changed.has('mobile') || changed.has('mobileVariant')) this.#onMq();
+    // Switched on after the nav is on the page (a framework sets the property then): mark the page now.
+    if (changed.has('autoCurrent') && this.autoCurrent && this.hasUpdated) this.syncCurrent();
   }
   /** Set `current` on the item whose href best matches `path` (defaults to the page URL). */
   syncCurrent(path = location.pathname) {
-    const items = [...this.querySelectorAll<PmNavItem>('pm-nav-item[href]')];
+    // By property, not `[href]`: a framework may have set `href` without writing the attribute.
+    const items = [...this.querySelectorAll<PmNavItem>('pm-nav-item')].filter((it) => it.href);
     let best: PmNavItem | undefined; let len = -1;
     for (const it of items) {
       const h = new URL(it.href!, location.href).pathname;
@@ -171,7 +175,7 @@ export class PmNavGroup extends PmElement {
     :host([data-rail]) [role="list"] { display: grid; gap: var(--pm-space-1); justify-items: center; }`];
   static override properties: PropertyDeclarations = { label: {} };
   declare label?: string;
-  #id = `nav-g-${Math.random().toString(36).slice(2, 8)}`;
+  #id = nextId('nav-g');
   override render() {
     const mode = (this.closest('pm-nav') as PmNav | null)?.mode;
     const collapsed = mode === 'icons' || mode === 'rail';
@@ -182,6 +186,8 @@ export class PmNavGroup extends PmElement {
   }
 }
 
+export interface PmNavItemEvents { 'pm-toggle': { expanded: boolean } }
+
 /**
  * Navigation link, or a collapsible parent when it contains `pm-nav-item` children.
  * @tag pm-nav-item
@@ -190,17 +196,17 @@ export class PmNavGroup extends PmElement {
  * collapsed rail), with `count-label` saying what it means to screen readers ("{count} unread").
  * @slot end - Trailing badge or content (the `count` pill comes first).
  * @slot - Child `pm-nav-item` elements (makes this a collapsible parent).
- * @fires pm-toggle - A parent opened or closed. detail: { expanded }
+ * @fires pm-toggle - A parent opened or closed.
  * @example <pm-nav-item href="/inbox" label="Inbox"><pm-icon slot="icon" name="inbox"></pm-icon><pm-badge slot="end">4</pm-badge></pm-nav-item>
  */
-export class PmNavItem extends PmElement {
+export class PmNavItem extends PmElement<PmNavItemEvents> {
   static override componentName = 'nav-item';
   static override styles = [...PmElement.styles, navCss, sheetCss, css`:host { display: block; }
     :host([data-bar]) { flex: 1 1 0; min-inline-size: 0; }
     :host([data-overflow]) { display: none; }
     :host([data-top]) { flex: none; }
     .pm-nav-flyout .pm-nav-link { min-block-size: 2.25rem; }
-    :host([data-bar]) .pm-nav-children[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-color-bg-surface); color: var(--pm-color-fg); border: 1px solid var(--pm-color-border); }
+    :host([data-bar]) .pm-nav-children[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     :host([data-bar]) .pm-nav-children[data-sheet]:not(:popover-open) { display: none; }
     :host([data-bar]) .pm-nav-children[data-sheet]:popover-open { display: grid; }
     :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
@@ -315,3 +321,11 @@ export class PmNavItem extends PmElement {
 defineElement('pm-nav', PmNav);
 defineElement('pm-nav-group', PmNavGroup);
 defineElement('pm-nav-item', PmNavItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-nav': PmNav;
+    'pm-nav-group': PmNavGroup;
+    'pm-nav-item': PmNavItem;
+  }
+}

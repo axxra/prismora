@@ -2,14 +2,19 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 
+export interface PmCopyButtonEvents {
+  'pm-copy': { value: string };
+  'pm-error': { error: unknown };
+}
+
 /**
  * Copies text to the clipboard and confirms it (visually and to screen readers).
  * @tag pm-copy-button
- * @fires pm-copy - After a successful copy. detail: { value }
- * @fires pm-error - Clipboard unavailable or denied. detail: { error }
+ * @fires pm-copy - After a successful copy.
+ * @fires pm-error - Clipboard unavailable or denied.
  * @example <pm-copy-button value="bun add @prismora/css"></pm-copy-button>
  */
-export class PmCopyButton extends PmElement {
+export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   static override componentName = 'copy-button';
   static override styles = [...PmElement.styles, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }`];
   static override properties: PropertyDeclarations = {
@@ -78,3 +83,9 @@ export class PmCopyButton extends PmElement {
 }
 
 defineElement('pm-copy-button', PmCopyButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-copy-button': PmCopyButton;
+  }
+}

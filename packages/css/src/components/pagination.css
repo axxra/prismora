@@ -23,7 +23,7 @@
     font: inherit;
     text-decoration: none;
     cursor: pointer;
-    &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-color-bg-hover); }
+    &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-sf-hover); }
     &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); cursor: default; }
     &:disabled { opacity: 0.45; cursor: not-allowed; }
   }

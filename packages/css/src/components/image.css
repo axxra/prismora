@@ -5,7 +5,7 @@
   :where(.pm-image) {
     position: relative; display: block; overflow: hidden; inline-size: 100%;
     aspect-ratio: var(--pm-ratio, auto);
-    border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); color: var(--pm-color-fg-muted);
+    border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
     & :where(img) { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--pm-image-fit, cover); transition: opacity var(--pm-duration-normal, 0.2s); }
     &:where([data-state="loading"]) :where(img) { opacity: 0; }
     &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse 1.4s ease-in-out infinite; } }

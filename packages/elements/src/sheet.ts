@@ -2,6 +2,8 @@
  * Adaptive layout helpers shared by overlays (no Lit, no side effects).
  * One component, one markup: on phone-sized viewports overlays become bottom sheets that can be swiped down.
  */
+import { switchedOff } from './attribute-properties';
+import { reducedMotion } from './reduced-motion';
 import { shared } from './shared';
 
 /** Phone-sized viewport (matches the `width < 40rem` breakpoint used in the CSS). */
@@ -56,8 +58,7 @@ export function isMobile(el?: Element | null): boolean {
   let n: Node | null | undefined = el;
   while (n) {
     if (n instanceof Element && n.hasAttribute('mobile')) {
-      const v = n.getAttribute('mobile')!;
-      return !(v === 'false' || v === 'off' || v === 'web');
+      return !switchedOff(n.getAttribute('mobile'));
     }
     n = n.parentNode ?? (n as ShadowRoot).host;
   }
@@ -81,13 +82,14 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
   let velocity = 0;
   let dragging = false;
   let pointer = -1;
-  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The sheet's own `motion` (or the theme's) decides before the system setting, as it does for its CSS.
+  const reduced = () => reducedMotion(sheet);
 
-  const scrollTopOf = (target: EventTarget | null) => {
-    let el = target as HTMLElement | null;
-    while (el && el !== sheet) {
-      if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') return el.scrollTop;
-      el = el.parentElement;
+  // The path, not the parents: what scrolls may be in the sheet's shadow tree (a dialog's body) around slotted content.
+  const scrollTopOf = (path: EventTarget[]) => {
+    for (const el of path) {
+      if (el === sheet) break;
+      if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') return el.scrollTop;
     }
     return sheet.scrollTop;
   };
@@ -98,7 +100,7 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
     if (path.some((n) => n instanceof Element && n.matches?.('input, textarea, select, [contenteditable], [role="slider"], input[type=range]'))) return;
     const r = sheet.getBoundingClientRect();
     const onHandle = e.clientY - r.top < 40;
-    if (!onHandle && scrollTopOf(path[0] ?? null) > 0) return;
+    if (!onHandle && scrollTopOf(path) > 0) return;
     startY = lastY = e.clientY;
     lastT = e.timeStamp;
     velocity = 0;

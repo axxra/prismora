@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmFab } from '@prismora/elements/fab';
 import { createComponent } from '../create-component';
 
@@ -21,7 +22,7 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   position?: 'end' | 'start' | 'center';
   /** Stay in the flow of the page instead of floating. */
   inline?: boolean;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm or md (md when not set). */
   size?: 'sm' | 'md';
   /** Look of the main button (default `solid`). */
   variant?: 'solid' | 'soft' | 'outline';
@@ -33,7 +34,7 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmToggle?: (event: CustomEvent) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmFab, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const Fab = /* @__PURE__ */ createComponent<PmFab, FabProps>('pm-fab', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/fab'));

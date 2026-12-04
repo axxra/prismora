@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/relative-time';
+  import { split } from './props';
 
   interface Props {
     datetime?: string;
@@ -23,8 +24,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { dateStyle: 'date-style', timeStyle: 'time-style' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-relative-time {...rest}
+<pm-relative-time bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-relative-time>

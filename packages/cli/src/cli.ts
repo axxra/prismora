@@ -13,11 +13,34 @@ import {
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
-import { EXPORT_FORMATS, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme';
+import { HARMONIES } from '@prismora/color';
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
   searchTokens, validateMarkup, type Framework,
 } from '@prismora/mcp/tools';
+
+/** What each choice flag of init accepts: the help text and the flag check both read it. */
+const ENUMS = {
+  surface: SURFACES,
+  radius: Object.keys(RADIUS_PRESETS),
+  density: Object.keys(DENSITY_PRESETS),
+  font: Object.keys(FONT_PAIRINGS),
+  mode: ['system', 'light', 'dark'],
+  mobile: ['native', 'web'],
+  mcp: ['none', 'claude', 'cursor', 'vscode'],
+} as const;
+
+/** What each choice flag of `theme generate` accepts. A value outside the list stops the command: it used to go into the CSS as written. */
+const THEME_ENUMS = {
+  surface: SURFACES,
+  radius: ENUMS.radius,
+  density: ENUMS.density,
+  motion: MOTION_LEVELS,
+  harmony: HARMONIES,
+  contrast: ['normal', 'more'],
+} as const satisfies { [K in 'surface' | 'radius' | 'density' | 'motion' | 'harmony' | 'contrast']: readonly NonNullable<ThemeConfig[K]>[] | readonly string[] };
 
 const HELP = `prismora ${VERSION} — one seed, every theme
 
@@ -48,24 +71,25 @@ const COMMAND_HELP: Record<string, string> = {
 Options
   -y, --yes                 no questions; apply with these flags and defaults (needed when there is no terminal)
   -f, --framework <name>    ${Object.keys(KINDS).join(' | ')}
-      --seed <colour>       brand colour, any CSS colour (default #7c5cff)
-      --surface <s>         flat | outline | gradient | glass | neumorphic
-      --radius <r>          none | sharp | rounded | soft | pill
-      --density <d>         compact | comfortable | spacious
-      --font <f>            system | inter | figtree | jakarta | manrope | grotesk | friendly | editorial
-      --mode <m>            system | light | dark
-      --mobile <m>          native | web (phone layout)
+      --seed <colour>       brand colour, any CSS colour (default ${DEFAULT_THEME.seed})
+      --surface <s>         ${ENUMS.surface.join(' | ')}
+      --radius <r>          ${ENUMS.radius.join(' | ')}
+      --density <d>         ${ENUMS.density.join(' | ')}
+      --font <f>            ${ENUMS.font.join(' | ')}
+      --mode <m>            ${ENUMS.mode.join(' | ')}
+      --mobile <m>          ${ENUMS.mobile.join(' | ')} (phone layout)
       --css <file>          where the theme CSS goes;  --dir <folder> puts prismora.theme.css there
       --no-install          do not run the package manager
       --no-wire             do not edit app files (prints what to add)
       --agents, --no-agents add (or skip) Prismora notes in AGENTS.md
-      --mcp <tool>          none | claude | cursor | vscode
+      --mcp <tool>          ${ENUMS.mcp.join(' | ')}
       --dry-run             show the changes, write nothing
       --json                print the result as JSON`,
   theme: `prismora theme — generate, build, import and export themes
 
   prismora theme generate --seed <colour> [--name n] [--secondary colour] [--surface s] [--radius r] [--density d]
                           [--motion m] [--harmony h] [--contrast more] [-o theme.css] [--config prismora.theme.ts]
+      ${(Object.keys(THEME_ENUMS) as (keyof typeof THEME_ENUMS)[]).map((k) => `--${k}: ${THEME_ENUMS[k].join(' | ')}`).join('\n      ')}
   prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]`,
@@ -226,16 +250,6 @@ function reportAudit(config: ThemeConfig) {
 }
 
 /* ------------------------------------------------------------------ */
-const ENUMS = {
-  surface: ['flat', 'outline', 'gradient', 'glass', 'neumorphic'],
-  radius: ['none', 'sharp', 'rounded', 'soft', 'pill'],
-  density: ['compact', 'comfortable', 'spacious'],
-  font: ['system', 'inter', 'figtree', 'jakarta', 'manrope', 'grotesk', 'friendly', 'editorial'],
-  mode: ['system', 'light', 'dark'],
-  mobile: ['native', 'web'],
-  mcp: ['none', 'claude', 'cursor', 'vscode'],
-} as const;
-
 /** Answers given as flags (validated); the rest are asked or defaulted. */
 function initFlags(): Partial<InitOptions> {
   const given: Partial<InitOptions> = {};
@@ -348,6 +362,14 @@ async function theme(sub: string | undefined, args: string[]) {
   switch (sub) {
     case 'generate': {
       if (!flags.seed) throw new CliError('theme generate needs --seed <colour>');
+      for (const k of Object.keys(THEME_ENUMS) as (keyof typeof THEME_ENUMS)[]) {
+        const v = flags[k];
+        if (v !== undefined && !(THEME_ENUMS[k] as readonly string[]).includes(v)) throw new CliError(`--${k} must be one of ${THEME_ENUMS[k].join(', ')}`);
+      }
+      for (const k of ['seed', 'secondary'] as const) {
+        const err = flags[k] === undefined ? undefined : validSeed(flags[k]);
+        if (err) throw new CliError(`--${k}: ${err}`);
+      }
       const opts = Object.fromEntries(
         (['name', 'secondary', 'surface', 'radius', 'density', 'motion', 'harmony', 'contrast'] as const)
           .filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]),

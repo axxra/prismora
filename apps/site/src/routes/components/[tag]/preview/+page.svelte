@@ -40,6 +40,6 @@
 <style>
   .component-preview {
     box-sizing: border-box; min-block-size: 100dvh; display: grid; place-items: center;
-    padding: var(--pm-space-6) var(--pm-space-4); background: var(--pm-color-bg-canvas); color: var(--pm-color-fg);
+    padding: var(--pm-space-6) var(--pm-space-4); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); background-attachment: fixed; color: var(--pm-color-fg);
   }
 </style>

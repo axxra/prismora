@@ -9,7 +9,7 @@ import { createComponent } from '../create-component';
 export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Visual style. */
   variant?: 'soft' | 'solid' | 'outline';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: md or lg (md when not set). */
   size?: 'md' | 'lg';
   /** Show a small status dot before the text. */
   dot?: boolean;

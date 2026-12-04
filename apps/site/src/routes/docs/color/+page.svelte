@@ -53,6 +53,6 @@ extractColors(imageData.data, { count: 5 })[0].color;`} />
 <p>Browsers do not yet gamut-map relative colours, so deriving tints with <code>oklch(from …)</code> in CSS gives unpredictable results for vivid seeds. Prismora computes scales ahead of time (at build time or in the generator) with proper gamut mapping, and only uses <code>color-mix(in oklab, …)</code> at runtime for translucency.</p>
 
 <style>
-  .scales { display: grid; grid-template-columns: 6rem repeat(12, 1fr); gap: 4px; align-items: center; padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); }
+  .scales { display: grid; grid-template-columns: 6rem repeat(12, 1fr); gap: 4px; align-items: center; padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); }
   .role { text-transform: capitalize; }
 </style>

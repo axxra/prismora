@@ -1,6 +1,8 @@
 import { SafeHTMLElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 export interface TourStep {
   /** CSS selector of the element this step points at. Without it (or when nothing matches) the card is centred. */
@@ -9,20 +11,31 @@ export interface TourStep {
   text?: string;
 }
 
+export interface PmTourEvents {
+  'pm-step': { index: number; step: TourStep };
+  'pm-finish': { index: number };
+  'pm-skip': { index: number };
+}
+
 /**
  * Product tour: a card that points at one part of the page at a time, with Back, Next and Skip.
  *
  * Give it `steps` and call `start()`, or use a button: `<pm-button commandfor="tour" command="--start">`. The highlighted element is scrolled into view, the rest of the page is
  * dimmed, focus moves into the card and returns to where it was when the tour ends. Escape skips the tour.
  * @tag pm-tour
- * @attr {string} steps - JSON array of `{ target, title, text }` (also a property).
+ * @attr {TourStep[]} steps - JSON array of `{ target, title, text }` (also a property).
  * @attr {string} label - Accessible name of the tour (default "Tour").
- * @fires pm-step - A step is shown. detail: { index, step }
- * @fires pm-finish - The last step was completed. detail: { index }
- * @fires pm-skip - The tour was closed early. detail: { index }
+ * @fires pm-step - A step is shown.
+ * @fires pm-finish - The last step was completed.
+ * @fires pm-skip - The tour was closed early.
  * @example <pm-tour id="tour" steps='[{"target":"#new","title":"Create","text":"Start a project here."}]'></pm-tour>
  */
 export class PmTour extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmTourEvents;
   static get observedAttributes() { return ['steps']; }
   #steps: TourStep[] = [];
   #index = -1;
@@ -70,7 +83,7 @@ export class PmTour extends SafeHTMLElement {
   /** End the tour early. */
   skip() { const index = this.#index; if (index < 0) return; this.#end(); this.#notify('pm-skip', { index }); }
 
-  #notify(name: string, detail: unknown) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
+  #notify<K extends keyof PmTourEvents>(name: K, detail: PmTourEvents[K]) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
   #build() {
     if (this.#card) return;
     const ring = document.createElement('div');
@@ -125,7 +138,7 @@ export class PmTour extends SafeHTMLElement {
     card.setAttribute('aria-labelledby', 'pm-tour-title');
     card.replaceChildren(title, ...(step.text ? [el('p', 'pm-tour-text', step.text)] : []), foot, el('span', 'pm-visually-hidden', ''));
     (card.lastElementChild as HTMLElement).setAttribute('aria-live', 'polite');
-    this.#target()?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    this.#target()?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion(this) ? 'auto' : 'smooth' });
     try { if (!card.matches(':popover-open')) card.showPopover(); } catch { /* not connected */ }
     this.#place();
     primary.focus({ preventScroll: true });
@@ -156,4 +169,13 @@ export class PmTour extends SafeHTMLElement {
   };
 }
 
+const TOUR_ATTRS = { label: String } as const;
+export interface PmTour extends AttributeProps<typeof TOUR_ATTRS> {}
+attributeProperties(PmTour, TOUR_ATTRS);
 defineElement('pm-tour', PmTour, [buttonCss, extrasCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tour': PmTour;
+  }
+}

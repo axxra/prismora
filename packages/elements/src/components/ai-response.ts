@@ -8,6 +8,10 @@ import aiCss from '../styles/ai-response';
 
 interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
 
+// The detail of `pm-action`. Passed on from this module so the declarations of the wrappers can name it.
+export type { UiActionDetail };
+export interface PmAiResponseEvents { 'pm-action': UiActionDetail }
+
 /**
  * An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.
  *
@@ -22,10 +26,10 @@ interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTM
  *
  * The content is in the light DOM, so the page's Prismora styles and theme apply to it.
  * @tag pm-ai-response
- * @fires pm-action - A button, a suggestion or a form of the answer was used. detail: { action, params?, values?, label, text }; `text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.
+ * @fires pm-action - A button, a suggestion or a form of the answer was used. `detail.text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.
  * @example <pm-ai-response value="**Revenue** grew 12% this quarter."></pm-ai-response>
  */
-export class PmAiResponse extends PmElement {
+export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   static override componentName = 'ai-response';
   static override styles = [...PmElement.styles, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -90,7 +94,7 @@ export class PmAiResponse extends PmElement {
   override disconnectedCallback() { super.disconnectedCallback(); this.#stop?.(); }
 
   #report(detail: UiActionDetail, source: HTMLElement) {
-    const event = new CustomEvent('pm-action', { detail, bubbles: true, composed: true, cancelable: true });
+    const event = new CustomEvent<PmAiResponseEvents['pm-action']>('pm-action', { detail, bubbles: true, composed: true, cancelable: true });
     if (!this.dispatchEvent(event) || !(source instanceof HTMLFormElement)) return;
     // The form went to the model: it stays as it was sent.
     source.dataset['sent'] = '';
@@ -147,3 +151,9 @@ export class PmAiResponse extends PmElement {
 }
 
 defineElement('pm-ai-response', PmAiResponse, [aiCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-ai-response': PmAiResponse;
+  }
+}

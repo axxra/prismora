@@ -10,11 +10,26 @@
     & > :where(header) { display: grid; gap: var(--pm-space-1); }
     & :where(.pm-card-title) { font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); line-height: var(--pm-line-height-snug); }
     & :where(.pm-card-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
-    & > :where(footer) { display: flex; gap: var(--pm-space-2); justify-content: flex-end; flex-wrap: wrap; }
+    & > :where(footer) { display: flex; gap: var(--pm-space-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+    /* Body: takes the height that is left (the footer sits at the bottom of a stretched card) and scrolls in a card
+       with a limited height. It reaches the card's edges and half of the gaps, so the scrollbar is at the edge and
+       a focus ring or a shadow of what is inside is not cut. */
+    & > :where(.pm-card-body) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--pm-space-4);
+      flex: 1 1 auto;
+      min-block-size: 0;
+      margin: calc(var(--pm-space-2) * -1) calc(var(--_pad) * -1);
+      padding: var(--pm-space-2) var(--_pad);
+      overflow-y: auto;
+    }
     & > :where(.pm-card-media) {
+      flex: none; /* it clips, so it would be the first to shrink in a card with a limited height */
       margin: calc(var(--_pad) * -1) calc(var(--_pad) * -1) 0;
       border-start-start-radius: inherit;
       border-start-end-radius: inherit;
+      corner-shape: inherit;
       overflow: hidden;
       & > :where(img, video) { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
     }
@@ -26,6 +41,6 @@
       transition: translate var(--pm-duration-moderate) var(--pm-ease-spring), box-shadow var(--pm-duration-moderate);
       &:hover { translate: 0 -2px; }
     }
-    &:hover { box-shadow: var(--pm-sf-shadow), var(--pm-elevation-3); }
+    &:hover { box-shadow: var(--pm-sf-lift-3); }
   }
 }

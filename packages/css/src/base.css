@@ -1,7 +1,10 @@
 @layer pm.base {
   :where(html) {
     color: var(--pm-color-fg);
-    background: var(--pm-color-bg-canvas);
+    /* The page of the surface in use: its colour, and what shows through glass. Plain canvas without a theme's surface. */
+    background-color: var(--pm-sf-page, var(--pm-color-bg-canvas));
+    background-image: var(--pm-sf-page-image, none);
+    background-attachment: fixed;
     font-family: var(--pm-font-sans);
     font-size: 100%;
     line-height: var(--pm-line-height-normal);

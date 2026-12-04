@@ -2,17 +2,22 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 
+export interface PmShareButtonEvents {
+  'pm-share': { url: string; method: 'share' | 'copy' };
+  'pm-error': { error: unknown };
+}
+
 /**
  * Share button: opens the device's share sheet (phones, Safari, Edge) and copies the link where there is none.
  *
  * The page address is shared unless `url` is set. After a copy the button says so, visibly and to screen readers.
  * @tag pm-share-button
- * @fires pm-share - Shared or copied. detail: { url, method: 'share' | 'copy' }
- * @fires pm-error - Sharing and copying both failed. detail: { error }
+ * @fires pm-share - Shared or copied.
+ * @fires pm-error - Sharing and copying both failed.
  * @csspart base - The button.
  * @example <pm-share-button share-title="Prismora" text="One seed, every theme."></pm-share-button>
  */
-export class PmShareButton extends PmElement {
+export class PmShareButton extends PmElement<PmShareButtonEvents> {
   static override componentName = 'share-button';
   static override styles = [...PmElement.styles, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }`];
   static override properties: PropertyDeclarations = {
@@ -70,3 +75,9 @@ export class PmShareButton extends PmElement {
 }
 
 defineElement('pm-share-button', PmShareButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-share-button': PmShareButton;
+  }
+}

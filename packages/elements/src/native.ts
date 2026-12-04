@@ -3,6 +3,7 @@
  * Trusted Web Activity. No Lit and nothing happens on import; every function is safe during server rendering and
  * does nothing where the browser lacks the feature.
  */
+import { reducedMotion } from './reduced-motion';
 import { setMobile } from './sheet';
 
 type Off = () => void;
@@ -44,7 +45,7 @@ const PATTERNS: Record<Haptic, number | number[]> = { light: 10, medium: 20, hea
  */
 export function haptic(kind: Haptic = 'light'): boolean {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
-  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (reducedMotion()) return false;
   try { return navigator.vibrate(PATTERNS[kind]); } catch { return false; }
 }
 

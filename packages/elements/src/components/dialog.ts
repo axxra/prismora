@@ -6,7 +6,13 @@ import overlayCss from '../styles/overlay';
 import buttonCss from '../styles/button';
 import dialogCss from '../styles/dialog';
 import sheetCss from '../styles/sheet';
+import { inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
+
+export interface PmDialogEvents {
+  'pm-open': void;
+  'pm-close': { returnValue: string };
+}
 
 /**
  * Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).
@@ -17,14 +23,21 @@ import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../she
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
  * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
  * @tag pm-dialog
+ *
+ * Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the
+ * content is taller than the dialog the body scrolls; the header and the footer stay where they are.
  * @slot - Body.
  * @slot footer - Actions.
  * @fires pm-open - Opened.
- * @fires pm-close - Closed. detail: { returnValue }
+ * @fires pm-close - Closed.
  * @csspart dialog - The native `<dialog>` box (size, padding, background).
+ * @csspart title - The heading.
+ * @csspart close - The close button.
+ * @csspart body - The body: the part that scrolls.
+ * @csspart footer - The footer.
  * @example <pm-dialog id="confirm" heading="Delete project?" description="This cannot be undone.">…</pm-dialog>
  */
-export class PmDialog extends PmElement {
+export class PmDialog extends PmElement<PmDialogEvents> {
   static override componentName = 'dialog';
   static override styles = [...PmElement.styles, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
   static override properties: PropertyDeclarations = {
@@ -33,7 +46,7 @@ export class PmDialog extends PmElement {
     description: {},
     size: { reflect: true },
     dismiss: { reflect: true },
-    mobile: {},
+    mobile: { reflect: true, converter: inheritedBoolean },
     mobileVariant: { attribute: 'mobile-variant', reflect: true },
     _compact: { state: true },
   };
@@ -44,7 +57,7 @@ export class PmDialog extends PmElement {
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   declare dismiss: 'any' | 'closerequest' | 'none';
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
-  declare mobile?: string;
+  declare mobile?: boolean;
   declare mobileVariant?: 'sheet' | 'center' | 'fullscreen';
   declare _compact: boolean;
   #mq?: MediaQueryList;
@@ -176,8 +189,8 @@ export class PmDialog extends PmElement {
         : html`<button type="button" part="close" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
             aria-label="Close" style="position:absolute;inset-block-start:var(--pm-space-3);inset-inline-end:var(--pm-space-3)"
             @click=${() => void this.close()}>✕</button>`}
-      <slot></slot>
-      <footer part="footer" ?hidden=${!this.#hasFooter} style="display:flex;gap:var(--pm-space-2);justify-content:flex-end;flex-wrap:wrap;margin-block-start:var(--pm-space-6)">
+      <div class="pm-dialog-body" part="body"><slot></slot></div>
+      <footer part="footer" ?hidden=${!this.#hasFooter}>
         <slot name="footer" @slotchange=${this.#onFooterSlot}></slot>
       </footer>
     </dialog>`;
@@ -185,3 +198,9 @@ export class PmDialog extends PmElement {
 }
 
 defineElement('pm-dialog', PmDialog);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-dialog': PmDialog;
+  }
+}

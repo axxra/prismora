@@ -2,6 +2,7 @@ import { css, html, nothing, svg, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import statusCss from '../styles/status';
 import { namedIcon } from '../named-icon';
+import { showFilled } from '../slot';
 
 const ICONS = {
   success: svg`<path d="M20 6 9 17l-5-5" />`,
@@ -23,6 +24,8 @@ const TONES = { success: 'success', error: 'danger', warning: 'warning', info: '
  * @slot extra - Details under the actions (an order summary, an error log).
  * @csspart base - The block.
  * @csspart icon - The icon circle.
+ * @csspart actions - The row of actions (drawn only when there are any).
+ * @csspart extra - The details under the actions (drawn only when there are any).
  * @example <pm-result status="success" heading="Payment received" description="We emailed your receipt to ada@example.com."><pm-button href="/orders">View order</pm-button></pm-result>
  */
 export class PmResult extends PmElement {
@@ -53,10 +56,16 @@ export class PmResult extends PmElement {
       ${this.code ? html`<span class="pm-result-code">${this.code}</span>` : nothing}
       ${this.heading ? html`<div class="pm-result-title" role="heading" aria-level=${level}>${this.heading}</div>` : nothing}
       ${this.description ? html`<p class="pm-result-text">${this.description}</p>` : nothing}
-      <div class="pm-result-actions"><slot></slot></div>
-      <div class="pm-result-extra"><slot name="extra"></slot></div>
+      <div class="pm-result-actions" part="actions" hidden><slot @slotchange=${showFilled}></slot></div>
+      <div class="pm-result-extra" part="extra" hidden><slot name="extra" @slotchange=${showFilled}></slot></div>
     </div>`;
   }
 }
 
 defineElement('pm-result', PmResult);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-result': PmResult;
+  }
+}

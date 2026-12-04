@@ -2,19 +2,20 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmColorPicker } from '@prismora/elements/color-picker';
 import { createComponent } from '../create-component';
 
 /** Colour picker: a swatch + hex field with a popup (or `inline` panel) holding a saturation/brightness area, hue and — `<pm-color-picker>` */
 export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */
   alpha?: boolean;
   /** Render the panel inline instead of in a popup. */
   inline?: boolean;
   /** Preset colours: comma-separated or a JSON array. */
-  swatches?: string | string[];
+  swatches?: NonNullable<PmColorPicker['swatches']>;
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
   /** Form field name: the value is submitted under it. */
@@ -45,8 +46,8 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'), 'hideLabel');

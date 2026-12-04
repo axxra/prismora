@@ -1,18 +1,20 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import stepsCss from '../styles/steps';
 import { namedIcon } from '../named-icon';
 
 type Status = 'complete' | 'current' | 'upcoming' | 'error';
 
+export interface PmStepsEvents { 'pm-change': { index: number } }
+
 /**
  * Steps (wizard / checkout progress). Steps before `current` are complete.
  * @tag pm-steps
  * @slot - `pm-step` elements.
- * @fires pm-change - A step was chosen (only with `clickable`). detail: { index }
+ * @fires pm-change - A step was chosen (only with `clickable`).
  * @example <pm-steps current="1"><pm-step label="Account"></pm-step><pm-step label="Profile" description="Tell us about you"></pm-step><pm-step label="Done"></pm-step></pm-steps>
  */
-export class PmSteps extends PmElement {
+export class PmSteps extends PmElement<PmStepsEvents> {
   static override componentName = 'steps';
   static override styles = [...PmElement.styles, stepsCss, css`:host { display: block; } .pm-steps[data-orientation='horizontal'] ::slotted(pm-step) { flex: 1; } .pm-steps ::slotted(pm-step:last-of-type) { flex: none; }`];
   static override properties: PropertyDeclarations = {
@@ -71,13 +73,16 @@ export class PmSteps extends PmElement {
   }
 }
 
+/** Not part of the API: `pm-steps` listens and stops it. */
+type StepSignals = { 'pm-step-click': { index: number } };
+
 /**
  * One step in a `<pm-steps>` progress indicator.
  * @tag pm-step
  * @slot icon - Replaces the number in the marker.
  * @example <pm-step label="Shipping" description="Address and method"></pm-step>
  */
-export class PmStep extends PmElement {
+export class PmStep extends PmElement<StepSignals> {
   static override componentName = 'step';
   static override styles = [...PmElement.styles, stepsCss, css`
     :host { display: block; min-inline-size: 0; }
@@ -108,7 +113,9 @@ export class PmStep extends PmElement {
   constructor() { super(); this.disabled = false; this.index = 0; this.computedStatus = 'upcoming'; this.interactive = false; this.last = false; this.vertical = false; this.compact = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
 
-  protected override updated() {
+  protected override updated(changed: PropertyValues<this>) {
+    // The list works out what every step shows: it does so again when a step says something new about itself.
+    if (changed.has('status') || changed.has('disabled')) (this.parentElement as PmSteps | null)?.requestUpdate?.();
     this.toggleAttribute('data-last', this.last);
     if (this.computedStatus === 'current') this.setAttribute('aria-current', 'step');
     else this.removeAttribute('aria-current');
@@ -133,3 +140,10 @@ export class PmStep extends PmElement {
 
 defineElement('pm-steps', PmSteps);
 defineElement('pm-step', PmStep);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-steps': PmSteps;
+    'pm-step': PmStep;
+  }
+}

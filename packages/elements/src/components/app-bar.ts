@@ -1,9 +1,15 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
+import { inheritedBoolean } from '../attribute-properties';
 import { isMobile, onMobileChange } from '../sheet';
 import appBarCss from '../styles/app-bar';
 import type { PmApp } from './app';
+
+export interface PmAppBarEvents {
+  'pm-back': void;
+  'pm-nav-toggle': { open: boolean };
+}
 
 /**
  * App bar: the sticky bar above a page, with the menu button, a back button, the page title, search and actions.
@@ -26,7 +32,7 @@ import type { PmApp } from './app';
  * @fires pm-nav-toggle - The menu button was used outside a `pm-app` (inside one, the shell fires it).
  * @example <pm-app-bar heading="Orders" back="/dashboard" nav-toggle><pm-button slot="end" variant="ghost" icon icon-start="bell" label="Notifications"></pm-button></pm-app-bar>
  */
-export class PmAppBar extends PmElement {
+export class PmAppBar extends PmElement<PmAppBarEvents> {
   static override componentName = 'app-bar';
   static override styles = [...PmElement.styles, appBarCss, css`:host { display: block; position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky, 100); }
     :host([data-static]) { position: static; }
@@ -35,7 +41,7 @@ export class PmAppBar extends PmElement {
     [hidden] { display: none !important; }`];
   static override properties: PropertyDeclarations = {
     heading: {}, back: { reflect: true }, showBack: { attribute: 'show-back' }, navToggle: { type: Boolean, attribute: 'nav-toggle', reflect: true },
-    titleMode: { attribute: 'title-mode' }, menuLabel: { attribute: 'menu-label' }, backLabel: { attribute: 'back-label' }, mobile: {},
+    titleMode: { attribute: 'title-mode' }, menuLabel: { attribute: 'menu-label' }, backLabel: { attribute: 'back-label' }, mobile: { reflect: true, converter: inheritedBoolean },
     _size: { state: true }, _native: { state: true }, _scrolled: { state: true }, _pageTitle: { state: true }, _hasSearch: { state: true },
   };
   /** Title text. Default: the text of the page's `<h1>`. */
@@ -57,7 +63,7 @@ export class PmAppBar extends PmElement {
   /** Accessible name of the back button (default "Back"). */
   declare backLabel?: string;
   /** Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out). */
-  declare mobile?: string;
+  declare mobile?: boolean;
   declare _size: AppSize;
   declare _native: boolean;
   declare _scrolled: boolean;
@@ -126,7 +132,7 @@ export class PmAppBar extends PmElement {
     else this.emit('pm-nav-toggle', { open: true });
   };
   #onBack = (e: Event) => {
-    const ok = this.dispatchEvent(new CustomEvent('pm-back', { bubbles: true, composed: true, cancelable: true }));
+    const ok = this.dispatchEvent(new CustomEvent<PmAppBarEvents['pm-back']>('pm-back', { bubbles: true, composed: true, cancelable: true }));
     if (!ok) { e.preventDefault(); return; }
     if (!this.back) { e.preventDefault(); history.back(); }
   };
@@ -157,3 +163,9 @@ export class PmAppBar extends PmElement {
 }
 
 defineElement('pm-app-bar', PmAppBar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-app-bar': PmAppBar;
+  }
+}

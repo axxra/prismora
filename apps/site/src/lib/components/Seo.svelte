@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { SITE, absolute, fullTitle, ogImage, structuredData, type PageMeta } from '$lib/seo';
+  // Not `$lib/seo`: that holds every page's metadata, and this component is in every page.
+  import { SITE, absolute, fullTitle, ogImage, structuredData, type PageMeta } from '$lib/seo-page';
 
   /** Search and social metadata for one page (rendered once, by the root layout). */
   let { meta }: { meta: PageMeta } = $props();

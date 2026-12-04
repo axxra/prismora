@@ -14,7 +14,7 @@ export interface QrCodeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   /** Width and height in pixels (default 160). */
   size?: number;
   /** How much damage the code survives: L (7%), M (15%, default), Q (25%) or H (30%). Higher levels hold less text. */
-  errorCorrection?: unknown;
+  errorCorrection?: 'L' | 'M' | 'Q' | 'H';
   /** Quiet zone around the code, in modules (default 4, the standard's minimum). */
   margin?: number;
   /** Colour role. Inherited by descendants unless they set their own. */

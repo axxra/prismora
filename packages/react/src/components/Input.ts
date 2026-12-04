@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmInput } from '@prismora/elements/input';
 import { createComponent } from '../create-component';
 
@@ -69,9 +70,9 @@ export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmClear?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmClear?: (event: CustomEvent<EventDetail<PmInput, 'pm-clear'>>) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmInput, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Input = /* @__PURE__ */ createComponent<PmInput, InputProps>('pm-input', { onPmClear: 'pm-clear', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/input'), 'iconStart iconEnd passwordToggle showCount hideLabel');

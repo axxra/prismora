@@ -45,7 +45,7 @@
     & :where(code):not(:where(pre *)) {
       padding: 0.12em 0.36em;
       border-radius: var(--pm-radius-xs, 4px);
-      background: var(--pm-color-bg-muted);
+      background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
       font-family: var(--pm-font-mono);
       font-size: 0.88em;
     }
@@ -53,7 +53,7 @@
       padding: 1em 1.2em;
       border: var(--pm-border-width, 1px) solid var(--pm-color-border);
       border-radius: var(--pm-radius-lg);
-      background: var(--pm-color-bg-subtle);
+      background: var(--pm-sf-subtle);
       font-family: var(--pm-font-mono);
       font-size: 0.85em;
       line-height: var(--pm-line-height-normal);

@@ -1,27 +1,18 @@
 <script lang="ts">
   import Code from '$lib/components/Code.svelte';
   import HeroScene from '$lib/hero/HeroScene.svelte';
-  import { CATALOG } from '@prismora/elements/catalog';
-  import { icon } from '@prismora/icons';
-  import { ICON_NAMES, iconByName } from '@prismora/icons/all';
-  import { CATEGORIES } from '$lib/api';
   import InstallTabs from '$lib/components/InstallTabs.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
-  import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
-  import { PATTERNS } from '@prismora/elements/patterns';
+  import type { Framework } from '@prismora/elements/catalog';
+  import { SURFACES } from '@prismora/theme';
+  import type { PageData } from './$types';
 
-  // One example, shown in each framework exactly as the converter writes it.
-  const SAMPLE = `<pm-card heading="Invite a teammate">
-  <pm-input label="Email" type="email" name="email" required></pm-input>
-  <pm-select label="Role" name="role" value="editor">
-    <option value="viewer">Viewer</option>
-    <option value="editor">Editor</option>
-  </pm-select>
-  <pm-button slot="footer" icon-start="mail">Send invite</pm-button>
-</pm-card>`;
+  // What the page shows of the catalogue, the templates, the icons and the code converter comes from the server
+  // load (+page.server.ts): a few names, 32 icons and one example, not the four of them.
+  let { data }: { data: PageData } = $props();
+
   const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
   let fw = $state<Framework>('react');
-  const featured = ['dashboard', 'orders', 'analytics', 'inbox', 'board', 'chat', 'checkout', 'landing'].map((id) => PATTERNS.find((p) => p.id === id)).filter((p) => !!p);
   const FAQ = [
     { q: 'Do I need a framework?', a: 'No. The CSS works on plain HTML with classes, and the components are standard custom elements. Wrappers for React, Vue, Svelte, Solid and Angular add typed props and events.' },
     { q: 'Can I use only a few components?', a: 'Yes. Each element is its own module with its own CSS. Import a button and you ship a button; real Vite builds in the test suite check the sizes.' },
@@ -30,12 +21,8 @@
     { q: 'Is it good on phones?', a: 'Components adapt on small screens. Add the `mobile` attribute and the app shell becomes a native layout: a tab bar and large titles on phones, a rail and side-by-side panes on tablets, bottom sheets and swipe actions. Remove it for plain responsive web.' },
     { q: 'What does it cost?', a: 'Nothing. Prismora is open source under the MIT licence, with open-licence fonts and icons included.' },
   ];
-  const top = CATALOG.filter((e) => !e.childOf);
-  const byCategory = CATEGORIES.map((c) => ({ c, items: top.filter((e) => e.category === c) }));
-  const showcaseIcons = ['home', 'search', 'bell', 'user', 'settings', 'calendar', 'mail', 'message-circle', 'heart', 'star', 'bookmark', 'share',
-    'upload', 'download', 'file-text', 'folder', 'image', 'camera', 'credit-card', 'shopping-cart', 'bar-chart', 'trending-up', 'zap', 'code',
-    'terminal', 'database', 'cloud', 'lock', 'shield-check', 'globe', 'map-pin', 'sparkles'];
-  const surfaces = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
+  const surfaces = SURFACES;
+  // What `prismora init` sets up (KINDS in the CLI, which a page cannot import: packages/mcp/test/drift.test.ts compares the two).
   const frameworks = ['HTML', 'React', 'Next.js', 'React Router', 'TanStack Start', 'Preact', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'SolidStart', 'Angular', 'Astro', 'Qwik', 'Lit'];
   const features = [
     { t: 'One seed → every theme', d: 'An OKLCH engine generates 12-step scales for accent, secondary, neutral and status roles — light, dark and any named theme — with contrast guaranteed by tests.' },
@@ -59,7 +46,7 @@
       </p>
       <div class="pm-cluster" data-animate="slide-up">
         <a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>
-        <a class="pm-button" data-size="lg" data-variant="outline" data-tone="neutral" href="/docs">Read the docs</a>
+        <a class="pm-button" data-size="lg" data-variant="soft" data-tone="neutral" href="/docs">Read the docs</a>
       </div>
       <div data-animate="slide-up"><InstallTabs /></div>
     </div>
@@ -94,9 +81,9 @@
     <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
       <span class="eyebrow">Templates</span>
       <h2>Start from a real screen</h2>
-      <p class="pm-muted" style="max-inline-size: 44rem">{PATTERNS.length} page templates in which every control works: tables that search, sort and page, forms that check what you type, wizards, chat, checkout. Each comes with typed sample data and one behaviour file that runs in every framework.</p>
+      <p class="pm-muted" style="max-inline-size: 44rem">{data.templates} page templates in which every control works: tables that search, sort and page, forms that check what you type, wizards, chat, checkout. Each comes with typed sample data and one behaviour file that runs in every framework.</p>
     </div>
-    <a class="pm-button" data-variant="outline" data-tone="neutral" href="/examples">All templates</a>
+    <a class="pm-button" data-variant="soft" data-tone="neutral" href="/examples">All templates</a>
   </div>
   <ul class="tpl-facts pm-text-sm" role="list">
     <li><strong>Your data in one file.</strong> Replace <code>data.ts</code> with rows from your API; the page reads nothing else.</li>
@@ -105,7 +92,7 @@
     <li><strong>One command.</strong> <code>npx @prismora/cli add orders --write</code></li>
   </ul>
   <ul class="tpl-strip" role="list">
-    {#each featured as p}
+    {#each data.featured as p}
       <li><a href="/examples/{p.id}">
         <img class="shot-light" src="/thumbs/{p.id}-light.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
         <img class="shot-dark" src="/thumbs/{p.id}-dark.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
@@ -132,16 +119,16 @@
 
 <section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
   <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-    <span class="eyebrow">{top.length} components</span>
+    <span class="eyebrow">{data.components} components</span>
     <h2>Everything a real app needs</h2>
     <p class="pm-muted" style="max-inline-size: 44rem">Forms, data, navigation and overlays — combobox, date picker, data table, command palette, tree, file upload and more. Each one is keyboard-complete, form-associated where it makes sense, and themeable.</p>
   </div>
   <div class="cats">
-    {#each byCategory as { c, items }}
+    {#each data.byCategory as { c, items }}
       <div class="pm-card" data-size="sm">
         <div class="pm-card-title">{c} <span class="pm-muted pm-text-sm">{items.length}</span></div>
         <ul class="chips">
-          {#each items as e}<li><a href="/components/{e.tag.replace(/^pm-/, '')}">{e.tag.replace(/^pm-/, '').replace(/-/g, ' ')}</a></li>{/each}
+          {#each items as tag}<li><a href="/components/{tag.replace(/^pm-/, '')}">{tag.replace(/^pm-/, '').replace(/-/g, ' ')}</a></li>{/each}
         </ul>
       </div>
     {/each}
@@ -170,7 +157,7 @@ import { check } from '@prismora/icons';`} />
         <tr><td><code>Button</code> from <code>@prismora/react</code></td><td>≈ 12 KB</td></tr>
         <tr><td><code>toast</code></td><td>≈ 4 KB</td></tr>
         <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
-        <tr><td><code>foundation.css</code></td><td>≈ 10 KB</td></tr>
+        <tr><td><code>foundation.css</code></td><td>≈ 12 KB</td></tr>
       </tbody>
     </table>
   </div>
@@ -179,14 +166,14 @@ import { check } from '@prismora/icons';`} />
 <section class="pm-container pm-stack" style="--pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16)">
   <div class="pm-cluster" style="justify-content: space-between; align-items: end">
     <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-      <span class="eyebrow">{ICON_NAMES.length} icons</span>
+      <span class="eyebrow">{data.icons} icons</span>
       <h2>Icons that match the system</h2>
       <p class="pm-muted" style="max-inline-size: 40rem">One stroke style on a 24px grid. They inherit colour and size from text, and each is a separate export.</p>
     </div>
     <a class="pm-button" data-variant="soft" href="/docs/icons">Browse all icons</a>
   </div>
   <ul class="icon-wall" aria-label="Icon samples">
-    {#each showcaseIcons as n}<li title={n}>{@html icon(iconByName(n), { label: n, size: 22 })}</li>{/each}
+    {#each data.showcase as i}<li title={i.name}>{@html i.svg}</li>{/each}
   </ul>
 </section>
 
@@ -201,10 +188,10 @@ import { check } from '@prismora/icons';`} />
   <p class="pm-muted" style="max-inline-size: 44rem"><code>prismora init</code> sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
   <div class="fw-demo">
     <div class="pm-stack" style="--pm-gap: var(--pm-space-3); min-inline-size: 0">
-      <Segmented bind:value={fw} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
-      <Code code={fw === 'html' ? SAMPLE : snippet(SAMPLE, fw, 'Invite')} label="{FW_LABEL[fw]} example" />
+      <Segmented bind:value={fw} options={data.frameworks.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
+      <Code code={data.code[fw]} label="{FW_LABEL[fw]} example" />
     </div>
-    <div class="demo-box fw-live">{@html SAMPLE}</div>
+    <div class="demo-box fw-live">{@html data.code.html}</div>
   </div>
 </section>
 
@@ -234,11 +221,11 @@ import { check } from '@prismora/icons';`} />
 <style>
   .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--pm-space-4); }
   .chips { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5, 0.375rem); margin: var(--pm-space-2) 0 0; padding: 0; list-style: none; }
-  .chips a { display: inline-block; padding: 2px var(--pm-space-2); border-radius: 999px; background: var(--pm-color-bg-muted); color: var(--pm-color-fg); font-size: var(--pm-font-size-xs); text-decoration: none; text-transform: capitalize; }
+  .chips a { display: inline-block; padding: 2px var(--pm-space-2); border-radius: 999px; background: var(--pm-sf-neutral); color: var(--pm-color-fg); font-size: var(--pm-font-size-xs); text-decoration: none; text-transform: capitalize; }
   .chips a:hover { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
   .sizes td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
   .icon-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
-  .icon-wall li { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-color-bg-surface); }
+  .icon-wall li { display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
   .icon-wall li:hover { color: var(--pm-color-accent-text); border-color: var(--pm-color-accent-border); }
   .hero { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
   .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--pm-space-10); align-items: center; }
@@ -252,7 +239,7 @@ import { check } from '@prismora/icons';`} />
   .tpl-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--pm-space-4); margin: 0; padding: 0 0 var(--pm-space-2); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
   .tpl-strip li { scroll-snap-align: start; }
   .tpl-strip a { display: grid; gap: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
-  .tpl-strip img { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-muted); transition: translate var(--pm-duration-fast), border-color var(--pm-duration-fast); }
+  .tpl-strip img { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-neutral); box-shadow: var(--pm-sf-shadow); transition: translate var(--pm-duration-fast), border-color var(--pm-duration-fast); }
   .tpl-strip a:hover img { translate: 0 -2px; border-color: var(--pm-color-accent-border); }
   .faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
   .faq summary { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }

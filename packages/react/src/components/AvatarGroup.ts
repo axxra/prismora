@@ -9,7 +9,7 @@ import { createComponent } from '../create-component';
 export interface AvatarGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Show at most this many avatars, then "+N". */
   max?: number;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md, lg or xl (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Accessible group name, e.g. "Project members". */
   label?: string;

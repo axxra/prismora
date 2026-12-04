@@ -15,7 +15,7 @@
       border-radius: var(--pm-radius-sm);
       font-weight: var(--pm-font-weight-semibold);
       font-variant-numeric: tabular-nums;
-      background: var(--pm-color-neutral-soft);
+      background: var(--pm-sf-neutral);
       color: var(--pm-color-fg);
     }
     /* The arrow follows the direction; colour says good or bad. `data-inverse` (costs, churn, latency) makes down good. */

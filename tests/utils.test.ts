@@ -83,7 +83,7 @@ test('copyText writes to the clipboard', async () => {
 
 test('persisted: survives a reload, follows another tab, rejects a stored value of the wrong shape', async () => {
   await page.evaluate(() => {
-    const w = window as unknown as { seen: unknown[]; view: ReturnType<U['persisted']> };
+    const w = window as unknown as { seen: unknown[]; view: import('../packages/elements/src/utils/storage').Persisted<{ density: string; columns: string[] }> };
     w.seen = [];
     w.view = u.persisted('orders:view', { density: 'comfortable', columns: ['id'] });
     w.view.subscribe((v) => w.seen.push(v));

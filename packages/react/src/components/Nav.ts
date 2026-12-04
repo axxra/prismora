@@ -8,7 +8,7 @@ import { createComponent } from '../create-component';
 /** App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a — `<pm-nav>` */
 export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out). */
-  mobile?: string;
+  mobile?: boolean;
   /** Accessible name of the navigation landmark. */
   label?: string;
   /** Show icons only (labels become tooltips and accessible names). */

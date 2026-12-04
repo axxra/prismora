@@ -2,12 +2,13 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmDatePicker } from '@prismora/elements/date-picker';
 import { createComponent } from '../create-component';
 
 /** Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup. — `<pm-date-picker>` */
 export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** Lowest allowed value. */
   min?: string;
@@ -23,7 +24,7 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   months?: number;
   /** Quick picks beside the calendar: [{ label, value }]. Values are ISO dates or relative tokens (`today`, `-7d`,
 `+1w`, `-3m`, `-1y`, `month-start`, `month-end`, `year-start`, `year-end`), joined with "/" for ranges. */
-  presets?: unknown[];
+  presets?: NonNullable<PmDatePicker['presets']>;
   /** Hide the Today / Clear footer. */
   hideFooter?: boolean;
   /** Form field name: the value is submitted under it. */
@@ -54,8 +55,8 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  isDateDisabled?: PmDatePicker['isDateDisabled'];
+  onPmChange?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter hideLabel');
+export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter hideLabel', 'isDateDisabled');

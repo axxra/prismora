@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import dlCss from '../styles/description-list';
 
@@ -23,6 +23,11 @@ export class PmDescriptionList extends PmElement {
   declare divided?: boolean;
   /** Accessible name for the list. */
   declare label?: string;
+
+  /** The items draw the list's layout: they are drawn again when it changes. */
+  protected override updated(changed: PropertyValues<this>) {
+    if (changed.has('layout') || changed.has('divided')) for (const item of this.querySelectorAll<PmDescriptionItem>('pm-description-item')) item.requestUpdate();
+  }
 
   override render() {
     return html`<div class="pm-dl" part="base" role="list" aria-label=${this.label ?? nothing} style=${this.columns ? `--pm-dl-columns:${this.columns}` : nothing}><slot></slot></div>`;
@@ -53,3 +58,10 @@ export class PmDescriptionItem extends PmElement {
 
 defineElement('pm-description-list', PmDescriptionList);
 defineElement('pm-description-item', PmDescriptionItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-description-list': PmDescriptionList;
+    'pm-description-item': PmDescriptionItem;
+  }
+}

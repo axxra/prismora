@@ -35,6 +35,12 @@ async function open(path: string, phone = false) {
   return { page, errors, close: () => ctx.close() };
 }
 const seedField = (p: Page) => p.locator('.cf input.pm-input').first();
+/** Display settings is Prismora's drawer: the element is the host, the box people see is the dialog inside it. */
+const settingsBox = (p: Page) => p.locator('#site-settings').evaluate((el) => {
+  const dialog = (el as HTMLElement & { dialog: HTMLDialogElement }).dialog;
+  const box = dialog.getBoundingClientRect();
+  return { open: dialog.open, x: box.x, y: box.y, width: box.width, height: box.height, backdrop: getComputedStyle(dialog).backdropFilter };
+});
 const accentBg = (p: Page) => p.evaluate(() =>
   getComputedStyle(document.querySelector('.pane pm-button')!.shadowRoot!.querySelector('.pm-button')!).backgroundColor);
 
@@ -77,7 +83,26 @@ describe('site', () => {
     try {
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
-      expect(await panel.evaluate((e) => e.matches(':popover-open'))).toBe(true);
+      expect((await settingsBox(page)).open).toBe(true);
+      // A drawer with regions: on a short screen the fields scroll, the title stays at the top and Reset in the footer.
+      await page.setViewportSize({ width: 1440, height: 520 });
+      const regions = await panel.evaluate((el) => {
+        const root = el.shadowRoot!;
+        const body = root.querySelector<HTMLElement>('.pm-dialog-body')!;
+        const reset = el.querySelector<HTMLElement>('.reset')!;
+        const at = () => [root.querySelector('.pm-dialog-title')!, reset].map((node) => Math.round(node.getBoundingClientRect().top));
+        const before = at();
+        body.scrollTop = body.scrollHeight;
+        const out = { title: root.querySelector('.pm-dialog-title')!.textContent, slot: reset.assignedSlot?.name, scrolled: body.scrollTop, before, after: at(), resetBottom: reset.getBoundingClientRect().bottom, height: innerHeight };
+        body.scrollTop = 0;
+        return out;
+      });
+      expect(regions.title).toBe('Display settings');
+      expect(regions.slot).toBe('footer');
+      expect(regions.scrolled).toBeGreaterThan(50);
+      expect(regions.after).toEqual(regions.before);
+      expect(regions.resetBottom).toBeLessThanOrEqual(regions.height);
+      await page.setViewportSize({ width: 1440, height: 1000 });
       const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: 'native' };
       for (const [k, v] of Object.entries(want)) await panel.locator(`#set-${k}`).selectOption(v);
       await panel.getByRole('radio', { name: 'Dark' }).check();
@@ -90,13 +115,14 @@ describe('site', () => {
       const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: '', size: '18px' };
       expect(await attrs()).toEqual(applied);
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
-      expect(await panel.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
+      expect((await settingsBox(page)).backdrop).toContain('blur');
       expect(await page.locator('.site-header').evaluate((e) => e.hasAttribute('data-surface'))).toBe(false);
       // Reload: the inline head script restores everything before the app loads.
       await page.goto(base + '/docs', { waitUntil: 'commit' });
       await page.waitForSelector('html[data-theme]', { state: 'attached' });
       expect(await attrs()).toEqual(applied);
-      await page.waitForTimeout(700);
+      // The drawer is an element: it opens once the page has started up.
+      await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();
       expect(await page.locator('#set-radius').inputValue()).toBe('pill');
       expect(await page.locator('#set-theme').inputValue()).toBe('ocean');
@@ -125,7 +151,10 @@ describe('site', () => {
       // A surface set further down the page (the demos of this guide) follows the control set on the root.
       expect(await shadow()).not.toBe(usual);
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
-      // The surface's own controls follow the chosen surface.
+      // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
+      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (neumorphic)');
+      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      await panel.locator('#set-surface').selectOption('flat');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
       await panel.locator('#set-surface').selectOption('neumorphic');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
@@ -201,8 +230,10 @@ describe('site', () => {
         expect(await open_('doc-menu')).toBe(false);
         // Settings is a bottom sheet
         await page.getByRole('button', { name: 'Display settings' }).tap();
-        await page.waitForTimeout(400);
-        const box = (await page.locator('#site-settings').boundingBox())!;
+        // Open and slid in: WebKit starts the slide later than the others, so a fixed pause caught it below the screen.
+        await page.waitForFunction(() => { const d = (document.getElementById('site-settings') as HTMLElement & { dialog?: HTMLDialogElement }).dialog; return !!d?.open && !d.getAnimations().length; });
+        await page.waitForTimeout(100);
+        const box = await settingsBox(page);
         expect(Math.round(box.y + box.height)).toBe(844);
         expect(Math.round(box.width)).toBe(390);
         await page.keyboard.press('Escape');
@@ -277,7 +308,7 @@ describe('site', () => {
     } finally { await close(); }
   });
 
-  test('header: blurs what scrolls under it and stays readable (desktop and phone web)', async () => {
+  test('header: a bar of the surface in use that stays readable over what scrolls under it (desktop and phone web)', async () => {
     for (const phone of [false, true]) {
       const { page, errors, close } = await open('/components/steps', phone);
       try {
@@ -286,8 +317,8 @@ describe('site', () => {
           const alpha = c.backgroundColor.match(/\/\s*([\d.]+)\)/)?.[1];
           return { blur: c.backdropFilter, alpha: alpha === undefined ? 1 : +alpha };
         });
-        expect(h.blur, `phone=${phone}`).toContain('blur');
-        expect(h.alpha, `phone=${phone}`).toBeGreaterThanOrEqual(0.8);
+        // Opaque enough for its text, or blurring what is under it (the bars of flat, outline, gradient and glass).
+        expect(h.alpha >= 0.8 || h.blur.includes('blur'), `phone=${phone}: ${JSON.stringify(h)}`).toBe(true);
         expect(errors).toEqual([]);
       } finally { await close(); }
     }
@@ -380,6 +411,64 @@ describe('site', () => {
       expect((await phone.page.locator('.nav-version').innerText()).replace(/\s+/g, ' ')).toBe(`v${VERSION} Other versions`);
     } finally { await phone.close(); }
   }, 30000);
+
+  test('the components and templates pages have the same search and filter, and the numbers add up', async () => {
+    const read = async (path: string, word: string, none: string) => {
+      const { page, errors, close } = await open(path);
+      try {
+        const state = () => page.evaluate(() => {
+          const bar = document.querySelector('search.gallery-filter')!;
+          const chips = [...bar.querySelectorAll<HTMLButtonElement>('.cats button')];
+          const number = (el: Element) => Number(el.querySelector('.n')!.textContent);
+          const cards = [...document.querySelectorAll('main .grid')].filter((g) => !g.closest('section')!.querySelector('h2')!.textContent!.startsWith('Foundations'));
+          return {
+            // What the bar is made of: a page that builds its own would differ here.
+            shape: [...bar.children].map((c) => `${c.localName}.${c.className.replace(/ s-\S+| svelte-\S+/g, '')}`),
+            field: getComputedStyle(bar.querySelector('input')!).height, chip: chips[0]!.className.replace(/ s-\S+| svelte-\S+/g, '') + '/' + chips[0]!.dataset.size,
+            all: number(chips[0]!), parts: chips.slice(1).map(number).reduce((a, b) => a + b, 0),
+            pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild!.textContent!.trim()),
+            cards: cards.reduce((n, g) => n + g.children.length, 0),
+            groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
+            heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .lead')!.textContent!.match(/\d+/)![0]),
+            status: document.querySelector('search.gallery-filter + [role="status"]')!.textContent!.trim(),
+            empty: document.querySelector('main .none')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+          };
+        });
+        const start = await state();
+        // Every number on the page is the same number: the heading, "All", the categories added up, the cards.
+        expect([start.all, start.parts, start.cards]).toEqual([start.heading, start.heading, start.heading]);
+        expect(start.groups.every(Boolean)).toBe(true);
+        expect(start.pressed).toEqual(['All']);
+        expect(start.status).toMatch(new RegExp(`^${start.heading} \\w+ shown$`));
+        await page.locator('search.gallery-filter input').fill(word);
+        const found = await state();
+        expect(found.all).toBeGreaterThan(0);
+        expect(found.all).toBeLessThan(start.all);
+        expect([found.parts, found.cards]).toEqual([found.all, found.all]);
+        // A category narrows it; one that has nothing for the search cannot be chosen.
+        const chip = page.locator('search.gallery-filter .cats button:not([disabled])').nth(1);
+        const name = (await chip.evaluate((c) => c.firstChild!.textContent!)).trim();
+        await chip.click();
+        const one = await state();
+        expect(one.pressed).toEqual([name]);
+        expect(one.cards).toBeLessThanOrEqual(found.cards);
+        expect(one.cards).toBeGreaterThan(0);
+        // Nothing found: the same message and the same way back on both pages.
+        await page.locator('search.gallery-filter input').fill('zzqx');
+        const nothing = await state();
+        expect(nothing.cards).toBe(0);
+        expect(nothing.empty).toContain(`${none} matches “zzqx” in ${name}.`);
+        await page.locator('main .none button').click();
+        expect((await state()).cards).toBe(start.cards);
+        expect(errors).toEqual([]);
+        return { shape: start.shape, field: start.field, chip: start.chip };
+      } finally { await close(); }
+    };
+    const components = await read('/components', 'date', 'No component');
+    const templates = await read('/examples', 'table', 'No template');
+    expect(components).toEqual(templates);
+    expect(components.shape).toEqual(['label.find', 'div.pm-cluster cats']);
+  }, 60000);
 
   test('light / dark / system switch sets the colour mode', async () => {
     const { page, errors, close } = await open('/');

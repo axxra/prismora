@@ -2,17 +2,18 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmForm } from '@prismora/elements/form';
 import { createComponent } from '../create-component';
 
 /** Form helper around a native `<form>`: validation summary, busy submit button and server errors. — `<pm-form>` */
 export interface FormProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Do not show the error summary; focus the first invalid field instead. */
-  'no-summary'?: boolean;
-  /** Heading of the error summary (default "Please fix the following"). */
-  'summary-title'?: string;
-  onPmInvalid?: (event: CustomEvent) => void;
-  onPmSubmit?: (event: CustomEvent) => void;
+  noSummary?: boolean;
+  /** Heading of the error summary (default "Please fix 2 fields", with the number of fields that have a problem). */
+  summaryTitle?: string;
+  onPmInvalid?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
+  onPmSubmit?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
   children?: React.ReactNode;
 }
-export const Form = /* @__PURE__ */ createComponent<PmForm, FormProps>('pm-form', { onPmInvalid: 'pm-invalid', onPmSubmit: 'pm-submit' }, () => import('@prismora/elements/form'));
+export const Form = /* @__PURE__ */ createComponent<PmForm, FormProps>('pm-form', { onPmInvalid: 'pm-invalid', onPmSubmit: 'pm-submit' }, () => import('@prismora/elements/form'), 'noSummary summaryTitle');

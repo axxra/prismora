@@ -23,7 +23,7 @@ export interface MeterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   label?: string;
   /** Text for the value, shown and announced (e.g. "72 GB of 100 GB", "Strong"). */
   valueText?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Split the bar into this many equal steps. */
   segments?: number;

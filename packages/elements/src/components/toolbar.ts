@@ -1,5 +1,6 @@
 import { SafeHTMLElement, defineElement } from '../base';
 import toolbarCss from '../styles/toolbar';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, pm-button, pm-toggle, pm-copy-button, [tabindex]';
 
@@ -70,4 +71,13 @@ export class PmToolbar extends SafeHTMLElement {
   };
 }
 
+const TOOLBAR_ATTRS = { label: String, orientation: ['horizontal', 'vertical'] } as const;
+export interface PmToolbar extends AttributeProps<typeof TOOLBAR_ATTRS> {}
+attributeProperties(PmToolbar, TOOLBAR_ATTRS);
 defineElement('pm-toolbar', PmToolbar, [toolbarCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-toolbar': PmToolbar;
+  }
+}

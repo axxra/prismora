@@ -2,15 +2,16 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmKanban } from '@prismora/elements/kanban';
 import { createComponent } from '../create-component';
 
 /** Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring. — `<pm-kanban>` */
 export interface KanbanProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The stages, in order: `[{ id, title, tone?, limit? }]`. */
-  columns?: unknown[];
+  columns?: NonNullable<PmKanban['columns']>;
   /** The cards: `[{ id, column, title, text?, tags?, assignee?, meta?, tone? }]`. Their order is the order in each column. */
-  items?: unknown[];
+  items?: NonNullable<PmKanban['items']>;
   /** Accessible name of the board, e.g. "Sales pipeline". */
   label?: string;
   /** Show an add button in each column header. */
@@ -29,9 +30,9 @@ export interface KanbanProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmMove?: (event: CustomEvent) => void;
-  onPmSelect?: (event: CustomEvent) => void;
-  onPmAdd?: (event: CustomEvent) => void;
+  onPmMove?: (event: CustomEvent<EventDetail<PmKanban, 'pm-move'>>) => void;
+  onPmSelect?: (event: CustomEvent<EventDetail<PmKanban, 'pm-select'>>) => void;
+  onPmAdd?: (event: CustomEvent<EventDetail<PmKanban, 'pm-add'>>) => void;
   children?: React.ReactNode;
 }
 export const Kanban = /* @__PURE__ */ createComponent<PmKanban, KanbanProps>('pm-kanban', { onPmMove: 'pm-move', onPmSelect: 'pm-select', onPmAdd: 'pm-add' }, () => import('@prismora/elements/kanban'), 'emptyText headingLevel');

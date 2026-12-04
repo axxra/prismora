@@ -21,13 +21,15 @@ export function pageItems(page: number, pages: number, siblings = 1, boundaries 
   return out;
 }
 
+export interface PmPaginationEvents { 'pm-change': { page: number } }
+
 /**
  * Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`.
  * @tag pm-pagination
- * @fires pm-change - Page changed. detail: { page }
+ * @fires pm-change - Page changed.
  * @example <pm-pagination page="4" pages="12"></pm-pagination>
  */
-export class PmPagination extends PmElement {
+export class PmPagination extends PmElement<PmPaginationEvents> {
   static override componentName = 'pagination';
   static override styles = [...PmElement.styles, paginationCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
@@ -116,3 +118,9 @@ export class PmPagination extends PmElement {
 }
 
 defineElement('pm-pagination', PmPagination);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-pagination': PmPagination;
+  }
+}

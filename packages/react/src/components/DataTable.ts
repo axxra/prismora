@@ -2,15 +2,16 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmDataTable } from '@prismora/elements/data-table';
 import { createComponent } from '../create-component';
 
 /** Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing — `<pm-data-table>` */
 export interface DataTableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
-  columns?: unknown[];
+  columns?: NonNullable<PmDataTable<any>['columns']>;
   /** Row objects (or a JSON string). In `manual` mode, the current page from your server. */
-  rows?: unknown[];
+  rows?: NonNullable<PmDataTable<any>['rows']>;
   /** Accessible name (caption). */
   label?: string;
   /** Field that identifies a row (default "id", else its position). */
@@ -52,7 +53,7 @@ export interface DataTableProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** Add a toggle that shows `renderDetail(row)` under the row. */
   expandable?: boolean;
   /** Row keys pinned to the top (always visible, stay under the header while scrolling). */
-  pinnedRows?: string[];
+  pinnedRows?: NonNullable<PmDataTable<any>['pinnedRows']>;
   /** BCP 47 locale for number/date formatting. */
   locale?: string;
   /** Scroll inside the table past this height, e.g. "28rem" (sticky header and footer). */
@@ -60,7 +61,7 @@ export interface DataTableProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** Save the user's view (columns, sort, filters) in localStorage under this key. */
   persist?: string;
   /** Rows-per-page choices shown in the footer, e.g. [10, 25, 50]. */
-  pageSizes?: number[];
+  pageSizes?: NonNullable<PmDataTable<any>['pageSizes']>;
   /** Server URL for rows; the query is added as parameters (or fills `{placeholders}`). Response: JSON. Implies `manual`. */
   src?: string;
   /** Where the rows are in the response (dotted path; default: the response if it is an array, else `rows`, `data` or `items`). */
@@ -77,17 +78,30 @@ export interface DataTableProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSort?: (event: CustomEvent) => void;
-  onPmFilter?: (event: CustomEvent) => void;
-  onPmSelectionChange?: (event: CustomEvent) => void;
-  onPmPage?: (event: CustomEvent) => void;
-  onPmRowClick?: (event: CustomEvent) => void;
-  onPmExpand?: (event: CustomEvent) => void;
-  onPmCellEdit?: (event: CustomEvent) => void;
-  onPmStateChange?: (event: CustomEvent) => void;
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmLoadError?: (event: CustomEvent) => void;
-  onPmEndReached?: (event: CustomEvent) => void;
+  /** Selected row keys. */
+  selected?: PmDataTable<any>['selected'];
+  /** Sort levels, first wins. */
+  sorts?: PmDataTable<any>['sorts'];
+  /** Column filters by key. */
+  filters?: PmDataTable<any>['filters'];
+  renderDetail?: PmDataTable<any>['renderDetail'];
+  /** Override UI text (see DATA_TABLE_STRINGS). */
+  strings?: PmDataTable<any>['strings'];
+  /** Your own server loader (takes precedence over `src`). Implies `manual`. */
+  loader?: PmDataTable<any>['loader'];
+  /** Turn one server row into the row object the columns read. */
+  mapRow?: PmDataTable<any>['mapRow'];
+  onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => void;
+  onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => void;
+  onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
+  onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => void;
+  onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-row-click'>>) => void;
+  onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => void;
+  onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-cell-edit'>>) => void;
+  onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-state-change'>>) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load-error'>>) => void;
+  onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-end-reached'>>) => void;
   children?: React.ReactNode;
 }
-export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, () => import('@prismora/elements/data-table'), 'rowKey pageSize emptyText rowClickable columnPicker columnMenu groupBy pinnedRows maxHeight pageSizes rowsPath totalPath');
+export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, () => import('@prismora/elements/data-table'), 'rowKey pageSize emptyText rowClickable columnPicker columnMenu groupBy pinnedRows maxHeight pageSizes rowsPath totalPath', 'selected sorts filters renderDetail strings loader mapRow');

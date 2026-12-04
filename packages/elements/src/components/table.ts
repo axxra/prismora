@@ -5,6 +5,11 @@ import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
 import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, watchTemplates, noWrap, parseArray, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
 
+export interface PmTableEvents<R extends Row = Row> {
+  'pm-sort': { key: string; direction: SortState['direction'] | undefined };
+  'pm-row-click': { row: R; index: number };
+}
+
 /**
  * Basic table: columns and rows in, an accessible table out.
  *
@@ -21,11 +26,11 @@ import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustom
  * `headerClass` and `wrap` style columns.
  * @tag pm-table
  * @slot empty - Content when there are no rows.
- * @fires pm-sort - detail: { key, direction }
- * @fires pm-row-click - detail: { row, index }
+ * @fires pm-sort - The sort order changed. `detail.direction` is not set when the sort was removed.
+ * @fires pm-row-click - A row was clicked (with `row-clickable`).
  * @example <pm-table label="Plans" columns='[{"key":"name","label":"Plan","sortable":true},{"key":"price","label":"Price","type":"currency"}]' rows='[{"name":"Pro","price":12}]'></pm-table>
  */
-export class PmTable<R extends Row = Row> extends PmElement {
+export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   static override componentName = 'table';
   static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
@@ -61,13 +66,14 @@ export class PmTable<R extends Row = Row> extends PmElement {
     this.columns = []; this.rows = []; this.striped = false; this.loading = false; this.emptyText = 'No results'; this.rowClickable = false; this.manual = false;
   }
 
-  protected override willUpdate(_: PropertyValues<this>) {
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (!Array.isArray(this.columns)) this.columns = parseArray(this.columns);
     if (!Array.isArray(this.rows)) this.rows = parseArray(this.rows);
   }
 
   /** Rows in display order. */
-  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns); }
+  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns, undefined, this.locale); }
 
   #toggle(c: TableColumn<R>) {
     const cur = this.sort?.key === c.key ? this.sort.direction : undefined;
@@ -115,3 +121,9 @@ export class PmTable<R extends Row = Row> extends PmElement {
 }
 
 defineElement('pm-table', PmTable);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-table': PmTable;
+  }
+}

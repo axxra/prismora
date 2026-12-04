@@ -3,6 +3,11 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import inputCss from '../styles/input';
 
+export interface PmInlineEditEvents {
+  'pm-change': { value: string; previous: string };
+  'pm-cancel': { value: string };
+}
+
 /**
  * Inline edit: text that turns into an input in place, for renaming a project, a title or a table cell.
  *
@@ -10,13 +15,13 @@ import inputCss from '../styles/input';
  * cross cancels, and leaving the field saves. Empty values are refused when `required` is set. Your code stores the
  * value: listen for `pm-change`.
  * @tag pm-inline-edit
- * @fires pm-change - A new value was saved. detail: { value, previous }
- * @fires pm-cancel - Editing was cancelled. detail: { value }
+ * @fires pm-change - A new value was saved.
+ * @fires pm-cancel - Editing was cancelled.
  * @csspart base - The text shown while not editing.
  * @csspart input - The input shown while editing.
  * @example <pm-inline-edit label="Project name" value="Website redesign"></pm-inline-edit>
  */
-export class PmInlineEdit extends PmElement {
+export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   static override componentName = 'inline-edit';
   static override styles = [...PmElement.styles, buttonCss, inputCss, css`
     :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
@@ -25,7 +30,7 @@ export class PmInlineEdit extends PmElement {
       min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-sm); cursor: text;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .text:hover { background: var(--pm-color-bg-hover); }
+    .text:hover { background: var(--pm-sf-hover); }
     .text[data-empty] { color: var(--pm-color-fg-muted); font-style: italic; }
     .pencil { opacity: 0; }
     .view:hover .pencil, .pencil:focus-visible { opacity: 1; }
@@ -125,3 +130,9 @@ export class PmInlineEdit extends PmElement {
 }
 
 defineElement('pm-inline-edit', PmInlineEdit);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-inline-edit': PmInlineEdit;
+  }
+}

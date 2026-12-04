@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmListItem } from '@prismora/elements/list';
 import { createComponent } from '../create-component';
 
@@ -35,8 +36,8 @@ export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSwipe?: (event: CustomEvent) => void;
-  onPmSelect?: (event: CustomEvent) => void;
+  onPmSwipe?: (event: CustomEvent<EventDetail<PmListItem, 'pm-swipe'>>) => void;
+  onPmSelect?: (event: CustomEvent<EventDetail<PmListItem, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
 export const ListItem = /* @__PURE__ */ createComponent<PmListItem, ListItemProps>('pm-list-item', { onPmSwipe: 'pm-swipe', onPmSelect: 'pm-select' }, () => import('@prismora/elements/list'), 'iconStart iconEnd');

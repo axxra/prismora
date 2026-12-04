@@ -1,22 +1,27 @@
 import { buildThemeCss } from './build';
-import type { ThemeConfig } from './config';
+import type { Density, RadiusPreset } from '@prismora/tokens';
+import type { MotionLevel, ThemeConfig } from './config';
 import { STYLE_CONTROLS, cleanTune } from './controls';
+import type { Surface } from './surfaces';
 
 export type ModePreference = 'system' | 'light' | 'dark';
+
+/** The values the system has (offered by the editor), or a name of your own: the root attribute takes any short token. */
+type Known<T extends string> = T | (string & {});
 
 export interface ThemeState {
   mode: ModePreference;
   /** Named theme (`data-theme`), or null for the default. */
   theme: string | null;
   /** Saved visual preferences, applied as `data-*` on the root (null = the theme's default). */
-  surface?: string | null;
-  radius?: string | null;
-  density?: string | null;
-  motion?: string | null;
+  surface?: Known<Surface> | null;
+  radius?: Known<RadiusPreset> | null;
+  density?: Known<Density> | null;
+  motion?: Known<MotionLevel> | null;
   /** Font pairing id (`data-font`), e.g. inter, editorial, system. Load its fonts with @prismora/fonts. */
   font?: string | null;
   /** Root text size: sm (93.75%), md, lg (112.5%), xl (125%). Every rem-based token scales with it. */
-  textSize?: string | null;
+  textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null;
   /** Phone UI: 'native' sets the `mobile` attribute (bottom sheets, swipe, tab bar); 'web' keeps responsive web. */
   mobile?: 'native' | 'web' | null;
   /**
@@ -31,6 +36,9 @@ const STORAGE_KEY = 'pm-theme';
 /** Preference → root attribute. */
 const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size' } as const;
 const TOKEN = /^[a-z0-9-]{1,32}$/;
+type Pref = keyof typeof PREFS;
+/** One value for every preference of PREFS, so reading and resetting cannot leave one out. */
+const prefs = (value: (key: Pref) => string | null) => Object.fromEntries((Object.keys(PREFS) as Pref[]).map((k) => [k, value(k)])) as Record<Pref, string | null>;
 
 /**
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
@@ -97,7 +105,7 @@ export class ThemeController {
       return {
         mode: raw.mode === 'light' || raw.mode === 'dark' ? raw.mode : 'system',
         theme: tok(raw.theme),
-        font: tok(raw.font), surface: tok(raw.surface), radius: tok(raw.radius), density: tok(raw.density), motion: tok(raw.motion), textSize: tok(raw.textSize),
+        ...prefs((k) => tok(raw[k])),
         mobile: raw.mobile === 'native' || raw.mobile === 'web' ? raw.mobile : null,
         tune: cleanTune(raw.tune),
       };
@@ -175,7 +183,7 @@ export class ThemeController {
 
   /** Forget every saved preference (back to system mode and the theme's defaults). */
   reset(origin?: { x: number; y: number }) {
-    return this.set({ mode: 'system', theme: null, font: null, surface: null, radius: null, density: null, motion: null, textSize: null, mobile: null, tune: null }, origin);
+    return this.set({ mode: 'system', theme: null, ...prefs(() => null), mobile: null, tune: null }, origin);
   }
 
   /**
@@ -197,7 +205,7 @@ export class ThemeController {
     if (theme) this.#root.dataset.theme = theme;
     else delete this.#root.dataset.theme;
     for (const [k, attr] of Object.entries(PREFS)) {
-      const v = this.#state[k as keyof typeof PREFS];
+      const v = this.#state[k as Pref];
       if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
     }
     // Only touch `mobile` when the user chose; otherwise the page's own markup decides.

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmThemeSwitch } from '@prismora/elements/theme-switch';
 import { createComponent } from '../create-component';
 
@@ -9,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   variant?: 'segmented' | 'toggle';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm or md (md when not set). */
   size?: 'sm' | 'md';
   /** Accessible name (default "Colour mode"). */
   label?: string;
@@ -23,7 +24,9 @@ export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  /** A `ThemeController` to drive instead of the built-in storage. */
+  controller?: PmThemeSwitch['controller'];
+  onPmChange?: (event: CustomEvent<EventDetail<PmThemeSwitch, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ThemeSwitch = /* @__PURE__ */ createComponent<PmThemeSwitch, ThemeSwitchProps>('pm-theme-switch', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-switch'), 'showLabels');
+export const ThemeSwitch = /* @__PURE__ */ createComponent<PmThemeSwitch, ThemeSwitchProps>('pm-theme-switch', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-switch'), 'showLabels', 'controller');

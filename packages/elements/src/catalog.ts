@@ -33,12 +33,16 @@ function reactStyle(css: string): string {
 /** Set by reactStyle while rendering one snippet (adds `import type { CSSProperties } from 'react'`). */
 let usesCssProperties = false;
 
-export type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'solid' | 'angular';
-export const FRAMEWORKS: Framework[] = ['html', 'react', 'vue', 'svelte', 'solid', 'angular'];
+/** The frameworks code is written for. The type comes from this list. */
+export const FRAMEWORKS = ['html', 'react', 'vue', 'svelte', 'solid', 'angular'] as const;
+export type Framework = (typeof FRAMEWORKS)[number];
+
+/** The groups components are listed under, in order. */
+export const CATALOG_CATEGORIES = ['Actions', 'Forms', 'Display', 'Data', 'Overlays', 'Navigation'] as const;
 
 export interface CatalogEntry {
   tag: string;
-  category: 'Actions' | 'Forms' | 'Display' | 'Data' | 'Overlays' | 'Navigation';
+  category: (typeof CATALOG_CATEGORIES)[number];
   /** Child-only element documented with its parent. */
   childOf?: string;
   /** Canonical HTML demo (also valid as the "html" snippet). */
@@ -64,7 +68,12 @@ export const CATALOG: CatalogEntry[] = [
 <pm-button variant="outline" tone="neutral">Outline</pm-button>
 <pm-button variant="ghost">Ghost</pm-button>
 <pm-button tone="danger" variant="soft">Delete</pm-button>
-<pm-button loading>Saving</pm-button>` },
+<pm-button loading>Saving</pm-button>
+<pm-button variant="outline" tone="neutral">
+  <pm-avatar slot="start" name="Ada Lovelace" size="xs"></pm-avatar>
+  Assign to Ada
+  <pm-kbd slot="end">A</pm-kbd>
+</pm-button>` },
   { tag: 'pm-button-group', category: 'Actions',
     demo: `<pm-button-group label="Text alignment">
   <pm-button variant="outline" tone="neutral">Left</pm-button>
@@ -76,8 +85,9 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-input label="Email" type="email" name="email" placeholder="you@example.com" hint="We never share it." icon-start="mail" required></pm-input>
 <pm-input label="Password" type="password" password-toggle strength></pm-input>
 <pm-input label="Phone" type="tel" mask="(999) 999-9999" placeholder="(555) 010-2030" inputmode="numeric"></pm-input>
-<pm-input label="Website" placeholder="example.com" clearable>
+<pm-input label="Website" placeholder="example" clearable>
   <span slot="start">https://</span>
+  <span slot="end">.com</span>
 </pm-input>
 <pm-input label="Bio" maxlength="80" show-count></pm-input>` },
   { tag: 'pm-textarea', category: 'Forms', playground: ['size', 'surface', 'disabled'],
@@ -133,9 +143,25 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-slider label="Volume" min="0" max="100" value="40" unit="%" show-value></pm-slider>
 <pm-slider label="T-shirt size" min="0" max="4" value="2" show-value marks='[{"value":0,"label":"XS"},{"value":1,"label":"S"},{"value":2,"label":"M"},{"value":3,"label":"L"},{"value":4,"label":"XL"}]'></pm-slider>` },
   { tag: 'pm-card', category: 'Display', playground: ['surface', 'radius', 'elevation', 'size', 'interactive'],
-    demo: `<pm-card heading="Team plan" description="Everything in Pro, for up to 20 people.">
-  <p>Shared workspaces, SSO and priority support.</p>
-  <pm-button slot="footer">Upgrade</pm-button>
+    demo: `<pm-card heading="Alpine weekend" description="3 days in Chamonix, guide included." style="inline-size: min(100%, 16rem)">
+  <img slot="media" src="${IMG}" alt="Mountains at sunset">
+  <p>Two nights in a mountain hut and a glacier walk.</p>
+  <strong slot="footer" style="margin-inline-end: auto">€ 420</strong>
+  <pm-button slot="footer" variant="ghost" tone="neutral" size="sm">Details</pm-button>
+  <pm-button slot="footer" size="sm">Book</pm-button>
+</pm-card>
+<pm-card style="inline-size: min(100%, 16rem)">
+  <div slot="header" class="pm-cluster" style="flex-wrap: nowrap">
+    <pm-avatar name="Ada Lovelace"></pm-avatar>
+    <div class="pm-stack pm-grow" style="--pm-gap: 0"><strong>Ada Lovelace</strong><span class="pm-muted pm-text-sm">Design lead</span></div>
+    <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="more-horizontal" label="More actions"></pm-button>
+  </div>
+  <p>Leads the token pipeline and reviews every new component before it ships.</p>
+  <pm-button slot="footer" variant="outline" tone="neutral" size="sm">Message</pm-button>
+  <pm-button slot="footer" size="sm" icon-start="user-plus">Follow</pm-button>
+</pm-card>
+<pm-card interactive heading="Team plan" description="Everything in Pro, for up to 20 people." style="inline-size: min(100%, 16rem)">
+  <p>Shared workspaces, SSO and priority support. <a href="/docs">Compare plans</a></p>
 </pm-card>` },
   { tag: 'pm-badge', category: 'Display', playground: ['variant', 'tone', 'size', 'dot'],
     demo: `<pm-badge>New</pm-badge>
@@ -156,12 +182,13 @@ export const CATALOG: CatalogEntry[] = [
 <pm-avatar name="Katherine Johnson" status="offline"></pm-avatar>` },
   { tag: 'pm-alert', category: 'Display', playground: ['variant', 'tone', 'icon', 'dismissible'],
     choices: { icon: STATUS_ICONS },
-    demo: `<pm-alert tone="info" heading="Heads up">A new version is available.</pm-alert>
-<pm-alert tone="danger" heading="Payment failed" dismissible>Update your card to keep your plan.</pm-alert>` },
+    demo: `<pm-alert tone="info" heading="Heads up">A new version is available.<pm-button slot="actions" size="xs" variant="outline">Update</pm-button></pm-alert>
+<pm-alert tone="danger" heading="Payment failed" dismissible>Update your card to keep your plan.</pm-alert>
+<pm-alert tone="success" heading="Backup complete"><pm-icon slot="icon" name="check-circle"></pm-icon>All 248 files are safe.</pm-alert>` },
   { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon'],
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
-<pm-banner tone="warning" variant="solid" icon="alert-triangle">Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" tone="neutral">Details</pm-button></pm-banner>` },
+<pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" tone="neutral">Details</pm-button></pm-banner>` },
   { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
     demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
 <pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },
@@ -183,7 +210,9 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button variant="outline" tone="neutral">Back to the shop</pm-button>
 </pm-result>
 <pm-result status="error" code="Error 500" heading="The import failed" description="Row 214 has no email address. Nothing was imported.">
+  <pm-icon slot="icon" name="file-x"></pm-icon>
   <pm-button>Try again</pm-button>
+  <pm-alert slot="extra" tone="neutral" heading="contacts.csv, row 214">Ada Lovelace, (no email), London</pm-alert>
 </pm-result>` },
   { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled'],
     demo: `<pm-collapsible heading="Advanced options" style="inline-size: min(100%, 28rem)">
@@ -191,13 +220,17 @@ export const CATALOG: CatalogEntry[] = [
 </pm-collapsible>
 <pm-collapsible preview-size="4.5rem" style="inline-size: min(100%, 28rem)">
   <p>Orders ship within two working days from our warehouse in Rotterdam. You get a tracking link by email as soon as the parcel leaves. Delivery inside the EU takes two to four days, and five to nine days elsewhere. Returns are free for 30 days: print the label from your account and hand the parcel to any pickup point. Refunds reach your card within five working days after we receive the parcel.</p>
+</pm-collapsible>
+<pm-collapsible open style="inline-size: min(100%, 28rem)">
+  <span slot="trigger" class="pm-cluster"><pm-icon name="filter"></pm-icon>Filters<pm-badge>2</pm-badge></span>
+  <div class="pm-cluster"><pm-tag removable>In stock</pm-tag><pm-tag removable>Under € 50</pm-tag></div>
 </pm-collapsible>` },
   { tag: 'pm-cookie-consent', category: 'Display',
     demo: `<pm-cookie-consent inline storage-key="docs-demo" heading="We use cookies">We use cookies to keep you signed in and, if you agree, to see which pages help. <a href="/docs">Read the privacy policy</a>.</pm-cookie-consent>` },
   { tag: 'pm-image', category: 'Display', playground: ['ratio', 'fit', 'zoomable'],
     choices: { ratio: ['16/9', '4/3', '1/1', '3/4'] },
     demo: `<pm-image src="IMG" alt="Abstract mountains at sunset" ratio="16/9" zoomable></pm-image>
-<pm-image src="data:image/png;base64,AAAA" alt="Photo unavailable" ratio="16/9"></pm-image>`.replaceAll('IMG', IMG) },
+<pm-image src="data:image/png;base64,AAAA" alt="Photo unavailable" ratio="16/9"><span slot="fallback" class="pm-cluster"><pm-icon name="image-off"></pm-icon>Photo unavailable</span></pm-image>`.replaceAll('IMG', IMG) },
   { tag: 'pm-progress', category: 'Display', playground: ['variant', 'tone', 'size'],
     demo: `<pm-progress label="Uploading" value="64" max="100"></pm-progress>` },
   { tag: 'pm-spinner', category: 'Display', playground: ['size', 'tone'],
@@ -223,14 +256,21 @@ export const CATALOG: CatalogEntry[] = [
 </pm-dialog>` },
   { tag: 'pm-drawer', category: 'Overlays', playground: ['side', 'size', 'surface'],
     demo: `<pm-button commandfor="demo-drawer" command="--open" variant="soft">Open drawer</pm-button>
-<pm-drawer id="demo-drawer" heading="Filters" side="end">
-  <pm-checkbox>In stock</pm-checkbox>
+<pm-drawer id="demo-drawer" heading="Filters" description="Narrow the product list." side="end">
+  <div class="pm-stack">
+    <pm-checkbox checked>In stock</pm-checkbox>
+    <pm-checkbox>On sale</pm-checkbox>
+    <pm-range-slider label="Price" min="0" max="500" step="10" value="50,300" unit=" €" show-value></pm-range-slider>
+  </div>
+  <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-drawer" command="--close">Cancel</pm-button>
   <pm-button slot="footer">Apply</pm-button>
 </pm-drawer>` },
   { tag: 'pm-popover', category: 'Overlays', playground: ['placement'],
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
-<pm-popover id="demo-pop">
-  <pm-input label="Link" value="https://prismora.design/s/42" readonly></pm-input>
+<pm-popover id="demo-pop" aria-label="Share">
+  <header><strong>Share this page</strong><p class="pm-muted pm-text-sm">Anyone with the link can view it.</p></header>
+  <div class="pm-popover-body"><pm-input label="Link" value="https://prismora.design/s/42" readonly></pm-input></div>
+  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="https://prismora.design/s/42" size="sm" show-label></pm-copy-button></footer>
 </pm-popover>
 <a id="demo-hc" href="/docs">Hover card: @ada</a>
 <pm-popover id="demo-hc-card" trigger="hover" for="demo-hc" aria-label="Ada Lovelace">
@@ -339,7 +379,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-accordion single>
   <pm-accordion-item heading="Shipping" open>Ships in 2–3 business days.</pm-accordion-item>
   <pm-accordion-item heading="Returns">Free returns within 30 days.</pm-accordion-item>
-  <pm-accordion-item heading="Warranty">Two years, worldwide.</pm-accordion-item>
+  <pm-accordion-item><span slot="heading" class="pm-cluster">Warranty<pm-badge tone="success">2 years</pm-badge></span>Two years, worldwide.</pm-accordion-item>
 </pm-accordion>` },
   { tag: 'pm-accordion-item', category: 'Navigation', childOf: 'pm-accordion',
     demo: `<pm-accordion-item heading="Shipping">Ships in 2–3 business days.</pm-accordion-item>` },
@@ -442,7 +482,8 @@ export const CATALOG: CatalogEntry[] = [
     choices: { 'icon-start': ['tag', 'star', 'check', 'flag'] },
     demo: `<pm-tag icon-start="tag">Design</pm-tag>
 <pm-tag tone="success" removable>Approved</pm-tag>
-<pm-tag variant="outline" selectable selected>Filter</pm-tag>` },
+<pm-tag variant="outline" selectable selected>Filter</pm-tag>
+<pm-tag tone="neutral"><pm-avatar slot="start" name="Ada Lovelace" size="xs"></pm-avatar>Ada Lovelace</pm-tag>` },
   { tag: 'pm-kbd', category: 'Display', demo: `Press <pm-kbd>Ctrl</pm-kbd> + <pm-kbd>K</pm-kbd> to search` },
   { tag: 'pm-divider', category: 'Display',
     demo: `<div style="display:grid;gap:.75rem;inline-size:min(100%,24rem)">
@@ -466,6 +507,10 @@ export const CATALOG: CatalogEntry[] = [
     choices: { icon: ['folder', 'inbox', 'search', 'file'] },
     demo: `<pm-empty-state heading="No projects yet" description="Create your first project to get started." icon="folder" bordered>
   <pm-button icon-start="plus">New project</pm-button>
+</pm-empty-state>
+<pm-empty-state heading="No results" description="Nothing matches “quartz”. Try another word.">
+  <pm-icon slot="icon" name="search"></pm-icon>
+  <pm-button variant="outline" tone="neutral">Clear search</pm-button>
 </pm-empty-state>` },
   { tag: 'pm-splitter', category: 'Display', playground: ['orientation', 'disabled'],
     demo: `<pm-splitter position="35" label="Resize sidebar" style="block-size: 14rem">
@@ -476,17 +521,25 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-data-table', category: 'Data', playground: ['selectable', 'striped', 'loading', 'searchable', 'column-picker', 'exportable', 'group-by'],
     demo: `<pm-data-table label="Invoices" page-size="8" page-sizes="[8,25,50]" selectable searchable column-picker exportable max-height="26rem" pinned-rows='["INV-1048"]'
   columns='[{"key": "id", "label": "Invoice", "sortable": true, "pin": "start", "width": "8rem"}, {"key": "region", "label": "Region", "sortable": true, "filter": "select", "merge": true}, {"key": "customer", "label": "Customer", "sortable": true, "filter": "text", "group": "Account", "editable": true}, {"key": "owner", "label": "Owner", "sortable": true, "group": "Account", "hidden": false}, {"key": "status", "label": "Status", "sortable": true, "filter": "select", "options": ["Paid", "Pending", "Overdue"], "editable": true}, {"key": "issued", "label": "Issued", "sortable": true, "type": "date", "group": "Dates"}, {"key": "due", "label": "Due", "sortable": true, "type": "date", "group": "Dates"}, {"key": "amount", "label": "Amount", "sortable": true, "type": "currency", "currency": "USD", "filter": "number", "aggregate": "sum", "pin": "end", "editable": true}]'
-  rows='[{"id": "INV-1042", "region": "EMEA", "customer": "Acme Corp", "owner": "Ada", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 1200}, {"id": "INV-1043", "region": "EMEA", "customer": "Globex", "owner": "Grace", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 860}, {"id": "INV-1044", "region": "EMEA", "customer": "Initech", "owner": "Linus", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2310}, {"id": "INV-1045", "region": "Americas", "customer": "Umbrella", "owner": "Margaret", "status": "Paid", "issued": "2026-04-10", "due": "2026-05-10", "amount": 475}, {"id": "INV-1046", "region": "Americas", "customer": "Hooli", "owner": "Ada", "status": "Pending", "issued": "2026-05-13", "due": "2026-06-13", "amount": 3900}, {"id": "INV-1047", "region": "Americas", "customer": "Stark Ind.", "owner": "Grace", "status": "Overdue", "issued": "2026-06-16", "due": "2026-07-16", "amount": 150}, {"id": "INV-1048", "region": "Americas", "customer": "Wayne Ent.", "owner": "Linus", "status": "Paid", "issued": "2026-07-19", "due": "2026-08-19", "amount": 7420}, {"id": "INV-1049", "region": "APAC", "customer": "Soylent", "owner": "Margaret", "status": "Pending", "issued": "2026-08-22", "due": "2026-09-22", "amount": 980}, {"id": "INV-1050", "region": "APAC", "customer": "Wonka", "owner": "Ada", "status": "Overdue", "issued": "2026-09-25", "due": "2026-10-25", "amount": 640}, {"id": "INV-1051", "region": "APAC", "customer": "Tyrell", "owner": "Grace", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 5210}, {"id": "INV-1052", "region": "APAC", "customer": "Cyberdyne", "owner": "Linus", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 1330}, {"id": "INV-1053", "region": "APAC", "customer": "Aperture", "owner": "Margaret", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2775}]'></pm-data-table>` },
+  rows='[{"id": "INV-1042", "region": "EMEA", "customer": "Acme Corp", "owner": "Ada", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 1200}, {"id": "INV-1043", "region": "EMEA", "customer": "Globex", "owner": "Grace", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 860}, {"id": "INV-1044", "region": "EMEA", "customer": "Initech", "owner": "Linus", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2310}, {"id": "INV-1045", "region": "Americas", "customer": "Umbrella", "owner": "Margaret", "status": "Paid", "issued": "2026-04-10", "due": "2026-05-10", "amount": 475}, {"id": "INV-1046", "region": "Americas", "customer": "Hooli", "owner": "Ada", "status": "Pending", "issued": "2026-05-13", "due": "2026-06-13", "amount": 3900}, {"id": "INV-1047", "region": "Americas", "customer": "Stark Ind.", "owner": "Grace", "status": "Overdue", "issued": "2026-06-16", "due": "2026-07-16", "amount": 150}, {"id": "INV-1048", "region": "Americas", "customer": "Wayne Ent.", "owner": "Linus", "status": "Paid", "issued": "2026-07-19", "due": "2026-08-19", "amount": 7420}, {"id": "INV-1049", "region": "APAC", "customer": "Soylent", "owner": "Margaret", "status": "Pending", "issued": "2026-08-22", "due": "2026-09-22", "amount": 980}, {"id": "INV-1050", "region": "APAC", "customer": "Wonka", "owner": "Ada", "status": "Overdue", "issued": "2026-09-25", "due": "2026-10-25", "amount": 640}, {"id": "INV-1051", "region": "APAC", "customer": "Tyrell", "owner": "Grace", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 5210}, {"id": "INV-1052", "region": "APAC", "customer": "Cyberdyne", "owner": "Linus", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 1330}, {"id": "INV-1053", "region": "APAC", "customer": "Aperture", "owner": "Margaret", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2775}]'>
+  <pm-button slot="toolbar" size="sm" variant="outline" tone="neutral" icon-start="plus">New invoice</pm-button>
+</pm-data-table>` },
   { tag: 'pm-table', category: 'Data', playground: ['striped', 'loading'],
-    demo: `<pm-table label="Plans" striped columns='[{"key": "plan", "label": "Plan", "sortable": true}, {"key": "seats", "label": "Seats", "type": "number", "sortable": true}, {"key": "price", "label": "Price / month", "type": "currency", "sortable": true}, {"key": "renews", "label": "Renews", "type": "date"}]' rows='[{"plan": "Starter", "seats": 3, "price": 0, "renews": "2027-01-15"}, {"plan": "Team", "seats": 25, "price": 240, "renews": "2026-12-31"}, {"plan": "Business", "seats": 120, "price": 1450, "renews": "2027-03-01"}, {"plan": "Enterprise", "seats": 900, "price": 9800, "renews": "2027-06-30"}]'></pm-table>` },
+    demo: `<pm-table label="Plans" striped columns='[{"key": "plan", "label": "Plan", "sortable": true}, {"key": "seats", "label": "Seats", "type": "number", "sortable": true}, {"key": "price", "label": "Price / month", "type": "currency", "sortable": true}, {"key": "renews", "label": "Renews", "type": "date"}]' rows='[{"plan": "Starter", "seats": 3, "price": 0, "renews": "2027-01-15"}, {"plan": "Team", "seats": 25, "price": 240, "renews": "2026-12-31"}, {"plan": "Business", "seats": 120, "price": 1450, "renews": "2027-03-01"}, {"plan": "Enterprise", "seats": 900, "price": 9800, "renews": "2027-06-30"}]'></pm-table>
+<pm-table label="Archived plans" columns='[{"key": "plan", "label": "Plan"}, {"key": "seats", "label": "Seats", "type": "number"}, {"key": "price", "label": "Price / month", "type": "currency"}]' rows='[]'>
+  <span slot="empty" class="pm-cluster" style="justify-content: center"><pm-icon name="archive"></pm-icon>No archived plans. Plans you retire are listed here.</span>
+</pm-table>` },
   { tag: 'pm-stat', category: 'Data', playground: ['trend', 'size', 'icon'],
     choices: { icon: ['wallet', 'users', 'activity', 'bar-chart'] },
     demo: `<pm-stat label="Monthly revenue" value="$48,210" delta="+12.5%" trend="up" description="vs. last month" icon="wallet"></pm-stat>
-<pm-stat label="Churn" value="2.1%" delta="+0.4%" trend="up" inverse description="vs. last month"></pm-stat>` },
+<pm-stat label="Churn" value="2.1%" delta="+0.4%" trend="up" inverse description="vs. last month">
+  <pm-icon slot="icon" name="users"></pm-icon>
+  <pm-sparkline type="area" values="1.4,1.5,1.5,1.7,1.8,2.0,2.1" label="Churn, last 7 months" tone="danger"></pm-sparkline>
+</pm-stat>` },
   { tag: 'pm-timeline', category: 'Data',
     demo: `<pm-timeline>
   <pm-timeline-item heading="Order placed" time="9:41" tone="success" icon="check">Payment confirmed.</pm-timeline-item>
-  <pm-timeline-item heading="Shipped" time="14:02">Handed to the courier.</pm-timeline-item>
+  <pm-timeline-item heading="Shipped" time="14:02" tone="info"><pm-icon slot="icon" name="truck"></pm-icon>Handed to the courier.</pm-timeline-item>
   <pm-timeline-item heading="Delivered" time="Tomorrow">Estimated before noon.</pm-timeline-item>
 </pm-timeline>` },
   { tag: 'pm-timeline-item', category: 'Data', childOf: 'pm-timeline', demo: `<pm-timeline-item heading="Shipped" time="14:02">Handed to the courier.</pm-timeline-item>` },
@@ -526,7 +579,7 @@ export default defineTheme({
   surface: 'glass',
   radius: 'rounded',
 });</pm-code-block>` },
-  { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'], choices: { 'error-correction': ['L', 'M', 'Q', 'H'] },
+  { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="https://prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
@@ -551,12 +604,14 @@ export default defineTheme({
     demo: `<div class="pm-stack" style="inline-size: min(100%, 28rem)">
 <pm-chat label="Conversation with Ada" style="block-size: 20rem">
   <span class="pm-chat-day">Today</span>
-  <pm-chat-message name="Ada" time="09:41"><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar>Hi! Is the March invoice ready?</pm-chat-message>
+  <pm-chat-message name="Ada" time="09:41"><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar>Hi! Is the March invoice ready?<pm-button slot="actions" size="xs" variant="ghost" tone="neutral" icon icon-start="thumbs-up" label="Like"></pm-button><pm-button slot="actions" size="xs" variant="ghost" tone="neutral" icon icon-start="reply" label="Reply"></pm-button></pm-chat-message>
   <pm-chat-message from="me" time="09:42" status="Read">Almost. I am adding the last two line items now.</pm-chat-message>
-  <pm-chat-message name="Ada" time="09:43"><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar>Great, thank you.</pm-chat-message>
   <pm-chat-message name="Ada" typing><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar></pm-chat-message>
 </pm-chat>
-<pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
+<pm-composer label="Message Ada" placeholder="Write a message">
+  <pm-tag slot="top" icon-start="paperclip" removable>invoice-march.pdf</pm-tag>
+  <pm-button slot="start" size="sm" variant="ghost" tone="neutral" icon icon-start="paperclip" label="Attach a file"></pm-button>
+</pm-composer>
 </div>` },
   { tag: 'pm-chat-message', category: 'Display', childOf: 'pm-chat', demo: `<pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message>` },
   { tag: 'pm-ai-response', category: 'Display', playground: ['streaming', 'images'],
@@ -567,7 +622,7 @@ export default defineTheme({
   <pm-description-item label="Plan">Pro <pm-badge tone="success">Active</pm-badge></pm-description-item>
   <pm-description-item label="Billing email">ada@example.com</pm-description-item>
   <pm-description-item label="Renews">1 March 2027</pm-description-item>
-  <pm-description-item label="Seats">12 of 20 used</pm-description-item>
+  <pm-description-item><span slot="label" class="pm-cluster" style="--pm-gap: var(--pm-space-1)"><pm-icon name="users"></pm-icon>Seats</span>12 of 20 used</pm-description-item>
 </pm-description-list>` },
   { tag: 'pm-description-item', category: 'Data', childOf: 'pm-description-list', demo: `<pm-description-item label="Plan">Pro</pm-description-item>` },
   { tag: 'pm-tree', category: 'Data', playground: ['selection', 'filter'],
@@ -576,6 +631,7 @@ export default defineTheme({
     <pm-icon slot="icon" name="folder"></pm-icon>
     <pm-tree-item label="components">
       <pm-icon slot="icon" name="folder"></pm-icon>
+      <pm-badge slot="end" tone="neutral">2</pm-badge>
       <pm-tree-item label="Button.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
       <pm-tree-item label="Card.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
     </pm-tree-item>
@@ -654,7 +710,7 @@ export default defineTheme({
     demo: `<pm-steps current="1" label="Checkout">
   <pm-step label="Cart" description="3 items"></pm-step>
   <pm-step label="Shipping" description="Address and method"></pm-step>
-  <pm-step label="Payment"></pm-step>
+  <pm-step label="Payment"><pm-icon slot="icon" name="credit-card"></pm-icon></pm-step>
   <pm-step label="Review"></pm-step>
 </pm-steps>` },
   { tag: 'pm-step', category: 'Navigation', childOf: 'pm-steps', demo: `<pm-step label="Shipping" description="Address and method"></pm-step>` },
@@ -668,7 +724,7 @@ export default defineTheme({
       <pm-nav-item href="#web" label="Website" current></pm-nav-item>
       <pm-nav-item href="#app" label="Mobile app"></pm-nav-item>
     </pm-nav-item>
-    <pm-nav-item href="#reports" label="Reports"><pm-icon slot="icon" name="bar-chart"></pm-icon></pm-nav-item>
+    <pm-nav-item href="#reports" label="Reports"><pm-icon slot="icon" name="bar-chart"></pm-icon><pm-badge slot="end" tone="success">New</pm-badge></pm-nav-item>
   </pm-nav-group>
   <pm-nav-group label="Account">
     <pm-nav-item href="#team" label="Team"><pm-icon slot="icon" name="users"></pm-icon></pm-nav-item>
@@ -703,6 +759,11 @@ export default defineTheme({
   <pm-badge tone="success" variant="soft">Paid</pm-badge>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="share" label="Share"></pm-button>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="more-horizontal" label="More actions"></pm-button>
+</pm-app-bar>
+<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+  <span slot="start" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
+  <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search" size="sm"></pm-input>
+  <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>
 </pm-app-bar>` },
   { tag: 'pm-pull-refresh', category: 'Navigation', playground: ['threshold', 'disabled', 'refreshing'],
     demo: `<div class="pm-card" style="inline-size: min(100%, 26rem); padding: 0; overflow: hidden">
@@ -729,7 +790,7 @@ export default defineTheme({
     <pm-button icon-start="folder">Folder</pm-button>
     <pm-button icon-start="upload">Upload</pm-button>
   </pm-fab>
-  <pm-fab inline extended label="New order" icon="plus"></pm-fab>
+  <pm-fab inline extended label="New order"><pm-icon slot="icon" name="shopping-cart"></pm-icon></pm-fab>
 </div>` },
   { tag: 'pm-back-to-top', category: 'Navigation', playground: ['position'],
     demo: `<div class="pm-scroll-area pm-card" id="btt-demo" tabindex="0" role="region" aria-label="Release notes" style="--pm-scroll-height: 15rem; inline-size: min(100%, 28rem); padding: var(--pm-space-4)">
@@ -756,8 +817,10 @@ export const pascalName = (tag: string) =>
 const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 /** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
 export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
-/** Wrapper prop name: data-* and aria-* stay as attributes (React and Svelte pass them through unchanged). */
-/** The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`; `count-label` of `pm-tab`, which has no property, stays as it is). */
+/**
+ * The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`). `data-*` and `aria-*`
+ * stay attributes (React and Svelte pass them through unchanged); an attribute the manifest does not list is camel-cased.
+ */
 const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camel(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
 const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmRangeSlider } from '@prismora/elements/range-slider';
 import { createComponent } from '../create-component';
 
@@ -41,8 +42,8 @@ export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'), 'minGap showValue');

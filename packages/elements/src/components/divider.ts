@@ -24,3 +24,9 @@ export class PmDivider extends PmElement {
 }
 
 defineElement('pm-divider', PmDivider);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-divider': PmDivider;
+  }
+}

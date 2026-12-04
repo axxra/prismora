@@ -20,8 +20,8 @@
     & :where(td[data-align="end"]) { font-variant-numeric: tabular-nums; }
     & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
-    &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-color-bg-subtle); }
-    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-color-bg-hover); }
+    &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
+    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); }
     & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); }
     & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
   }
@@ -29,9 +29,10 @@
   /* ---------- Frame: border, scroll area, sticky header ---------- */
   :where(.pm-table-wrap) {
     position: relative;
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-radius: var(--pm-radius-lg);
-    background: var(--pm-color-bg-surface);
+    background: var(--pm-sf-image), var(--pm-sf-bg);
+    box-shadow: var(--pm-sf-region-shadow);
     overflow: hidden;
   }
   :where(.pm-table-scroll) {
@@ -42,7 +43,8 @@
   }
   :where(.pm-table-wrap) :where(.pm-table) {
     & :where(thead) { position: sticky; inset-block-start: 0; z-index: 3; }
-    & :where(thead th) { background: var(--pm-color-bg-subtle); white-space: nowrap; }
+    /* Opaque under the quiet fill: rows scroll under a sticky header, and that fill is see-through on some surfaces. */
+    & :where(thead th) { background-color: var(--pm-sf-opaque); background-image: linear-gradient(var(--pm-sf-subtle), var(--pm-sf-subtle)); white-space: nowrap; }
   }
   :where(.pm-sort) {
     min-block-size: 1.5rem; /* WCAG 2.5.8 target size */
@@ -57,7 +59,7 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    &:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
+    &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
     & :where(svg) { opacity: 0.35; }
     &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }

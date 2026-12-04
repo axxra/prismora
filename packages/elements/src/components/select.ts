@@ -2,11 +2,16 @@ import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'l
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { RemoteRequest, fetchJson, field, pick } from '../remote';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
 import selectCss from '../styles/select';
 
 export interface SelectOption { value: string; label?: string; disabled?: boolean }
+
+export interface PmSelectEvents extends PmFormControlEvents {
+  'pm-load': { options: (SelectOption & { group?: string })[] };
+  'pm-load-error': { error: unknown };
+}
 
 /**
  * Native-backed select for picking one option from a short list, with the platform picker on phones.
@@ -20,11 +25,11 @@ export interface SelectOption { value: string; label?: string; disabled?: boolea
  * `loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`
  * loads them again. A `value` set before they arrive is kept.
  * @tag pm-select
- * @fires pm-load - Options arrived from the server. detail: { options }
- * @fires pm-load-error - Loading options failed. detail: { error }
+ * @fires pm-load - Options arrived from the server.
+ * @fires pm-load-error - Loading options failed.
  * @example <pm-select label="Plan"><option value="pro">Pro</option><option value="team">Team</option></pm-select>
  */
-export class PmSelect extends PmFormControl {
+export class PmSelect extends PmFormControl<PmSelectEvents> {
   static override styles = [...PmFormControl.styles, inputCss, selectCss];
   static override componentName = 'select';
   static override properties: PropertyDeclarations = {
@@ -132,6 +137,7 @@ export class PmSelect extends PmFormControl {
       aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined(this.describedBy())}
       aria-busy=${this.#remote.loading ? 'true' : nothing}
+      aria-readonly=${this.readonly ? 'true' : nothing}
       @input=${this.onInput}
       @change=${this.onChange}
     >
@@ -147,3 +153,9 @@ export class PmSelect extends PmFormControl {
 }
 
 defineElement('pm-select', PmSelect);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-select': PmSelect;
+  }
+}

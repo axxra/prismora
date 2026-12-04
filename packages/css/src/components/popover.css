@@ -13,6 +13,22 @@
       @starting-style { scale: 0.96; }
     }
   }
+  /* Popover regions: <header> (a title and a line under it), .pm-popover-body and <footer> (actions). With a body the
+     popover is a column: the body scrolls when the popover is as tall as it may be (the screen, or your own
+     max-block-size), header and footer stay. */
+  :where(.pm-popover) {
+    max-block-size: calc(100dvh - 1rem);
+    & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-3); }
+    & > :where(footer) { display: flex; gap: var(--pm-space-2); justify-content: flex-end; flex-wrap: wrap; margin-block-start: var(--pm-space-3); }
+    & > :where(.pm-popover-body) {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      margin: calc(var(--pm-space-2) * -1) calc(var(--pm-space-3) * -1);
+      padding: var(--pm-space-2) var(--pm-space-3);
+      overflow-y: auto;
+    }
+  }
+  :where(.pm-popover:has(> .pm-popover-body)):is(:popover-open, .\:popover-open) { display: flex; flex-direction: column; }
   /* Anchor-position next to the invoker where supported; otherwise keep UA centring. */
   @supports (position-area: block-end) {
     :where(.pm-popover, .pm-menu, .pm-tooltip) {
@@ -54,7 +70,7 @@
       text-align: start;
       text-decoration: none;
       cursor: pointer;
-      &:is(:hover, :focus-visible) { background: var(--pm-color-bg-hover); outline: none; }
+      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); outline: none; }
       &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
       &[data-tone="danger"] { color: var(--pm-color-danger-text); }
       &:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: not-allowed; }
@@ -72,18 +88,18 @@
       border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.7;
     }
     & :where([role="menuitem"][popovertarget]):dir(rtl)::after { rotate: -135deg; }
-    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-color-bg-hover); }
+    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); }
     & :where([role="group"]) { display: grid; }
 
   /* ---------- Menubar: a row of buttons that each open a menu ---------- */
   }
   :where(.pm-menubar) {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5, 0.125rem);
-    padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface);
+    padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
     & > :where(button) {
       min-block-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm);
       background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); cursor: pointer;
-      &:is(:hover, [aria-expanded="true"]) { background: var(--pm-color-bg-hover); }
+      &:is(:hover, [aria-expanded="true"]) { background: var(--pm-sf-hover); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
   }
@@ -95,7 +111,7 @@
     & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
     & :where(.pm-mega-group a) {
       display: grid; gap: 2px; padding: var(--pm-space-2); border-radius: var(--pm-radius-md); color: inherit; text-decoration: none; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
-      &:is(:hover, :focus-visible) { background: var(--pm-color-bg-hover); outline: none; }
+      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); outline: none; }
       &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
       & > :where(small) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
     }

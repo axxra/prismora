@@ -2,19 +2,20 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTable } from '@prismora/elements/table';
 import { createComponent } from '../create-component';
 
 /** Basic table: columns and rows in, an accessible table out. — `<pm-table>` */
 export interface TableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Column definitions: key, label, type, sorting, formatting and rendering. */
-  columns?: unknown[];
+  columns?: NonNullable<PmTable<any>['columns']>;
   /** Row objects (or a JSON string). */
-  rows?: unknown[];
+  rows?: NonNullable<PmTable<any>['rows']>;
   /** Accessible name (caption). */
   label?: string;
   /** Current sort: `{ key, direction }`. */
-  sort?: unknown;
+  sort?: NonNullable<PmTable<any>['sort']>;
   /** Shade alternate rows. */
   striped?: boolean;
   /** Show a loading state (and mark the region busy for assistive tech). */
@@ -39,8 +40,8 @@ export interface TableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSort?: (event: CustomEvent) => void;
-  onPmRowClick?: (event: CustomEvent) => void;
+  onPmSort?: (event: CustomEvent<EventDetail<PmTable<any>, 'pm-sort'>>) => void;
+  onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<any>, 'pm-row-click'>>) => void;
   children?: React.ReactNode;
 }
 export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'), 'emptyText maxHeight rowClickable');

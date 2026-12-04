@@ -1,7 +1,7 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
   :where(.pm-list) { display: grid; }
-  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg, var(--pm-color-bg-surface)); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */
@@ -11,7 +11,7 @@
     border-radius: var(--pm-radius-md);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
-    &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-color-bg-hover); }
+    &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); }
     &[data-selected] { background: var(--pm-color-accent-soft); }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
     &[data-disabled] { opacity: 0.55; }
@@ -42,7 +42,7 @@
   :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
   :where(.pm-list-desc) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
-  :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg, var(--pm-color-bg-surface)); }
+  :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
     display: grid;
@@ -53,7 +53,7 @@
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;
-      background: var(--pm-list-bg, var(--pm-color-bg-canvas));
+      background: var(--pm-list-bg, var(--pm-sf-page));
       translate: var(--_x, 0px) 0;
       transition: translate var(--pm-duration-normal, 200ms) var(--pm-ease-decelerate, ease-out);
     }

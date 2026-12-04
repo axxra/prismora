@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCarousel } from '@prismora/elements/carousel';
 import { createComponent } from '../create-component';
 
@@ -29,7 +30,7 @@ export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change' }, () => import('@prismora/elements/carousel'), 'perView hideControls hideDots');

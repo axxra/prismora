@@ -2,13 +2,14 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmScheduler } from '@prismora/elements/scheduler';
 import { createComponent } from '../create-component';
 
 /** Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
 export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
-  events?: unknown[];
+  events?: NonNullable<PmScheduler['events']>;
   /** A day in the period to show, as YYYY-MM-DD (default today). */
   date?: string;
   /** week (default) or day. Narrow containers always show one day. */
@@ -35,9 +36,9 @@ export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmEventClick?: (event: CustomEvent) => void;
-  onPmSlotClick?: (event: CustomEvent) => void;
-  onPmNavigate?: (event: CustomEvent) => void;
+  onPmEventClick?: (event: CustomEvent<EventDetail<PmScheduler, 'pm-event-click'>>) => void;
+  onPmSlotClick?: (event: CustomEvent<EventDetail<PmScheduler, 'pm-slot-click'>>) => void;
+  onPmNavigate?: (event: CustomEvent<EventDetail<PmScheduler, 'pm-navigate'>>) => void;
   children?: React.ReactNode;
 }
 export const Scheduler = /* @__PURE__ */ createComponent<PmScheduler, SchedulerProps>('pm-scheduler', { onPmEventClick: 'pm-event-click', onPmSlotClick: 'pm-slot-click', onPmNavigate: 'pm-navigate' }, () => import('@prismora/elements/scheduler'), 'startHour endHour weekStart hideWeekends');

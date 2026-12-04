@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCommand } from '@prismora/elements/command';
 import { createComponent } from '../create-component';
 
@@ -43,11 +44,16 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSelect?: (event: CustomEvent) => void;
-  onPmOpen?: (event: CustomEvent) => void;
-  onPmClose?: (event: CustomEvent) => void;
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmLoadError?: (event: CustomEvent) => void;
+  items?: PmCommand['items'];
+  /** Your own search function (takes precedence over `src`). */
+  loader?: PmCommand['loader'];
+  /** Turn one server item into a command item. */
+  mapItem?: PmCommand['mapItem'];
+  onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey groupKey hrefKey resultsGroup minChars');
+export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey groupKey hrefKey resultsGroup minChars', 'items loader mapItem');

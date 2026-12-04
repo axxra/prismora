@@ -3,6 +3,11 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
 import extrasCss from '../styles/extras';
 
+export interface PmVirtualListEvents {
+  'pm-end': { count: number };
+  'pm-select': { item: unknown; index: number };
+}
+
 /**
  * List for thousands of rows: only the rows in view exist in the page, so scrolling stays fast.
  *
@@ -10,11 +15,11 @@ import extrasCss from '../styles/extras';
  * (`item-height`). Rows carry their position ("row 120 of 5,000") for screen readers, and `pm-end` fires near the
  * end so more rows can be loaded.
  * @tag pm-virtual-list
- * @fires pm-end - The end of the list is in view (load more here). detail: { count }
- * @fires pm-select - A row was activated by click or Enter. detail: { item, index }
+ * @fires pm-end - The end of the list is in view (load more here). `detail.count` is how many items there are.
+ * @fires pm-select - A row was activated by click or Enter.
  * @example <pm-virtual-list label="Log lines" item-height="36"></pm-virtual-list>
  */
-export class PmVirtualList extends PmElement {
+export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   static override componentName = 'virtual-list';
   static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -95,3 +100,9 @@ export class PmVirtualList extends PmElement {
 }
 
 defineElement('pm-virtual-list', PmVirtualList);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-virtual-list': PmVirtualList;
+  }
+}

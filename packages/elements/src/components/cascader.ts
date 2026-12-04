@@ -21,16 +21,18 @@ export function optionPath<T extends { value: string; children?: T[] }>(options:
   return [];
 }
 
+export interface PmCascaderEvents { 'pm-change': { value: string; path: string[] } }
+
 /**
  * Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory).
  *
  * Up and Down move within a column, Right opens the next level, Left goes back, Enter chooses. By default only
  * the last level can be chosen; `any-level` lets a parent be the answer. Form-associated: submits the chosen value.
  * @tag pm-cascader
- * @fires pm-change - A value was chosen or cleared. detail: { value, path }
+ * @fires pm-change - A value was chosen or cleared.
  * @example <pm-cascader label="Location" name="city" options='[{"value":"de","label":"Germany","children":[{"value":"ber","label":"Berlin"}]}]'></pm-cascader>
  */
-export class PmCascader extends PmElement {
+export class PmCascader extends PmElement<PmCascaderEvents> {
   static override componentName = 'cascader';
   static formAssociated = true;
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
@@ -192,3 +194,9 @@ export class PmCascader extends PmElement {
 }
 
 defineElement('pm-cascader', PmCascader);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-cascader': PmCascader;
+  }
+}

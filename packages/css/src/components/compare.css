@@ -15,7 +15,7 @@
     & :where(.pm-compare-line) {
       position: absolute; z-index: 2; inset-block: 0; inset-inline-start: calc(var(--_pos) * 1%);
       inline-size: 2px; margin-inline-start: -1px;
-      background: var(--pm-color-bg-surface);
+      background: var(--pm-sf-raise-bg);
       box-shadow: 0 0 0 1px color-mix(in oklab, var(--pm-color-fg) 20%, transparent);
       pointer-events: none;
     }
@@ -24,8 +24,8 @@
       display: grid; place-items: center;
       inline-size: 2.5rem; block-size: 2.5rem;
       border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-full);
-      background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
-      box-shadow: var(--pm-elevation-2);
+      background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
+      box-shadow: var(--pm-sf-raise);
       translate: -50% -50%;
     }
     & :where(.pm-compare-handle svg) { inline-size: 1.125rem; block-size: 1.125rem; }

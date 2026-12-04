@@ -15,6 +15,13 @@ export interface TreeItemData {
   children?: TreeItemData[];
 }
 
+export interface PmTreeEvents {
+  'pm-select': { value: string; item: PmTreeItem };
+  'pm-check': { values: string[]; item: PmTreeItem; checked: boolean };
+  'pm-load': { item: PmTreeItem; value: string };
+  'pm-load-error': { item: PmTreeItem; value: string; error: unknown };
+}
+
 /**
  * Tree view (file browsers, nested navigation).
  *
@@ -29,13 +36,13 @@ export interface TreeItemData {
  * `mapItem`. Failures collapse the item again and fire `pm-load-error`.
  * @tag pm-tree
  * @slot - `pm-tree-item` elements (nest them for children).
- * @fires pm-select - An item was selected. detail: { value, item }
- * @fires pm-check - Checkboxes changed. detail: { values, item, checked }
- * @fires pm-load - A `lazy` item was expanded for the first time; append its children (done for you with `src` / `loader`). detail: { item, value }
- * @fires pm-load-error - Loading children failed. detail: { item, value, error }
+ * @fires pm-select - An item was selected.
+ * @fires pm-check - Checkboxes changed.
+ * @fires pm-load - A `lazy` item was expanded for the first time; append its children (done for you with `src` / `loader`).
+ * @fires pm-load-error - Loading children failed.
  * @example <pm-tree label="Files"><pm-tree-item label="src" expanded><pm-tree-item label="index.ts" value="src/index.ts"></pm-tree-item></pm-tree-item><pm-tree-item label="README.md"></pm-tree-item></pm-tree>
  */
-export class PmTree extends PmElement {
+export class PmTree extends PmElement<PmTreeEvents> {
   static override componentName = 'tree';
   static override styles = [...PmElement.styles, treeCss, css`:host { display: block; } .pm-tree-empty { margin: 0; padding: var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }`];
   static override properties: PropertyDeclarations = { label: {}, value: { reflect: true }, selection: { reflect: true }, filter: {}, emptyText: { attribute: 'empty-text' }, _empty: { state: true },
@@ -293,16 +300,20 @@ export class PmTree extends PmElement {
   };
 }
 
+export interface PmTreeItemEvents { 'pm-toggle': { expanded: boolean } }
+/** What an item fires for its tree: `pm-load` is documented there, and only the tree hears `pm-tree-activate`. */
+type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item: PmTreeItem } };
+
 /**
  * Tree node. Nest `pm-tree-item`s inside to make a branch.
  * @tag pm-tree-item
  * @slot - Child `pm-tree-item` elements.
  * @slot icon - Icon before the label.
  * @slot end - Trailing content (count, badge, actions).
- * @fires pm-toggle - Branch expanded or collapsed. detail: { expanded }
+ * @fires pm-toggle - Branch expanded or collapsed.
  * @example <pm-tree-item label="Documents" expanded><pm-tree-item label="Report.pdf"></pm-tree-item></pm-tree-item>
  */
-export class PmTreeItem extends PmElement {
+export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   static override componentName = 'tree-item';
   static override styles = [...PmElement.styles, treeCss, css`
     :host { display: block; outline: none; }
@@ -412,3 +423,10 @@ export class PmTreeItem extends PmElement {
 
 defineElement('pm-tree', PmTree);
 defineElement('pm-tree-item', PmTreeItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tree': PmTree;
+    'pm-tree-item': PmTreeItem;
+  }
+}

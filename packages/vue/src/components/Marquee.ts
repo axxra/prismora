@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/marquee';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { pauseLabel: 'pause-label', playLabel: 'play-label' };
+
 /** Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker. — `<pm-marquee>` */
 export const Marquee = /* @__PURE__ */ defineComponent({
   name: 'PmMarquee',
@@ -27,7 +30,7 @@ export const Marquee = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       return h('pm-marquee', p, slots.default?.());
     };
   },

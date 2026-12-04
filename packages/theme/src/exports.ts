@@ -114,9 +114,8 @@ export default defineTheme(${JSON.stringify(config, null, 2)});
 `;
 }
 
-export type ExportFormat = 'css' | 'tailwind' | 'dtcg' | 'figma' | 'scss' | 'ts' | 'json';
-
-export const EXPORT_FORMATS: { id: ExportFormat; label: string; filename: string }[] = [
+/** Every export format. `ExportFormat` comes from this list. */
+export const EXPORT_FORMATS = [
   { id: 'css', label: 'CSS', filename: 'prismora.theme.css' },
   { id: 'ts', label: 'defineTheme()', filename: 'prismora.theme.ts' },
   { id: 'tailwind', label: 'Tailwind v4', filename: 'prismora.tailwind.css' },
@@ -124,7 +123,8 @@ export const EXPORT_FORMATS: { id: ExportFormat; label: string; filename: string
   { id: 'figma', label: 'Figma Variables', filename: 'prismora.figma.json' },
   { id: 'scss', label: 'SCSS', filename: '_prismora.scss' },
   { id: 'json', label: 'Config JSON', filename: 'prismora.config.json' },
-];
+] as const satisfies readonly { id: string; label: string; filename: string }[];
+export type ExportFormat = (typeof EXPORT_FORMATS)[number]['id'];
 
 export function exportTheme(config: ThemeConfig, format: ExportFormat): string {
   switch (format) {

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmComposer } from '@prismora/elements/chat';
 import { createComponent } from '../create-component';
 
@@ -29,9 +30,9 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSend?: (event: CustomEvent) => void;
-  onPmStop?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
+  onPmSend?: (event: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => void;
+  onPmStop?: (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
   children?: React.ReactNode;
 }
 export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input' }, () => import('@prismora/elements/chat'), 'sendLabel');

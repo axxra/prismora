@@ -30,6 +30,8 @@ export function readConsent(storageKey = 'consent', version = '1'): Consent | nu
   } catch { return null; }
 }
 
+export interface PmCookieConsentEvents { 'pm-consent': { choice: Consent; action: 'accept' | 'reject' | 'save' } }
+
 /**
  * Cookie consent: asks the visitor which optional cookies they allow, remembers the answer and tells your code.
  *
@@ -44,7 +46,7 @@ export function readConsent(storageKey = 'consent', version = '1'): Consent | nu
  * @csspart base - The notice.
  * @example <pm-cookie-consent heading="We use cookies" description="We use cookies to keep you signed in and, if you agree, to measure how the site is used."></pm-cookie-consent>
  */
-export class PmCookieConsent extends PmElement {
+export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   static override componentName = 'cookie-consent';
   static override styles = [...PmElement.styles, buttonCss, switchCss, consentCss];
   static override properties: PropertyDeclarations = {
@@ -151,3 +153,9 @@ export class PmCookieConsent extends PmElement {
 }
 
 defineElement('pm-cookie-consent', PmCookieConsent, [consentCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-cookie-consent': PmCookieConsent;
+  }
+}

@@ -15,6 +15,7 @@ import { RemoteRequest, buildUrl, fetchJson, pick, type Loader } from '../remote
 import { DATA_TABLE_STRINGS, fillString, type DataTableStrings } from '../data-table/strings';
 import type { DataTableColumn, DataTableItem as Item, DataTableQuery, DataTableResult, DataTableState } from '../data-table/types';
 import './pagination';
+import { elementLocale } from '../locale';
 
 export type { Row, SortState, SortDirection } from '../table-core';
 export type { DataTableColumn, DataTableQuery, DataTableResult, DataTableState, DataTableStrings };
@@ -23,6 +24,22 @@ export type DataTableLoader = Loader<DataTableQuery, unknown>;
 export { DATA_TABLE_STRINGS };
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
+export interface PmDataTableEvents<R extends Row = Row> {
+  'pm-sort': { key: string; direction: SortDirection | undefined; sorts: SortState[] };
+  'pm-filter': { filter: string; filters: Record<string, string> };
+  'pm-selection-change': { keys: string[]; rows: R[] };
+  'pm-page': { page: number; pageSize: number };
+  'pm-row-click': { row: R; key: string };
+  'pm-expand': { row: R | undefined; key: string; expanded: boolean };
+  'pm-cell-edit': { row: R; key: string; value: unknown; previous: unknown };
+  'pm-state-change': DataTableState;
+  'pm-load': { query: DataTableQuery; rows: R[]; total: number | undefined };
+  'pm-load-error': { query: DataTableQuery; error: unknown };
+  'pm-end-reached': { rows: number };
+}
+/** Fired, but not documented: to make it public, move it into the map above and add its `@fires` line. */
+type Undocumented = { 'pm-column-resize': { key: string; width: number | undefined } };
 
 /**
  * Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing
@@ -58,20 +75,20 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * @tag pm-data-table
  * @slot empty - Content when there are no rows.
  * @slot toolbar - Extra content in the toolbar (filters, bulk actions).
- * @fires pm-sort - detail: { key, direction, sorts }
- * @fires pm-filter - Search or column filters changed. detail: { filter, filters }
- * @fires pm-selection-change - detail: { keys, rows }
- * @fires pm-page - detail: { page, pageSize }
- * @fires pm-row-click - detail: { row, key }
- * @fires pm-expand - detail: { row, key, expanded }
- * @fires pm-cell-edit - Cancelable (call preventDefault to reject). detail: { row, key, value, previous }
- * @fires pm-state-change - Column layout, sort or filters changed. detail: DataTableState
- * @fires pm-load - Server rows arrived. detail: { query, rows, total }
- * @fires pm-load-error - A server request failed. detail: { query, error }
- * @fires pm-end-reached - Scrolled near the bottom (load more rows). detail: { rows }
+ * @fires pm-sort - The sort order changed. `detail.sorts` is the whole sort order.
+ * @fires pm-filter - Search or column filters changed.
+ * @fires pm-selection-change - The selected rows changed.
+ * @fires pm-page - The page or the page size changed.
+ * @fires pm-row-click - A row was clicked (with `row-clickable`).
+ * @fires pm-expand - A row's detail was opened or closed.
+ * @fires pm-cell-edit - A cell was edited. Cancelable (call preventDefault to reject).
+ * @fires pm-state-change - Column layout, sort or filters changed.
+ * @fires pm-load - Server rows arrived.
+ * @fires pm-load-error - A server request failed.
+ * @fires pm-end-reached - Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.
  * @example <pm-data-table label="Invoices" page-size="10" selectable searchable column-picker exportable></pm-data-table>
  */
-export class PmDataTable<R extends Row = Row> extends PmElement {
+export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R> & Undocumented> {
   static override componentName = 'data-table';
   static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
@@ -179,6 +196,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
     failed: (error, query) => this.emit('pm-load-error', { query, error }),
   });
   #remoteLoaded = false;
+  /** Rows come from a server now, and what `manual` was before they did. */
+  #served = false;
+  #ownManual = false;
   get #isRemote() { return !!(this.loader || this.src); }
   get #busy() { return this.loading || this.#remote.pending; }
   /** The current server query (page, search, column filters, sorts). */
@@ -264,7 +284,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
       if (c && v?.trim()) out = out.filter((r) => this.#match(c, r, v.trim()));
     }
     const g = this.groupBy;
-    return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g]) : undefined);
+    return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], this.locale) : undefined, this.locale);
   }
 
   #items(rows: R[]): Item<R>[] { return groupItems(rows, this.groupBy, this.#collapsed); }
@@ -325,7 +345,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#tplObserver?.disconnect(); this.#tplObserver = undefined; }
 
   protected override willUpdate(changed: PropertyValues<this>) {
-    if (this.#isRemote) this.manual = true;
+    super.willUpdate(changed);
+    if (this.#isRemote) { if (!this.#served) { this.#served = true; this.#ownManual = this.manual; } this.manual = true; }
+    // The server is taken away (`src` or `loader` removed): the table sorts and pages the rows it has again, and
+    // what the last request left (an error, a spinner) goes with it.
+    else if (this.#served) { this.#served = this.#remoteLoaded = false; this.manual = this.#ownManual; this.#remote.cancel(); this.#remote.error = undefined; }
     if (!Array.isArray(this.columns)) this.columns = parseArray(this.columns);
     if (!Array.isArray(this.rows)) this.rows = parseArray(this.rows);
     if (!Array.isArray(this.pinnedRows)) this.pinnedRows = parseArray(this.pinnedRows);
@@ -632,7 +656,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
 
   /** Download `toCsv()` as a file. */
   exportCsv(filename = `${(this.label ?? 'table').replace(/[^\w.-]+/g, '-').toLowerCase()}.csv`, opts: { selectedOnly?: boolean } = {}) {
-    const url = URL.createObjectURL(new Blob(['﻿', this.toCsv(opts)], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob(['\uFEFF', this.toCsv(opts)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
@@ -650,6 +674,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
     this.#startKeys.forEach((k, i) => { table.style.setProperty(`--ps${i}`, `${acc}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
     acc = 0;
     this.#endKeys.forEach((k, i) => { table.style.setProperty(`--pe${i}`, `${acc}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
+    // Offsets of columns that are no longer pinned.
+    for (const [name, count] of [['--ps', this.#startKeys.length], ['--pe', this.#endKeys.length]] as const) for (let i = count; table.style.getPropertyValue(`${name}${i}`); i++) table.style.removeProperty(`${name}${i}`);
     for (const h of table.querySelectorAll<HTMLElement>('thead th[data-col] > .pm-dt-resizer')) h.setAttribute('aria-valuenow', String(Math.round(h.parentElement!.getBoundingClientRect().width)));
     let top = table.tHead?.getBoundingClientRect().height ?? 0;
     for (const tr of table.querySelectorAll<HTMLElement>('tbody.pm-dt-pinned > tr')) { tr.style.setProperty('--_top', `${top}px`); top += tr.getBoundingClientRect().height; }
@@ -702,7 +728,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
     const label = this.#t('filter', { label: c.label });
     const v = this.filters[c.key] ?? '';
     if (c.filter === 'select') {
-      const opts = c.options ?? [...new Set(this.rows.map((r) => r[c.key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b)).slice(0, 200);
+      const opts = c.options ?? [...new Set(this.rows.map((r) => r[c.key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.locale)).slice(0, 200);
       return html`<select class="pm-dt-input" aria-label=${label} .value=${v} @change=${(e: Event) => this.#setFilter(c.key, (e.target as HTMLSelectElement).value)}>
         <option value="">${this.#t('all')}</option>
         ${opts.map((o) => { const [val, text] = typeof o === 'string' ? [o, o] : [o.value, o.label]; return html`<option value=${val} ?selected=${val === v}>${text}</option>`; })}
@@ -798,7 +824,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
   }
 
   #mergeSpans(cols: DataTableColumn<R>[], items: Item<R>[]) {
-    return mergeSpans(cols, items, (row) => this.#expanded.has(this.#key(row)));
+    return mergeSpans(cols, items, (row) => this.#expanded.has(this.#key(row)), this.locale);
   }
 
   #row(r: R, i: number, idx: number, cols: DataTableColumn<R>[], spans: Map<string, number[]>, keys: string[], ctx: { pinned?: boolean; aria: number }) {
@@ -868,7 +894,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
     const v = aggregateValue(c, rows);
     if (v === undefined) return '';
     if (typeof c.aggregate === 'function') return v;
-    if (c.aggregate === 'count') return new Intl.NumberFormat(this.locale).format(v as number);
+    if (c.aggregate === 'count') return new Intl.NumberFormat(elementLocale(this, this.locale)).format(v as number);
     return formatValue(v, isNumeric(c) ? c : { ...c, type: 'number' }, rows[0]!, this.locale);
   }
 
@@ -1009,3 +1035,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement {
 }
 
 defineElement('pm-data-table', PmDataTable);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-data-table': PmDataTable;
+  }
+}

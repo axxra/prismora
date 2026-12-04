@@ -29,5 +29,5 @@
   .ex-auth { display: grid; place-items: center; padding-block: var(--pm-space-6); }
   .ex-auth > :global(pm-card) { inline-size: min(100%, 24rem); }
   .ex-or { display: flex; align-items: center; gap: .75rem; }
-  .ex-or::before, .ex-or::after { content: ''; flex: 1; border-block-start: 1px solid var(--pm-color-border); }
+  .ex-or::before, .ex-or::after { content: ''; flex: 1; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 </style>

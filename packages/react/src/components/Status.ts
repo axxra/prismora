@@ -9,7 +9,7 @@ import { createComponent } from '../create-component';
 export interface StatusProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** A ring grows from the dot: the thing is live. Not shown with reduced motion. */
   pulse?: boolean;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Accessible name when there is no visible label. */
   label?: string;

@@ -39,22 +39,30 @@ const has = (entry: string, s: string) => out[entry]!.code.includes(s);
 const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typeof MARK)[]).filter((k) => !keep.includes(k));
 
 // Budgets were lowered by 0.6 to 1.6 KB in 0.2.0, when source comments stopped shipping inside the stylesheets.
+// Later in 0.2.0 every entry rose by 0.3 to 0.6 KB, for what the test of every attribute (tests/props.test.ts) asked of
+// every element:
+// +0.25 (base class): an attribute that is removed puts its property back to what the element starts with (it was
+//   left at null and several elements stopped drawing), and a list attribute that holds no list is ignored;
+// +0.1 (button): a second click on a button that opens a popover closes it; (overlays) a swiped sheet follows the
+//   element's `motion`; (calendar, tables, command) an unreadable `locale` falls back to the page's language;
+// +0.2 (Svelte): props with a name of more than one word reach the element (props.ts).
+// The markup of choice groups left the form-control base in the same release (-0.1 for every single control).
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
-  { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.2 },
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.6 },
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
-  { entry: 'elements-input', keep: ['input'], maxGzipKB: 13.9 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 11.9 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.4 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 12.5 },
+  { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.2 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 12.4 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.8 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.2 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 30.6 }, // +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.2 }, // month/year views, presets, footer, mobile bottom sheet + swipe
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 14.8 },
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.1 }, // +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.8 }, // month/year views, presets, footer, mobile bottom sheet + swipe
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 15.4 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 18.7 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -74,7 +82,7 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
     // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule;
     // +0.1 (0.2.0) for phone cards: the one-line sort header and the column option `stack`.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(13.6);
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14);
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {

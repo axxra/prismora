@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmEditor } from '@prismora/elements/editor';
 import { createComponent } from '../create-component';
 
@@ -29,8 +30,8 @@ export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   maxlength?: number;
   /** Form field name. */
   name?: string;
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmEditor, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmEditor, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Editor = /* @__PURE__ */ createComponent<PmEditor, EditorProps>('pm-editor', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/editor'));

@@ -11,7 +11,7 @@
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
-    &:hover { background: var(--pm-color-bg-hover); }
+    &:hover { background: var(--pm-sf-hover); }
     &[aria-selected="true"], &[data-selected] { background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
   }
   :where(.pm-tree-toggle) {
@@ -37,7 +37,7 @@
     block-size: 1rem;
     border: 1.5px solid var(--pm-color-border-strong);
     border-radius: var(--pm-radius-xs, 3px);
-    background: var(--pm-color-bg-surface);
+    background: var(--pm-sf-control-bg);
     color: var(--pm-color-accent-on-solid, white);
     &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
     @media (forced-colors: active) { &:is([data-state="checked"], [data-state="mixed"]) { background: Highlight; color: HighlightText; } }

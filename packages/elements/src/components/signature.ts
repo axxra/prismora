@@ -7,16 +7,18 @@ import fieldCss from '../styles/field';
 
 type Point = { x: number; y: number };
 
+export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
+
 /**
  * Signature pad: sign with a finger, pen or mouse. Form-associated; submits a PNG data URL.
  *
  * The ink follows the theme's text colour on screen and is exported dark on a transparent background. Keyboard
  * users cannot draw, so offer a typed-name alternative next to it when a signature is required.
  * @tag pm-signature
- * @fires pm-change - A stroke was finished or the pad was cleared. detail: { empty }
+ * @fires pm-change - A stroke was finished or the pad was cleared.
  * @example <pm-signature label="Signature" name="signature" required></pm-signature>
  */
-export class PmSignature extends PmElement {
+export class PmSignature extends PmElement<PmSignatureEvents> {
   static override componentName = 'signature';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
@@ -151,3 +153,9 @@ export class PmSignature extends PmElement {
 }
 
 defineElement('pm-signature', PmSignature);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-signature': PmSignature;
+  }
+}

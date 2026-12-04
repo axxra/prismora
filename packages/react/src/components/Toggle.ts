@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmToggle } from '@prismora/elements/toggle-group';
 import { createComponent } from '../create-component';
 
@@ -15,7 +16,7 @@ export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   pressed?: boolean;
   /** Not interactive (and not submitted, for form controls). */
   disabled?: boolean;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Visual style. */
   variant?: 'outline' | 'ghost' | 'soft';
@@ -27,7 +28,7 @@ export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmToggle, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Toggle = /* @__PURE__ */ createComponent<PmToggle, ToggleProps>('pm-toggle', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toggle-group'));

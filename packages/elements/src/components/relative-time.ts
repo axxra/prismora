@@ -1,5 +1,6 @@
 import { html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { elementLocale } from '../locale';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536e6], ['month', 2592e6], ['week', 6048e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4], ['second', 1e3]];
 
@@ -29,14 +30,14 @@ export class PmRelativeTime extends PmElement {
   declare format: 'relative' | 'datetime';
   /** "auto" says "yesterday"; "always" says "1 day ago". */
   declare numeric: 'auto' | 'always';
-  /** Date format of the full timestamp in the tooltip (Intl dateStyle). */
+  /** How the date is written with `format="datetime"` (Intl dateStyle, default medium). */
   declare dateStyle?: 'full' | 'long' | 'medium' | 'short';
-  /** Time format of the full timestamp in the tooltip (Intl timeStyle). */
+  /** How the time is written with `format="datetime"` (Intl timeStyle; no time when left off). */
   declare timeStyle?: 'full' | 'long' | 'medium' | 'short';
   declare _now: number;
   #timer?: ReturnType<typeof setTimeout>;
   constructor() { super(); this.datetime = ''; this.format = 'relative'; this.numeric = 'auto'; this._now = Date.now(); }
-  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en'; }
+  get #locale() { return elementLocale(this, this.locale) ?? 'en'; }
   override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this.#timer); }
   protected override updated() {
     clearTimeout(this.#timer);
@@ -60,3 +61,9 @@ export class PmRelativeTime extends PmElement {
 }
 
 defineElement('pm-relative-time', PmRelativeTime);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-relative-time': PmRelativeTime;
+  }
+}

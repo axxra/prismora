@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmAiResponse } from '@prismora/elements/ai-response';
 import { createComponent } from '../create-component';
 
@@ -10,7 +11,7 @@ export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>,
   /** The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set. */
   value?: string;
   /** Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`. */
-  ui?: unknown;
+  ui?: NonNullable<PmAiResponse['ui']>;
   /** The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text. */
   streaming?: boolean;
   /** `off` leaves images out: an image address can carry data to another server. */
@@ -25,7 +26,9 @@ export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmAction?: (event: CustomEvent) => void;
+  /** Decide about each link and image address: `(url, kind) => boolean`, after the built-in check. */
+  allowUrl?: PmAiResponse['allowUrl'];
+  onPmAction?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
   children?: React.ReactNode;
 }
-export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel');
+export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'allowUrl');

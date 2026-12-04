@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmApp } from '@prismora/elements/app';
 import { createComponent } from '../create-component';
 
@@ -18,17 +19,17 @@ export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   /** Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out). */
   mobile?: boolean;
   /** Navigation on native phones: tab bar (default), drawer, or none. */
-  'mobile-nav'?: 'bar' | 'drawer' | 'none';
+  mobileNav?: 'bar' | 'drawer' | 'none';
   /** Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer. */
-  'tablet-nav'?: 'rail' | 'sidebar' | 'drawer';
+  tabletNav?: 'rail' | 'sidebar' | 'drawer';
   /** Most tabs in the phone tab bar (default 5); further items go under "More". */
-  'max-tabs'?: number;
+  maxTabs?: number;
   /** Show the detail pane (`showDetail()` / `hideDetail()`). */
-  'detail-open'?: boolean;
-  onPmLayoutChange?: (event: CustomEvent) => void;
-  onPmCollapse?: (event: CustomEvent) => void;
-  onPmNavToggle?: (event: CustomEvent) => void;
-  onPmDetailToggle?: (event: CustomEvent) => void;
+  detailOpen?: boolean;
+  onPmLayoutChange?: (event: CustomEvent<EventDetail<PmApp, 'pm-layout-change'>>) => void;
+  onPmCollapse?: (event: CustomEvent<EventDetail<PmApp, 'pm-collapse'>>) => void;
+  onPmNavToggle?: (event: CustomEvent<EventDetail<PmApp, 'pm-nav-toggle'>>) => void;
+  onPmDetailToggle?: (event: CustomEvent<EventDetail<PmApp, 'pm-detail-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, () => import('@prismora/elements/app'));
+export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, () => import('@prismora/elements/app'), 'mobileNav tabletNav maxTabs detailOpen');

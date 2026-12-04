@@ -17,7 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUN_VERSION: 1.4.2
   NODE_VERSION: 24
 
 jobs:
@@ -29,7 +28,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          # The version in "packageManager" of package.json: one place for CI, releases and contributors.
+          bun-version-file: package.json
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -39,7 +39,7 @@ jobs:
         run: git diff --exit-code -- . ':!bun.lock' || { echo "Run 'bun run build' and commit the generated files."; exit 1; }
       - run: bun run typecheck
       - name: Type-check the site
-        run: cd apps/site && bun run check -- --threshold error
+        run: bun run typecheck:site
       - run: bun run lint
       - run: bun test packages
         env:
@@ -55,12 +55,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [basics, components, style-controls, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+        # Every tests/<suite>.test.ts except visual (see the top of this file). packages/mcp/test/drift.test.ts fails when one is missing.
+        suite: [basics, components, props, props-behaviour, style-controls, surfaces, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          # The version in "packageManager" of package.json: one place for CI, releases and contributors.
+          bun-version-file: package.json
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -85,12 +87,13 @@ jobs:
       matrix:
         # Firefox and WebKit (the engine of Safari): the suites where engines differ.
         browser: [firefox, webkit]
-        suite: [basics, components, style-controls, ai, utils, app, mobile, rtl, templates, site]
+        suite: [basics, components, style-controls, surfaces, ai, utils, app, mobile, rtl, templates, site]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          # The version in "packageManager" of package.json: one place for CI, releases and contributors.
+          bun-version-file: package.json
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}

@@ -112,7 +112,9 @@ function compileAngular(p: Pkg, dist: string) {
   writeFileSync(join(tmp, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'ES2022', moduleResolution: 'bundler', declaration: true, outDir: join(tmp, 'out'),
-      rootDir: join(ROOT, 'packages', p.dir, 'src'), experimentalDecorators: true, strict: true, skipLibCheck: true,
+      // rootDir is packages/, as in compileTs: the entry re-exports the elements' types, so their sources are in the
+      // program. Only this package's output is kept.
+      rootDir: join(ROOT, 'packages'), experimentalDecorators: true, strict: true, skipLibCheck: true,
       lib: ['ES2022', 'DOM', 'DOM.Iterable'], types: [],
       paths: { '@angular/core': [ng('core')], '@angular/forms': [ng('forms')], '@prismora/elements': [join(ROOT, 'packages/elements/src/index.ts')] },
     },
@@ -121,7 +123,7 @@ function compileAngular(p: Pkg, dist: string) {
     angularCompilerOptions: { compilationMode: 'partial' },
   }, null, 2));
   run(['bun', '--bun', ngc, '-p', join(tmp, 'tsconfig.json')]);
-  cpSync(join(tmp, 'out'), dist, { recursive: true });
+  cpSync(join(tmp, 'out', p.dir, 'src'), dist, { recursive: true });
 }
 
 function compileSvelte(p: Pkg, dist: string) {

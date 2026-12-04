@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/button';
+  import { split } from './props';
 
   interface Props {
     iconStart?: string;
@@ -36,8 +37,13 @@
   }
 
   let {  children, start, end, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-button {...rest}
+<pm-button bind:this={element} {...out.attrs}
   
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-button>

@@ -4,7 +4,7 @@
 /* Top-layer exit animation helper (guide: animate-to-from-top-layer)  */
 /* ------------------------------------------------------------------ */
 let displayTransition: boolean | undefined;
-export function canTransitionDisplay(): boolean {
+function canTransitionDisplay(): boolean {
   if (displayTransition !== undefined) return displayTransition;
   if (!globalThis.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
   const probe = document.createElement('div');
@@ -16,7 +16,7 @@ export function canTransitionDisplay(): boolean {
   probe.remove();
   return displayTransition;
 }
-export const supportsTopLayerExit = () => Boolean(globalThis.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
+const supportsTopLayerExit =() => Boolean(globalThis.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
 
 /** Close a dialog/popover with its exit transition, in every browser. */
 export async function closeTopLayer(el: HTMLElement, close: () => void): Promise<void> {

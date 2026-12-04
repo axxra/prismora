@@ -34,7 +34,7 @@
     gap: var(--pm-space-4);
     padding: var(--pm-space-2) var(--pm-space-4);
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
-    background: var(--pm-color-bg-subtle);
+    background: var(--pm-sf-subtle);
     color: var(--pm-color-fg-muted);
     font-size: var(--pm-font-size-xs);
   }

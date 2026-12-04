@@ -7,15 +7,15 @@ import { createComponent } from '../create-component';
 
 /** Where toasts appear and how many stack. Optional: `toast()` works without it. — `<pm-toaster>` */
 export interface ToasterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Accessible name of the region (default "Notifications"). */
+  label?: string;
   /** Where toasts stack (default bottom-end). */
   position?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
   /** Most toasts shown at once; older ones leave first (default 4). */
   max?: number;
   /** Keep `position` on phones instead of centring. */
-  'keep-position'?: boolean;
-  /** Accessible name of the region (default "Notifications"). */
-  label?: string;
+  keepPosition?: boolean;
 
   children?: React.ReactNode;
 }
-export const Toaster = /* @__PURE__ */ createComponent<PmToaster, ToasterProps>('pm-toaster', { }, () => import('@prismora/elements/toaster'));
+export const Toaster = /* @__PURE__ */ createComponent<PmToaster, ToasterProps>('pm-toaster', { }, () => import('@prismora/elements/toaster'), 'keepPosition');

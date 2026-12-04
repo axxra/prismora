@@ -2,17 +2,20 @@ import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
 import checkboxCss from '../styles/checkbox';
+
+/** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
+export interface PmCheckboxEvents extends PmFormControlEvents { 'pm-input': never; 'pm-change': { checked: boolean; value: string } }
 
 /**
  * Checkbox for turning an option on or off, with an optional mixed state.
- * @fires pm-change - When toggled. detail: { checked, value }
+ * @fires pm-change - When toggled.
  * @tag pm-checkbox
  * @slot - Label text.
  * @example <pm-checkbox name="terms" required>I agree</pm-checkbox>
  */
-export class PmCheckbox extends PmFormControl {
+export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
   static override styles = [...PmFormControl.styles, checkboxCss];
   static override componentName = 'checkbox';
   static override properties: PropertyDeclarations = {
@@ -47,7 +50,7 @@ export class PmCheckbox extends PmFormControl {
 
   override render() {
     const isSwitch = this.kind === 'switch';
-    return html`<label class="pm-check-label" part="label">
+    return html`<label class="pm-check-label" part="label" data-size=${ifDefined(this.size)}>
         <input
           data-control
           part="control"
@@ -70,10 +73,16 @@ export class PmCheckbox extends PmFormControl {
             this.emit('pm-change', { checked: this.checked, value: this.value });
           }}
         />
-        <span><slot>${this.label}</slot></span>
+        <span class=${this.hideLabel ? 'pm-visually-hidden' : nothing}><slot>${this.label}</slot></span>
       </label>
       ${this.hint ? html`<div class="pm-hint" id=${`${this.controlId}-hint`} part="hint">${this.hint}</div>` : nothing}`;
   }
 }
 
 defineElement('pm-checkbox', PmCheckbox);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-checkbox': PmCheckbox;
+  }
+}

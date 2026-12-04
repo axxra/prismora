@@ -8,7 +8,9 @@ import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import timePickerCss from '../styles/time-picker';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
+import { elementLocale } from '../locale';
+import { inheritedBoolean } from '../attribute-properties';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Parse "14:30", "2:30 pm", "1430", "9" into "HH:MM" (24 h), or undefined. */
@@ -22,6 +24,9 @@ export function parseTime(text: string): string | undefined {
   return `${pad(h)}:${pad(min)}`;
 }
 
+/** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
+export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': never }
+
 /**
  * Time picker: type a time ("14:30", "2:30 pm") or pick hours and minutes from a popup.
  *
@@ -32,7 +37,7 @@ export function parseTime(text: string): string | undefined {
  * @tag pm-time-picker
  * @example <pm-time-picker label="Start time" value="09:30" step="15"></pm-time-picker>
  */
-export class PmTimePicker extends PmFormControl {
+export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';
   static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, timePickerCss, css`
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
@@ -42,9 +47,12 @@ export class PmTimePicker extends PmFormControl {
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
   static override properties: PropertyDeclarations = {
+    mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, step: { type: Number }, locale: {}, hourCycle: { attribute: 'hour-cycle' }, placeholder: {},
     _open: { state: true }, _text: { state: true },
   };
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
+  declare mobile?: boolean;
   /** Earliest time, "HH:MM". */
   declare min?: string;
   /** Latest time, "HH:MM". */
@@ -60,17 +68,23 @@ export class PmTimePicker extends PmFormControl {
   #detach?: () => void;
   constructor() { super(); this.step = 5; this._open = false; }
 
-  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en-US'; }
+  get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   get #h12() {
     if (this.hourCycle) return this.hourCycle === '12';
     return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? false;
   }
   #fmt(v?: string) {
-    if (!v || !parseTime(v)) return '';
-    const [h, m] = v.split(':').map(Number) as [number, number];
+    // The parsed form: a value such as "9" or "2:30 pm" is a time too, just not written as HH:MM.
+    const time = v ? parseTime(v) : undefined;
+    if (!time) return '';
+    const [h, m] = time.split(':').map(Number) as [number, number];
     return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit', hour12: this.#h12, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, 0, 1, h, m)));
   }
-  #out(v: string) { return (!!this.min && v < this.min) || (!!this.max && v > this.max); }
+  /** Outside `min` and `max`. Compared as HH:MM: `9` is 09:00, after `08:30`. */
+  #out(v: string) {
+    const [time, min, max] = [v, this.min, this.max].map((t) => (t ? parseTime(t) : undefined));
+    return !!time && ((!!min && time < min) || (!!max && time > max));
+  }
 
   protected override syncValidity() {
     const c = this.control;
@@ -121,8 +135,8 @@ export class PmTimePicker extends PmFormControl {
 
   /** Current parts, defaulting to now rounded to the step. */
   #parts() {
-    let v = this.value;
-    if (!parseTime(v)) { const n = new Date(); v = `${pad(n.getHours())}:${pad(Math.floor(n.getMinutes() / this.step) * this.step % 60)}`; }
+    let v = this.value ? parseTime(this.value) : undefined;
+    if (!v) { const n = new Date(); v = `${pad(n.getHours())}:${pad(Math.floor(n.getMinutes() / this.step) * this.step % 60)}`; }
     const [h, m] = v.split(':').map(Number) as [number, number];
     return { h, m };
   }
@@ -205,3 +219,9 @@ export class PmTimePicker extends PmFormControl {
 }
 
 defineElement('pm-time-picker', PmTimePicker);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-time-picker': PmTimePicker;
+  }
+}

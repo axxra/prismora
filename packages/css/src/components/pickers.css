@@ -18,13 +18,15 @@
     & > :where(.pm-listbox + .pm-listbox) { border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option[data-branch])::after { content: ""; flex: none; inline-size: 0.4em; block-size: 0.4em; border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.6; }
     & :where(.pm-option[data-branch]):dir(rtl)::after { rotate: -135deg; }
-    & :where(.pm-option[data-open]) { background: var(--pm-color-bg-muted); }
+    & :where(.pm-option[data-open]) { background: var(--pm-sf-active); }
     & :where(.pm-option[aria-selected="true"]) { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
   }
 
   /* ---------- Tree select ---------- */
   :where(.pm-tree-panel) {
-    inline-size: max(100%, 16rem); max-inline-size: min(26rem, 100vw - 1rem);
+    /* As wide as its rows need, and at least as wide as the field (set where it is placed, with the widest it may
+       be). A percentage here is of the screen: the panel is in the top layer. On a phone it is a sheet (sheet.css). */
+    &:where(:not([data-sheet])) { inline-size: fit-content; }
     & :where(.pm-tree-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option) { padding-inline-start: calc(var(--pm-space-2) + var(--_depth, 0) * 1.25rem); }
     & :where(.pm-tree-twist) {
@@ -47,9 +49,9 @@
   /* ---------- Transfer list ---------- */
   :where(.pm-transfer) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--pm-space-3); align-items: stretch;
-    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface); overflow: hidden; }
+    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; }
     &:where([data-invalid]) :where(.pm-transfer-pane:last-child) { border-color: var(--pm-color-danger-border-strong); }
-    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-color-bg-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-transfer-count) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); font-variant-numeric: tabular-nums; }
     & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-listbox) { --pm-listbox-max: var(--_height, 14rem); block-size: min(var(--_height, 14rem), 60vh); }

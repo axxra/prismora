@@ -4,15 +4,15 @@
   :where(.pm-input, .pm-select) {
     --_h: var(--pm-control-height-md);
     --_px: calc(var(--pm-space-3) * var(--pm-density, 1));
-    --_border: var(--pm-sf-control-border, var(--pm-color-border-strong));
+    --_border: var(--pm-sf-control-border);
 
     inline-size: 100%;
     min-block-size: var(--_h);
     padding: 0 var(--_px);
     border: var(--pm-border-width, 1px) solid var(--_border);
     border-radius: var(--pm-radius-control, var(--pm-radius-md));
-    background: var(--pm-sf-control-bg, var(--pm-color-bg-surface));
-    box-shadow: var(--pm-sf-control-shadow, none);
+    background: var(--pm-sf-control-bg);
+    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
     font: inherit;
     font-size: var(--pm-font-size-sm);
@@ -31,7 +31,7 @@
     &:is(:user-invalid, [aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
     &:is(:user-invalid, [aria-invalid="true"]):focus-visible { outline-color: var(--pm-color-danger-solid); }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
-    &[readonly] { background: var(--pm-color-bg-muted); }
+    &[readonly] { background: var(--pm-sf-neutral); }
   }
   :where(textarea.pm-input) {
     padding-block: calc(var(--pm-space-2) * var(--pm-density, 1));
@@ -86,7 +86,7 @@
     color: var(--pm-color-fg-muted);
     font: inherit;
     cursor: pointer;
-    &:hover { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+    &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
   }
   :where(.pm-input-counter) {
     justify-self: end;

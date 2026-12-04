@@ -1,5 +1,6 @@
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import helpersCss from '../styles/helpers';
 
@@ -43,7 +44,7 @@ export class PmBackToTop extends PmElement {
 
   #go() {
     const box = this.#box;
-    (box ?? window).scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    (box ?? window).scrollTo({ top: 0, behavior: reducedMotion(this) ? 'auto' : 'smooth' });
     // Keyboard users continue from the top, not from a button that is about to hide.
     const target = box ?? document.querySelector<HTMLElement>('main, [role="main"]') ?? document.body;
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
@@ -59,3 +60,9 @@ export class PmBackToTop extends PmElement {
 }
 
 defineElement('pm-back-to-top', PmBackToTop);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-back-to-top': PmBackToTop;
+  }
+}

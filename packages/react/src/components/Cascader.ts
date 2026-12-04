@@ -2,13 +2,14 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCascader } from '@prismora/elements/cascader';
 import { createComponent } from '../create-component';
 
 /** Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory). — `<pm-cascader>` */
 export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
-  options?: unknown[];
+  options?: NonNullable<PmCascader['options']>;
   /** Value of the chosen option. */
   value?: string;
   /** Form field name: the value is submitted under it. */
@@ -21,7 +22,7 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   error?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** The form cannot be submitted until this has a value. */
   required?: boolean;
@@ -39,7 +40,7 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCascader, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'), 'anyLevel');

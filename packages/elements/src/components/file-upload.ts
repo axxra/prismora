@@ -1,11 +1,10 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement, defineElement, nextId } from '../base';
+import { byteSize } from '../byte-size';
 import { FieldValidity } from '../field-validity';
-import { nextId } from '../id';
+import { elementLocale } from '../locale';
 import fieldCss from '../styles/field';
 import fileCss from '../styles/file-upload';
-
-const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 /** Does a file match an `accept` list (".pdf,image/*")? */
 export function acceptsFile(file: File, accept?: string): boolean {
@@ -17,6 +16,11 @@ export function acceptsFile(file: File, accept?: string): boolean {
   });
 }
 
+export interface PmFileUploadEvents {
+  'pm-change': { files: File[] };
+  'pm-reject': { file: File; reason: 'type' | 'size' | 'count' };
+}
+
 /**
  * File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count
  * checks, image previews and a removable file list.
@@ -25,11 +29,11 @@ export function acceptsFile(file: File, accept?: string): boolean {
  * `capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.
  * @tag pm-file-upload
  * @slot - Custom drop-zone text.
- * @fires pm-change - Files added or removed. detail: { files }
- * @fires pm-reject - A file was refused. detail: { file, reason: 'type' | 'size' | 'count' }
+ * @fires pm-change - Files added or removed.
+ * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
  */
-export class PmFileUpload extends PmElement {
+export class PmFileUpload extends PmElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, fileCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
@@ -82,6 +86,8 @@ export class PmFileUpload extends PmElement {
     missingMessage: 'Please choose a file.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'),
   });
   #id = nextId('file');
+  /** A size as text, in the language around the element. */
+  #size(n: number) { return byteSize(n, elementLocale(this)); }
   #urls = new Map<File, string>();
 
   constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.files = []; this._dragging = false; this._message = ''; }
@@ -107,7 +113,7 @@ export class PmFileUpload extends PmElement {
       else if (this.maxSize && file.size > this.maxSize) reason = 'size';
       else if (this.multiple && this.files.length + accepted.length >= max) reason = 'count';
       if (reason) {
-        reasons.push(`${file.name}: ${reason === 'type' ? 'file type not allowed' : reason === 'size' ? `larger than ${formatBytes(this.maxSize!)}` : `limit of ${max} files`}`);
+        reasons.push(`${file.name}: ${reason === 'type' ? 'file type not allowed' : reason === 'size' ? `larger than ${this.#size(this.maxSize!)}` : `limit of ${max} files`}`);
         this.emit('pm-reject', { file, reason });
         continue;
       }
@@ -161,7 +167,7 @@ export class PmFileUpload extends PmElement {
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
         <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
         <span id=${`${this.#id}-z`}>${hasCustom ? html`<slot></slot>` : html`<strong>Choose ${this.multiple ? 'files' : 'a file'}</strong> or drag ${this.multiple ? 'them' : 'it'} here`}</span>
-        ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? `up to ${formatBytes(this.maxSize)}` : ''].filter(Boolean).join(' · ')}</span>` : nothing}
+        ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? `up to ${this.#size(this.maxSize)}` : ''].filter(Boolean).join(' · ')}</span>` : nothing}
       </div>
       <input type="file" accept=${this.accept ?? nothing} capture=${this.capture ?? nothing} ?multiple=${this.multiple} ?disabled=${this.disabled} tabindex="-1" aria-hidden="true" @change=${this.#onPick} />
       ${this.hint ? html`<span class="pm-hint" id=${this.#field.hintId} part="hint">${this.hint}</span>` : nothing}
@@ -169,7 +175,7 @@ export class PmFileUpload extends PmElement {
       ${this.files.length ? html`<ul class="pm-file-list" part="list" aria-label="Selected files">
         ${this.files.map((f) => { const st = this.#state.get(f); return html`<li class="pm-file" part="file" data-status=${st?.status ?? nothing}>${this.#thumb(f)}
           <span style="min-inline-size: 0; display: grid; gap: 2px"><span class="pm-file-name">${f.name}</span>
-            <span class="pm-file-meta">${formatBytes(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
+            <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${`Uploading ${f.name}`} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           <button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
             aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button></li>`; })}
@@ -179,3 +185,9 @@ export class PmFileUpload extends PmElement {
 }
 
 defineElement('pm-file-upload', PmFileUpload);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-file-upload': PmFileUpload;
+  }
+}

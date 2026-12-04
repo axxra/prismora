@@ -174,24 +174,27 @@ registerIcons([github, stripe, visa]);
 </section>
 
 <style>
-  .detail { box-sizing: border-box; inline-size: min(32rem, 100% - 2rem); max-inline-size: calc(100% - 2rem); padding: var(--pm-space-5); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl);
-    background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-3); margin: auto; }
-  .detail::backdrop { background: color-mix(in oklch, var(--pm-color-bg-inverse) 35%, transparent); }
+  .detail { box-sizing: border-box; inline-size: min(32rem, 100% - 2rem); max-inline-size: calc(100% - 2rem); padding: var(--pm-space-5); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl);
+    background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-float-shadow); margin: auto;
+    backdrop-filter: var(--pm-sf-float-backdrop); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); }
+  .detail::backdrop { background: var(--pm-color-overlay); }
   .detail h2 { margin: 0; }
   .detail h2 code { background: none; padding: 0; }
   .sizes { display: flex; align-items: end; justify-content: space-around; gap: var(--pm-space-4); margin-block: var(--pm-space-4); padding: var(--pm-space-5) var(--pm-space-3);
-    border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-muted); }
+    border-radius: var(--pm-radius-lg); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
   .sizes figure { display: grid; justify-items: center; gap: var(--pm-space-2); margin: 0; }
-  .snip { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: var(--pm-space-3); padding-block: var(--pm-space-2); border-block-start: 1px solid var(--pm-color-border); }
+  .snip { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: var(--pm-space-3); padding-block: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .snip code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; }
   .controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
   @media (width < 40rem) { .controls { grid-template-columns: 1fr; } }
   .cats { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
-  .cat { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); min-block-size: 2rem; padding: 0 var(--pm-space-3); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-full);
-    background: var(--pm-color-bg-surface); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer; }
+  /* Filter chips and icon tiles are raised pieces of the surface in use; the chosen chip is pressed in. */
+  .cat { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); min-block-size: 2rem; padding: 0 var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-full);
+    background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer; }
   .cat:hover { border-color: var(--pm-color-accent-border); }
+  .cat:active { box-shadow: var(--pm-sf-press); }
   .cat:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  .cat[aria-pressed="true"] { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); }
+  .cat[aria-pressed="true"] { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); box-shadow: var(--pm-sf-press); }
   .cat .n { font-size: var(--pm-font-size-xs); opacity: .7; font-variant-numeric: tabular-nums; }
   @media (pointer: coarse) { .cat { min-block-size: 2.75rem; } }
   .group { margin-block-end: var(--pm-space-6); }
@@ -202,8 +205,9 @@ registerIcons([github, stripe, visa]);
   /* .group raises the specificity above the docs' list indent (.prose ul). */
   .group .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
   .ic { inline-size: 100%; display: grid; justify-items: center; align-content: center; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); background: var(--pm-color-bg-surface); color: var(--pm-color-fg); font: inherit; cursor: pointer; }
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: var(--pm-color-fg); font: inherit; cursor: pointer; }
   .ic:hover { border-color: var(--pm-color-accent-border); color: var(--pm-color-accent-text); }
+  .ic:active { box-shadow: var(--pm-sf-press); }
   .ic:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .ic code { background: none; color: var(--pm-color-fg-muted); }
 </style>

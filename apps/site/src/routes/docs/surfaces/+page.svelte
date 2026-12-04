@@ -1,7 +1,8 @@
 <script lang="ts">
   import Code from '$lib/components/Code.svelte';
   import StyleControls from '$lib/components/StyleControls.svelte';
-  import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, controlDefault } from '@prismora/theme';
+  import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/theme';
+  import { inlineMd } from '$lib/md';
 
   // The playground: one surface, and the controls it has. What is set goes on the box as custom properties.
   let surface = $state('neumorphic');
@@ -23,13 +24,15 @@
   });
   const range = (c: StyleControl) => `${c.min} to ${c.max}${c.unit === '' ? '' : ` ${c.unit}`}`;
   const standard = (c: StyleControl) => `${c.default}${c.unit}${c.defaults ? Object.entries(c.defaults).map(([s, v]) => ` (${s}: ${v}${c.unit})`).join('') : ''}`;
-  const surfaces = [
-    ['flat', 'Solid surfaces, hairline borders, soft elevation. The default.'],
-    ['outline', 'Transparent fills with strong 3:1 borders. Great for dense tools.'],
-    ['gradient', 'OKLCH gradients from the accent and secondary hues, with a sheen on solid controls.'],
-    ['glass', 'Backdrop blur, translucent tint and a specular edge. Falls back to opaque with prefers-reduced-transparency or without blur support.'],
-    ['neumorphic', 'Dual light/dark shadows from the canvas colour. Always keeps a visible boundary for WCAG 1.4.11.'],
-  ];
+  // One line per surface: a new surface without one is a type error.
+  const ABOUT: Record<Surface, string> = {
+    flat: 'Solid surfaces, hairline borders, soft elevation. The default.',
+    outline: 'Transparent fills with strong 3:1 borders. Great for dense tools.',
+    gradient: 'OKLCH gradients from the accent and secondary hues, with a sheen on solid controls.',
+    glass: 'Backdrop blur, translucent tint and a specular edge. Falls back to opaque with prefers-reduced-transparency or without blur support.',
+    neumorphic: 'Dual light/dark shadows from the canvas colour. Always keeps a visible boundary for WCAG 1.4.11.',
+  };
+  const surfaces = SURFACES.map((s) => [s, ABOUT[s]] as const);
 </script>
 
 
@@ -40,7 +43,7 @@
 {#each surfaces as [s, d]}
   <h2 style="text-transform: capitalize">{s}</h2>
   <p>{d}</p>
-  <div class="demo-box" style={s === 'neumorphic' ? 'background: var(--pm-color-bg-canvas)' : ''}>
+  <div class="demo-box" data-surface={s === 'neumorphic' ? s : undefined} style={s === 'neumorphic' ? 'background: var(--pm-sf-page)' : ''}>
     <div class="pm-card" data-surface={s} style="max-inline-size: 26rem">
       <div class="pm-card-title">Invite teammates</div>
       <div class="pm-field"><label for="inv-{s}">Email</label><input id="inv-{s}" class="pm-input" placeholder="name@company.com" /></div>
@@ -127,19 +130,36 @@ theme.tune({ '--pm-shadow-depth': null });                          // back to t
 <!-- one region or one component -->
 <section data-surface="neumorphic">…</section>
 <pm-card surface="gradient">…</pm-card>`} />
+<p>A surface set on the whole app draws the page too: the colour behind glass, the tone neumorphic is made of. A region with a surface of its own keeps the page it is on; add <code>class="pm-surface-page"</code> to give it that surface's page.</p>
 
-<h2>Token contract</h2>
-<Code code={`--pm-sf-bg  --pm-sf-image  --pm-sf-border  --pm-sf-shadow  --pm-sf-backdrop
---pm-sf-control-bg  --pm-sf-control-border  --pm-sf-control-shadow
---pm-sf-raise  --pm-sf-press  --pm-sf-solid-image  --pm-sf-soft-mix`} />
-<p>To create your own surface, define these tokens under a selector such as <code>[data-surface="paper"]</code>.</p>
+<h2 id="contract">What follows the surface</h2>
+<p>Everything a component paints is one of the roles below, and every surface defines every role. The page, the app shell (sidebar, app bar, tab bar), cards, tables, fields, tracks, menus and dialogs all read them, so one attribute changes the whole app. Colours that carry meaning stay as they are: tone fills (badges, alerts, status), text, icons and chart ink.</p>
+<div class="pm-table-wrap" data-size="sm">
+  <table class="pm-table">
+    <thead><tr><th scope="col">Token</th><th scope="col">What it paints</th></tr></thead>
+    <tbody>
+      {#each Object.entries(SURFACE_TOKENS) as [token, about] (token)}
+        <tr><td><code>--pm-{token}</code></td><td>{@html inlineMd(about)}</td></tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+<p>In your own CSS, paint with these instead of a fixed colour and your components follow the surface too:</p>
+<Code lang="css" code={`.my-panel {
+  background: var(--pm-sf-image), var(--pm-sf-bg);
+  border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+  box-shadow: var(--pm-sf-shadow);
+  backdrop-filter: var(--pm-sf-backdrop);
+}
+.my-toolbar { background: var(--pm-sf-region-bg); backdrop-filter: var(--pm-sf-region-backdrop); }
+.my-row:hover { background: var(--pm-sf-hover); }`} />
+<p>To create your own surface, define every token of the table under a selector such as <code>[data-surface="paper"]</code>. In TypeScript, <code>Record&lt;SurfaceToken, string&gt;</code> from <code>@prismora/theme</code> tells you when one is missing.</p>
 
 <style>
   .play { display: grid; grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); gap: var(--pm-space-5); margin-block: var(--pm-space-4); align-items: start; }
   .play-controls { display: grid; gap: var(--pm-space-4); }
   .play-stage { display: grid; gap: var(--pm-space-6); justify-items: center; align-content: center; min-block-size: 22rem; padding: var(--pm-space-8) var(--pm-space-5);
-    border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); border: var(--pm-border-width, 1px) solid var(--pm-color-border); position: sticky; inset-block-start: 5rem; }
-  .play-stage[data-surface="glass"], .play-stage[data-surface="gradient"] { background: linear-gradient(135deg, var(--pm-color-accent-soft), var(--pm-color-secondary-soft)); }
+    border-radius: var(--pm-radius-lg); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); position: sticky; inset-block-start: 5rem; }
   .chip { padding: var(--pm-space-3) var(--pm-space-4); font-size: var(--pm-font-size-sm); }
   @media (width < 48rem) { .play { grid-template-columns: minmax(0, 1fr); } .play-stage { position: static; order: -1; } }
 </style>

@@ -4,7 +4,8 @@
  * template's behaviour module into the framework's mount hook.
  */
 import { describe, expect, test } from 'bun:test';
-import { FRAMEWORKS, expand, snippet } from '../src/catalog';
+import { FRAMEWORKS, expand, pascalName, snippet } from '../src/catalog';
+import { COMPONENTS } from '../src/manifest';
 import { PATTERNS } from '../src/patterns';
 import { PATTERN_SOURCES } from '../src/patterns/sources';
 import { build } from '../../../tools/build-patterns';
@@ -186,12 +187,66 @@ test('a bound `hidden` on an element is the plain attribute in Solid, not one of
   expect(out).not.toContain('prop:hidden');
 });
 
-test('wrappers get the prop a tag really has: an attribute without a property keeps its name', () => {
+test('wrappers get the prop a tag really has: the property of the attribute, also on elements that are not built on Lit', () => {
   const src = '<pm-tabs><pm-tab count="2" count-label="{count} open">Open</pm-tab><pm-tab-panel><pm-button icon-start="plus">Add</pm-button></pm-tab-panel></pm-tabs>';
   const react = snippet(src, 'react', 'Demo');
-  expect(react).toContain('count-label="{count} open"');
+  expect(react).toContain('countLabel="{count} open"');
   expect(react).toContain('iconStart="plus"');
   const svelte = snippet(src, 'svelte', 'Demo');
-  expect(svelte).toContain('count-label={"{count} open"}');
+  expect(svelte).toContain('countLabel={"{count} open"}');
   expect(svelte).toContain('iconStart="plus"');
+});
+
+test('generated wrappers type data props by the element: JSON attributes, properties without an attribute, v-model', () => {
+  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
+  const react = wrapper('react/src/components/Combobox.ts');
+  const vue = wrapper('vue/src/components/Combobox.ts');
+  // `options` of pm-combobox has no attribute (`attribute: false`): it is still a prop, set as a property.
+  expect(react).toContain("options?: PmCombobox['options'];");
+  expect(react).toContain("'options values loader mapOption');");
+  expect(vue).toContain("options: { type: null as unknown as PropType<PmCombobox['options']>, default: undefined },");
+  expect(vue).toContain('p[`.${k}`] = v;');
+  expect(wrapper('react/src/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");
+  // v-model takes what `value` takes: a list for pm-transfer, a number for pm-rating.
+  expect(wrapper('vue/src/components/Transfer.ts')).toContain("modelValue: { type: [Array, Object, String] as PropType<NonNullable<PmTransfer['value']>>, default: undefined },");
+  expect(wrapper('vue/src/components/Rating.ts')).toContain('modelValue: { type: Number as PropType<number>, default: undefined },');
+  expect(wrapper('react/src/index.ts')).toMatch(/export type \{[^}]*\bTourStep\b[^}]*\} from '@prismora\/elements';/);
+});
+
+test('every event has a typed detail, and the generated wrappers read it from the element class', () => {
+  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
+  const detailOf = (tag: string, event: string) => COMPONENTS.find((c) => c.tag === tag)?.events.find((e) => e.name === event)?.detail;
+  // The manifest carries the type as the element's `Pm…Events` interface writes it; `void` when the event carries nothing.
+  for (const c of COMPONENTS) for (const e of c.events) expect(e.detail?.trim(), `${c.tag} ${e.name}: detail type`).toBeTruthy();
+  expect(detailOf('pm-input', 'pm-change')).toBe('{ value: string }');
+  expect(detailOf('pm-input', 'pm-clear')).toBe('void');
+  // An element that only fires what its base class fires has the base's types; one that adds to a detail has its own.
+  expect(detailOf('pm-drawer', 'pm-close')).toBe('{ returnValue: string }');
+  expect(detailOf('pm-switch', 'pm-change')).toBe('{ checked: boolean; value: string }');
+  expect(detailOf('pm-data-table', 'pm-row-click')).toBe('{ row: R; key: string }');
+
+  // No type text is copied into a wrapper: every handler names the element class and the event.
+  const solid = wrapper('solid/src/index.ts');
+  for (const c of COMPONENTS.filter((x) => x.events.length)) {
+    const name = pascalName(c.tag);
+    const element = `${c.className}${c.typeParameters ? `<${c.typeParameters.map(() => 'any').join(', ')}>` : ''}`;
+    const [react, vue, svelte] = [wrapper(`react/src/components/${name}.ts`), wrapper(`vue/src/components/${name}.ts`), wrapper(`svelte/src/${name}.svelte`)];
+    for (const e of c.events) {
+      const event = `(event: CustomEvent<EventDetail<${element}, '${e.name}'>>) =>`;
+      const prop = `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}`;
+      expect(react, `React ${name} ${e.name}`).toContain(`  ${prop}?: ${event} void;`);
+      expect(svelte, `Svelte ${name} ${e.name}`).toContain(`    ${prop}?: ${event} void;`);
+      expect(vue, `Vue ${name} ${e.name}`).toContain(`    '${e.name}': ${event} true;`);
+      expect(solid, `Solid ${c.tag} ${e.name}`).toContain(`'on:${e.name}'?: ${event} void;`);
+    }
+    for (const code of [react, vue, svelte]) expect(code, name).not.toMatch(/\((?:event|ev): CustomEvent\)/);
+  }
+  expect(solid).not.toContain('(event: CustomEvent) =>');
+  // v-model is typed like the prop it writes, and the list of names is still what runs (no validators).
+  const input = wrapper('vue/src/components/Input.ts');
+  expect(input).toContain("emits: ['pm-clear', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {");
+  expect(input).toContain("    'update:modelValue': (value: string) => true;");
+  expect(wrapper('vue/src/components/Rating.ts')).toContain("    'update:modelValue': (value: number) => true;");
+  // The event maps and `EventDetail` come with the data types.
+  for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/src/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
 });

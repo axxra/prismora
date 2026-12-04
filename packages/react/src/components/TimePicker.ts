@@ -2,12 +2,13 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTimePicker } from '@prismora/elements/time-picker';
 import { createComponent } from '../create-component';
 
 /** Time picker: type a time ("14:30", "2:30 pm") or pick hours and minutes from a popup. — `<pm-time-picker>` */
 export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** Earliest time, "HH:MM". */
   min?: string;
@@ -49,8 +50,7 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel');
+export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel');

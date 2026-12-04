@@ -29,6 +29,6 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    &:hover { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+    &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
   }
 }

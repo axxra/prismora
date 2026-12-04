@@ -82,7 +82,7 @@
   /* Narrow screens: the table scrolls inside the card instead of widening the page. */
   .ex-dash :global(.ex-scroll) { overflow-x: auto; }
   .ex-table { inline-size: 100%; min-inline-size: 22rem; border-collapse: collapse; font-size: var(--pm-font-size-sm); }
-  .ex-table :is(th, td) { padding: .55rem .4rem; border-block-end: 1px solid var(--pm-color-border); text-align: start; }
+  .ex-table :is(th, td) { padding: .55rem .4rem; border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); text-align: start; }
   .ex-table th { color: var(--pm-color-fg-muted); font-weight: 600; font-size: var(--pm-font-size-xs); }
   .ex-table tr:last-child td { border-block-end: 0; }
 </style>

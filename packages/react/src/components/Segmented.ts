@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSegmented } from '@prismora/elements/segmented';
 import { createComponent } from '../create-component';
 
@@ -19,7 +20,7 @@ export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   name?: string;
   /** Accessible name of the group. */
   label?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Stretch to the container width. */
   full?: boolean;
@@ -33,7 +34,7 @@ export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Segmented = /* @__PURE__ */ createComponent<PmSegmented, SegmentedProps>('pm-segmented', { onPmChange: 'pm-change' }, () => import('@prismora/elements/segmented'));

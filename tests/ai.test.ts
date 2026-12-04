@@ -264,7 +264,7 @@ describe('pm-ai-response', () => {
     ] }));
     await page.waitForTimeout(300);
     await page.evaluate(() => { (window as unknown as { __actions: unknown[] }).__actions.length = 0; });
-    const actions = () => page.evaluate(() => (window as unknown as { __actions: { values?: unknown }[] }).__actions);
+    const actions = () => page.evaluate(() => (window as unknown as { __actions: Record<string, unknown>[] }).__actions);
     const send = page.locator('#a form pm-button', { hasText: 'Book' });
     await send.click();
     await page.waitForTimeout(200);

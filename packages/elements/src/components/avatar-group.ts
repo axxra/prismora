@@ -13,7 +13,7 @@ export class PmAvatarGroup extends PmElement {
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; }
     [part='base'] { display: inline-flex; align-items: center; }
-    ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); border-radius: 50%; }
+    ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); border-radius: 50%; }
     /* The overlap follows the size, so initials are never covered by the next avatar. */
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
@@ -21,7 +21,7 @@ export class PmAvatarGroup extends PmElement {
     :host([size='lg']) { --_overlap: 0.625rem; }
     :host([size='xl']) { --_overlap: 0.875rem; }
     ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
-    .pm-avatar { box-shadow: 0 0 0 2px var(--pm-color-bg-surface); font-size: 0.8em; }
+    .pm-avatar { box-shadow: 0 0 0 2px var(--pm-sf-opaque); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };
   /** Show at most this many avatars, then "+N". */
@@ -43,12 +43,18 @@ export class PmAvatarGroup extends PmElement {
 
   protected override updated() { this.#layout(); }
 
+  /** The avatars whose size the group set. */
+  #sized = new WeakSet<Element>();
+
   #layout() {
     const items = [...this.children] as HTMLElement[];
     const max = this.max && this.max > 0 ? this.max : items.length;
     items.forEach((el, i) => {
       el.hidden = i >= max;
-      if (this.size && !el.hasAttribute('size')) el.setAttribute('size', this.size);
+      // The group's size goes to the avatars that have none of their own, and leaves with it.
+      if (!this.#sized.has(el) && el.hasAttribute('size')) return;
+      if (this.size) { el.setAttribute('size', this.size); this.#sized.add(el); }
+      else if (this.#sized.delete(el)) el.removeAttribute('size');
     });
     const extra = Math.max(0, items.length - max);
     if (extra !== this._extra) this._extra = extra;
@@ -56,3 +62,9 @@ export class PmAvatarGroup extends PmElement {
 }
 
 defineElement('pm-avatar-group', PmAvatarGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-avatar-group': PmAvatarGroup;
+  }
+}

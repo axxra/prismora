@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmRating } from '@prismora/elements/rating';
 import { createComponent } from '../create-component';
 
@@ -15,7 +16,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   name?: string;
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Focusable and submitted, but not editable. */
   readonly?: boolean;
@@ -37,7 +38,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmRating, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Rating = /* @__PURE__ */ createComponent<PmRating, RatingProps>('pm-rating', { onPmChange: 'pm-change' }, () => import('@prismora/elements/rating'));

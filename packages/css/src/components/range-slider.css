@@ -20,8 +20,8 @@
     inset-inline: calc(var(--_thumb) / 2);
     block-size: var(--_track);
     border-radius: 999px;
-    background: var(--pm-color-bg-active);
-    box-shadow: var(--pm-sf-control-shadow, none);
+    background: var(--pm-sf-active);
+    box-shadow: var(--pm-sf-control-shadow);
   }
   :where(.pm-range-fill) {
     position: absolute;
@@ -51,8 +51,8 @@
       margin-block-start: calc((var(--_box) - var(--_thumb)) / 2);
       border: 2px solid var(--pm-tone-solid);
       border-radius: 50%;
-      background: var(--pm-color-bg-surface);
-      box-shadow: var(--pm-sf-raise, var(--pm-elevation-1));
+      background: var(--pm-sf-raise-bg);
+      box-shadow: var(--pm-sf-raise);
       cursor: grab;
     }
     &::-moz-range-thumb {
@@ -61,7 +61,7 @@
       block-size: calc(var(--_thumb) - 4px);
       border: 2px solid var(--pm-tone-solid);
       border-radius: 50%;
-      background: var(--pm-color-bg-surface);
+      background: var(--pm-sf-raise-bg);
       cursor: grab;
     }
     &:active::-webkit-slider-thumb { cursor: grabbing; }

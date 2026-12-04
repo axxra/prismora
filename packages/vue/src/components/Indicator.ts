@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/indicator';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { showZero: 'show-zero' };
+
 /** Count or dot on the corner of an icon, button or avatar: unread notifications, messages, cart items, status. — `<pm-indicator>` */
 export const Indicator = /* @__PURE__ */ defineComponent({
   name: 'PmIndicator',
@@ -16,6 +19,7 @@ export const Indicator = /* @__PURE__ */ defineComponent({
     pulse: { type: Boolean as PropType<boolean>, default: undefined },
     live: { type: Boolean as PropType<boolean>, default: undefined },
     size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: undefined },
+    overlap: { type: String as PropType<'box' | 'icon' | 'circle'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -27,7 +31,7 @@ export const Indicator = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       return h('pm-indicator', p, slots.default?.());
     };
   },

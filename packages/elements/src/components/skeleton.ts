@@ -33,3 +33,9 @@ export class PmSkeleton extends PmElement {
 }
 
 defineElement('pm-skeleton', PmSkeleton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-skeleton': PmSkeleton;
+  }
+}

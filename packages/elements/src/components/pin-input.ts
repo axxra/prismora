@@ -3,15 +3,17 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
 import pinCss from '../styles/pin-input';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
+
+export interface PmPinInputEvents extends PmFormControlEvents { 'pm-complete': { value: string } }
 
 /**
  * PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete="one-time-code"`).
  * @tag pm-pin-input
- * @fires pm-complete - Every box is filled. detail: { value }
+ * @fires pm-complete - Every box is filled.
  * @example <pm-pin-input label="Verification code" length="6"></pm-pin-input>
  */
-export class PmPinInput extends PmFormControl {
+export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   static override componentName = 'pin-input';
   static override styles = [...PmFormControl.styles, inputCss, pinCss, css``];
   static override properties: PropertyDeclarations = {
@@ -109,3 +111,9 @@ export class PmPinInput extends PmFormControl {
 }
 
 defineElement('pm-pin-input', PmPinInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-pin-input': PmPinInput;
+  }
+}

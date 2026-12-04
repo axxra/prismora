@@ -2,17 +2,19 @@
   import Code from '$lib/components/Code.svelte';
   import ApiTables from '$lib/components/ApiTables.svelte';
   import { applyAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '$lib/api';
-  import { PATTERNS } from '@prismora/elements/patterns';
   import ComponentNav from '$lib/components/ComponentNav.svelte';
   import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
   import PreviewToolbar from '$lib/components/PreviewToolbar.svelte';
   import PreviewFrame from '$lib/components/PreviewFrame.svelte';
   import DeviceFrame from '$lib/components/DeviceFrame.svelte';
   import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '$lib/preview';
+  import { useSiteSurface } from '$lib/site-surface.svelte';
 
-  // The preview has its own theme, surface and mode, independent of the site header controls. On Desktop the demo is
-  // part of this page; the Tablet and Phone previews show it in a frame of that size, where it behaves as on that device.
-  const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: 'flat', radius: '', density: '', mobile: 'native' };
+  // The preview has its own theme, independent of the site header controls; its surface and mode are the site's
+  // until one is picked in the toolbar. On Desktop the demo is part of this page; the Tablet and Phone previews show
+  // it in a frame of that size, where it behaves as on that device.
+  const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '', radius: '', density: '', mobile: 'native' };
+  const site = useSiteSurface();
   let device = $state<Device>('desktop');
   let options = $state<PreviewOptions>({ ...DEFAULTS });
   /** Until a colour mode is picked in the toolbar, the stage has the site's mode. */
@@ -68,14 +70,15 @@
   const changedValues = $derived(Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k])));
   const markup = $derived(applyAttrs(entry.demo, api.tag, changedValues));
   const slug = $derived(api.tag.replace(/^pm-/, ''));
-  const fullScreen = $derived(`/components/${slug}/preview?${new URLSearchParams([...(Object.entries(options).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues)])}`);
+  const fullScreen = $derived(`/components/${slug}/preview?${new URLSearchParams([...(Object.entries({ ...options, surface: options.surface || site.current }).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues)])}`);
   /** Short summary as the intro; the details get their own section below the demo. */
   const doc = $derived(splitDoc(api.description));
   let fw = $state<Framework>('html');
   /** Plain HTML needs each element registered: show the imports that do it (one module per element, tree-shaken). */
   const code = $derived(fw === 'html' ? snippet(markup, 'html').replace(/^<link[^\n]*\n/, '') : snippet(markup, fw));
   const examples = $derived(autoExamples(entry.demo, api));
-  const usedIn = $derived(PATTERNS.filter((p) => new RegExp(`<${api.tag}[\\s>]`).test(p.html)));
+  /** The templates that use the component (+page.server.ts: looking here meant loading every template). */
+  const usedIn = $derived(data.usedIn ?? []);
   const changedProps = $derived(Object.keys(values).some((k) => values[k] !== start[k]) || Object.keys(start).some((k) => !(k in values)));
   const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
 </script>
@@ -198,19 +201,19 @@
   /* The Tablet and Phone previews: a quiet dotted backdrop with the device in the middle. */
   .device-stage {
     display: grid; place-items: center; overflow: hidden; block-size: clamp(26rem, 100dvh - 22rem, 48rem);
-    border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-xl); background-color: var(--pm-color-bg-subtle);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl); background-color: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pm-color-fg) 12%, transparent) 1px, transparent 0);
     background-size: 20px 20px;
   }
   .device-hint { margin: 0; }
   @media (width < 50rem) { .playground { grid-template-columns: minmax(0, 1fr); } }
-  .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; place-items: center; background: var(--pm-color-bg-canvas); color: var(--pm-color-fg); }
-  .stage[data-surface='glass'], .stage[data-surface='gradient'] { background: radial-gradient(circle at 20% 20%, var(--pm-color-accent-soft), transparent 60%), radial-gradient(circle at 85% 80%, var(--pm-color-secondary-soft, var(--pm-color-accent-soft-hover)), transparent 55%), var(--pm-color-bg-canvas); }
+  .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
+  /* The stage paints the page of the surface chosen for it (what shows through glass, the tone neumorphic is made of). */
   .props-h { margin: 0; }
   .controls { display: grid; gap: var(--pm-space-3); align-content: start; }
-  .fw-tabs { display: flex; flex-wrap: wrap; max-inline-size: 100%; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-color-bg-muted); inline-size: fit-content; }
+  .fw-tabs { display: flex; flex-wrap: wrap; max-inline-size: 100%; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); inline-size: fit-content; }
   .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
   .fw-tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .fw-tab:has(:checked) { background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-1); }
+  .fw-tab:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
   .fw-tab:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 </style>

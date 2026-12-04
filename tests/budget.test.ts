@@ -21,11 +21,15 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: overlay tags (dialog, drawer, menu, popover, tooltip, command) are hidden until defined, so their content never flashes in the page
   // +0.6 (0.2.0): style controls, the same rule as theme.css below (the foundation holds the theme)
-  ['packages/css/dist/foundation.css', 11.6], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.4 (0.2.0): the surface contract, the same rule as theme.css below
+  ['packages/css/dist/foundation.css', 12], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
-  ['packages/css/dist/theme.css', 5.7],
+  // +0.7 KB (0.2.0): the surface contract. Every surface now says what a well, a neutral fill, an inner panel, an
+  // opaque (sticky) layer and a raised control are made of (packages/theme/src/surfaces.ts), so components read one
+  // token on all six surfaces and no component carries a rule per surface any more.
+  ['packages/css/dist/theme.css', 6.4],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -39,7 +43,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: the same rule (see foundation.css)
   // +0.7 KB (0.2.0): style controls (theme.css above), and every hairline border reads --pm-border-width
-  ['packages/css/dist/prismora.css', 41],
+  // -2.2 KB (0.2.0): the stylesheets are minified (tools/build-css.ts) and the per-surface component rules went
+  // into the surface contract, so the budgets of the bundles were lowered to what they weigh now.
+  ['packages/css/dist/prismora.css', 38.8],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -47,9 +53,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: .pm-pane (a screen-height column with a scrolling body, for chat threads), and the split and switcher widths read from the container
   // +0.1: .pm-toc (the sections of an article, the one being read marked) and prose rhythm inside <section>
   // +0.2 KB (0.2.0): every hairline border reads --pm-border-width (style controls)
-  ['packages/css/dist/core.css', 35.2],
+  // -2.9 KB (0.2.0): minified, see prismora.css
+  ['packages/css/dist/core.css', 32.3],
   // Opt-in utility classes; not part of the bundles above.
-  ['packages/css/dist/utilities.css', 3.6],
+  ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
   // +17 KB (2026-12): 17 new elements (chart is the largest). Per-element imports are unchanged: see treeshake.test.ts.
   // +24 KB (2026-12): 13 more elements (editor, scheduler, QR encoder, tree select, cascader, transfer, tour, menubar,
@@ -59,7 +66,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // cookie consent, marquee, compare, typewriter, status, result, collapsible, fab). Per-element imports: treeshake.test.ts.
   // +14 KB (0.2.0): AI answers (<pm-ai-response>): the Markdown reader, the catalogue of components a model may use,
   // the check of what it wrote and the renderer. A page that imports single elements pays for it only when it uses it.
-  ['packages/elements/dist/prismora.standalone.js', 188],
+  // -5.5 KB (0.2.0): the standalone file is built for production (Lit without its development checks), and helpers
+  // that several elements had their own copy of (byte sizes, CSV fields, reduced motion, platform) are shared.
+  ['packages/elements/dist/prismora.standalone.js', 182.5],
 ];
 
 describe('size budgets (gzip KB)', () => {

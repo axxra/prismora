@@ -2,13 +2,14 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmVirtualList } from '@prismora/elements/virtual-list';
 import { createComponent } from '../create-component';
 
 /** List for thousands of rows: only the rows in view exist in the page, so scrolling stays fast. — `<pm-virtual-list>` */
 export interface VirtualListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The rows: strings, numbers or objects (objects need `renderItem`, or have a `label`). */
-  items?: unknown[];
+  items?: NonNullable<PmVirtualList['items']>;
   /** Height of every row in pixels (default 40). */
   itemHeight?: number;
   /** Height of the list: any CSS length (default 20rem). */
@@ -27,8 +28,10 @@ export interface VirtualListProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmEnd?: (event: CustomEvent) => void;
-  onPmSelect?: (event: CustomEvent) => void;
+  /** Returns a row's content: a string of trusted HTML or a Lit template. Property only. */
+  renderItem?: PmVirtualList['renderItem'];
+  onPmEnd?: (event: CustomEvent<EventDetail<PmVirtualList, 'pm-end'>>) => void;
+  onPmSelect?: (event: CustomEvent<EventDetail<PmVirtualList, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const VirtualList = /* @__PURE__ */ createComponent<PmVirtualList, VirtualListProps>('pm-virtual-list', { onPmEnd: 'pm-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/virtual-list'), 'itemHeight emptyText');
+export const VirtualList = /* @__PURE__ */ createComponent<PmVirtualList, VirtualListProps>('pm-virtual-list', { onPmEnd: 'pm-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/virtual-list'), 'itemHeight emptyText', 'renderItem');

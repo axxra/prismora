@@ -41,6 +41,7 @@ export class PmTextarea extends PmFormControl {
       data-control
       part="control"
       class="pm-input"
+      data-size=${ifDefined(this.size)}
       id=${this.controlId}
       name=${ifDefined(this.name)}
       .value=${live(this.value)}
@@ -65,3 +66,9 @@ export class PmTextarea extends PmFormControl {
 }
 
 defineElement('pm-textarea', PmTextarea);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-textarea': PmTextarea;
+  }
+}

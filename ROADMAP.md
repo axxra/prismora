@@ -14,8 +14,9 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
   and status, phone input, cookie consent, an opt-in utilities stylesheet and small JavaScript helpers.
 - **AI answers as components**: `<pm-ai-response>` and `@prismora/elements/ai` let the model in a product answer with
   stats, tables, charts and forms from a typed catalogue, safe while it streams.
-- **Project foundations**: CI on every push, a public API contract test, changelog, versioning policy, contributing
-  guide, security policy and issue templates.
+- **Project foundations**: CI on every push, with the browser suites also run in Firefox and in WebKit (the engine of
+  Safari), a public API contract test, changelog, versioning policy, contributing guide, security policy and issue
+  templates.
 
 ## 0.3
 
@@ -33,7 +34,7 @@ Moved here from 0.2, so that 0.2 could ship with everything in it finished:
 - **Site**: filters by tag in the template gallery, a CLI reference page, and a
   Content Security Policy that also limits scripts and styles (the security headers are in place).
 - **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
-  for the reference template today), every overlay in the phone suite, Firefox and Safari runs.
+  for the reference template today), every overlay in the phone suite.
 - **Generated code**: brand-mark imports in the framework snippets of templates.
 - **AI answers**: an adapter that draws [A2UI](https://a2ui.org/) messages with Prismora elements; results measured
   against real models (which components each model uses well, and a shorter prompt where it can be); more

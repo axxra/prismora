@@ -1,5 +1,6 @@
 import { SafeHTMLElement, defineElement } from '../base';
 import { toast, type ToastOptions } from '../toast';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 /**
  * Where toasts appear and how many stack. Optional: `toast()` works without it.
@@ -18,10 +19,19 @@ import { toast, type ToastOptions } from '../toast';
  * <pm-button data-toast='{"title":"Saved","tone":"success"}'>Save</pm-button>
  */
 export class PmToaster extends SafeHTMLElement {
+  static observedAttributes = ['label'];
+  /** The name this element gave itself: one written in the markup (`aria-label`) is left alone. */
+  #named: string | null = null;
   connectedCallback() {
     this.setAttribute('role', 'region');
-    if (!this.hasAttribute('aria-label')) this.setAttribute('aria-label', this.getAttribute('label') ?? 'Notifications');
+    this.#name();
     document.addEventListener('click', this.#onClick);
+  }
+  attributeChangedCallback() { if (this.isConnected) this.#name(); }
+  #name() {
+    if (this.hasAttribute('aria-label') && this.getAttribute('aria-label') !== this.#named) return;
+    this.#named = this.getAttribute('label') ?? 'Notifications';
+    this.setAttribute('aria-label', this.#named);
   }
   disconnectedCallback() { document.removeEventListener('click', this.#onClick); }
   #onClick = (e: MouseEvent) => {
@@ -36,4 +46,13 @@ export class PmToaster extends SafeHTMLElement {
   show(opts: ToastOptions | string) { return toast(opts); }
 }
 
+const TOASTER_ATTRS = { position: ['top-start', 'top-center', 'top-end', 'bottom-start', 'bottom-center', 'bottom-end'], max: Number, 'keep-position': Boolean, label: String } as const;
+export interface PmToaster extends AttributeProps<typeof TOASTER_ATTRS> {}
+attributeProperties(PmToaster, TOASTER_ATTRS);
 defineElement('pm-toaster', PmToaster);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-toaster': PmToaster;
+  }
+}

@@ -13,7 +13,7 @@ export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   iconEnd?: string;
   /** Visual style. Theme default: `--pm-default-button-variant`. */
   variant?: 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md, lg or xl (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Native type of the underlying control. */
   type?: 'button' | 'submit' | 'reset';

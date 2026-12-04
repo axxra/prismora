@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import schedulerCss from '../styles/scheduler';
+import { elementLocale } from '../locale';
 
 export interface SchedulerEvent {
   id?: string;
@@ -53,6 +54,12 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
   return placed;
 }
 
+export interface PmSchedulerEvents {
+  'pm-event-click': { event: SchedulerEvent };
+  'pm-slot-click': { start: string; end: string };
+  'pm-navigate': { date: string | undefined; view: 'week' | 'day'; from: string; to: string };
+}
+
 /**
  * Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings).
  *
@@ -60,16 +67,16 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
  * switches to one day when narrow. Every event is a button named with its title and times; each day has an "Add"
  * button so new events do not depend on clicking the grid. The element shows events; your code stores them.
  * @tag pm-scheduler
- * @fires pm-event-click - An event was activated. detail: { event }
- * @fires pm-slot-click - An empty time was clicked, or a day's Add button was used. detail: { start, end } (ISO date-times, local)
- * @fires pm-navigate - The shown period or view changed. detail: { date, view, from, to }
+ * @fires pm-event-click - An event was activated.
+ * @fires pm-slot-click - An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times.
+ * @fires pm-navigate - The shown period or view changed.
  * @csspart base - The whole calendar.
  * @csspart bar - The row with Today, previous/next and the view switch.
  * @csspart day - One day's time column.
  * @csspart event - An event button.
  * @example <pm-scheduler label="Team calendar" date="2026-12-14" events='[{"title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"}]'></pm-scheduler>
  */
-export class PmScheduler extends PmElement {
+export class PmScheduler extends PmElement<PmSchedulerEvents> {
   static override componentName = 'scheduler';
   static override styles = [...PmElement.styles, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -115,7 +122,7 @@ export class PmScheduler extends PmElement {
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); clearInterval(this.#timer); }
 
-  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || document.documentElement.lang || undefined; }
+  get #locale() { return elementLocale(this, this.locale); }
   get #focus(): Date {
     const m = this.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : startOfDay(new Date(this._now));
@@ -216,3 +223,9 @@ export class PmScheduler extends PmElement {
 }
 
 defineElement('pm-scheduler', PmScheduler);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-scheduler': PmScheduler;
+  }
+}

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTabs } from '@prismora/elements/tabs';
 import { createComponent } from '../create-component';
 
@@ -25,8 +26,8 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
-  onPmClose?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTabs, 'pm-change'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmTabs, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
 export const Tabs = /* @__PURE__ */ createComponent<PmTabs, TabsProps>('pm-tabs', { onPmChange: 'pm-change', onPmClose: 'pm-close' }, () => import('@prismora/elements/tabs'));

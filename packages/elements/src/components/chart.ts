@@ -2,6 +2,7 @@ import { css, html, nothing, svg, type PropertyDeclarations, type TemplateResult
 import { PmElement, defineElement, type Tone } from '../base';
 import chartCss from '../styles/chart';
 import { numberList } from './sparkline';
+import { elementLocale } from '../locale';
 
 export interface ChartSeries {
   name: string;
@@ -30,6 +31,8 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return out;
 }
 
+export interface PmChartEvents { 'pm-select': { index: number; label: string; values: (number | undefined)[] } }
+
 /**
  * Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles,
  * so charts follow every theme, mode and tone.
@@ -40,10 +43,10 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
  * Reading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data
  * (Home/End jump, Escape clears). The same data is offered to screen readers as a table.
  * @tag pm-chart
- * @fires pm-select - A data point was clicked or chosen with Enter. detail: { index, label, values }
+ * @fires pm-select - A data point was clicked or chosen with Enter. `detail.values` has one value per series.
  * @example <pm-chart type="bar" label="Orders per day" labels="Mon,Tue,Wed,Thu,Fri" values="32,45,38,51,60"></pm-chart>
  */
-export class PmChart extends PmElement {
+export class PmChart extends PmElement<PmChartEvents> {
   static override componentName = 'chart';
   static override styles = [...PmElement.styles, chartCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -107,7 +110,7 @@ export class PmChart extends PmElement {
     return data.length === 1 && this.type !== 'donut' ? 'var(--pm-tone-solid)' : `var(--pm-color-${TONES[i % TONES.length]}-solid)`;
   }
   #fmt(n: number, compact = false) {
-    const f = new Intl.NumberFormat(this.closest('[lang]')?.getAttribute('lang') || undefined, compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
+    const f = new Intl.NumberFormat(elementLocale(this), compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
     return `${this.valuePrefix ?? ''}${f.format(n)}${this.valueSuffix ?? ''}`;
   }
   #labelAt(i: number) { return this.labels?.[i] ?? String(i + 1); }
@@ -260,3 +263,9 @@ export class PmChart extends PmElement {
 }
 
 defineElement('pm-chart', PmChart);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-chart': PmChart;
+  }
+}

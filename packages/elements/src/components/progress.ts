@@ -22,7 +22,7 @@ export class PmProgress extends PmElement {
       .ring { --_s: 2.75rem; position: relative; display: inline-grid; place-items: center; inline-size: var(--_s); block-size: var(--_s); color: var(--pm-tone-solid); }
       .ring[data-size="sm"] { --_s: 1.75rem; } .ring[data-size="lg"] { --_s: 4.5rem; }
       .ring svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
-      .ring .track { stroke: var(--pm-color-bg-active); }
+      .ring .track { stroke: var(--pm-sf-active); }
       .ring .bar { stroke: currentColor; stroke-linecap: round; }
       @media (prefers-reduced-motion: no-preference) { .ring .bar { transition: stroke-dashoffset var(--pm-duration-slow) var(--pm-ease-standard); } }
       .ring[data-indeterminate] svg { animation: pm-ring-spin 1s linear infinite; }
@@ -79,3 +79,9 @@ export class PmProgress extends PmElement {
 }
 
 defineElement('pm-progress', PmProgress);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-progress': PmProgress;
+  }
+}

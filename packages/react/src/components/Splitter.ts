@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSplitter } from '@prismora/elements/splitter';
 import { createComponent } from '../create-component';
 
@@ -27,7 +28,7 @@ export interface SplitterProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmResize?: (event: CustomEvent) => void;
+  onPmResize?: (event: CustomEvent<EventDetail<PmSplitter, 'pm-resize'>>) => void;
   children?: React.ReactNode;
 }
 export const Splitter = /* @__PURE__ */ createComponent<PmSplitter, SplitterProps>('pm-splitter', { onPmResize: 'pm-resize' }, () => import('@prismora/elements/splitter'));

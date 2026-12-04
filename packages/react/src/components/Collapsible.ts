@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCollapsible } from '@prismora/elements/collapsible';
 import { createComponent } from '../create-component';
 
@@ -27,7 +28,7 @@ export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmToggle?: (event: CustomEvent) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
 export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');

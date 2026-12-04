@@ -11,7 +11,7 @@ export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   heading?: string;
   /** Supporting text under the title. */
   description?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm or md (md when not set). */
   size?: 'sm' | 'md';
   /** Hover and press feedback for cards that act as one big link or button. */
   interactive?: boolean;

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmPagination } from '@prismora/elements/pagination';
 import { createComponent } from '../create-component';
 
@@ -37,7 +38,7 @@ export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmPagination, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'), 'pageSize hrefTemplate');

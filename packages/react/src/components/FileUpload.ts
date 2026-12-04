@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmFileUpload } from '@prismora/elements/file-upload';
 import { createComponent } from '../create-component';
 
@@ -37,8 +38,10 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
-  onPmReject?: (event: CustomEvent) => void;
+  /** Selected files. */
+  files?: PmFileUpload['files'];
+  onPmChange?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
+  onPmReject?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
   children?: React.ReactNode;
 }
-export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles');
+export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles', 'files');

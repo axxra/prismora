@@ -30,3 +30,9 @@ export class PmButtonGroup extends PmElement {
 }
 
 defineElement('pm-button-group', PmButtonGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-button-group': PmButtonGroup;
+  }
+}

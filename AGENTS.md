@@ -42,7 +42,11 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 | `field-validity.ts` | Hint / error / required for form controls that build their own markup (not `FormControl`): same markup, ids and timing |
 | `named-icon.ts` | `icon` / `icon-start` / `icon-end` attributes: a registered icon rendered as the slot's fallback |
 | `remote.ts` | Server data for any element: `RemoteRequest` (debounce, abort, stale-response guard, loading/pending/error, retry), `buildUrl`, `fetchJson`, `pick`, `field` |
+| `slot.ts` | `showFilled`: the `slotchange` handler that draws the box around a slot only while something is in it (actions, extra, footer regions) |
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
+| `attribute-properties.ts` | Typed properties for elements that are not built on Lit: `attributeProperties(Class, ATTRS)` and `AttributeProps<typeof ATTRS>`; `inheritedBoolean` / `switchedOff` for `mobile` |
+| `locale.ts` | `localeOf` / `elementLocale`: the locale an element formats with (its own, the nearest `lang`, the browser's), safe against tags `Intl` cannot read |
+| `reduced-motion.ts`, `byte-size.ts`, `csv-field.ts`, `is-mac.ts` | One rule each, in a module small enough for any element to import: does this element move (`data-motion`, then the system), a file size as text, a CSV cell safe for spreadsheets, Apple keyboard or not. Use them; do not write the check again |
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
 | `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
 | `ai/` | AI answers as components (`@prismora/elements/ai`, drawn by `<pm-ai-response>`). `catalog.ts` (`UI_CATALOG`) is the **only** list of what a model may use: the prompt and JSON Schema (`schema.ts`), the check (`check.ts`) and the renderer (`render.ts`) are generated from it. Add a component there and in `render.ts` (and its element in `load.ts`); `packages/elements/test/ai.test.ts` fails when the renderer sets an attribute the element does not have. No DOM at import, never `innerHTML`, no prop named `type` or `children` |
@@ -52,8 +56,8 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 ## Commands
 | Command | Does |
 |---|---|
-| `bun run build` | brand → CSS → elements → manifest → wrapper codegen → theme browser runtime → CLI bundle |
-| `bun run typecheck` | all packages, MCP/CLI and every wrapper (svelte-check included) |
+| `bun run build` | brand → CSS → templates → elements → manifest → wrapper codegen → theme browser runtime → CLI bundle. The CSS that ships has no comments or indentation (`tools/css-minify.ts`); the standalone bundle is built with Lit's production build |
+| `bun run typecheck` | all packages, MCP/CLI, the browser tests in `tests/` (`tsconfig.tests.json`), every wrapper (svelte-check included) and the generated template pages. `bun run typecheck:site` checks the site |
 | `bun run test` | unit tests (`packages/*/test`) |
 | `bun run build:apps` | builds the 9 reference apps in `examples/` and the site |
 | `bun run build:thumbs` | gallery thumbnails (`apps/site/static/thumbs`, committed): every template, and every component's demo for the components page. Rerun after changing a template or a catalog demo; `bun run build:thumbs templates` or `components` does one of the two (needs the built site; `tests/seo.test.ts` fails when stale) |
@@ -100,6 +104,9 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Generate palettes in JS (`@prismora/color`). Do **not** derive tints with CSS relative-color lightness;
   runtime tints use `color-mix(in oklab, …)` — never `in oklch` when mixing with white/black/gray.
 - Contrast: text ≥ 4.5:1, UI boundaries/state indicators ≥ 3:1. Provide `@media (forced-colors: active)` fallbacks.
+- A popup (`popover`, `<dialog>`) is in the top layer: a percentage width there is of the screen, not of the
+  field. `attachBelow()` gives a popup the width of its field as a minimum; size the rest by content
+  (`fit-content`). `tests/props.test.ts` opens every element on a desktop and fails on one as wide as the screen.
 - Web components are themed via inherited custom properties, `::part`, and `:state()`. Never `:host-context()`.
 - Motion: animate `transform`/`opacity`; handle `prefers-reduced-motion` per rule (nest the media query);
   never globally zero animation durations; always preserve the final state.
@@ -140,13 +147,84 @@ Shadows, borders and what each surface is made of are **style controls**: one cu
 (`ThemeController.tune()`), the generator, the site's Display settings and the docs table all read that list.
 - The system never declares a control. The CSS that reads it carries what applies when it is not set:
   `var(--pm-border-width, 1px)`. So a control set in a theme, on a section or by a visitor always wins.
-- In component CSS: borders are `var(--pm-border-width, 1px) solid …`, shadows are `--pm-elevation-*` or `--pm-sf-*`
+- In component CSS: borders are `var(--pm-border-width, 1px) solid …`, shadows are `--pm-sf-*` tokens
   (never offsets and blurs written by hand: they would not follow the light direction, depth or strength).
 - A new tunable value means a new entry in that list, read with a fallback equal to its `default`.
   `packages/theme/test/controls.test.ts` fails when the list and the CSS disagree, and `tests/style-controls.test.ts`
   checks in a real browser that every control changes what is drawn.
 - A custom property is worked out on the element that declares it, so everything built from the controls (the shadow
   numbers, the elevations, the `--pm-sf-*` tokens) is declared again on `[data-surface]` and on each named theme.
+
+## Surface contract (every component follows every surface)
+A surface is one set of tokens, `--pm-sf-*`, named for what is painted: the page, a container, a bar or side panel
+(region), a layer above the page (float), a field (control), a recessed track (well), a raised piece, a quiet fill,
+a hover fill, an opaque fill for sticky parts. The list with one line per token is `SURFACE_TOKENS` in
+`packages/theme/src/surfaces.ts`; `Record<Surface, Record<SurfaceToken, string>>` makes every surface define all.
+- **A component never paints a neutral background or a shadow itself.** No `--pm-color-bg-canvas|surface|raised|
+  subtle|muted|hover|active` and no `--pm-elevation-*` in `packages/css/src` or in a component's own CSS: pick the
+  role. That is what keeps a table, a sidebar or a menu from looking the same on glass and on neumorphic.
+  Tone fills (`--pm-tone-*`), text, icons and chart ink are not surfaces and stay as they are.
+- Something that really is the same on every surface says why on the same line:
+  `/* surface: fixed, <reason> */` (a tooltip is the inverse colour everywhere).
+- No rule for one surface (`[data-surface="glass"] .pm-x`) in a component: if a surface needs something different,
+  it is a token of the contract.
+- A recessed track is `--pm-sf-well` **with** `--pm-sf-well-shadow` (on neumorphic the well is the page colour and
+  on outline it is transparent: the shadow is the track). A fill that is not a track (a chip, a count, a chat
+  bubble) is `--pm-sf-neutral`.
+- A shadow token that can be `none` is never one of several in a `box-shadow` list: the whole declaration would be
+  invalid on that surface. `--pm-sf-raise` is never `none` for that reason.
+- What is sticky paints `--pm-sf-opaque` under its fill, so rows do not show through on outline and glass.
+- A named theme inside a surface is drawn in that surface with its own colours, unless the theme names a surface.
+- Checked without looking: `packages/theme/test/surface-contract.test.ts` (the stylesheets and each rule above) and
+  `tests/surfaces.test.ts` (every component and every template in a browser, the app shell on all five surfaces,
+  text contrast on neumorphic and outline).
+
+## Every attribute works (and stays working)
+`tests/props.test.ts` sets every attribute the manifest lists, on the component's own demo, in a browser: the
+property of the same name holds the value, no value throws or logs, the property draws what the attribute drew,
+removing it puts the element back, and it changes something that can be seen (style, markup, what a native control
+holds, or validity; tried again opened, emptied, filled, on a phone and in native mode).
+- A new attribute must show in the demo (`packages/elements/src/catalog.ts`), or be listed in
+  `tests/props-unseen.ts` with the reason a picture cannot show it. Entries that stop being true fail.
+- Every attribute in that list has a check of what it does in `tests/props-behaviour.test.ts`, keyed
+  `'pm-tag.attribute'`: it adds markup to the component's preview page, does what a person would (a key, a click,
+  typing, a server answer through `api()`, the next visit through `localStorage`), and looks at the result, with and
+  without the attribute. An unseen attribute without a check fails that suite, and so does a check for an attribute
+  the list no longer has. One that another suite already tests goes in `ELSEWHERE` there, with the test's title.
+- An attribute that only means something with another one says so in `NEEDS` there (`selected` of a tag needs
+  `selectable`).
+- A removed attribute puts the property back to its initial value (`PmElement.attributeChangedCallback`): never
+  expect `null`. Text that reaches `Intl` goes through `localeOf` / `elementLocale` (`src/locale.ts`).
+- An element that is not built on Lit declares its attributes once, in a map that gives it typed properties:
+  `attributeProperties(Class, ATTRS)` with `export interface Class extends AttributeProps<typeof ATTRS> {}`
+  (`src/attribute-properties.ts`). `mobile` is `INHERITED` there and `inheritedBoolean` on a Lit property.
+
+## Events and types (declared once, checked at build time)
+- Every element module exports the events it fires with the type of each `detail`, and passes the map to its base:
+  `export interface PmRatingEvents { 'pm-change': { value: number } }` and
+  `class PmRating extends PmElement<PmRatingEvents>`. `this.emit()` only takes names and details of the map.
+  A form control's map `extends PmFormControlEvents`; `'pm-input': never` in it says the control does not fire
+  what the base documents (a date is chosen, not typed), and then no wrapper offers that event or binds a model to it.
+- `@fires` in the class comment says what the event means; the map types it. `bun run manifest` fails when a name
+  is in one and not in the other, and writes the detail type into `components.json` (docs, MCP, wrappers).
+- Wrappers never copy a type: handlers are `CustomEvent<EventDetail<PmRating, 'pm-change'>>`, data props are
+  `NonNullable<PmTour['steps']>`, so a change in the element is a type error in an app, not a surprise at run time.
+- Each module ends with `declare global { interface HTMLElementTagNameMap { 'pm-rating': PmRating } }`
+  (`packages/elements/test/docs.test.ts` checks it): `querySelector('pm-rating')` is typed.
+- A data type an element exports must also be exported from `src/index.ts` (the manifest step fails otherwise); the
+  wrapper packages re-export all of them.
+- Wrappers write text, numbers and booleans as the element's attribute (`icon-start`, `hide-label`) and lists,
+  objects and functions as properties, so server-rendered HTML is right before any script runs
+  (`packages/vue/test/ssr.test.ts`, `packages/svelte/test/ssr.test.ts`, `tests/react-wrapper.test.ts`,
+  `tests/wrappers.test.ts`). Svelte lowercases every name it spreads on an element, so its wrappers send each
+  prop with more than one word through `split` (`packages/svelte/src/props.ts`, generated): never spread `rest`
+  on the element directly.
+
+## One fact, one place
+A list or a number that two files must agree on is derived, not retyped: the type comes from the list
+(`export const SURFACES = [...] as const; type Surface = (typeof SURFACES)[number]`), and sites, the CLI and the MCP
+server import the list. Where deriving is not possible (prose in READMEs, CI matrices, hand-written registries),
+`packages/mcp/test/drift.test.ts` compares the copies and names the file to edit.
 
 Server data (`remote.ts`): elements that list or search data take `src` (URL template, `{query}` / `{value}`
 placeholders, JSON response) **or** a `loader` property (`async (query, { signal }) => data`), a `*-path` attribute
@@ -170,6 +248,13 @@ Rules that tests enforce:
   attribute, event, slot and CSS part needs a description; attributes shared through base classes are described
   there (or in `SHARED_DOCS` in `tools/manifest.ts`). Enum attribute values are read from string-literal type
   aliases in the source; arrays and objects are typed `json` with their TypeScript type.
+- Regions are shown and stay regions (`packages/elements/test/docs.test.ts`): every named slot an element documents
+  is filled in the demo on its page (a child-only element's in its parent's demo; on a later instance when the slot
+  replaces an attribute, because `tests/props.test.ts` tries attributes on the first one), or listed in
+  `SLOTS_NOT_SHOWN` there with the reason; a named slot in a template is documented with `@slot`. The box around a
+  slot that may be empty starts `hidden` and shows with `showFilled` (`src/slot.ts`), so an unused region leaves no
+  gap. In a card, a dialog, a drawer and a popover the body is the part that scrolls (`.pm-card-body`,
+  `.pm-dialog-body`, `.pm-popover-body`); header and footer keep their place.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
   no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.
 - Templates are tested like an app (`tests/templates.test.ts`, against the built site): none is wider than the

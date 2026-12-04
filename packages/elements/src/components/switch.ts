@@ -4,7 +4,7 @@ import switchCss from '../styles/switch';
 
 /**
  * On/off switch (form value like a checkbox).
- * @fires pm-change - When toggled. detail: { checked, value }
+ * @fires pm-change - When toggled.
  * @tag pm-switch
  * @example <pm-switch name="notifications" checked>Notifications</pm-switch>
  */
@@ -15,3 +15,9 @@ export class PmSwitch extends PmCheckbox {
 }
 
 defineElement('pm-switch', PmSwitch);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-switch': PmSwitch;
+  }
+}

@@ -1,4 +1,8 @@
-/* Site chrome (unlayered: wins over Prismora layers by design). */
+/* Site chrome (unlayered: wins over Prismora layers by design).
+   It is drawn by the surface in use, like the components: bars and side panels are regions (--pm-sf-region-*),
+   panels above the page are floats (--pm-sf-float-*), code and stages are wells (--pm-sf-well + its shadow), and
+   lines are var(--pm-border-width, 1px) solid var(--pm-sf-border). No fixed background, border or shadow colour:
+   packages/theme/test/surface-contract.test.ts fails on one. */
 @view-transition { navigation: auto; }
 
 /* minmax(0, 1fr): one wide child must never widen the whole page on a phone. */
@@ -11,13 +15,13 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   position: sticky;
   inset-block-start: 0;
   z-index: var(--pm-z-sticky);
-  border-block-end: 1px solid var(--pm-color-border);
   view-transition-name: site-header;
-  /* The chosen surface, never below ~80% opacity so page text cannot show through the bar. */
-  background-color: color-mix(in oklab, var(--pm-sf-bg, var(--pm-color-bg-surface)), var(--pm-color-bg-canvas) 80%);
-  background-image: var(--pm-sf-image, none);
-  backdrop-filter: var(--pm-sf-backdrop);
-  -webkit-backdrop-filter: var(--pm-sf-backdrop);
+  /* A bar at the edge of the page: a region of the surface in use, drawn like <pm-app-bar>. */
+  border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+  background: var(--pm-sf-image), var(--pm-sf-region-bg);
+  box-shadow: var(--pm-sf-region-shadow);
+  backdrop-filter: var(--pm-sf-region-backdrop);
+  -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
 }
 .bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: 3.75rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--pm-color-fg); text-decoration: none; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
@@ -26,17 +30,14 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   padding: .4rem .7rem; border-radius: var(--pm-radius-md); color: var(--pm-color-fg-muted);
   text-decoration: none; font-size: var(--pm-font-size-sm); font-weight: 500;
 }
-.site-header nav a:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
-.site-header nav a[aria-current='page'] { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); }
+.site-header nav a:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
+.site-header nav a:active { background: var(--pm-sf-active); }
+/* The page you are on is pressed in where the surface presses (neumorphic), and only tinted where it does not. */
+.site-header nav a[aria-current='page'] { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-press); }
 @media (width < 52rem) { .bar { gap: var(--pm-space-3); } }
 .site-controls { display: flex; gap: var(--pm-space-2); align-items: center; }
-.icon-btn {
-  position: relative; display: inline-grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; flex: none;
-  padding: 0; border: 1px solid transparent; border-radius: var(--pm-radius-md); background: none; color: var(--pm-color-fg-muted);
-  font-size: 1.15rem; cursor: pointer;
-}
-.icon-btn:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
-.icon-btn:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+/* Icon buttons of the chrome are Prismora buttons (class="pm-button icon-btn" data-icon): raised where the surface raises. */
+.icon-btn { position: relative; flex: none; }
 .icon-btn .dot { position: absolute; inset-block-start: .45rem; inset-inline-end: .45rem; inline-size: .45rem; block-size: .45rem; border-radius: 50%; background: var(--pm-color-accent-solid); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-2); }
 .panel-head h2 { margin: 0; font-size: var(--pm-font-size-md); }
@@ -62,12 +63,12 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     position: fixed; inset: 0 auto 0 0; margin: 0; inline-size: min(20rem, 86vw); block-size: 100dvh; max-block-size: none;
     display: none; flex-direction: column; gap: 2px; padding: var(--pm-space-3) var(--pm-space-3) calc(var(--pm-space-4) + env(safe-area-inset-bottom));
     padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left));
-    border: 0; border-inline-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
-    box-shadow: var(--pm-elevation-4); overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg);
+    box-shadow: var(--pm-sf-float-shadow); overflow-y: auto; overscroll-behavior: contain;
   }
   .site-nav[popover]:popover-open { display: flex; }
   .site-nav .panel-head { display: flex; margin-block-end: var(--pm-space-2); }
-  .site-header .site-nav .nav-version { display: flex; justify-content: space-between; margin-block-start: auto; border-block-start: 1px solid var(--pm-color-border); border-radius: 0; font-size: var(--pm-font-size-sm); }
+  .site-header .site-nav .nav-version { display: flex; justify-content: space-between; margin-block-start: auto; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: 0; font-size: var(--pm-font-size-sm); }
   .site-header .site-nav a { padding: .7rem .8rem; font-size: var(--pm-font-size-md); }
   .wide-only { display: none; }
 }
@@ -76,42 +77,27 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-nav[popover]:popover-open { translate: 0 0; }
   @starting-style { .site-nav[popover]:popover-open { translate: -100% 0; } }
 }
-:is(.site-nav, .settings, .doc-nav)[popover] { box-sizing: border-box; }
-:is(.site-nav, .settings, .doc-nav)[popover]::backdrop { background: rgb(0 0 0 / .35); }
+:is(.site-nav, .doc-nav)[popover] { box-sizing: border-box; }
+:is(.site-nav, .doc-nav)[popover]::backdrop { background: rgb(0 0 0 / .35); }
 
-/* Display settings: a panel under the button on wide screens, a bottom sheet (swipe down to close) on phones. */
-.settings[popover] {
-  position: fixed; inset: 4.25rem max(var(--pm-space-4), env(safe-area-inset-right)) auto auto; margin: 0;
-  inline-size: min(20rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--pm-space-4); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg);
-  background: var(--pm-color-bg-surface); color: var(--pm-color-fg); box-shadow: var(--pm-elevation-4);
-}
-.settings[popover]:popover-open { display: grid; gap: var(--pm-space-3); }
-.settings .hint { margin: calc(var(--pm-space-2) * -1) 0 0; }
-.settings .reset { justify-self: start; }
-.settings .grab { display: none; }
+/* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
+   the fields scroll and Reset sits in its footer; on phones it is a bottom sheet (side="bottom", set in +layout). */
+.settings { --pm-drawer-size: 22rem; }
+/* The page behind stays readable: every choice here shows on it at once. */
+.settings { --pm-color-overlay: var(--pm-shadow-color-soft); --pm-blur-sm: 0px; }
+.settings-fields { display: grid; gap: var(--pm-space-3); }
 .settings .pm-select { inline-size: 100%; }
 .settings .fine > summary { cursor: pointer; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); padding-block: var(--pm-space-1); }
 .settings .fine > summary span { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); margin-inline-start: var(--pm-space-1); }
 .settings .fine[open] { display: grid; gap: var(--pm-space-4); }
-@media (width < 40rem) {
-  .settings[popover] {
-    inset: auto 0 0 0; inline-size: 100%; max-block-size: 85dvh; border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
-    border-block-end: 0; padding-block-end: calc(var(--pm-space-5) + env(safe-area-inset-bottom)); touch-action: pan-y;
-  }
-  .settings .grab { display: block; justify-self: center; inline-size: 2.5rem; block-size: .3rem; border-radius: 999px; background: var(--pm-color-border-strong); margin-block-end: calc(var(--pm-space-2) * -1); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .settings[popover] { transition: opacity .18s, translate .22s var(--pm-ease-standard), overlay .22s allow-discrete, display .22s allow-discrete; opacity: 0; translate: 0 -.5rem; }
-  .settings[popover]:popover-open { opacity: 1; translate: 0 0; }
-  @starting-style { .settings[popover]:popover-open { opacity: 0; translate: 0 -.5rem; } }
-  @media (width < 40rem) {
-    .settings[popover] { opacity: 1; translate: 0 100%; }
-    @starting-style { .settings[popover]:popover-open { opacity: 1; translate: 0 100%; } }
-  }
-}
+.settings .reset { margin-inline-end: auto; }
 
-.site-footer { border-block-start: 1px solid var(--pm-color-border); padding-block: var(--pm-space-10); margin-block-start: var(--pm-space-16); }
+/* The footer is the bar at the other edge of the page: a region too. */
+.site-footer {
+  padding-block: var(--pm-space-10); margin-block-start: var(--pm-space-16);
+  border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+  background: var(--pm-sf-image), var(--pm-sf-region-bg); box-shadow: var(--pm-sf-region-shadow);
+}
 .foot { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: var(--pm-space-8); }
 .foot-brand { display: grid; gap: var(--pm-space-3); align-content: start; max-inline-size: 22rem; }
 .foot-brand p { margin: 0; }
@@ -122,26 +108,27 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 @media (width < 48rem) { .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-brand { grid-column: 1 / -1; } }
 
 /* Docs */
-.doc-shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
+.doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
 .doc-main { min-inline-size: 0; }
 .doc-toc { display: none; }
-.doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); max-inline-size: 48rem; margin-block-start: var(--pm-space-12); padding-block-start: var(--pm-space-4); border-block-start: 1px solid var(--pm-color-border); }
+.doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); max-inline-size: 48rem; margin-block-start: var(--pm-space-12); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 .doc-pager a { display: grid; gap: 2px; text-decoration: none; font-weight: var(--pm-font-weight-semibold); }
 .doc-pager .next { text-align: end; }
 .prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
-  .doc-shell:has(.doc-toc) { grid-template-columns: 14rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
+  .doc-shell:has(.doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
   .doc-toc { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; gap: 1px; max-block-size: calc(100dvh - 7rem); overflow-y: auto; font-size: var(--pm-font-size-sm); }
   .doc-toc strong { margin-block-end: var(--pm-space-2); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
-  .doc-toc a { padding: .25rem .75rem; border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none; }
+  .doc-toc a { padding: .25rem .75rem; border-inline-start: 2px solid var(--pm-sf-border); color: var(--pm-color-fg-muted); text-decoration: none; }
   .doc-toc a[data-level='3'] { padding-inline-start: 1.5rem; font-size: var(--pm-font-size-xs); }
   .doc-toc a:hover { color: var(--pm-color-fg); }
   .doc-toc a[aria-current] { border-inline-start-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: 600; }
 }
 .doc-nav { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; gap: 2px; }
 .doc-nav a { padding: .35rem .6rem; border-radius: var(--pm-radius-sm); color: var(--pm-color-fg-muted); text-decoration: none; font-size: var(--pm-font-size-sm); }
-.doc-nav a:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-hover); }
-.doc-nav a[aria-current='page'] { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); font-weight: 600; }
+.doc-nav a:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
+.doc-nav a:active { background: var(--pm-sf-active); }
+.doc-nav a[aria-current='page'] { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-press); font-weight: 600; }
 .doc-nav h2 { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); margin: var(--pm-space-4) 0 var(--pm-space-1) .6rem; }
 /* Docs and component sidebars: one nav, shown inline on wide screens and as a slide-in panel on narrow ones.
    On wide screens the head/body/foot wrappers vanish (display: contents); on narrow ones the head and foot stay put
@@ -150,23 +137,31 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .doc-nav > :is(.sheet-head, .sheet-body) { display: contents; }
 .doc-nav > .sheet-foot { display: none; }
 @media (width >= 52rem) {
+  /* Beside the page it is a side panel: a region of the surface in use, like the sidebar of <pm-app>. */
   .doc-nav[popover] {
-    display: grid; position: sticky; inset: auto; inset-block-start: 5rem; margin: 0; padding: 0; border: 0;
-    inline-size: auto; block-size: auto; overflow: visible; background: none; color: inherit;
+    display: grid; position: sticky; inset: auto; inset-block-start: 5rem; margin: 0; padding: var(--pm-space-3);
+    inline-size: auto; block-size: auto; overflow: visible; color: inherit;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
+    background: var(--pm-sf-image), var(--pm-sf-region-bg); box-shadow: var(--pm-sf-region-shadow);
+    backdrop-filter: var(--pm-sf-region-backdrop); -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
   }
+  .doc-nav > .sheet-body > h2:first-child { margin-block-start: var(--pm-space-1); }
 }
 @media (width < 52rem) {
   .doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
   .doc-menu-btn { display: inline-flex; justify-self: start; }
   .doc-nav[popover] {
     position: fixed; inset: 0 auto 0 0; margin: 0; inline-size: min(20rem, 86vw); block-size: 100dvh; max-block-size: none;
-    padding: 0; gap: 0; border: 0; border-inline-end: 1px solid var(--pm-color-border); background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
-    box-shadow: var(--pm-elevation-4); overflow: hidden;
+    padding: 0; gap: 0; border: 0; border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg);
+    box-shadow: var(--pm-sf-float-shadow); overflow: hidden;
   }
   .doc-nav[popover]:popover-open { display: flex; flex-direction: column; }
+  /* `.doc-nav` sets a display of its own, which would keep a closed menu on the page (in view when motion is
+     reduced, off screen but reachable with Tab otherwise). */
+  .doc-nav[popover]:not(:popover-open) { display: none; }
   .doc-nav > .sheet-head {
     display: grid; gap: var(--pm-space-1); flex: none; padding: var(--pm-space-3) var(--pm-space-3) var(--pm-space-2);
-    padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); border-block-end: 1px solid var(--pm-color-border);
+    padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
   }
   .doc-nav > .sheet-head .panel-head strong { font-size: var(--pm-font-size-md); }
   .doc-nav > .sheet-head :is(input) { margin-block-end: 0; }
@@ -177,7 +172,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .doc-nav > .sheet-body > h2:first-child { margin-block-start: var(--pm-space-2); }
   .doc-nav > .sheet-foot {
     display: flex; flex: none; gap: var(--pm-space-2); padding: var(--pm-space-3) var(--pm-space-3) calc(var(--pm-space-3) + env(safe-area-inset-bottom));
-    border-block-start: 1px solid var(--pm-color-border); background: var(--pm-color-bg-subtle);
+    border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
   }
   .doc-nav > .sheet-foot > .pm-button { flex: 1; padding: 0 var(--pm-space-2); font-size: var(--pm-font-size-sm); }
   .doc-nav .doc-close.panel-head { display: flex; }
@@ -196,16 +191,16 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .prose .lead:not(.pm-prose *) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
 .prose ul:not(.pm-prose *) { padding-inline-start: 1.25rem; display: grid; gap: .35rem; }
 .prose table:not(.pm-prose *) { border-collapse: collapse; inline-size: 100%; font-size: var(--pm-font-size-sm); }
-.prose :is(th, td):not(.pm-prose *) { text-align: start; padding: .5rem .6rem; border-block-end: 1px solid var(--pm-color-border); vertical-align: top; }
+.prose :is(th, td):not(.pm-prose *) { text-align: start; padding: .5rem .6rem; border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); vertical-align: top; }
 .table-scroll { overflow-x: auto; max-inline-size: 100%; }
 .table-scroll:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 .prose th:not(.pm-prose *) { color: var(--pm-color-fg-muted); font-weight: 600; }
-:not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-color-bg-muted); }
+:not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
 
+/* Code is set into the page: a well of the surface in use (pressed in on neumorphic, a ring on outline). */
 pre.code {
   margin: 0; padding: var(--pm-space-4); border-radius: var(--pm-radius-lg); overflow: auto;
-  background: light-dark(var(--pm-neutral-12), var(--pm-neutral-2)); color: light-dark(var(--pm-neutral-1), var(--pm-neutral-12)); font-size: .82rem; line-height: 1.6;
-  border: 1px solid var(--pm-color-border);
+  background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg); font-size: .82rem; line-height: 1.6;
   max-block-size: 32rem;
 }
 /* A component's demo: on its docs page and in its preview page. */
@@ -214,22 +209,22 @@ pre.code {
 /* Wide components fill the stage. */
 .demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart) { flex: 1 1 18rem; min-inline-size: 0; }
 .demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner) { flex-basis: 100%; }
+/* A stage for demos: the page of the surface chosen for it, set into the page around it. */
 .demo-box {
-  padding: var(--pm-space-6); border: 1px dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-lg);
+  padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-sf-well-shadow);
   background:
     radial-gradient(circle at 12% 18%, color-mix(in oklab, var(--pm-accent-6) 60%, transparent), transparent 42%),
     radial-gradient(circle at 88% 82%, color-mix(in oklab, var(--pm-secondary-6) 60%, transparent), transparent 42%),
-    var(--pm-color-bg-canvas);
+    var(--pm-sf-page);
 }
-.swatch { inline-size: 100%; aspect-ratio: 1.4; border-radius: var(--pm-radius-sm); border: 1px solid color-mix(in oklab, var(--pm-color-border) 50%, transparent); }
+.swatch { inline-size: 100%; aspect-ratio: 1.4; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) 50%, transparent); }
 .eyebrow { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .12em; color: var(--pm-color-accent-text); font-weight: 700; }
 
-/* Colour mode: light / dark / system segmented control */
-.mode-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); }
-.mode-opt { position: relative; display: grid; place-items: center; inline-size: 2rem; block-size: 1.75rem; border-radius: calc(var(--pm-radius-md) - 2px); color: var(--pm-color-fg-muted); cursor: pointer; font-size: 1rem; }
+/* Colour mode: light / dark / system. Prismora's segmented control (class="pm-segmented") on native radios. */
+.mode-seg { flex: none; overflow: visible; }
+.mode-opt { position: relative; min-inline-size: 2rem; padding-inline: var(--pm-space-2); font-size: 1rem; }
 .mode-opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.mode-opt:hover { color: var(--pm-color-fg); background: var(--pm-color-bg-muted); }
-.mode-opt:has(:checked) { color: var(--pm-color-accent-text); background: var(--pm-color-accent-soft); }
 .mode-opt:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
 
 /* Wide reference tables in prose scroll sideways on narrow screens instead of widening the page. */
@@ -239,16 +234,16 @@ pre.code {
    Panels use the surface tokens (flat, outline, gradient, glass, neumorphic) and the corner style, like components. */
 .nav-ico, .nav-short { display: none; }
 .nav-ico { font-size: 1.15rem; line-height: 0; }
-:is(.site-nav, .doc-nav, .settings)[popover]:popover-open {
+:is(.site-nav, .doc-nav)[popover]:popover-open {
   /* Keep the surface's tint, but never let a translucent surface drop below ~75% opacity behind text. */
-  background-color: color-mix(in oklab, var(--pm-sf-bg, var(--pm-color-bg-surface)), var(--pm-color-bg-surface) 75%);
-  background-image: var(--pm-sf-image, none);
-  -webkit-backdrop-filter: var(--pm-sf-backdrop, none);
-  backdrop-filter: var(--pm-sf-backdrop, none);
-  border-color: var(--pm-sf-border, var(--pm-color-border));
+  background-color: color-mix(in oklab, var(--pm-sf-float-bg), var(--pm-sf-opaque) 75%);
+  background-image: var(--pm-sf-image);
+  -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
+  backdrop-filter: var(--pm-sf-float-backdrop);
+  border-color: var(--pm-sf-border);
 }
-:is(.site-nav, .settings, .doc-nav)[popover]::backdrop { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.site-header .site-nav a, .doc-nav a, .icon-btn { border-radius: var(--pm-radius-control, var(--pm-radius-md)); }
+:is(.site-nav, .doc-nav)[popover]::backdrop { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.site-header .site-nav a, .doc-nav a { border-radius: var(--pm-radius-control, var(--pm-radius-md)); }
 @media (width < 60rem) {
   .site-header .site-nav a { display: flex; align-items: center; gap: var(--pm-space-3); }
   .site-nav .nav-ico { display: inline-grid; }
@@ -264,7 +259,7 @@ pre.code {
     & body:not(:has([data-pm-preview])) { padding-block-end: var(--pm-bottom-inset); }
     /* A backdrop-filter would make the header the containing block of the fixed tab bar inside it; use a opaque
        surface instead on these screens (opaque, since nothing blurs). */
-    & .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-color-bg-surface) 50%, var(--pm-color-bg-canvas)); }
+    & .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-sf-opaque) 50%, var(--pm-sf-page)); }
     & .menu-btn { display: none; }
     /* The main nav is always visible as a bottom tab bar. */
     & .site-nav[popover] {
@@ -273,14 +268,14 @@ pre.code {
       position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); translate: none; transition: none;
       inline-size: 100%; margin: 0; overflow: visible;
       padding: var(--pm-space-1) max(var(--pm-space-1), env(safe-area-inset-right)) calc(var(--pm-space-1) + env(safe-area-inset-bottom)) max(var(--pm-space-1), env(safe-area-inset-left));
-      border: 0; border-block-start: 1px solid var(--pm-sf-border, var(--pm-color-border));
-      background-color: color-mix(in oklab, var(--pm-sf-bg, var(--pm-color-bg-surface)), var(--pm-color-bg-surface) 92%); background-image: var(--pm-sf-image, none);
-      -webkit-backdrop-filter: var(--pm-sf-backdrop, none); backdrop-filter: var(--pm-sf-backdrop, none);
-      box-shadow: 0 -4px 16px -8px var(--pm-shadow-color, rgb(0 0 0 / .2));
+      border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+      background-color: color-mix(in oklab, var(--pm-sf-region-bg), var(--pm-sf-opaque) 92%); background-image: var(--pm-sf-image);
+      -webkit-backdrop-filter: var(--pm-sf-region-backdrop); backdrop-filter: var(--pm-sf-region-backdrop);
+      box-shadow: var(--pm-sf-region-shadow);
     }
     & .site-nav .panel-head { display: none; }
     & .site-header .site-nav a {
-      display: grid; justify-items: center; gap: 2px; padding: .25rem .15rem; background: none;
+      display: grid; justify-items: center; gap: 2px; padding: .25rem .15rem; background: none; box-shadow: none;
       font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); color: var(--pm-color-fg-muted); text-align: center;
       -webkit-tap-highlight-color: transparent;
     }
@@ -297,15 +292,11 @@ pre.code {
     /* Docs and component sidebars open as bottom sheets (swipe down to close). */
     & .doc-nav[popover] {
       inset: auto 0 0 0; inline-size: 100%; block-size: 80dvh; max-block-size: 80dvh; padding: 0;
-      border: 0; border-block-start: 1px solid var(--pm-sf-border, var(--pm-color-border));
+      border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
       border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; translate: 0 0; touch-action: pan-y;
     }
-    & .doc-nav .grab, & .settings .grab { display: block; justify-self: center; inline-size: 2.5rem; block-size: .3rem; margin-block: var(--pm-space-1) var(--pm-space-2); border-radius: 999px; background: var(--pm-color-border-strong); }
-    /* Settings is a sheet on every phone-sized screen in native mode. */
-    & .settings[popover] {
-      inset: auto 0 0 0; inline-size: 100%; max-block-size: 85dvh; border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
-      border-block-end: 0; padding-block-end: calc(var(--pm-space-5) + env(safe-area-inset-bottom)); touch-action: pan-y;
-    }
+    /* The handle is the 3:1 line of the surface, as on Prismora's own sheets. */
+    & .doc-nav .grab { display: block; justify-self: center; inline-size: 2.5rem; block-size: .3rem; margin-block: var(--pm-space-1) var(--pm-space-2); border-radius: 999px; background: var(--pm-sf-control-border); }
     & .doc-menu-btn { border-radius: 999px; }
   }
 }
@@ -333,7 +324,7 @@ pre.code {
 body:has([data-pm-preview]) { display: block; }
 
 /* Gallery pictures (templates and components): a light and a dark screenshot, the one for the mode in use shown. */
-.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); background: var(--pm-color-bg-canvas); transition: border-color .2s, box-shadow .2s; }
+.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); box-shadow: var(--pm-sf-shadow); transition: border-color .2s, box-shadow .2s; }
 .shot img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
 .shot-dark { display: none !important; }
 :root[data-mode='dark'] .shot-dark { display: block !important; }

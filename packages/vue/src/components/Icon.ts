@@ -2,6 +2,9 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/icon';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { strokeWidth: 'stroke-width' };
+
 /** Icon. Renders a registered stroke icon; decorative unless `label` is set. — `<pm-icon>` */
 export const Icon = /* @__PURE__ */ defineComponent({
   name: 'PmIcon',
@@ -22,7 +25,7 @@ export const Icon = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       return h('pm-icon', p, slots.default?.());
     };
   },

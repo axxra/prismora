@@ -2,6 +2,7 @@
  * DOM-free data logic of `<pm-data-table>`: column filters, grouping, merged cells, aggregates and CSV.
  * Pure functions, so they are unit-tested without a browser and reusable server-side (e.g. the same CSV on export).
  */
+import { csvField } from '../csv-field';
 import { compare, type Row } from '../table-core';
 import type { DataTableColumn, DataTableItem, DataTableQuery } from './types';
 
@@ -50,12 +51,13 @@ export function groupItems<R extends Row>(rows: R[], groupBy: string | undefined
 /**
  * Row spans for columns with `merge`: per column, `spans[i]` is the rowspan of item i (0 = covered by the cell above).
  * Runs stop at group headers and after rows for which `breakAfter(row)` is true (e.g. an expanded detail row).
+ * Text is equal as the table's `locale` sorts it.
  */
-export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: DataTableItem<R>[], breakAfter: (row: R) => boolean = () => false): Map<string, number[]> {
+export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: DataTableItem<R>[], breakAfter: (row: R) => boolean = () => false, locale?: string): Map<string, number[]> {
   const spans = new Map<string, number[]>();
   for (const c of cols) {
     if (!c.merge) continue;
-    const eq = typeof c.merge === 'function' ? c.merge : (a: R, b: R) => compare(a[c.key], b[c.key]) === 0;
+    const eq = typeof c.merge === 'function' ? c.merge : (a: R, b: R) => compare(a[c.key], b[c.key], locale) === 0;
     const arr = new Array<number>(items.length).fill(1);
     for (let i = 0; i < items.length; i++) {
       const it = items[i]!;
@@ -95,12 +97,8 @@ export function aggregateValue<R extends Row>(c: DataTableColumn<R>, rows: R[]):
   return a === 'sum' ? sum() : a === 'avg' ? sum() / nums.length : a === 'min' ? Math.min(...nums) : Math.max(...nums);
 }
 
-/** One CSV field. Formula-like text (`=`, `+`, `-`, `@`, tab, CR) is prefixed with `'` so spreadsheets do not run it. */
-export function csvField(v: unknown): string {
-  let s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v);
-  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+// The field rule is shared with `toCsv` in `utils/download`; the name stays exported from here.
+export { csvField };
 
 /** RFC 4180 CSV (CRLF line ends) with a header row of column labels; `exportValue` overrides a column's raw value. */
 export function toCsv<R extends Row>(cols: DataTableColumn<R>[], rows: R[]): string {

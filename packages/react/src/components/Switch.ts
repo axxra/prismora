@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSwitch } from '@prismora/elements/switch';
 import { createComponent } from '../create-component';
 
@@ -39,8 +40,7 @@ export interface SwitchProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSwitch, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Switch = /* @__PURE__ */ createComponent<PmSwitch, SwitchProps>('pm-switch', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/switch'), 'hideLabel');
+export const Switch = /* @__PURE__ */ createComponent<PmSwitch, SwitchProps>('pm-switch', { onPmChange: 'pm-change' }, () => import('@prismora/elements/switch'), 'hideLabel');

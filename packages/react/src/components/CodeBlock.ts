@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCodeBlock } from '@prismora/elements/code-block';
 import { createComponent } from '../create-component';
 
@@ -10,7 +11,7 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** The code to show. When not set, the element's text content is used. */
   code?: string;
   /** markup (HTML, Vue, Svelte), js (also TypeScript and JSX), css, shell, json or text. Detected when omitted. */
-  language?: unknown;
+  language?: 'markup' | 'js' | 'css' | 'shell' | 'json' | 'text';
   /** File name or title shown in the bar instead of the language name. */
   label?: string;
   /** Number each line. */
@@ -29,7 +30,7 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmCopy?: (event: CustomEvent) => void;
+  onPmCopy?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
   children?: React.ReactNode;
 }
 export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy' }, () => import('@prismora/elements/code-block'), 'lineNumbers maxLines hideCopy');

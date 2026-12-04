@@ -25,6 +25,10 @@ export interface IndicatorProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   live?: boolean;
   /** Badge size. */
   size?: 'sm' | 'md' | 'lg';
+  /** What the badge sits on: `box` hangs it off the corner, `icon` puts it on the corner of the icon inside an icon
+button (it stays inside the button), `circle` on the edge of a round avatar. Worked out from the wrapped
+element when left off. */
+  overlap?: 'box' | 'icon' | 'circle';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

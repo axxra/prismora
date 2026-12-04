@@ -3,6 +3,7 @@ import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import tooltipCss from '../styles/tooltip';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 /**
  * Tooltip for a trigger referenced by `for`.
@@ -81,4 +82,13 @@ export class PmTooltip extends SafeHTMLElement {
   #onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.#hide(); };
 }
 
+const TOOLTIP_ATTRS = { for: String } as const;
+export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS> {}
+attributeProperties(PmTooltip, TOOLTIP_ATTRS);
 defineElement('pm-tooltip', PmTooltip, [overlayCss, popoverCss, tooltipCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tooltip': PmTooltip;
+  }
+}

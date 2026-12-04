@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSteps } from '@prismora/elements/steps';
 import { createComponent } from '../create-component';
 
@@ -23,7 +24,7 @@ export interface StepsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSteps, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Steps = /* @__PURE__ */ createComponent<PmSteps, StepsProps>('pm-steps', { onPmChange: 'pm-change' }, () => import('@prismora/elements/steps'));

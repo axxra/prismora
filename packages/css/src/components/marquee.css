@@ -15,7 +15,7 @@
       position: absolute; inset-block-start: var(--pm-space-1); inset-inline-start: var(--pm-space-1); z-index: 1;
       padding: var(--pm-space-1) var(--pm-space-2);
       border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm);
-      background: var(--pm-color-bg-surface); color: var(--pm-color-fg);
+      background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
       font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
       &:not(:focus-visible) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; padding: 0; border: 0; white-space: nowrap; }
     }

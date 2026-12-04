@@ -27,7 +27,7 @@
       border-radius: 50%;
       background: var(--pm-tone-soft);
       color: var(--pm-tone-text);
-      border: 2px solid var(--pm-color-bg-surface);
+      border: 2px solid var(--pm-sf-opaque);
       box-shadow: 0 0 0 1px var(--pm-tone-border);
       font-size: 0.85rem;
     }

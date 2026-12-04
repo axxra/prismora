@@ -17,8 +17,10 @@
  */
 import type { ColorInput } from '@prismora/color';
 
-type SurfaceName = 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
-export type StyleGroup = 'shadow' | 'border' | 'glass' | 'gradient' | 'neumorphic';
+import type { Surface as SurfaceName } from './surfaces';
+
+export const STYLE_GROUPS = ['shadow', 'border', 'glass', 'gradient', 'neumorphic'] as const;
+export type StyleGroup = (typeof STYLE_GROUPS)[number];
 
 export interface StyleControl {
   /** Where it is set in a theme config: `shadow.depth`. */
@@ -54,9 +56,14 @@ export interface StyleColor {
   surfaces?: readonly SurfaceName[];
 }
 
-const control = (group: StyleGroup, key: string, token: `--pm-${string}`, label: string, about: string, range: [min: number, max: number, step: number, unit: StyleControl['unit']], def: number, more: Partial<StyleControl> = {}): StyleControl =>
+/** The keys of a group in `StyleOptions` (below): its numbers and its colours. A control the theme config cannot set is a type error. */
+type Options<G extends StyleGroup> = Required<NonNullable<StyleOptions[G]>>;
+type NumberKey<G extends StyleGroup> = { [K in keyof Options<G>]: Options<G>[K] extends number ? K : never }[keyof Options<G>] & string;
+type ColorKey<G extends StyleGroup> = Exclude<keyof Options<G> & string, NumberKey<G>>;
+
+const control = <G extends StyleGroup>(group: G, key: NumberKey<G>, token: `--pm-${string}`, label: string, about: string, range: [min: number, max: number, step: number, unit: StyleControl['unit']], def: number, more: Partial<StyleControl> = {}): StyleControl =>
   ({ id: `${group}.${key}`, group, key, token, label, about, min: range[0], max: range[1], step: range[2], unit: range[3], default: def, ...more });
-const color = (group: StyleGroup, key: string, token: `--pm-${string}`, label: string, about: string, def: string, surfaces?: readonly SurfaceName[]): StyleColor =>
+const color = <G extends StyleGroup>(group: G, key: ColorKey<G>, token: `--pm-${string}`, label: string, about: string, def: string, surfaces?: readonly SurfaceName[]): StyleColor =>
   ({ id: `${group}.${key}`, group, key, token, label, about, default: def, ...(surfaces && { surfaces }) });
 
 const times: [number, number, number, ''] = [0, 3, 0.05, ''];
@@ -73,6 +80,7 @@ export const STYLE_CONTROLS: readonly StyleControl[] = [
   control('glass', 'saturation', '--pm-glass-saturation', 'Saturation', 'How vivid the colours behind the glass become: 100 leaves them as they are.', [100, 300, 5, '%'], 170, { surfaces: ['glass'] }),
   control('glass', 'sheen', '--pm-glass-sheen', 'Sheen', 'The highlight across the glass: 1 as designed, 0 none.', times, 1, { surfaces: ['glass'] }),
   control('glass', 'edge', '--pm-glass-edge', 'Edge', 'How bright the rim of the glass is: 1 as designed, 0 none.', times, 1, { surfaces: ['glass'] }),
+  control('glass', 'backdrop', '--pm-glass-backdrop', 'Backdrop', 'How much colour the page behind the glass carries: 1 as designed, 0 a plain page.', times, 1, { surfaces: ['glass'] }),
 
   control('gradient', 'angle', '--pm-gradient-angle', 'Direction', 'The direction the gradient runs in, like a CSS gradient: 180 runs down, 90 to the right.', [0, 360, 5, 'deg'], 150, { surfaces: ['gradient'] }),
   control('gradient', 'strength', '--pm-gradient-strength', 'Strength', 'How much colour the gradient carries: 1 as designed, 0 none.', [0, 1.3, 0.05, ''], 1, { surfaces: ['gradient'] }),
@@ -88,6 +96,7 @@ export const STYLE_COLORS: readonly StyleColor[] = [
   color('gradient', 'from', '--pm-gradient-from', 'From', 'The colour the gradient starts with.', 'the soft accent colour', ['gradient']),
   color('gradient', 'to', '--pm-gradient-to', 'To', 'The colour the gradient ends with.', 'the soft secondary colour', ['gradient']),
   color('neumorphic', 'light', '--pm-neu-light', 'Highlight colour', 'The colour of the lit edge.', 'white', ['neumorphic']),
+  color('neumorphic', 'base', '--pm-neu-base', 'Base colour', 'The colour of the page and of everything made from it.', 'the canvas colour, a tone darker in light mode and lighter in dark mode', ['neumorphic']),
 ];
 
 /** Shadows, borders and the make-up of each surface, as a theme config sets them. Every key is optional. */
@@ -96,15 +105,13 @@ export interface StyleOptions {
   shadow?: { angle?: number; depth?: number; softness?: number; strength?: number; color?: ColorInput };
   /** `width` of the line around surfaces, fields and controls, in pixels. */
   border?: { width?: number };
-  /** Glass: `blur` in pixels, `opacity` and `saturation` in percent, `sheen` and `edge` 1 as designed. */
-  glass?: { blur?: number; opacity?: number; saturation?: number; sheen?: number; edge?: number; tint?: ColorInput };
+  /** Glass: `blur` in pixels, `opacity` and `saturation` in percent, `sheen`, `edge` and `backdrop` (the colour behind the glass) 1 as designed. */
+  glass?: { blur?: number; opacity?: number; saturation?: number; sheen?: number; edge?: number; backdrop?: number; tint?: ColorInput };
   /** Gradient: `angle` in degrees (180 runs down), `strength` and `sheen` 1 as designed. */
   gradient?: { angle?: number; strength?: number; sheen?: number; from?: ColorInput; to?: ColorInput };
-  /** Neumorphic: `highlight` 1 as designed, `curve` from -1 (hollowed) through 0 (flat) to 1 (rounded out). */
-  neumorphic?: { highlight?: number; curve?: number; light?: ColorInput };
+  /** Neumorphic: `highlight` 1 as designed, `curve` from -1 (hollowed) through 0 (flat) to 1 (rounded out), `base` the colour everything is made of. */
+  neumorphic?: { highlight?: number; curve?: number; light?: ColorInput; base?: ColorInput };
 }
-
-export const STYLE_GROUPS: readonly StyleGroup[] = ['shadow', 'border', 'glass', 'gradient', 'neumorphic'];
 
 /** What a control is when it is not set, on a surface. */
 export const controlDefault = (c: StyleControl, surface?: string): number => c.defaults?.[surface as SurfaceName] ?? c.default;

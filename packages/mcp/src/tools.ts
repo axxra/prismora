@@ -7,8 +7,9 @@ import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName,
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
+import { ROLES } from '@prismora/color';
 import {
-  DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
+  DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/theme';
 
 export const SITE = 'https://prismora.design';
@@ -68,7 +69,7 @@ export interface TokenInfo { name: string; value: string; category: string }
 
 const CATEGORY_RULES: [RegExp, string][] = [
   [/^--pm-color-/, 'semantic colour'],
-  [/^--pm-(accent|secondary|neutral|success|warning|danger|info)-\d+$/, 'colour scale'],
+  [new RegExp(`^--pm-(${ROLES.join('|')})-\\d+$`), 'colour scale'],
   [/^--pm-tone-/, 'tone context'],
   [/^--pm-sf-/, 'surface'],
   [/^--pm-space-/, 'space'],
@@ -94,7 +95,7 @@ export function tokenIndex(): TokenInfo[] {
     const category = CATEGORY_RULES.find(([re]) => re.test(name))?.[1] ?? 'other';
     seen.set(name, { name, value: m[2]!.trim().replace(/\s+/g, ' ').slice(0, 160), category });
   }
-  for (const k of ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hover', 'soft-active', 'border', 'border-strong', 'text', 'text-strong']) {
+  for (const k of TONE_KEYS) {
     seen.set(`--pm-tone-${k}`, { name: `--pm-tone-${k}`, value: `var(--pm-color-<tone>-${k})`, category: 'tone context' });
   }
   // Style controls are never declared by the theme (the CSS says what applies when one is not set): listed from their own table.
@@ -156,8 +157,11 @@ const GLOBAL_ATTRS = new Set([
   'id', 'class', 'style', 'slot', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'part', 'exportparts', 'inert', 'autofocus',
   'popover', 'popovertarget', 'popovertargetaction', 'commandfor', 'command', 'interestfor', 'is', 'translate', 'draggable', 'key', 'ref',
 ]);
-const LABELLED = new Set(['pm-input', 'pm-textarea', 'pm-select', 'pm-slider', 'pm-radio-group']);
+/** Named by their own text: `label` is needed only when there is none. A button is too; only an icon-only one needs `label`. */
 const TEXT_LABELLED = new Set(['pm-checkbox', 'pm-switch']);
+const NAMED_BY_CONTENT = new Set([...TEXT_LABELLED, 'pm-button']);
+/** Every other form control needs `label`. Read from the manifest, so a new control is checked from the day it exists. */
+const LABELLED = new Set(COMPONENTS.filter((c) => c.formAssociated && !NAMED_BY_CONTENT.has(c.tag) && c.attributes.some((a) => a.name === 'label')).map((c) => c.tag));
 const HARD_COLOUR = /#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\(/i;
 
 /**
@@ -235,16 +239,20 @@ export function validateMarkup(markup: string) {
       issues.push({ level: 'error', line, tag, message: `Unknown element <${tag}>.${near.length ? ` Did you mean ${near.join(', ')}?` : ''}` });
       continue;
     }
-    for (const [name, value] of attrs) {
+    for (const [written, value] of attrs) {
+      // Angular: (event), [(two-way)] and *directives are not attributes; [prop] and [attr.name] are, with an expression as the value.
+      if (/^\(.+\)$|^\[\(.+\)\]$|^\*|^\[(class|style)\./.test(written)) continue;
+      const bound = /^\[(?:attr\.)?([\w-]+)\]$/.exec(written)?.[1];
+      const name = bound ?? written;
       const lower = name.toLowerCase();
       if (GLOBAL_ATTRS.has(lower) || lower.startsWith('aria-') || lower.startsWith('data-') || /^on[:\w-]/i.test(name) || /^(on|prop|attr|bind|use|class|style):/.test(name) || /^[@:#]/.test(name) || name === 'className' || name === 'v-model' || name.startsWith('v-')) continue;
       const kebab = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
       const a = c.attributes.find((x) => x.name === lower || x.name === kebab || x.property === name);
       if (!a) {
-        issues.push({ level: 'warning', line, tag, message: `<${tag}> has no attribute "${name}". Known: ${c.attributes.filter((x) => !x.context).map((x) => x.name).join(', ') || '(context attributes only)'}.` });
+        issues.push({ level: 'warning', line, tag, message: `<${tag}> has no attribute "${written}". Known: ${c.attributes.filter((x) => !x.context).map((x) => x.name).join(', ') || '(context attributes only)'}.` });
         continue;
       }
-      if (typeof value !== 'string' || value.startsWith('{')) continue;
+      if (bound || typeof value !== 'string' || value.startsWith('{')) continue;
       if (a.type === 'enum' && a.values && !a.values.includes(value)) {
         issues.push({ level: 'error', line, tag, message: `${a.name}="${value}" is not valid on <${tag}>. Use one of: ${a.values.join(', ')}.` });
       }

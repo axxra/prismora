@@ -2,9 +2,12 @@
  * Formatters on top of `Intl`: numbers, money, sizes, durations, dates and lists in the reader's language.
  * Each takes an optional locale (default: the page's `lang`, else the browser's). No dependencies, safe on a server.
  */
+import { byteSize } from '../byte-size';
+import { localeOf } from '../locale';
+
 const pageLocale = (): string | undefined =>
   (typeof document !== 'undefined' && document.documentElement.lang) || undefined;
-const loc = (locale?: string) => locale ?? pageLocale();
+const loc = (locale?: string) => localeOf(locale, pageLocale());
 
 /** `1234.5` → "1,234.5". */
 export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}, locale?: string): string {
@@ -24,10 +27,7 @@ export function formatCompact(value: number, locale?: string): string {
 }
 /** `1536` → "1.5 kB" (decimal units, as file managers show them). */
 export function formatBytes(bytes: number, locale?: string): string {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
-  let i = 0; let n = Math.abs(bytes);
-  while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
-  return new Intl.NumberFormat(loc(locale), { style: 'unit', unit: units[i], unitDisplay: i === 0 ? 'long' : 'short', maximumFractionDigits: n < 10 && i > 0 ? 1 : 0 }).format(Math.sign(bytes) * n);
+  return byteSize(bytes, loc(locale));
 }
 /** Seconds → "1h 5m", "2m 30s", "45s". At most two parts. */
 export function formatDuration(seconds: number): string {

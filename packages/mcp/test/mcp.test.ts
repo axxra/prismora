@@ -6,7 +6,7 @@ import { buildThemeCss } from '@prismora/theme';
 import manifest from '@prismora/elements/components.json' with { type: 'json' };
 import { CATALOG } from '@prismora/elements/catalog';
 import {
-  PATTERN_IDS, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateMarkup,
 } from '../src/tools';
 
 describe('tools', () => {
@@ -74,7 +74,7 @@ describe('tools', () => {
 
   test('every scaffolded pattern validates in every framework', () => {
     for (const p of PATTERN_IDS) {
-      for (const fw of ['html', 'react', 'vue', 'svelte', 'solid'] as const) {
+      for (const fw of FRAMEWORKS) {
         const page = scaffoldPage(p, fw);
         const v = validateMarkup(page.code);
         expect({ p, fw, issues: v.issues }).toEqual({ p, fw, issues: [] });

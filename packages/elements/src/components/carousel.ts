@@ -1,18 +1,21 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 
 const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+
+export interface PmCarouselEvents { 'pm-change': { index: number } }
 
 /**
  * Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).
  * Optional autoplay pauses on hover/focus, offers a pause button (WCAG 2.2.2) and is off with reduced motion.
  * @tag pm-carousel
  * @slot - Slides (any elements).
- * @fires pm-change - Active slide changed. detail: { index }
+ * @fires pm-change - Active slide changed.
  * @example <pm-carousel label="Featured" per-view="1"><img src="a.jpg" alt="…"><img src="b.jpg" alt="…"></pm-carousel>
  */
-export class PmCarousel extends PmElement {
+export class PmCarousel extends PmElement<PmCarouselEvents> {
   static override componentName = 'carousel';
   static override styles = [...PmElement.styles, carouselCss, css`
     :host { display: block; }
@@ -105,8 +108,7 @@ export class PmCarousel extends PmElement {
 
   #schedule() {
     clearInterval(this.#timer);
-    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (this.autoplay > 0 && !this._paused && !reduce) {
+    if (this.autoplay > 0 && !this._paused && !reducedMotion(this)) {
       this.#timer = setInterval(() => {
         if (this.#hovered || this.matches(':focus-within') || document.hidden) return;
         this.next(true);
@@ -127,8 +129,7 @@ export class PmCarousel extends PmElement {
     if (!slide || !track) return;
     const first = this.#slides()[0]!;
     // Track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL.
-    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    track.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: reduce ? 'instant' : 'smooth' });
+    track.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: reducedMotion(this) ? 'instant' : 'smooth' });
     this.#setIndex(i);
   }
   next(auto = false) { this.goTo(this._index + 1 >= this.#pages && !this.loop && auto ? 0 : this._index + 1); }
@@ -168,3 +169,9 @@ export class PmCarousel extends PmElement {
 }
 
 defineElement('pm-carousel', PmCarousel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-carousel': PmCarousel;
+  }
+}

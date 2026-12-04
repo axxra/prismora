@@ -22,7 +22,7 @@
     cursor: pointer;
     &[data-dir="down"] { inset-inline-start: 1px; border-start-start-radius: inherit; border-end-start-radius: inherit; border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     &[data-dir="up"] { inset-inline-end: 1px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    &:hover:not(:disabled) { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+    &:hover:not(:disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
   :where(.pm-number[data-size="sm"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-sm); }

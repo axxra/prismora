@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCheckboxGroup } from '@prismora/elements/checkbox-group';
 import { createComponent } from '../create-component';
 
@@ -43,8 +44,7 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change', onPmInput: 'pm-input' }, () => import('@prismora/elements/checkbox-group'), 'hideLabel');
+export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/checkbox-group'), 'hideLabel');

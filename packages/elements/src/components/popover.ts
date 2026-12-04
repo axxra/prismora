@@ -2,6 +2,7 @@ import { SafeHTMLElement, defineElement } from '../base';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 type Placement = 'bottom' | 'top' | 'start' | 'end';
 
@@ -17,7 +18,11 @@ type Placement = 'bottom' | 'top' | 'start' | 'end';
  * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
  * @attr {string} for - id of the element that opens a hover card.
  * @attr {'bottom' | 'top' | 'start' | 'end'} placement - Side of the trigger it opens on (default bottom); flips when there is no room.
- * @slot - Panel content.
+ *
+ * Regions are plain markup inside it: a `<header>` (a title and a line under it), a
+ * `<div class="pm-popover-body">` and a `<footer>` for actions. With a body, the header and footer stay in place
+ * and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`).
+ * @slot - Panel content: anything, or a `<header>`, a `.pm-popover-body` and a `<footer>`.
  * @example <button popovertarget="share">Share</button><pm-popover id="share">…</pm-popover>
  */
 export class PmPopover extends SafeHTMLElement {
@@ -107,4 +112,13 @@ export class PmPopover extends SafeHTMLElement {
   };
 }
 
+const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['bottom', 'top', 'start', 'end'] } as const;
+export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS> {}
+attributeProperties(PmPopover, POPOVER_ATTRS);
 defineElement('pm-popover', PmPopover, [overlayCss, popoverCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-popover': PmPopover;
+  }
+}

@@ -5,7 +5,8 @@ import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
 import phoneCss from '../styles/phone-input';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
+import { elementLocale } from '../locale';
 
 /**
  * Country calling codes by ISO 3166 code. Where countries share a code, the one a bare number most often
@@ -41,6 +42,11 @@ export function countryOf(e164: string): string | undefined {
   return undefined;
 }
 
+export interface PmPhoneInputEvents extends PmFormControlEvents {
+  'pm-input': { value: string; country: string; national: string };
+  'pm-change': { value: string; country: string; national: string };
+}
+
 /**
  * Phone input: a country picker and a telephone field that give one international number.
  *
@@ -56,7 +62,7 @@ export function countryOf(e164: string): string | undefined {
  * @csspart country - The country picker.
  * @example <pm-phone-input label="Mobile number" name="phone" country="GB" required></pm-phone-input>
  */
-export class PmPhoneInput extends PmFormControl {
+export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   static override componentName = 'phone-input';
   static override styles = [...PmFormControl.styles, inputCss, phoneCss];
   static override properties: PropertyDeclarations = {
@@ -83,7 +89,7 @@ export class PmPhoneInput extends PmFormControl {
   }
 
   #default(): string {
-    const lang = this.closest('[lang]')?.getAttribute('lang') || (typeof navigator !== 'undefined' ? navigator.language : '');
+    const lang = elementLocale(this) ?? '';
     const region = /[-_]([A-Za-z]{2})\b/.exec(lang)?.[1]?.toUpperCase();
     const list = this.#list();
     return region && list.includes(region) ? region : (list.includes('US') ? 'US' : list[0] ?? 'US');
@@ -118,7 +124,8 @@ export class PmPhoneInput extends PmFormControl {
           this.country = this.#list().includes(keep) ? keep : iso;
           this._national = digits(v).slice(DIAL[iso]!.length);
         } else this._national = digits(v);
-      } else this._national = v;
+      // What the field itself would accept: text that is no number is not kept in it.
+      } else this._national = v.replace(/[^\d\s().-]/g, '').trim();
       this.#written = this.value = this.#compose();
     }
   }
@@ -150,7 +157,7 @@ export class PmPhoneInput extends PmFormControl {
   #cache?: { key: string; options: [string, string][] };
   /** Countries with their names in the page's language, sorted by name (or in the order of `countries`). */
   #options(): [string, string][] {
-    const lang = this.closest('[lang]')?.getAttribute('lang') || 'en';
+    const lang = elementLocale(this) ?? 'en';
     const key = `${lang}|${this.countries ?? ''}`;
     if (this.#cache?.key === key) return this.#cache.options;
     let names: Intl.DisplayNames | undefined;
@@ -202,3 +209,9 @@ export class PmPhoneInput extends PmFormControl {
 }
 
 defineElement('pm-phone-input', PmPhoneInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-phone-input': PmPhoneInput;
+  }
+}

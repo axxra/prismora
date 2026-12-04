@@ -8,7 +8,12 @@ import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
+import { elementLocale } from '../locale';
+import { inheritedBoolean } from '../attribute-properties';
+
+/** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
+export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': never }
 
 /**
  * Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.
@@ -19,7 +24,7 @@ import { PmFormControl } from './form-control';
  * @tag pm-date-picker
  * @example <pm-date-picker label="Due date" min="2026-01-01"></pm-date-picker>
  */
-export class PmDatePicker extends PmFormControl {
+export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override componentName = 'date-picker';
   static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, css`
     .popup { padding: var(--pm-space-3); }
@@ -30,7 +35,7 @@ export class PmDatePicker extends PmFormControl {
     .body { display: flex; gap: var(--pm-space-3); }
     .presets { display: grid; align-content: start; gap: 2px; padding-inline-end: var(--pm-space-3); border-inline-end: 1px solid var(--pm-color-border); min-inline-size: 9rem; }
     .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
-    .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-color-bg-hover); }
+    .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); }
     .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
     .presets button:focus-visible, .foot button:focus-visible { outline: 2px solid var(--pm-color-ring); }
     .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: 1px solid var(--pm-color-border); }
@@ -39,10 +44,13 @@ export class PmDatePicker extends PmFormControl {
     @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
   `];
   static override properties: PropertyDeclarations = {
+    mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, locale: {}, range: { type: Boolean }, placeholder: {}, isDateDisabled: { attribute: false },
     months: { type: Number }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
     _open: { state: true }, _text: { state: true },
   };
+  /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
+  declare mobile?: boolean;
   declare min?: string;
   declare max?: string;
   declare locale?: string;
@@ -93,7 +101,7 @@ export class PmDatePicker extends PmFormControl {
     if (closeIt) this.close(true);
   }
 
-  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en-US'; }
+  get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   #fmt(iso?: string) {
     const d = parseISODate(iso);
     return d ? new Intl.DateTimeFormat(this.#locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
@@ -225,3 +233,9 @@ export class PmDatePicker extends PmFormControl {
 }
 
 defineElement('pm-date-picker', PmDatePicker);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-date-picker': PmDatePicker;
+  }
+}

@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { PmElement, defineElement, type Tone } from '../base';
 import badgeCss from '../styles/badge';
 import kanbanCss from '../styles/kanban';
+import { initials } from '../utils/format';
 
 export interface KanbanColumn {
   id: string;
@@ -37,7 +38,12 @@ export interface KanbanMove {
 }
 
 const list = <T>(fallback: T[]) => ({ fromAttribute: (v: string | null): T[] => { try { return v ? JSON.parse(v) as T[] : fallback; } catch { return fallback; } } });
-const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+
+export interface PmKanbanEvents {
+  'pm-move': KanbanMove;
+  'pm-select': { id: string; item: KanbanItem };
+  'pm-add': { column: string };
+}
 
 /**
  * Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.
@@ -48,9 +54,9 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) 
  * opens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing
  * changes), otherwise the board reorders itself and `detail.items` is the new list to save.
  * @tag pm-kanban
- * @fires pm-move - A card was dropped in a new place (cancelable). `detail`: `{ id, item, from, to, items }`.
- * @fires pm-select - A card was opened. `detail`: `{ id, item }`.
- * @fires pm-add - The add button of a column was pressed (with `addable`). `detail.column`.
+ * @fires pm-move - A card was dropped in a new place (cancelable).
+ * @fires pm-select - A card was opened.
+ * @fires pm-add - The add button of a column was pressed (with `addable`).
  * @csspart base - The scrolling row of columns.
  * @csspart column - A column.
  * @csspart card - A card.
@@ -58,7 +64,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) 
  * @cssprop --pm-kanban-height - Greatest height of a column's list; longer lists scroll.
  * @example <pm-kanban label="Tasks" columns='[{"id":"todo","title":"To do"},{"id":"doing","title":"In progress","limit":2},{"id":"done","title":"Done","tone":"success"}]' items='[{"id":"1","column":"todo","title":"Write the brief"},{"id":"2","column":"doing","title":"Design the page","assignee":"Ada Lovelace"}]'></pm-kanban>
  */
-export class PmKanban extends PmElement {
+export class PmKanban extends PmElement<PmKanbanEvents> {
   static override componentName = 'kanban';
   static override styles = [...PmElement.styles, badgeCss, kanbanCss, css`:host { display: block; min-inline-size: 0; inline-size: 100%; contain: inline-size; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
   static override properties: PropertyDeclarations = {
@@ -344,3 +350,9 @@ export class PmKanban extends PmElement {
 }
 
 defineElement('pm-kanban', PmKanban);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-kanban': PmKanban;
+  }
+}

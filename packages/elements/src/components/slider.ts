@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { PmFormControl } from './form-control';
 import sliderCss from '../styles/slider';
+import { elementLocale } from '../locale';
 
 /**
  * Range slider. `marks` adds labelled ticks (clickable, and snapped to by the native control); `unit` and `locale`
@@ -52,10 +53,11 @@ export class PmSlider extends PmFormControl {
   }
 
   #fmt(v: number) {
-    const n = new Intl.NumberFormat(this.locale).format(v);
+    const n = new Intl.NumberFormat(elementLocale(this, this.locale)).format(v);
     return this.unit ? (this.unit === '%' ? `${n}%` : `${n} ${this.unit}`) : n;
   }
   #set(v: number) {
+    if (this.readonly) return;
     this.value = String(v);
     this.onChange();
     this.control?.focus();
@@ -65,7 +67,7 @@ export class PmSlider extends PmFormControl {
     const v = Number(this.value || this.min);
     const span = this.max - this.min || 1;
     const pct = ((v - this.min) / span) * 100;
-    const marks = (this.marks ?? []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
+    const marks = (Array.isArray(this.marks) ? this.marks : []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
     const labelOf = (m: { value: number; label?: string }) => m.label ?? this.#fmt(m.value);
     const named = marks.find((m) => m.value === v && m.label);
@@ -75,7 +77,7 @@ export class PmSlider extends PmFormControl {
           name=${ifDefined(this.name)} min=${this.min} max=${this.max} step=${this.step} list=${ifDefined(listId)}
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
           aria-valuetext=${named ? named.label! : this.#fmt(v)}
-          ?disabled=${this.disabled} aria-describedby=${ifDefined(this.describedBy())}
+          ?disabled=${this.disabled} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
           @input=${this.onInput} @change=${this.onChange} />
         ${marks.length ? html`<datalist id=${listId!}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
           <div class="marks" part="marks" aria-hidden="true">${marks.map((m) => html`<button type="button" tabindex="-1" class="mark" ?data-on=${m.value === v} ?disabled=${this.disabled}
@@ -87,3 +89,9 @@ export class PmSlider extends PmFormControl {
 }
 
 defineElement('pm-slider', PmSlider);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-slider': PmSlider;
+  }
+}

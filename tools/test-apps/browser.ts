@@ -46,7 +46,6 @@ export async function browserTest(app: App, dir: string) {
   const step = async (name: string, fn: () => Promise<unknown>) => {
     try { await fn(); } catch (e) { throw new Error(`${name}: ${e instanceof Error ? e.message.split('\n')[0] : e}`); }
   };
-  const state = () => page.locator('#state').textContent();
   const waitState = (text: string) => page.waitForFunction((t) => document.querySelector('#state')?.textContent?.includes(t), text, { timeout: 10_000 });
   try {
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
@@ -113,7 +112,6 @@ export async function browserTest(app: App, dir: string) {
     const real = errors.filter((e) => !/favicon/i.test(e) && !(onlyFavicon && /Failed to load resource/.test(e)));
     if (real.length && failed.length) real.push(...failed.map((f) => `response: ${f}`));
     if (real.length) throw new Error(`console errors:\n  ${real.join('\n  ')}`);
-    void state;
   } finally {
     await browser.close();
     stop();

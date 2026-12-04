@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmPullRefresh } from '@prismora/elements/pull-refresh';
 import { createComponent } from '../create-component';
 
@@ -23,7 +24,7 @@ export interface PullRefreshProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmRefresh?: (event: CustomEvent) => void;
+  onPmRefresh?: (event: CustomEvent<EventDetail<PmPullRefresh, 'pm-refresh'>>) => void;
   children?: React.ReactNode;
 }
 export const PullRefresh = /* @__PURE__ */ createComponent<PmPullRefresh, PullRefreshProps>('pm-pull-refresh', { onPmRefresh: 'pm-refresh' }, () => import('@prismora/elements/pull-refresh'));

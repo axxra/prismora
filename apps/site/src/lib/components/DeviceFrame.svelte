@@ -37,10 +37,10 @@
   .fit { position: relative; flex: none; }
   .device {
     position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; box-sizing: border-box; padding: 12px;
-    border-radius: 3.4rem; background: #101014; box-shadow: 0 0 0 1px #2a2a33, 0 0 0 3px #050507, var(--pm-elevation-5, 0 30px 60px rgb(0 0 0 / .35));
+    border-radius: 3.4rem; background: #101014; box-shadow: 0 0 0 1px #2a2a33, 0 0 0 3px #050507, var(--pm-elevation-5, 0 30px 60px rgb(0 0 0 / .35)); /* surface: fixed, the shadow of a phone, not of a surface */
   }
   .device[data-device='tablet'] { border-radius: 2rem; }
-  .screen { position: relative; block-size: 100%; overflow: hidden; border-radius: 2.7rem; background: var(--pm-color-bg-canvas); color: var(--pm-color-fg); }
+  .screen { position: relative; block-size: 100%; overflow: hidden; border-radius: 2.7rem; background: var(--pm-sf-page); color: var(--pm-color-fg); }
   .device[data-device='tablet'] .screen { border-radius: 1.3rem; }
   .status { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; block-size: 30px; padding-inline: 1.9rem; font-size: 13px; font-weight: 600; }
   .island { inline-size: 5.4rem; block-size: 1.15rem; border-radius: 1rem; background: #050507; }

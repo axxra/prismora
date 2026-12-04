@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCopyButton } from '@prismora/elements/copy-button';
 import { createComponent } from '../create-component';
 
@@ -17,7 +18,7 @@ export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>,
   copiedLabel?: string;
   /** Visual style. */
   variant?: 'solid' | 'soft' | 'outline' | 'ghost';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md or lg (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Show the text label next to the icon. */
   showLabel?: boolean;
@@ -31,8 +32,8 @@ export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmCopy?: (event: CustomEvent) => void;
-  onPmError?: (event: CustomEvent) => void;
+  onPmCopy?: (event: CustomEvent<EventDetail<PmCopyButton, 'pm-copy'>>) => void;
+  onPmError?: (event: CustomEvent<EventDetail<PmCopyButton, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
 export const CopyButton = /* @__PURE__ */ createComponent<PmCopyButton, CopyButtonProps>('pm-copy-button', { onPmCopy: 'pm-copy', onPmError: 'pm-error' }, () => import('@prismora/elements/copy-button'), 'copiedLabel showLabel');

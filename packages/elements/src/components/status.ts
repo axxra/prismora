@@ -34,3 +34,9 @@ export class PmStatus extends PmElement {
 }
 
 defineElement('pm-status', PmStatus);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-status': PmStatus;
+  }
+}

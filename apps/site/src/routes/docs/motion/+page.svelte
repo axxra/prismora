@@ -1,8 +1,10 @@
 <script lang="ts">
   import Code from '$lib/components/Code.svelte';
-  import { easings, durations } from '@prismora/motion';
+  import { PRESETS, easings, durations } from '@prismora/motion';
   let key = $state(0);
-  const presets = ['fade', 'scale', 'pop', 'slide-up', 'slide-down', 'blur'];
+  // Presets that only animate() plays: the stylesheet has no data-animate rule for them (packages/mcp/test/drift.test.ts checks this list against the CSS).
+  const SCRIPT_ONLY: readonly string[] = ['slide-start', 'slide-end'];
+  const presets = PRESETS.filter((p) => !SCRIPT_ONLY.includes(p));
 </script>
 
 
@@ -45,3 +47,4 @@ el.style.transition = \`scale \${duration}ms \${easing}\`;`} />
 import { withViewTransition, animate, stagger } from '@prismora/motion';
 await withViewTransition(() => list.sort());   // same-document VT when allowed
 animate(card, 'pop');                           // WAAPI, reduced-motion aware`} />
+<p><code>animate()</code> plays every preset above and, from script only, {SCRIPT_ONLY.join(' and ')}.</p>

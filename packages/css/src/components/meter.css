@@ -7,7 +7,7 @@
     &:where([data-size="lg"]) { --_h: 0.75rem; }
     & :where(.pm-meter-head) { display: flex; justify-content: space-between; gap: var(--pm-space-3); color: var(--pm-color-fg); }
     & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
-    & :where(.pm-meter-track) { position: relative; block-size: var(--_h); border-radius: 999px; background: var(--pm-color-bg-muted); overflow: hidden; }
+    & :where(.pm-meter-track) { position: relative; block-size: var(--_h); border-radius: 999px; background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); overflow: hidden; }
     & :where(.pm-meter-fill) {
       block-size: 100%; inline-size: var(--_pct, 0%); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
       transition: inline-size var(--pm-duration-normal, 0.2s) var(--pm-ease-standard, ease);
@@ -18,10 +18,10 @@
     &:where([data-level="bad"]) { --_fill: var(--pm-color-danger-solid); }
     /* Segments: equal steps with gaps (password strength, ratings out of n). */
     &:where([data-segments]) :where(.pm-meter-track) {
-      background: none; border-radius: 0;
+      background: none; box-shadow: none; border-radius: 0;
       mask: repeating-linear-gradient(to right, #000 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n)), transparent 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n) + 3px));
     }
-    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: var(--pm-color-bg-muted); }
+    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: var(--pm-sf-neutral); }
     &:where([data-segments]) :where(.pm-meter-fill) { position: relative; border-radius: 0; }
     @media (forced-colors: active) {
       & :where(.pm-meter-track) { border: var(--pm-border-width, 1px) solid CanvasText; }

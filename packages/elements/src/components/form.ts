@@ -1,5 +1,6 @@
 import { SafeHTMLElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
+import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 type Field = HTMLElement & { name?: string; label?: string; error?: string; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
 export interface FormSubmitDetail {
@@ -9,6 +10,11 @@ export interface FormSubmitDetail {
   values: Record<string, FormDataEntryValue | FormDataEntryValue[]>;
   /** Keep the form busy until the promise settles. Resolve or reject with `{ errors: { field: 'message' } }` to show server errors. */
   waitUntil(promise: Promise<unknown>): void;
+}
+
+export interface PmFormEvents {
+  'pm-submit': FormSubmitDetail;
+  'pm-invalid': { fields: { name: string; label: string; message: string }[] };
 }
 
 /**
@@ -23,12 +29,17 @@ export interface FormSubmitDetail {
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
  * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
- * @attr {string} summary-title - Heading of the error summary (default "Please fix the following").
- * @fires pm-submit - The form is valid and was submitted. detail: { form, data, values, waitUntil }
- * @fires pm-invalid - Submit was blocked. detail: { fields: [{ name, label, message }] }
+ * @attr {string} summary-title - Heading of the error summary (default "Please fix 2 fields", with the number of fields that have a problem).
+ * @fires pm-submit - The form is valid and was submitted.
+ * @fires pm-invalid - Submit was blocked. `detail.fields` lists the fields with a problem.
  * @example <pm-form><form><pm-input label="Email" name="email" type="email" required></pm-input><pm-button type="submit">Subscribe</pm-button></form></pm-form>
  */
 export class PmForm extends SafeHTMLElement {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmFormEvents;
   #form: HTMLFormElement | null = null;
   #busy = false;
   #server = new Set<Field>();
@@ -67,7 +78,7 @@ export class PmForm extends SafeHTMLElement {
   #summarise(problems: { el: Field; label: string; message: string }[]) {
     this.querySelector('.pm-form-summary')?.remove();
     if (!problems.length) return;
-    this.dispatchEvent(new CustomEvent('pm-invalid', { bubbles: true, composed: true, detail: { fields: problems.map((p) => ({ name: p.el.getAttribute('name') ?? '', label: p.label, message: p.message })) } }));
+    this.dispatchEvent(new CustomEvent<PmFormEvents['pm-invalid']>('pm-invalid', { bubbles: true, composed: true, detail: { fields: problems.map((p) => ({ name: p.el.getAttribute('name') ?? '', label: p.label, message: p.message })) } }));
     if (this.hasAttribute('no-summary')) { problems[0]!.el.focus(); return; }
     const box = document.createElement('div');
     box.className = 'pm-form-summary';
@@ -128,7 +139,7 @@ export class PmForm extends SafeHTMLElement {
     const values: FormSubmitDetail['values'] = {};
     for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
     let pending: Promise<unknown> | undefined;
-    const ev = new CustomEvent<FormSubmitDetail>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending = p; } } });
+    const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending = p; } } });
     const go = this.dispatchEvent(ev);
     if (!go || pending || !form.hasAttribute('action')) e.preventDefault();
     if (!pending) return;
@@ -142,4 +153,13 @@ export class PmForm extends SafeHTMLElement {
   };
 }
 
+const FORM_ATTRS = { 'no-summary': Boolean, 'summary-title': String } as const;
+export interface PmForm extends AttributeProps<typeof FORM_ATTRS> {}
+attributeProperties(PmForm, FORM_ATTRS);
 defineElement('pm-form', PmForm, [helpersCss]);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-form': PmForm;
+  }
+}

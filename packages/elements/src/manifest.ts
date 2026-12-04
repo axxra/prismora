@@ -29,28 +29,49 @@ export interface ApiAttribute {
   description?: string;
   /** Shared design-context attribute (tone/surface/…) available on every component. */
   context?: boolean;
+  /**
+   * A boolean with a third state: not set means "as the ancestors say", and `false` is written `="false"`
+   * (`mobile`). A wrapper must not drop `false`, as it may for an ordinary boolean.
+   */
+  inherited?: boolean;
 }
 
 export interface ApiMember { name: string; description?: string }
 
+export interface ApiEvent extends ApiMember {
+  /**
+   * TypeScript type of `event.detail`, as written in the element's `Pm…Events` interface (`void`: the event carries
+   * nothing). In code, take it from the class: `EventDetail<PmInput, 'pm-change'>`.
+   */
+  detail?: string;
+}
+
 export interface ApiComponent {
   tag: string;
   className: string;
+  /** Type parameters of a generic element class: `['R']` for `PmTable<R>`, where R is the type of a row. */
+  typeParameters?: string[];
   /** Import specifier that registers only this element (and what it extends), e.g. `@prismora/elements/input`. */
   module: string;
   /** Markdown: the first paragraph is a one-line summary; later paragraphs are details. */
   description: string;
   formAssociated: boolean;
   attributes: ApiAttribute[];
-  events: ApiMember[];
+  /**
+   * Properties with no attribute (data, callbacks, controllers): set them in script or through a wrapper prop.
+   * Their TypeScript type is the property of the element class, e.g. `PmCombobox['options']`.
+   */
+  properties: ApiMember[];
+  events: ApiEvent[];
   slots: ApiMember[];
   parts: ApiMember[];
   methods: string[];
+  /** Types for the element's data (options, rows, event details): exports of `@prismora/elements` and of the wrapper packages. */
+  types: string[];
   examples: string[];
 }
 
 export interface ApiManifest {
-  $schema: string;
   name: string;
   /** Values of the shared design-context attributes. */
   contextAttributes: Record<string, string[]>;

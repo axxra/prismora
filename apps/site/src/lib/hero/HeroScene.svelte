@@ -41,7 +41,7 @@
     </defs>
 
     <circle class="glow" cx="245" cy="215" r="215" fill="url(#hs-glow)" />
-    <g class="orbits" fill="none" stroke="var(--pm-color-border)" stroke-dasharray="2 9" stroke-linecap="round">
+    <g class="orbits" fill="none" stroke="var(--pm-sf-control-border)" stroke-dasharray="2 9" stroke-linecap="round">
       <circle class="orbit a" cx="245" cy="215" r="160" />
       <circle class="orbit b" cx="245" cy="215" r="212" />
     </g>
@@ -91,10 +91,10 @@
   .art { inline-size: 100%; block-size: 100%; overflow: visible; }
   .art :global(path), .dot, .scale i, .toggle { transition: fill .9s ease, stroke .9s ease, background-color .9s ease; }
 
-  .chip { position: absolute; display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-radius: var(--pm-radius-lg); box-shadow: var(--pm-elevation-3); white-space: nowrap; }
+  .chip { position: absolute; display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-radius: var(--pm-radius-lg); box-shadow: var(--pm-sf-lift-3); white-space: nowrap; }
   .chip:not(.glass) { padding: 0; box-shadow: none; }
-  .glass { background: color-mix(in oklab, var(--pm-color-bg-surface) 80%, transparent); border: 1px solid var(--pm-color-border); backdrop-filter: blur(12px) saturate(1.4); }
-  .chip .pm-button { box-shadow: var(--pm-elevation-3); pointer-events: none; }
+  .glass { background: color-mix(in oklab, var(--pm-sf-opaque) 80%, transparent); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); backdrop-filter: blur(12px) saturate(1.4); }
+  .chip .pm-button { box-shadow: var(--pm-sf-lift-3); pointer-events: none; }
   .c1 { inset-block-start: 6%; inset-inline-start: 0; }
   .c2 { inset-block-start: 9%; inset-inline-end: 4%; }
   .c3 { inset-block-end: 16%; inset-inline-start: 2%; }

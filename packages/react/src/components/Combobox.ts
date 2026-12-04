@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCombobox } from '@prismora/elements/combobox';
 import { createComponent } from '../create-component';
 
@@ -65,12 +66,19 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSearch?: (event: CustomEvent) => void;
-  onPmCreate?: (event: CustomEvent) => void;
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmLoadError?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  /** Options (alternative to child `<option>` elements). */
+  options?: PmCombobox['options'];
+  /** Selected values with `multiple`. */
+  values?: PmCombobox['values'];
+  /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
+  loader?: PmCombobox['loader'];
+  /** Turn one server item into an option (default: read the `*-key` fields; strings become value and label). */
+  mapOption?: PmCombobox['mapOption'];
+  onPmSearch?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-search'>>) => void;
+  onPmCreate?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
+  onPmLoadError?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel');
+export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');

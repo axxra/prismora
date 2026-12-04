@@ -25,7 +25,7 @@
 <style>
   .cf { display: grid; gap: .3rem; }
   .row { display: flex; gap: .4rem; align-items: center; }
-  input[type='color'] { inline-size: 2.25rem; block-size: 2rem; padding: 0; border: 1px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; cursor: pointer; flex: none; }
+  input[type='color'] { inline-size: 2.25rem; block-size: 2rem; padding: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-sm); background: none; cursor: pointer; flex: none; }
   input[type='color']::-webkit-color-swatch-wrapper { padding: 2px; }
   input[type='color']::-webkit-color-swatch { border: 0; border-radius: calc(var(--pm-radius-sm) - 2px); }
   .pm-input { font-family: var(--pm-font-mono); }

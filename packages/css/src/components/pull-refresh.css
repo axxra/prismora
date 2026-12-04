@@ -18,9 +18,9 @@
     margin-inline-start: -1.125rem;
     border: var(--pm-border-width, 1px) solid var(--pm-color-border);
     border-radius: 50%;
-    background: var(--pm-color-bg-surface);
+    background: var(--pm-sf-raise-bg);
     color: var(--pm-color-accent-text);
-    box-shadow: var(--pm-elevation-2, 0 2px 8px rgb(0 0 0 / 0.15));
+    box-shadow: var(--pm-sf-raise);
     opacity: var(--_progress, 0);
     pointer-events: none; /* It is only shown, never pressed: at rest it must not cover what is above the list. */
     transition: inset-block-start var(--pm-duration-normal, 200ms) var(--pm-ease-decelerate, ease-out), opacity var(--pm-duration-fast, 120ms);

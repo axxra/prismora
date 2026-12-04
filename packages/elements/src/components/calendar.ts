@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import calendarCss from '../styles/calendar';
+import { elementLocale } from '../locale';
 
 /* Plain calendar dates ("YYYY-MM-DD") as UTC-midnight Dates: no timezone drift. */
 export const parseISODate = (s?: string | null): Date | undefined => {
@@ -31,6 +32,8 @@ export function firstDayOf(locale: string): number {
 
 const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
+export interface PmCalendarEvents { 'pm-change': { value: string } }
+
 /**
  * Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year.
  *
@@ -38,16 +41,16 @@ const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="1em" heigh
  * names. Keys: arrows move by day/week, PgUp/PgDn month (+Shift year), Home/End week edges, Enter/Space select; in
  * month/year views arrows move, Enter picks, Esc goes back.
  * @tag pm-calendar
- * @fires pm-change - Selection changed. detail: { value } ("YYYY-MM-DD", or "start/end" with range)
+ * @fires pm-change - Selection changed. `detail.value` is "YYYY-MM-DD", or "start/end" with `range`.
  * @example <pm-calendar value="2026-12-02"></pm-calendar>
  */
-export class PmCalendar extends PmElement {
+export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
   static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; } .nav { display: flex; gap: 2px; }
     .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
     .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
-    :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-color-bg-hover); } .nav button:disabled { opacity: .35; cursor: not-allowed; }
+    :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); } .nav button:disabled { opacity: .35; cursor: not-allowed; }
     :is(.nav button, .pm-calendar-title):focus-visible { outline: 2px solid var(--pm-color-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
@@ -80,11 +83,12 @@ export class PmCalendar extends PmElement {
 
   constructor() { super(); this.value = ''; this.range = false; this._focus = ''; this._start = ''; this.months = 1; this.view = 'days'; }
 
-  get #locale() { return this.locale || this.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en-US'; }
+  get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   get #range(): [string?, string?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
   get #count() { return Math.min(3, Math.max(1, Math.floor(this.months) || 1)); }
 
   protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (!this._focus || (changed.has('value') && this.value && !this.renderRoot.querySelector(':focus'))) {
       const first = this.range ? this.#range[0] : this.value;
       this._focus = this.#clamp(parseISODate(first) ? first! : todayISO());
@@ -295,3 +299,9 @@ export class PmCalendar extends PmElement {
 }
 
 defineElement('pm-calendar', PmCalendar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-calendar': PmCalendar;
+  }
+}

@@ -19,8 +19,8 @@
     inline-size: min(100%, 30rem); max-block-size: calc(100dvh - 2rem); overflow: auto;
     padding: var(--pm-space-5);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-xl);
-    background: var(--pm-color-bg-raised, var(--pm-color-bg-surface)); color: var(--pm-color-fg);
-    box-shadow: var(--pm-elevation-4);
+    background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
+    box-shadow: var(--pm-sf-float-shadow);
     font-size: var(--pm-font-size-sm); line-height: 1.5;
     pointer-events: auto;
     @media (prefers-reduced-motion: no-preference) { animation: pm-consent-in var(--pm-duration-moderate) var(--pm-ease-decelerate); }

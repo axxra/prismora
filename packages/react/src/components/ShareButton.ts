@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmShareButton } from '@prismora/elements/share-button';
 import { createComponent } from '../create-component';
 
@@ -17,7 +18,7 @@ export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>
   label?: string;
   /** Visual style. */
   variant?: 'solid' | 'soft' | 'outline' | 'ghost';
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: xs, sm, md or lg (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Show only the icon; the label becomes the accessible name. */
   iconOnly?: boolean;
@@ -31,8 +32,8 @@ export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmShare?: (event: CustomEvent) => void;
-  onPmError?: (event: CustomEvent) => void;
+  onPmShare?: (event: CustomEvent<EventDetail<PmShareButton, 'pm-share'>>) => void;
+  onPmError?: (event: CustomEvent<EventDetail<PmShareButton, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
 export const ShareButton = /* @__PURE__ */ createComponent<PmShareButton, ShareButtonProps>('pm-share-button', { onPmShare: 'pm-share', onPmError: 'pm-error' }, () => import('@prismora/elements/share-button'), 'shareTitle iconOnly');

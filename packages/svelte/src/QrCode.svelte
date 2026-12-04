@@ -2,12 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/qr-code';
+  import { split } from './props';
 
   interface Props {
     value?: string;
     label?: string;
     size?: number;
-    errorCorrection?: unknown;
+    errorCorrection?: 'L' | 'M' | 'Q' | 'H';
     margin?: number;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -22,8 +23,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { errorCorrection: 'error-correction' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-qr-code {...rest}
+<pm-qr-code bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-qr-code>

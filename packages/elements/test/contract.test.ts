@@ -36,7 +36,9 @@ describe('public API contract', () => {
     const elements = JSON.parse(readFileSync(join(PACKAGES, 'elements/package.json'), 'utf8')) as { exports: Record<string, unknown> };
     surface['@prismora/elements'] = {
       paths: Object.keys(elements.exports).sort(),
-      // Helper modules people import by path; the element classes are covered by the tag list.
+      // Helper modules people import by path (base, sheet, toast, confirm, version), and two with no path of their
+      // own: `deprecate` is reached through the index, `shared` is what every copy of the package on a page has to
+      // agree on. The element classes are covered by the tag list.
       names: (await Promise.all(['base', 'sheet', 'toast', 'confirm', 'shared', 'deprecate', 'version'].map(async (m) => Object.keys(await import(`../src/${m}`)).map((n) => `${m}: ${n}`)))).flat().sort(),
     };
     for (const pkg of ['css', 'fonts', 'icons']) {

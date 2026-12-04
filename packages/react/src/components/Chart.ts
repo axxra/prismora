@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmChart } from '@prismora/elements/chart';
 import { createComponent } from '../create-component';
 
@@ -12,11 +13,11 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   /** Accessible name and table caption, e.g. "Revenue by month". */
   label?: string;
   /** Category names along the x axis (or donut slices): `labels="Jan,Feb,Mar"` or an array. */
-  labels?: string[];
+  labels?: NonNullable<PmChart['labels']>;
   /** One or more data series: `[{ name, values, tone? }]`. */
-  series?: unknown[];
+  series?: NonNullable<PmChart['series']>;
   /** Shorthand for a single series. */
-  values?: number[];
+  values?: NonNullable<PmChart['values']>;
   /** Plot height in pixels (default 240; 200 for a donut). */
   height?: number;
   /** Stack bars or areas instead of placing them side by side. */
@@ -39,7 +40,7 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSelect?: (event: CustomEvent) => void;
+  onPmSelect?: (event: CustomEvent<EventDetail<PmChart, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
 export const Chart = /* @__PURE__ */ createComponent<PmChart, ChartProps>('pm-chart', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/chart'), 'hideLegend valuePrefix valueSuffix emptyText');

@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import emptyStateCss from '../styles/empty-state';
 import { namedIcon } from '../named-icon';
+import { showFilled } from '../slot';
 
 /**
  * Empty state: what to do when there is nothing to show yet.
@@ -29,9 +30,15 @@ export class PmEmptyState extends PmElement {
       ${hasIcon ? html`<span class="pm-empty-state-icon" part="icon"><slot name="icon">${namedIcon(this.icon)}</slot></span>` : nothing}
       ${this.heading ? html`<div class="pm-empty-state-title" part="heading" role="heading" aria-level=${Math.min(6, Math.max(1, this.headingLevel ?? 2))}>${this.heading}</div>` : nothing}
       ${this.description ? html`<p class="pm-empty-state-description" part="description">${this.description}</p>` : nothing}
-      <div class="pm-empty-state-actions" part="actions"><slot></slot></div>
+      <div class="pm-empty-state-actions" part="actions" hidden><slot @slotchange=${showFilled}></slot></div>
     </div>`;
   }
 }
 
 defineElement('pm-empty-state', PmEmptyState);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-empty-state': PmEmptyState;
+  }
+}

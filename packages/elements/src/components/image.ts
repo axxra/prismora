@@ -4,6 +4,11 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import imageCss from '../styles/image';
 
+export interface PmImageEvents {
+  'pm-load': void;
+  'pm-error': void;
+}
+
 /**
  * Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional
  * click-to-zoom.
@@ -15,7 +20,7 @@ import imageCss from '../styles/image';
  * @fires pm-error - The image failed to load.
  * @example <pm-image src="/photos/desk.jpg" alt="A desk with a laptop" ratio="16/9" zoomable></pm-image>
  */
-export class PmImage extends PmElement {
+export class PmImage extends PmElement<PmImageEvents> {
   static override componentName = 'image';
   static override styles = [...PmElement.styles, buttonCss, imageCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
@@ -76,3 +81,9 @@ export class PmImage extends PmElement {
 }
 
 defineElement('pm-image', PmImage);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-image': PmImage;
+  }
+}

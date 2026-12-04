@@ -2,6 +2,8 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import collapsibleCss from '../styles/collapsible';
 
+export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean } }
+
 /**
  * Collapsible: content that opens and closes under a heading, or a long text cut short with "Show more".
  *
@@ -17,7 +19,7 @@ import collapsibleCss from '../styles/collapsible';
  * @csspart content - The part that opens.
  * @example <pm-collapsible heading="Advanced options"><pm-switch label="Use a proxy"></pm-switch></pm-collapsible>
  */
-export class PmCollapsible extends PmElement {
+export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   static override componentName = 'collapsible';
   static override styles = [...PmElement.styles, collapsibleCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
@@ -89,3 +91,9 @@ export class PmCollapsible extends PmElement {
 }
 
 defineElement('pm-collapsible', PmCollapsible);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-collapsible': PmCollapsible;
+  }
+}

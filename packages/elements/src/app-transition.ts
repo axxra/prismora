@@ -6,6 +6,8 @@
  * The animations are in the app shell's stylesheet (`@prismora/css`, or adopted by `<pm-app>`): they read
  * `data-pm-nav` on `<html>`, which this sets for the length of the transition.
  */
+import { reducedMotion } from './reduced-motion';
+
 export type NavigationKind = 'push' | 'pop' | 'tab';
 
 /**
@@ -15,8 +17,7 @@ export type NavigationKind = 'push' | 'pop' | 'tab';
  */
 export async function viewTransition(update: () => void | Promise<void>, kind: NavigationKind = 'push'): Promise<void> {
   const doc = typeof document === 'undefined' ? undefined : (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void>; updateCallbackDone: Promise<void> } });
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!doc?.startViewTransition || still) { await update(); return; }
+  if (!doc?.startViewTransition || reducedMotion()) { await update(); return; }
   const root = doc.documentElement;
   root.dataset.pmNav = kind;
   const transition = doc.startViewTransition(update);

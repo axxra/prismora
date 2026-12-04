@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmImage } from '@prismora/elements/image';
 import { createComponent } from '../create-component';
 
@@ -35,8 +36,8 @@ export interface ImageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmLoad?: (event: CustomEvent) => void;
-  onPmError?: (event: CustomEvent) => void;
+  onPmLoad?: (event: CustomEvent<EventDetail<PmImage, 'pm-load'>>) => void;
+  onPmError?: (event: CustomEvent<EventDetail<PmImage, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
 export const Image = /* @__PURE__ */ createComponent<PmImage, ImageProps>('pm-image', { onPmLoad: 'pm-load', onPmError: 'pm-error' }, () => import('@prismora/elements/image'));

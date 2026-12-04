@@ -1,7 +1,9 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
+import { showFilled } from '../slot';
 
 /**
  * Chat message list for support chat, team messaging and AI assistants.
@@ -29,7 +31,7 @@ export class PmChat extends PmElement {
   /** Scroll to the newest message. */
   scrollToLatest(smooth = false) {
     const b = this.#box;
-    b?.scrollTo({ top: b.scrollHeight, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    b?.scrollTo({ top: b.scrollHeight, behavior: smooth && !reducedMotion(this) ? 'smooth' : 'auto' });
     this._away = false;
   }
 
@@ -99,6 +101,12 @@ export class PmChatMessage extends PmElement {
   }
 }
 
+export interface PmComposerEvents {
+  'pm-send': { value: string };
+  'pm-stop': void;
+  'pm-input': { value: string };
+}
+
 /**
  * Message composer: a text box that grows with its content and a send button.
  *
@@ -107,12 +115,12 @@ export class PmChatMessage extends PmElement {
  * @tag pm-composer
  * @slot start - Buttons before the text (attach, emoji).
  * @slot top - Content above the text (attachments, a reply preview, suggestion chips).
- * @fires pm-send - A message was submitted. detail: { value }. The box clears unless the event is cancelled.
+ * @fires pm-send - A message was submitted. The box clears unless the event is cancelled.
  * @fires pm-stop - Stop was pressed while busy.
- * @fires pm-input - The text changed. detail: { value }
+ * @fires pm-input - The text changed.
  * @example <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
  */
-export class PmComposer extends PmElement {
+export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
   static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
@@ -149,7 +157,7 @@ export class PmComposer extends PmElement {
   override render() {
     const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
-      <div class="pm-composer-top"><slot name="top"></slot></div>
+      <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
       <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? 'Message'} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
         .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="send"
@@ -166,3 +174,11 @@ export class PmComposer extends PmElement {
 defineElement('pm-chat', PmChat);
 defineElement('pm-chat-message', PmChatMessage);
 defineElement('pm-composer', PmComposer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-chat': PmChat;
+    'pm-chat-message': PmChatMessage;
+    'pm-composer': PmComposer;
+  }
+}

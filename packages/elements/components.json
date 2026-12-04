@@ -1,5 +1,4 @@
 {
-  "$schema": "https://prismora.design/schemas/components.json",
   "name": "@prismora/elements",
   "contextAttributes": {
     "tone": [
@@ -131,10 +130,14 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmAccordionItemEvents"
+      ],
       "examples": []
     },
     {
@@ -245,15 +248,42 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-toggle",
-          "description": "detail: { open }"
+          "description": "The item opened or closed.",
+          "detail": "{ open: boolean }"
         }
       ],
-      "slots": [],
-      "parts": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content that opens."
+        },
+        {
+          "name": "heading",
+          "description": "Rich heading (text with a badge or an icon), instead of the `heading` attribute."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The `<details>` element."
+        },
+        {
+          "name": "summary",
+          "description": "The row that opens and closes the item."
+        },
+        {
+          "name": "content",
+          "description": "The content that opens."
+        }
+      ],
       "methods": [],
+      "types": [
+        "PmAccordionItemEvents"
+      ],
       "examples": []
     },
     {
@@ -378,16 +408,27 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "allowUrl",
+          "description": "Decide about each link and image address: `(url, kind) => boolean`, after the built-in check."
+        }
+      ],
       "events": [
         {
           "name": "pm-action",
-          "description": "A button, a suggestion or a form of the answer was used. detail: { action, params?, values?, label, text }; `text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled."
+          "description": "A button, a suggestion or a form of the answer was used. `detail.text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.",
+          "detail": "UiActionDetail"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "write"
+      ],
+      "types": [
+        "PmAiResponseEvents",
+        "UiActionDetail"
       ],
       "examples": []
     },
@@ -513,10 +554,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-dismiss",
-          "description": "When the close button is pressed (cancelable)."
+          "description": "When the close button is pressed (cancelable).",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -535,6 +578,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmAlertEvents"
+      ],
       "examples": []
     },
     {
@@ -577,11 +623,12 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out)."
+          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out).",
+          "inherited": true
         },
         {
           "name": "mobile-nav",
-          "property": "mobile-nav",
+          "property": "mobileNav",
           "type": "enum",
           "values": [
             "bar",
@@ -592,7 +639,7 @@
         },
         {
           "name": "tablet-nav",
-          "property": "tablet-nav",
+          "property": "tabletNav",
           "type": "enum",
           "values": [
             "rail",
@@ -603,33 +650,38 @@
         },
         {
           "name": "max-tabs",
-          "property": "max-tabs",
+          "property": "maxTabs",
           "type": "number",
           "description": "Most tabs in the phone tab bar (default 5); further items go under \"More\"."
         },
         {
           "name": "detail-open",
-          "property": "detail-open",
+          "property": "detailOpen",
           "type": "boolean",
           "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-layout-change",
-          "description": "The size class, mode or navigation changed. detail: { size, native, nav }"
+          "description": "The size class, mode or navigation changed.",
+          "detail": "AppLayoutDetail"
         },
         {
           "name": "pm-collapse",
-          "description": "The sidebar was folded or unfolded. detail: { collapsed }"
+          "description": "The sidebar was folded or unfolded.",
+          "detail": "{ collapsed: boolean }"
         },
         {
           "name": "pm-nav-toggle",
-          "description": "The drawer opened or closed. detail: { open }"
+          "description": "The drawer opened or closed.",
+          "detail": "{ open: boolean }"
         },
         {
           "name": "pm-detail-toggle",
-          "description": "The detail pane opened or closed. detail: { open }"
+          "description": "The detail pane opened or closed.",
+          "detail": "{ open: boolean }"
         }
       ],
       "slots": [
@@ -643,6 +695,11 @@
         "toggleNav",
         "showDetail",
         "hideDetail"
+      ],
+      "types": [
+        "AppNav",
+        "AppLayoutDetail",
+        "PmAppEvents"
       ],
       "examples": []
     },
@@ -709,8 +766,9 @@
         {
           "name": "mobile",
           "property": "mobile",
-          "type": "string",
-          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out)."
+          "type": "boolean",
+          "description": "Native app patterns on touch devices (inherits from ancestors; `mobile=\"false\"` opts out).",
+          "inherited": true
         },
         {
           "name": "tone",
@@ -792,14 +850,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-back",
-          "description": "The back button was used. Cancel it to handle navigation yourself."
+          "description": "The back button was used. Cancel it to handle navigation yourself.",
+          "detail": "void"
         },
         {
           "name": "pm-nav-toggle",
-          "description": "The menu button was used outside a `pm-app` (inside one, the shell fires it)."
+          "description": "The menu button was used outside a `pm-app` (inside one, the shell fires it).",
+          "detail": "{ open: boolean }"
         }
       ],
       "slots": [
@@ -839,6 +900,9 @@
         }
       ],
       "methods": [],
+      "types": [
+        "PmAppBarEvents"
+      ],
       "examples": []
     },
     {
@@ -871,7 +935,7 @@
             "lg",
             "xl"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md, lg or xl (md when not set)."
         },
         {
           "name": "shape",
@@ -975,10 +1039,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1005,7 +1071,7 @@
             "lg",
             "xl"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md, lg or xl (md when not set)."
         },
         {
           "name": "label",
@@ -1093,6 +1159,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -1102,6 +1169,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1221,6 +1289,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -1230,6 +1299,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1258,7 +1328,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: md or lg (md when not set)."
         },
         {
           "name": "dot",
@@ -1346,10 +1416,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1479,10 +1551,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-dismiss",
-          "description": "The close button was pressed (cancelable)."
+          "description": "The close button was pressed (cancelable).",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -1501,6 +1575,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmBannerEvents"
+      ],
       "examples": []
     },
     {
@@ -1609,6 +1686,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -1618,6 +1696,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1720,6 +1799,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -1729,6 +1809,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -1774,7 +1855,7 @@
             "lg",
             "xl"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md, lg or xl (md when not set)."
         },
         {
           "name": "type",
@@ -1937,6 +2018,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -1959,6 +2041,7 @@
         }
       ],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -2054,6 +2137,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -2063,6 +2147,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -2209,16 +2294,26 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "isDateDisabled",
+          "description": "Return true to disable a date (e.g. weekends, booked days)."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
-          "description": "Selection changed. detail: { value } (\"YYYY-MM-DD\", or \"start/end\" with range)"
+          "description": "Selection changed. `detail.value` is \"YYYY-MM-DD\", or \"start/end\" with `range`.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "showDate"
+      ],
+      "types": [
+        "PmCalendarEvents"
       ],
       "examples": []
     },
@@ -2249,7 +2344,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm or md (md when not set)."
         },
         {
           "name": "interactive",
@@ -2337,6 +2432,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -2360,9 +2456,34 @@
         {
           "name": "base",
           "description": "The card container."
+        },
+        {
+          "name": "media",
+          "description": "The box around the media."
+        },
+        {
+          "name": "header",
+          "description": "The header."
+        },
+        {
+          "name": "title",
+          "description": "The heading text."
+        },
+        {
+          "name": "description",
+          "description": "The description text."
+        },
+        {
+          "name": "body",
+          "description": "The body: the part that scrolls in a card with a limited height."
+        },
+        {
+          "name": "footer",
+          "description": "The footer."
         }
       ],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -2500,10 +2621,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Active slide changed. detail: { index }"
+          "description": "Active slide changed.",
+          "detail": "{ index: number }"
         }
       ],
       "slots": [
@@ -2517,6 +2640,9 @@
         "goTo",
         "next",
         "prev"
+      ],
+      "types": [
+        "PmCarouselEvents"
       ],
       "examples": []
     },
@@ -2583,7 +2709,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "required",
@@ -2693,16 +2819,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "A value was chosen or cleared. detail: { value, path }"
+          "description": "A value was chosen or cleared.",
+          "detail": "{ value: string; path: string[] }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "clear"
+      ],
+      "types": [
+        "CascaderOption",
+        "PmCascaderEvents"
       ],
       "examples": []
     },
@@ -2876,15 +3008,21 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-select",
-          "description": "A data point was clicked or chosen with Enter. detail: { index, label, values }"
+          "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series.",
+          "detail": "{ index: number; label: string; values: (number | undefined)[] }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "ChartSeries",
+        "PmChartEvents"
+      ],
       "examples": []
     },
     {
@@ -2980,6 +3118,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -2990,6 +3129,9 @@
       "parts": [],
       "methods": [
         "scrollToLatest"
+      ],
+      "types": [
+        "PmComposerEvents"
       ],
       "examples": []
     },
@@ -3130,6 +3272,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -3147,6 +3290,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmComposerEvents"
+      ],
       "examples": []
     },
     {
@@ -3322,14 +3468,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "When toggled. detail: { checked, value }"
-        },
-        {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "When toggled.",
+          "detail": "{ checked: boolean; value: string }"
         }
       ],
       "slots": [
@@ -3344,6 +3488,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmCheckboxEvents"
       ],
       "examples": []
     },
@@ -3539,14 +3686,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed. detail: { value, values }"
-        },
-        {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "The selection changed. `detail.value` is the chosen values joined with commas.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -3556,6 +3701,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmCheckboxGroupEvents"
       ],
       "examples": []
     },
@@ -3585,6 +3733,7 @@
           "description": "Disable this option."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -3594,6 +3743,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmCheckboxGroupEvents"
+      ],
       "examples": []
     },
     {
@@ -3612,8 +3764,15 @@
         {
           "name": "language",
           "property": "language",
-          "type": "json",
-          "tsType": "Lang",
+          "type": "enum",
+          "values": [
+            "markup",
+            "js",
+            "css",
+            "shell",
+            "json",
+            "text"
+          ],
           "description": "markup (HTML, Vue, Svelte), js (also TypeScript and JSX), css, shell, json or text. Detected when omitted."
         },
         {
@@ -3729,10 +3888,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-copy",
-          "description": "The code was copied. detail: { value }"
+          "description": "The code was copied.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [
@@ -3744,6 +3905,9 @@
       "parts": [],
       "methods": [
         "copy"
+      ],
+      "types": [
+        "PmCodeBlockEvents"
       ],
       "examples": []
     },
@@ -3872,10 +4036,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-toggle",
-          "description": "Before it opens or closes (cancelable). `detail.open` is the new state."
+          "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
+          "detail": "{ open: boolean }"
         }
       ],
       "slots": [
@@ -3903,6 +4069,9 @@
         "hide",
         "toggle"
       ],
+      "types": [
+        "PmCollapsibleEvents"
+      ],
       "examples": []
     },
     {
@@ -3916,7 +4085,8 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out)."
+          "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
+          "inherited": true
         },
         {
           "name": "alpha",
@@ -4097,14 +4267,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -4116,6 +4289,10 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "Hsva",
+        "PmFormControlEvents"
       ],
       "examples": []
     },
@@ -4381,30 +4558,49 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "options",
+          "description": "Options (alternative to child `<option>` elements)."
+        },
+        {
+          "name": "values",
+          "description": "Selected values with `multiple`."
+        },
+        {
+          "name": "loader",
+          "description": "Your own search function (takes precedence over `src`): `async (query, { signal }) => items`."
+        },
+        {
+          "name": "mapOption",
+          "description": "Turn one server item into an option (default: read the `*-key` fields; strings become value and label)."
+        }
+      ],
       "events": [
         {
           "name": "pm-search",
-          "description": "The query changed. detail: { query }"
+          "description": "The query changed.",
+          "detail": "{ query: string }"
         },
         {
           "name": "pm-create",
-          "description": "A new entry was created (with `creatable`). detail: { value }"
+          "description": "A new entry was created (with `creatable`).",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-load",
-          "description": "Server results arrived. detail: { query, options }"
+          "description": "Server results arrived.",
+          "detail": "{ query: string; options: ComboboxOption[] }"
         },
         {
           "name": "pm-load-error",
-          "description": "A server search failed. detail: { query, error }"
-        },
-        {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "A server search failed.",
+          "detail": "{ query: string; error: unknown }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string; values?: string[] }"
         }
       ],
       "slots": [],
@@ -4415,6 +4611,11 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "ComboboxOption",
+        "ComboboxLoader",
+        "PmComboboxEvents"
       ],
       "examples": []
     },
@@ -4597,26 +4798,44 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "items"
+        },
+        {
+          "name": "loader",
+          "description": "Your own search function (takes precedence over `src`)."
+        },
+        {
+          "name": "mapItem",
+          "description": "Turn one server item into a command item."
+        }
+      ],
       "events": [
         {
           "name": "pm-select",
-          "description": "An item was chosen. detail: { value, item }"
+          "description": "An item was chosen. Cancel it to keep an item with `href` from opening.",
+          "detail": "{ value: string; item: CommandItem }"
         },
         {
           "name": "pm-open",
-          "description": "Opened."
+          "description": "Opened.",
+          "detail": "void"
         },
         {
           "name": "pm-close",
-          "description": "Closed."
+          "description": "Closed.",
+          "detail": "void"
         },
         {
           "name": "pm-load",
-          "description": "Server results arrived. detail: { query, items }"
+          "description": "Server results arrived.",
+          "detail": "{ query: string; items: CommandItem[] }"
         },
         {
           "name": "pm-load-error",
-          "description": "A server search failed. detail: { query, error }"
+          "description": "A server search failed.",
+          "detail": "{ query: string; error: unknown }"
         }
       ],
       "slots": [],
@@ -4625,6 +4844,11 @@
         "show",
         "hide",
         "toggle"
+      ],
+      "types": [
+        "CommandItem",
+        "CommandLoader",
+        "PmCommandEvents"
       ],
       "examples": []
     },
@@ -4672,10 +4896,16 @@
           "description": "Not interactive (and not submitted, for form controls)."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "CommandItem",
+        "CommandLoader",
+        "PmCommandEvents"
+      ],
       "examples": []
     },
     {
@@ -4797,14 +5027,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "While the handle moves. `detail.value` is 0 to 100."
+          "description": "While the handle moves. `detail.value` is 0 to 100.",
+          "detail": "{ value: number }"
         },
         {
           "name": "pm-change",
-          "description": "The handle was released. `detail.value` is 0 to 100."
+          "description": "The handle was released. `detail.value` is 0 to 100.",
+          "detail": "{ value: number }"
         }
       ],
       "slots": [
@@ -4828,6 +5061,9 @@
         }
       ],
       "methods": [],
+      "types": [
+        "PmCompareEvents"
+      ],
       "examples": []
     },
     {
@@ -4960,18 +5196,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-send",
-          "description": "A message was submitted. detail: { value }. The box clears unless the event is cancelled."
+          "description": "A message was submitted. The box clears unless the event is cancelled.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-stop",
-          "description": "Stop was pressed while busy."
+          "description": "Stop was pressed while busy.",
+          "detail": "void"
         },
         {
           "name": "pm-input",
-          "description": "The text changed. detail: { value }"
+          "description": "The text changed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [
@@ -4986,6 +5226,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmComposerEvents"
+      ],
       "examples": []
     },
     {
@@ -4999,7 +5242,8 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out)."
+          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out).",
+          "inherited": true
         },
         {
           "name": "menu",
@@ -5014,10 +5258,12 @@
           "description": "Use the browser's own context menu instead."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-open",
-          "description": "The menu opened. detail: { x, y, target }"
+          "description": "The menu opened.",
+          "detail": "{ x: number; y: number; target: EventTarget | null }"
         }
       ],
       "slots": [
@@ -5029,6 +5275,9 @@
       "parts": [],
       "methods": [
         "openAt"
+      ],
+      "types": [
+        "PmContextMenuEvents"
       ],
       "examples": []
     },
@@ -5199,10 +5448,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-consent",
-          "description": "The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`."
+          "description": "The visitor chose. `detail.choice` has one boolean per category; `detail.action` is `accept`, `reject` or `save`.",
+          "detail": "{ choice: Consent; action: 'accept' | 'reject' | 'save' }"
         }
       ],
       "slots": [
@@ -5220,6 +5471,11 @@
       "methods": [
         "show",
         "reset"
+      ],
+      "types": [
+        "ConsentCategory",
+        "Consent",
+        "PmCookieConsentEvents"
       ],
       "examples": []
     },
@@ -5278,7 +5534,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md or lg (md when not set)."
         },
         {
           "name": "show-label",
@@ -5373,20 +5629,26 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-copy",
-          "description": "After a successful copy. detail: { value }"
+          "description": "After a successful copy.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-error",
-          "description": "Clipboard unavailable or denied. detail: { error }"
+          "description": "Clipboard unavailable or denied.",
+          "detail": "{ error: unknown }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "copy"
+      ],
+      "types": [
+        "PmCopyButtonEvents"
       ],
       "examples": []
     },
@@ -5417,7 +5679,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm or md (md when not set)."
         },
         {
           "name": "variant",
@@ -5515,10 +5777,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-complete",
-          "description": "The target time was reached."
+          "description": "The target time was reached.",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -5529,11 +5793,17 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmCountdownEvents"
+      ],
       "examples": []
     },
     {
       "tag": "pm-data-table",
       "className": "PmDataTable",
+      "typeParameters": [
+        "R"
+      ],
       "module": "@prismora/elements/data-table",
       "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
       "formAssociated": false,
@@ -5833,50 +6103,90 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "selected",
+          "description": "Selected row keys."
+        },
+        {
+          "name": "sorts",
+          "description": "Sort levels, first wins."
+        },
+        {
+          "name": "filters",
+          "description": "Column filters by key."
+        },
+        {
+          "name": "renderDetail"
+        },
+        {
+          "name": "strings",
+          "description": "Override UI text (see DATA_TABLE_STRINGS)."
+        },
+        {
+          "name": "loader",
+          "description": "Your own server loader (takes precedence over `src`). Implies `manual`."
+        },
+        {
+          "name": "mapRow",
+          "description": "Turn one server row into the row object the columns read."
+        }
+      ],
       "events": [
         {
           "name": "pm-sort",
-          "description": "detail: { key, direction, sorts }"
+          "description": "The sort order changed. `detail.sorts` is the whole sort order.",
+          "detail": "{ key: string; direction: SortDirection | undefined; sorts: SortState[] }"
         },
         {
           "name": "pm-filter",
-          "description": "Search or column filters changed. detail: { filter, filters }"
+          "description": "Search or column filters changed.",
+          "detail": "{ filter: string; filters: Record<string, string> }"
         },
         {
           "name": "pm-selection-change",
-          "description": "detail: { keys, rows }"
+          "description": "The selected rows changed.",
+          "detail": "{ keys: string[]; rows: R[] }"
         },
         {
           "name": "pm-page",
-          "description": "detail: { page, pageSize }"
+          "description": "The page or the page size changed.",
+          "detail": "{ page: number; pageSize: number }"
         },
         {
           "name": "pm-row-click",
-          "description": "detail: { row, key }"
+          "description": "A row was clicked (with `row-clickable`).",
+          "detail": "{ row: R; key: string }"
         },
         {
           "name": "pm-expand",
-          "description": "detail: { row, key, expanded }"
+          "description": "A row's detail was opened or closed.",
+          "detail": "{ row: R | undefined; key: string; expanded: boolean }"
         },
         {
           "name": "pm-cell-edit",
-          "description": "Cancelable (call preventDefault to reject). detail: { row, key, value, previous }"
+          "description": "A cell was edited. Cancelable (call preventDefault to reject).",
+          "detail": "{ row: R; key: string; value: unknown; previous: unknown }"
         },
         {
           "name": "pm-state-change",
-          "description": "Column layout, sort or filters changed. detail: DataTableState"
+          "description": "Column layout, sort or filters changed.",
+          "detail": "DataTableState"
         },
         {
           "name": "pm-load",
-          "description": "Server rows arrived. detail: { query, rows, total }"
+          "description": "Server rows arrived.",
+          "detail": "{ query: DataTableQuery; rows: R[]; total: number | undefined }"
         },
         {
           "name": "pm-load-error",
-          "description": "A server request failed. detail: { query, error }"
+          "description": "A server request failed.",
+          "detail": "{ query: DataTableQuery; error: unknown }"
         },
         {
           "name": "pm-end-reached",
-          "description": "Scrolled near the bottom (load more rows). detail: { rows }"
+          "description": "Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.",
+          "detail": "{ rows: number }"
         }
       ],
       "slots": [
@@ -5903,6 +6213,18 @@
         "toCsv",
         "exportCsv"
       ],
+      "types": [
+        "DataTableLoader",
+        "PmDataTableEvents",
+        "Row",
+        "SortState",
+        "SortDirection",
+        "DataTableColumn",
+        "DataTableQuery",
+        "DataTableResult",
+        "DataTableState",
+        "DataTableStrings"
+      ],
       "examples": []
     },
     {
@@ -5916,7 +6238,8 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out)."
+          "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
+          "inherited": true
         },
         {
           "name": "min",
@@ -6121,14 +6444,16 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "isDateDisabled"
+        }
+      ],
       "events": [
         {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
-        },
-        {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -6140,6 +6465,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmDatePickerEvents"
       ],
       "examples": []
     },
@@ -6236,6 +6564,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -6249,6 +6578,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -6366,6 +6696,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -6375,6 +6706,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -6387,8 +6719,9 @@
         {
           "name": "mobile",
           "property": "mobile",
-          "type": "string",
-          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`."
+          "type": "boolean",
+          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`.",
+          "inherited": true
         },
         {
           "name": "open",
@@ -6419,7 +6752,7 @@
             "lg",
             "full"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md, lg or full (md when not set)."
         },
         {
           "name": "dismiss",
@@ -6524,14 +6857,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-open",
-          "description": "Opened."
+          "description": "Opened.",
+          "detail": "void"
         },
         {
           "name": "pm-close",
-          "description": "Closed. detail: { returnValue }"
+          "description": "Closed.",
+          "detail": "{ returnValue: string }"
         }
       ],
       "slots": [
@@ -6548,11 +6884,30 @@
         {
           "name": "dialog",
           "description": "The native `<dialog>` box (size, padding, background)."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        },
+        {
+          "name": "close",
+          "description": "The close button."
+        },
+        {
+          "name": "body",
+          "description": "The body: the part that scrolls."
+        },
+        {
+          "name": "footer",
+          "description": "The footer."
         }
       ],
       "methods": [
         "show",
         "close"
+      ],
+      "types": [
+        "PmDialogEvents"
       ],
       "examples": []
     },
@@ -6654,6 +7009,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -6663,6 +7019,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -6688,8 +7045,9 @@
         {
           "name": "mobile",
           "property": "mobile",
-          "type": "string",
-          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`."
+          "type": "boolean",
+          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`.",
+          "inherited": true
         },
         {
           "name": "open",
@@ -6720,7 +7078,7 @@
             "lg",
             "full"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md, lg or full (md when not set)."
         },
         {
           "name": "dismiss",
@@ -6825,14 +7183,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-open",
-          "description": "Opened."
+          "description": "Opened.",
+          "detail": "void"
         },
         {
           "name": "pm-close",
-          "description": "Closed. detail: { returnValue }"
+          "description": "Closed.",
+          "detail": "{ returnValue: string }"
         }
       ],
       "slots": [
@@ -6849,11 +7210,30 @@
         {
           "name": "dialog",
           "description": "The native `<dialog>` box (size, padding, background)."
+        },
+        {
+          "name": "title",
+          "description": "The heading."
+        },
+        {
+          "name": "close",
+          "description": "The close button."
+        },
+        {
+          "name": "body",
+          "description": "The body: the part that scrolls."
+        },
+        {
+          "name": "footer",
+          "description": "The footer."
         }
       ],
       "methods": [
         "show",
         "close"
+      ],
+      "types": [
+        "PmDialogEvents"
       ],
       "examples": []
     },
@@ -6931,14 +7311,17 @@
           "description": "Form field name."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "The content changed. detail: { value, text }"
+          "description": "The content changed.",
+          "detail": "{ value: string; text: string }"
         },
         {
           "name": "pm-change",
-          "description": "The content changed and the editor lost focus. detail: { value, text }"
+          "description": "The content changed and the editor lost focus.",
+          "detail": "{ value: string; text: string }"
         }
       ],
       "slots": [],
@@ -6947,6 +7330,9 @@
         "checkValidity",
         "reportValidity",
         "focus"
+      ],
+      "types": [
+        "PmEditorEvents"
       ],
       "examples": []
     },
@@ -7068,6 +7454,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -7081,6 +7468,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -7148,7 +7536,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm or md (md when not set)."
         },
         {
           "name": "variant",
@@ -7241,10 +7629,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-toggle",
-          "description": "The speed dial opened or closed. `detail.open`."
+          "description": "The speed dial opened or closed.",
+          "detail": "{ open: boolean }"
         }
       ],
       "slots": [
@@ -7269,6 +7659,9 @@
       ],
       "methods": [
         "close"
+      ],
+      "types": [
+        "PmFabEvents"
       ],
       "examples": []
     },
@@ -7432,14 +7825,22 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "files",
+          "description": "Selected files."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
-          "description": "Files added or removed. detail: { files }"
+          "description": "Files added or removed.",
+          "detail": "{ files: File[] }"
         },
         {
           "name": "pm-reject",
-          "description": "A file was refused. detail: { file, reason: 'type' | 'size' | 'count' }"
+          "description": "A file was refused: wrong type, too large, or more files than allowed.",
+          "detail": "{ file: File; reason: 'type' | 'size' | 'count' }"
         }
       ],
       "slots": [
@@ -7455,6 +7856,9 @@
         "addFiles",
         "removeFile"
       ],
+      "types": [
+        "PmFileUploadEvents"
+      ],
       "examples": []
     },
     {
@@ -7466,25 +7870,28 @@
       "attributes": [
         {
           "name": "no-summary",
-          "property": "no-summary",
+          "property": "noSummary",
           "type": "boolean",
           "description": "Do not show the error summary; focus the first invalid field instead."
         },
         {
           "name": "summary-title",
-          "property": "summary-title",
+          "property": "summaryTitle",
           "type": "string",
-          "description": "Heading of the error summary (default \"Please fix the following\")."
+          "description": "Heading of the error summary (default \"Please fix 2 fields\", with the number of fields that have a problem)."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-invalid",
-          "description": "Submit was blocked. detail: { fields: [{ name, label, message }] }"
+          "description": "Submit was blocked. `detail.fields` lists the fields with a problem.",
+          "detail": "{ fields: { name: string; label: string; message: string }[] }"
         },
         {
           "name": "pm-submit",
-          "description": "The form is valid and was submitted. detail: { form, data, values, waitUntil }"
+          "description": "The form is valid and was submitted.",
+          "detail": "FormSubmitDetail"
         }
       ],
       "slots": [
@@ -7497,6 +7904,10 @@
       "methods": [
         "validate",
         "setErrors"
+      ],
+      "types": [
+        "FormSubmitDetail",
+        "PmFormEvents"
       ],
       "examples": []
     },
@@ -7636,10 +8047,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -7672,7 +8085,7 @@
             "lg",
             "xl"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md, lg or xl (md when not set)."
         },
         {
           "name": "stroke-width",
@@ -7760,6 +8173,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [
@@ -7769,6 +8183,9 @@
         }
       ],
       "methods": [],
+      "types": [
+        "IconDefinition"
+      ],
       "examples": []
     },
     {
@@ -7926,14 +8343,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-load",
-          "description": "The image loaded."
+          "description": "The image loaded.",
+          "detail": "void"
         },
         {
           "name": "pm-error",
-          "description": "The image failed to load."
+          "description": "The image failed to load.",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -7944,6 +8364,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmImageEvents"
+      ],
       "examples": []
     },
     {
@@ -8022,6 +8445,17 @@
             "lg"
           ],
           "description": "Badge size."
+        },
+        {
+          "name": "overlap",
+          "property": "overlap",
+          "type": "enum",
+          "values": [
+            "box",
+            "icon",
+            "circle"
+          ],
+          "description": "What the badge sits on: `box` hangs it off the corner, `icon` puts it on the corner of the icon inside an icon\nbutton (it stays inside the button), `circle` on the edge of a round avatar. Worked out from the wrapped\nelement when left off."
         },
         {
           "name": "tone",
@@ -8103,6 +8537,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -8117,6 +8552,7 @@
         }
       ],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -8246,14 +8682,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "A new value was saved. detail: { value, previous }"
+          "description": "A new value was saved.",
+          "detail": "{ value: string; previous: string }"
         },
         {
           "name": "pm-cancel",
-          "description": "Editing was cancelled. detail: { value }"
+          "description": "Editing was cancelled.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -8271,6 +8710,9 @@
         "edit",
         "save",
         "cancel"
+      ],
+      "types": [
+        "PmInlineEditEvents"
       ],
       "examples": []
     },
@@ -8540,18 +8982,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-clear",
-          "description": "The clear button was pressed."
+          "description": "The clear button was pressed.",
+          "detail": "void"
         },
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [
@@ -8579,6 +9025,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmInputEvents"
       ],
       "examples": []
     },
@@ -8717,18 +9166,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-move",
-          "description": "A card was dropped in a new place (cancelable). `detail`: `{ id, item, from, to, items }`."
+          "description": "A card was dropped in a new place (cancelable).",
+          "detail": "KanbanMove"
         },
         {
           "name": "pm-select",
-          "description": "A card was opened. `detail`: `{ id, item }`."
+          "description": "A card was opened.",
+          "detail": "{ id: string; item: KanbanItem }"
         },
         {
           "name": "pm-add",
-          "description": "The add button of a column was pressed (with `addable`). `detail.column`."
+          "description": "The add button of a column was pressed (with `addable`).",
+          "detail": "{ column: string }"
         }
       ],
       "slots": [],
@@ -8749,6 +9202,12 @@
       "methods": [
         "move"
       ],
+      "types": [
+        "KanbanColumn",
+        "KanbanItem",
+        "KanbanMove",
+        "PmKanbanEvents"
+      ],
       "examples": []
     },
     {
@@ -8767,7 +9226,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "tone",
@@ -8849,6 +9308,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -8858,6 +9318,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -8967,6 +9428,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -8976,6 +9438,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmListItemEvents"
+      ],
       "examples": []
     },
     {
@@ -9132,14 +9597,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-swipe",
-          "description": "The row opened to a side (or closed: side is null). detail: { side }"
+          "description": "The row opened to a side (or closed: `detail.side` is null).",
+          "detail": "{ side: 'start' | 'end' | null }"
         },
         {
           "name": "pm-select",
-          "description": "An interactive row was activated. detail: { value }"
+          "description": "An interactive row was activated.",
+          "detail": "{ value: string | undefined }"
         }
       ],
       "slots": [
@@ -9167,6 +9635,9 @@
       "parts": [],
       "methods": [
         "close"
+      ],
+      "types": [
+        "PmListItemEvents"
       ],
       "examples": []
     },
@@ -9320,6 +9791,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -9342,6 +9814,7 @@
         "play",
         "refresh"
       ],
+      "types": [],
       "examples": []
     },
     {
@@ -9355,13 +9828,16 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out)."
+          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out).",
+          "inherited": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-select",
-          "description": "detail: { item, checked? } (`checked` for checkbox and radio items)"
+          "description": "An item was chosen. `detail.checked` is there for checkbox and radio items.",
+          "detail": "{ item: HTMLElement; checked?: boolean }"
         }
       ],
       "slots": [
@@ -9372,6 +9848,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmMenuEvents"
+      ],
       "examples": []
     },
     {
@@ -9388,6 +9867,7 @@
           "description": "Accessible name of the bar."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -9397,6 +9877,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -9466,7 +9947,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "segments",
@@ -9560,6 +10041,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -9569,6 +10051,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -9581,8 +10064,9 @@
         {
           "name": "mobile",
           "property": "mobile",
-          "type": "string",
-          "description": "Native mobile patterns on phones (inherits from ancestors; `mobile=\"false\"` opts out)."
+          "type": "boolean",
+          "description": "Native mobile patterns on phones (inherits from ancestors; `mobile=\"false\"` opts out).",
+          "inherited": true
         },
         {
           "name": "label",
@@ -9720,6 +10204,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -9730,6 +10215,10 @@
       "parts": [],
       "methods": [
         "syncCurrent"
+      ],
+      "types": [
+        "NavPresentation",
+        "PmNavItemEvents"
       ],
       "examples": []
     },
@@ -9826,6 +10315,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -9835,6 +10325,10 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "NavPresentation",
+        "PmNavItemEvents"
+      ],
       "examples": []
     },
     {
@@ -9988,10 +10482,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-toggle",
-          "description": "A parent opened or closed. detail: { expanded }"
+          "description": "A parent opened or closed.",
+          "detail": "{ expanded: boolean }"
         }
       ],
       "slots": [
@@ -10011,6 +10507,10 @@
       "parts": [],
       "methods": [
         "activate"
+      ],
+      "types": [
+        "NavPresentation",
+        "PmNavItemEvents"
       ],
       "examples": []
     },
@@ -10205,14 +10705,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -10228,6 +10731,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmFormControlEvents"
       ],
       "examples": []
     },
@@ -10400,16 +10906,21 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Page changed. detail: { page }"
+          "description": "Page changed.",
+          "detail": "{ page: number }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "goTo"
+      ],
+      "types": [
+        "PmPaginationEvents"
       ],
       "examples": []
     },
@@ -10602,14 +11113,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "While typing. `detail.value` (international), `detail.country` and `detail.national`."
+          "description": "While typing. `detail.value` (international), `detail.country` and `detail.national`.",
+          "detail": "{ value: string; country: string; national: string }"
         },
         {
           "name": "pm-change",
-          "description": "The number or the country was committed. Same detail."
+          "description": "The number or the country was committed. Same detail.",
+          "detail": "{ value: string; country: string; national: string }"
         }
       ],
       "slots": [],
@@ -10628,6 +11142,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmPhoneInputEvents"
       ],
       "examples": []
     },
@@ -10821,18 +11338,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-complete",
-          "description": "Every box is filled. detail: { value }"
+          "description": "Every box is filled.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -10842,6 +11363,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmPinInputEvents"
       ],
       "examples": []
     },
@@ -10878,7 +11402,7 @@
             "start",
             "end"
           ],
-          "description": "Side of the trigger it opens on (default bottom); flips when there is no room."
+          "description": "Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`)."
         },
         {
           "name": "popover",
@@ -10891,15 +11415,17 @@
           "description": "Light-dismiss behaviour (default auto)."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
           "name": "",
-          "description": "Panel content."
+          "description": "Panel content: anything, or a `<header>`, a `.pm-popover-body` and a `<footer>`."
         }
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -10937,7 +11463,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "variant",
@@ -11043,10 +11569,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -11164,10 +11692,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-refresh",
-          "description": "The user pulled to refresh. detail: { waitUntil(promise) }"
+          "description": "The user pulled to refresh. Pass your work to `detail.waitUntil(promise)`: the spinner stays until it settles.",
+          "detail": "PullRefreshDetail"
         }
       ],
       "slots": [
@@ -11184,6 +11714,10 @@
       ],
       "methods": [
         "refresh"
+      ],
+      "types": [
+        "PullRefreshDetail",
+        "PmPullRefreshEvents"
       ],
       "examples": []
     },
@@ -11216,8 +11750,13 @@
         {
           "name": "error-correction",
           "property": "errorCorrection",
-          "type": "json",
-          "tsType": "QrLevel",
+          "type": "enum",
+          "values": [
+            "L",
+            "M",
+            "Q",
+            "H"
+          ],
           "default": "M",
           "description": "How much damage the code survives: L (7%), M (15%, default), Q (25%) or H (30%). Higher levels hold less text."
         },
@@ -11308,6 +11847,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -11319,6 +11859,7 @@
       "methods": [
         "toSvg"
       ],
+      "types": [],
       "examples": []
     },
     {
@@ -11347,6 +11888,7 @@
           "description": "Disable this choice."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -11356,6 +11898,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmRadioGroupEvents"
+      ],
       "examples": []
     },
     {
@@ -11538,14 +12083,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
-        },
-        {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -11555,6 +12098,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmRadioGroupEvents"
       ],
       "examples": []
     },
@@ -11735,19 +12281,25 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "While dragging. detail: { value, low, high }"
+          "description": "While dragging.",
+          "detail": "{ value: string; low: number; high: number }"
         },
         {
           "name": "pm-change",
-          "description": "When committed. detail: { value, low, high }"
+          "description": "When committed.",
+          "detail": "{ value: string; low: number; high: number }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmRangeSliderEvents"
+      ],
       "examples": []
     },
     {
@@ -11793,7 +12345,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "readonly",
@@ -11915,15 +12467,20 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Value changed. detail: { value }"
+          "description": "Value changed.",
+          "detail": "{ value: number }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmRatingEvents"
+      ],
       "examples": []
     },
     {
@@ -11978,7 +12535,7 @@
             "medium",
             "short"
           ],
-          "description": "Date format of the full timestamp in the tooltip (Intl dateStyle)."
+          "description": "How the date is written with `format=\"datetime\"` (Intl dateStyle, default medium)."
         },
         {
           "name": "time-style",
@@ -11990,7 +12547,7 @@
             "medium",
             "short"
           ],
-          "description": "Time format of the full timestamp in the tooltip (Intl timeStyle)."
+          "description": "How the time is written with `format=\"datetime\"` (Intl timeStyle; no time when left off)."
         },
         {
           "name": "tone",
@@ -12072,10 +12629,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -12207,6 +12766,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -12230,9 +12790,18 @@
         {
           "name": "icon",
           "description": "The icon circle."
+        },
+        {
+          "name": "actions",
+          "description": "The row of actions (drawn only when there are any)."
+        },
+        {
+          "name": "extra",
+          "description": "The details under the actions (drawn only when there are any)."
         }
       ],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -12394,18 +12963,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-event-click",
-          "description": "An event was activated. detail: { event }"
+          "description": "An event was activated.",
+          "detail": "{ event: SchedulerEvent }"
         },
         {
           "name": "pm-slot-click",
-          "description": "An empty time was clicked, or a day's Add button was used. detail: { start, end } (ISO date-times, local)"
+          "description": "An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times.",
+          "detail": "{ start: string; end: string }"
         },
         {
           "name": "pm-navigate",
-          "description": "The shown period or view changed. detail: { date, view, from, to }"
+          "description": "The shown period or view changed.",
+          "detail": "{ date: string | undefined; view: 'week' | 'day'; from: string; to: string }"
         }
       ],
       "slots": [],
@@ -12430,6 +13003,10 @@
       "methods": [
         "step",
         "today"
+      ],
+      "types": [
+        "SchedulerEvent",
+        "PmSchedulerEvents"
       ],
       "examples": []
     },
@@ -12540,6 +13117,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -12549,6 +13127,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmSegmentedEvents"
+      ],
       "examples": []
     },
     {
@@ -12604,7 +13185,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "full",
@@ -12700,10 +13281,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Selection changed. detail: { value }"
+          "description": "Selection changed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [
@@ -12714,6 +13297,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmSegmentedEvents"
+      ],
       "examples": []
     },
     {
@@ -12924,22 +13510,36 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "loader",
+          "description": "Your own options loader (takes precedence over `src`): `async ({ signal }) => items`."
+        },
+        {
+          "name": "mapOption",
+          "description": "Turn one server item into an option."
+        }
+      ],
       "events": [
         {
           "name": "pm-load",
-          "description": "Options arrived from the server. detail: { options }"
+          "description": "Options arrived from the server.",
+          "detail": "{ options: (SelectOption & { group?: string })[] }"
         },
         {
           "name": "pm-load-error",
-          "description": "Loading options failed. detail: { error }"
+          "description": "Loading options failed.",
+          "detail": "{ error: unknown }"
         },
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -12950,6 +13550,10 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "SelectOption",
+        "PmSelectEvents"
       ],
       "examples": []
     },
@@ -13007,7 +13611,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: xs, sm, md or lg (md when not set)."
         },
         {
           "name": "icon-only",
@@ -13103,14 +13707,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-share",
-          "description": "Shared or copied. detail: { url, method: 'share' | 'copy' }"
+          "description": "Shared or copied.",
+          "detail": "{ url: string; method: 'share' | 'copy' }"
         },
         {
           "name": "pm-error",
-          "description": "Sharing and copying both failed. detail: { error }"
+          "description": "Sharing and copying both failed.",
+          "detail": "{ error: unknown }"
         }
       ],
       "slots": [],
@@ -13122,6 +13729,9 @@
       ],
       "methods": [
         "share"
+      ],
+      "types": [
+        "PmShareButtonEvents"
       ],
       "examples": []
     },
@@ -13271,10 +13881,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "A stroke was finished or the pad was cleared. detail: { empty }"
+          "description": "A stroke was finished or the pad was cleared.",
+          "detail": "{ empty: boolean }"
         }
       ],
       "slots": [],
@@ -13282,6 +13894,9 @@
       "methods": [
         "clear",
         "toDataURL"
+      ],
+      "types": [
+        "PmSignatureEvents"
       ],
       "examples": []
     },
@@ -13402,10 +14017,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -13614,14 +14231,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -13631,6 +14251,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmFormControlEvents"
       ],
       "examples": []
     },
@@ -13654,10 +14277,12 @@
           "description": "Turn reordering off."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-reorder",
-          "description": "Order changed. detail: { order, from, to }"
+          "description": "Order changed.",
+          "detail": "{ order: string[]; from: number; to: number }"
         }
       ],
       "slots": [
@@ -13668,6 +14293,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmSortableEvents"
+      ],
       "examples": []
     },
     {
@@ -13782,10 +14410,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -13811,7 +14441,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "tone",
@@ -13893,10 +14523,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -14031,10 +14663,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-resize",
-          "description": "Position changed. detail: { position } (percent of the first pane)"
+          "description": "Position changed. `detail.position` is the percent of the first pane.",
+          "detail": "{ position: number }"
         }
       ],
       "slots": [
@@ -14049,6 +14683,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmSplitterEvents"
+      ],
       "examples": []
     },
     {
@@ -14114,7 +14751,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "tone",
@@ -14196,6 +14833,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -14209,6 +14847,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -14234,7 +14873,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "label",
@@ -14322,6 +14961,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -14336,6 +14976,7 @@
         }
       ],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -14462,6 +15103,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -14471,6 +15113,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmStepsEvents"
+      ],
       "examples": []
     },
     {
@@ -14592,10 +15237,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "A step was chosen (only with `clickable`). detail: { index }"
+          "description": "A step was chosen (only with `clickable`).",
+          "detail": "{ index: number }"
         }
       ],
       "slots": [
@@ -14606,6 +15253,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmStepsEvents"
+      ],
       "examples": []
     },
     {
@@ -14781,14 +15431,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "When toggled. detail: { checked, value }"
-        },
-        {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "When toggled.",
+          "detail": "{ checked: boolean; value: string }"
         }
       ],
       "slots": [
@@ -14803,6 +15451,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmCheckboxEvents"
       ],
       "examples": []
     },
@@ -14839,17 +15490,18 @@
         },
         {
           "name": "show-zero",
-          "property": "show-zero",
+          "property": "showZero",
           "type": "boolean",
           "description": "Keep the count badge at 0."
         },
         {
           "name": "count-label",
-          "property": "count-label",
+          "property": "countLabel",
           "type": "string",
           "description": "What the count means for screen readers; `{count}` is filled in (\"{count} unread\")."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -14859,6 +15511,9 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmTabsEvents"
+      ],
       "examples": []
     },
     {
@@ -14868,6 +15523,7 @@
       "description": "Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported.",
       "formAssociated": false,
       "attributes": [],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -14877,11 +15533,17 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmTabsEvents"
+      ],
       "examples": []
     },
     {
       "tag": "pm-table",
       "className": "PmTable",
+      "typeParameters": [
+        "R"
+      ],
       "module": "@prismora/elements/table",
       "description": "Basic table: columns and rows in, an accessible table out.\n\nSortable columns (natural, locale-aware), Intl formatting by column `type`, sticky header, striped/hover rows,\nloading skeleton, empty state, and labelled cards in narrow containers. About a third the size of\n`<pm-data-table>`; use that for search, filters, selection, paging, pinned/resizable columns, grouping and\nediting. For zero JS, style a plain `<table class=\"pm-table\">`.\n\nCell content, first match wins: `render(row)` (text, DOM node or Lit template) → a light-DOM `<template\ndata-cell=\"key\">` with `{{field}}` placeholders (values are escaped; also `{{value}}`, `{{text}}`) →\n`format(value, row)` → Intl formatting by `type` (number, currency, percent, bytes, date, datetime, time, boolean)\nwith `formatOptions`, `prefix`/`suffix` → the plain value (arrays joined, objects as JSON). Headers:\n`renderHeader(col)` → `<template data-header=\"key\">` → `label` (always the accessible name). `cellClass`,\n`headerClass` and `wrap` style columns.",
       "formAssociated": false,
@@ -15052,14 +15714,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-sort",
-          "description": "detail: { key, direction }"
+          "description": "The sort order changed. `detail.direction` is not set when the sort was removed.",
+          "detail": "{ key: string; direction: SortState['direction'] | undefined }"
         },
         {
           "name": "pm-row-click",
-          "description": "detail: { row, index }"
+          "description": "A row was clicked (with `row-clickable`).",
+          "detail": "{ row: R; index: number }"
         }
       ],
       "slots": [
@@ -15070,6 +15735,11 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmTableEvents",
+        "TableColumn",
+        "SortState"
+      ],
       "examples": []
     },
     {
@@ -15202,14 +15872,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "detail: { index }"
+          "description": "Another tab was selected.",
+          "detail": "{ index: number }"
         },
         {
           "name": "pm-close",
-          "description": "Cancelable; by default the tab and its panel are removed. detail: { index, tab }"
+          "description": "A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed.",
+          "detail": "{ index: number; tab: HTMLElement }"
         }
       ],
       "slots": [],
@@ -15217,6 +15890,9 @@
       "methods": [
         "close",
         "select"
+      ],
+      "types": [
+        "PmTabsEvents"
       ],
       "examples": []
     },
@@ -15253,7 +15929,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "removable",
@@ -15369,14 +16045,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-remove",
-          "description": "Remove button pressed (call `event.preventDefault()` to keep the tag). detail: { value }"
+          "description": "Remove button pressed (call `event.preventDefault()` to keep the tag).",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "Filter chip toggled. detail: { selected, value }"
+          "description": "Filter chip toggled.",
+          "detail": "{ selected: boolean; value: string }"
         }
       ],
       "slots": [
@@ -15396,6 +16075,9 @@
         }
       ],
       "methods": [],
+      "types": [
+        "PmTagEvents"
+      ],
       "examples": []
     },
     {
@@ -15594,14 +16276,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
+          "description": "On every value change while editing.",
+          "detail": "{ value: string }"
         },
         {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -15611,6 +16296,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmFormControlEvents"
       ],
       "examples": []
     },
@@ -15639,7 +16327,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm or md (md when not set)."
         },
         {
           "name": "label",
@@ -15733,15 +16421,26 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "controller",
+          "description": "A `ThemeController` to drive instead of the built-in storage."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
-          "description": "The mode changed. detail: { mode }"
+          "description": "The mode changed.",
+          "detail": "{ mode: Mode }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "ThemeSwitchController",
+        "PmThemeSwitchEvents"
+      ],
       "examples": []
     },
     {
@@ -15755,7 +16454,8 @@
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out)."
+          "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
+          "inherited": true
         },
         {
           "name": "min",
@@ -15950,14 +16650,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
-          "name": "pm-input",
-          "description": "On every value change while editing. detail: { value }"
-        },
-        {
           "name": "pm-change",
-          "description": "When the value is committed. detail: { value } Label, hint and error render inside the same shadow root as the control so ARIA ids resolve."
+          "description": "When the value is committed.",
+          "detail": "{ value: string }"
         }
       ],
       "slots": [],
@@ -15969,6 +16667,9 @@
         "reportValidity",
         "validate",
         "focus"
+      ],
+      "types": [
+        "PmTimePickerEvents"
       ],
       "examples": []
     },
@@ -16065,6 +16766,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -16074,6 +16776,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -16187,6 +16890,7 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -16200,6 +16904,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -16209,6 +16914,12 @@
       "description": "Where toasts appear and how many stack. Optional: `toast()` works without it.\n\nOptional: `toast()` creates a region on demand; add `<pm-toaster>` once to choose where toasts appear and how many\nstack. Any element with `data-toast` shows a toast when clicked (no JS needed): `data-toast=\"Saved\"` or\n`data-toast='{\"title\":\"Saved\",\"tone\":\"success\"}'`. In JS use `toast()`, `toast.success()`, `toast.error()`,\n`toast.promise()` and `toast.dismiss()` from `@prismora/elements/toast`. On phones toasts are centred and full\nwidth (top or bottom, following `position`) unless `keep-position` is set.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the region (default \"Notifications\")."
+        },
         {
           "name": "position",
           "property": "position",
@@ -16231,23 +16942,19 @@
         },
         {
           "name": "keep-position",
-          "property": "keep-position",
+          "property": "keepPosition",
           "type": "boolean",
           "description": "Keep `position` on phones instead of centring."
-        },
-        {
-          "name": "label",
-          "property": "label",
-          "type": "string",
-          "description": "Accessible name of the region (default \"Notifications\")."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [],
       "parts": [],
       "methods": [
         "show"
       ],
+      "types": [],
       "examples": []
     },
     {
@@ -16293,7 +17000,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "variant",
@@ -16386,10 +17093,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Standalone toggle changed. detail: { pressed }"
+          "description": "Standalone toggle changed.",
+          "detail": "{ pressed: boolean }"
         }
       ],
       "slots": [
@@ -16400,6 +17109,10 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmToggleGroupEvents",
+        "PmToggleEvents"
+      ],
       "examples": []
     },
     {
@@ -16463,7 +17176,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "variant",
@@ -16573,10 +17286,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "Pressed toggles changed. detail: { value, values }"
+          "description": "Pressed toggles changed. `detail.value` is `detail.values` joined with commas.",
+          "detail": "{ value: string; values: string[] }"
         }
       ],
       "slots": [
@@ -16587,6 +17302,10 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [
+        "PmToggleGroupEvents",
+        "PmToggleEvents"
+      ],
       "examples": []
     },
     {
@@ -16613,6 +17332,7 @@
           "description": "Arrow-key direction and layout."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -16622,6 +17342,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -16638,6 +17359,7 @@
           "description": "id of the trigger element."
         }
       ],
+      "properties": [],
       "events": [],
       "slots": [
         {
@@ -16647,6 +17369,7 @@
       ],
       "parts": [],
       "methods": [],
+      "types": [],
       "examples": []
     },
     {
@@ -16659,7 +17382,8 @@
         {
           "name": "steps",
           "property": "steps",
-          "type": "string",
+          "type": "json",
+          "tsType": "TourStep[]",
           "description": "JSON array of `{ target, title, text }` (also a property)."
         },
         {
@@ -16669,18 +17393,22 @@
           "description": "Accessible name of the tour (default \"Tour\")."
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-step",
-          "description": "A step is shown. detail: { index, step }"
+          "description": "A step is shown.",
+          "detail": "{ index: number; step: TourStep }"
         },
         {
           "name": "pm-finish",
-          "description": "The last step was completed. detail: { index }"
+          "description": "The last step was completed.",
+          "detail": "{ index: number }"
         },
         {
           "name": "pm-skip",
-          "description": "The tour was closed early. detail: { index }"
+          "description": "The tour was closed early.",
+          "detail": "{ index: number }"
         }
       ],
       "slots": [],
@@ -16691,6 +17419,10 @@
         "back",
         "finish",
         "skip"
+      ],
+      "types": [
+        "TourStep",
+        "PmTourEvents"
       ],
       "examples": []
     },
@@ -16863,16 +17595,22 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed. detail: { value }"
+          "description": "The selection changed.",
+          "detail": "{ value: string[] }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "move"
+      ],
+      "types": [
+        "TransferOption",
+        "PmTransferEvents"
       ],
       "examples": []
     },
@@ -17039,22 +17777,36 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "loader",
+          "description": "Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`."
+        },
+        {
+          "name": "mapItem",
+          "description": "Turn one server item into tree item data."
+        }
+      ],
       "events": [
         {
           "name": "pm-select",
-          "description": "An item was selected. detail: { value, item }"
+          "description": "An item was selected.",
+          "detail": "{ value: string; item: PmTreeItem }"
         },
         {
           "name": "pm-check",
-          "description": "Checkboxes changed. detail: { values, item, checked }"
+          "description": "Checkboxes changed.",
+          "detail": "{ values: string[]; item: PmTreeItem; checked: boolean }"
         },
         {
           "name": "pm-load",
-          "description": "A `lazy` item was expanded for the first time; append its children (done for you with `src` / `loader`). detail: { item, value }"
+          "description": "A `lazy` item was expanded for the first time; append its children (done for you with `src` / `loader`).",
+          "detail": "{ item: PmTreeItem; value: string }"
         },
         {
           "name": "pm-load-error",
-          "description": "Loading children failed. detail: { item, value, error }"
+          "description": "Loading children failed.",
+          "detail": "{ item: PmTreeItem; value: string; error: unknown }"
         }
       ],
       "slots": [
@@ -17069,6 +17821,11 @@
         "appendItems",
         "visibleItems",
         "select"
+      ],
+      "types": [
+        "TreeItemData",
+        "PmTreeEvents",
+        "PmTreeItemEvents"
       ],
       "examples": []
     },
@@ -17226,10 +17983,12 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-toggle",
-          "description": "Branch expanded or collapsed. detail: { expanded }"
+          "description": "Branch expanded or collapsed.",
+          "detail": "{ expanded: boolean }"
         }
       ],
       "slots": [
@@ -17250,6 +18009,11 @@
       "methods": [
         "childItems",
         "toggle"
+      ],
+      "types": [
+        "TreeItemData",
+        "PmTreeEvents",
+        "PmTreeItemEvents"
       ],
       "examples": []
     },
@@ -17331,7 +18095,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: xs, sm, md (default), lg or xl."
+          "description": "Size: sm, md or lg (md when not set)."
         },
         {
           "name": "required",
@@ -17441,15 +18205,21 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed. detail: { value } (a string, or an array of strings when `multiple`)"
+          "description": "The selection changed. `detail.value` is a string, or an array of strings with `multiple`.",
+          "detail": "{ value: string | string[] }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
+      "types": [
+        "TreeOption",
+        "PmTreeSelectEvents"
+      ],
       "examples": []
     },
     {
@@ -17595,14 +18365,17 @@
           "context": true
         }
       ],
+      "properties": [],
       "events": [
         {
           "name": "pm-change",
-          "description": "A phrase was typed in full. `detail.index` and `detail.word`."
+          "description": "A phrase was typed in full.",
+          "detail": "{ index: number; word: string | undefined }"
         },
         {
           "name": "pm-finish",
-          "description": "With `once`: the last phrase was typed."
+          "description": "With `once`: the last phrase was typed.",
+          "detail": "void"
         }
       ],
       "slots": [],
@@ -17615,6 +18388,9 @@
       "methods": [
         "stop",
         "play"
+      ],
+      "types": [
+        "PmTypewriterEvents"
       ],
       "examples": []
     },
@@ -17746,20 +18522,31 @@
           "context": true
         }
       ],
+      "properties": [
+        {
+          "name": "renderItem",
+          "description": "Returns a row's content: a string of trusted HTML or a Lit template. Property only."
+        }
+      ],
       "events": [
         {
           "name": "pm-end",
-          "description": "The end of the list is in view (load more here). detail: { count }"
+          "description": "The end of the list is in view (load more here). `detail.count` is how many items there are.",
+          "detail": "{ count: number }"
         },
         {
           "name": "pm-select",
-          "description": "A row was activated by click or Enter. detail: { item, index }"
+          "description": "A row was activated by click or Enter.",
+          "detail": "{ item: unknown; index: number }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "scrollToIndex"
+      ],
+      "types": [
+        "PmVirtualListEvents"
       ],
       "examples": []
     }

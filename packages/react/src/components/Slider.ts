@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmSlider } from '@prismora/elements/slider';
 import { createComponent } from '../create-component';
 
@@ -16,7 +17,7 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   /** Show the current value next to the control. */
   showValue?: boolean;
   /** Ticks: numbers or `{ value, label }`. */
-  marks?: unknown[];
+  marks?: NonNullable<PmSlider['marks']>;
   /** Unit after the value, e.g. "%", "px", "kg". */
   unit?: string;
   /** Locale for number formatting. */
@@ -49,8 +50,8 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmSlider, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmSlider, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const Slider = /* @__PURE__ */ createComponent<PmSlider, SliderProps>('pm-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/slider'), 'showValue hideLabel');

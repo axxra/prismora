@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmMenu } from '@prismora/elements/menu';
 import { createComponent } from '../create-component';
 
@@ -9,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
   mobile?: boolean;
-  onPmSelect?: (event: CustomEvent) => void;
+  onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
 export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'));

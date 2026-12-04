@@ -65,9 +65,9 @@
 
 <style>
   .report { display: grid; gap: var(--pm-space-3); }
-  .scroll { max-block-size: 22rem; overflow: auto; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-md); }
+  .scroll { max-block-size: 22rem; overflow: auto; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
   table { inline-size: 100%; border-collapse: collapse; font-size: var(--pm-font-size-sm); }
-  th { position: sticky; inset-block-start: 0; background: var(--pm-color-bg-surface); text-align: start; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-  :is(th, td) { padding: .4rem .6rem; border-block-end: 1px solid var(--pm-color-border); }
-  .sample { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 1.6rem; border-radius: var(--pm-radius-xs); font-weight: 700; border: 1px solid var(--pm-color-border); }
+  th { position: sticky; inset-block-start: 0; background: var(--pm-sf-opaque); text-align: start; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+  :is(th, td) { padding: .4rem .6rem; border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  .sample { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 1.6rem; border-radius: var(--pm-radius-xs); font-weight: 700; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 </style>

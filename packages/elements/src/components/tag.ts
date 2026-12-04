@@ -3,17 +3,22 @@ import { PmElement, defineElement } from '../base';
 import tagCss from '../styles/tag';
 import { namedIcon } from '../named-icon';
 
+export interface PmTagEvents {
+  'pm-remove': { value: string };
+  'pm-change': { selected: boolean; value: string };
+}
+
 /**
  * Tag / chip. Static label, removable token, or toggleable filter chip (`selectable`).
  * @tag pm-tag
  * @slot - Label.
  * @slot start - Leading icon or avatar.
- * @fires pm-remove - Remove button pressed (call `event.preventDefault()` to keep the tag). detail: { value }
- * @fires pm-change - Filter chip toggled. detail: { selected, value }
+ * @fires pm-remove - Remove button pressed (call `event.preventDefault()` to keep the tag).
+ * @fires pm-change - Filter chip toggled.
  * @csspart base - The tag.
  * @example <pm-tag tone="success" removable>Design</pm-tag>
  */
-export class PmTag extends PmElement {
+export class PmTag extends PmElement<PmTagEvents> {
   static override componentName = 'tag';
   static override styles = [...PmElement.styles, tagCss, css`:host { display: inline-flex; vertical-align: middle; max-inline-size: 100%; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true },
@@ -74,3 +79,9 @@ export class PmTag extends PmElement {
 }
 
 defineElement('pm-tag', PmTag);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tag': PmTag;
+  }
+}

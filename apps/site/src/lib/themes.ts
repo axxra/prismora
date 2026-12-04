@@ -1,11 +1,17 @@
-import type { ThemeConfig } from '@prismora/theme';
+import type { Surface, ThemeConfig } from '@prismora/theme';
+
+/**
+ * The surface the site is drawn on until a visitor picks another in Display settings. Everything that needs to
+ * know reads it here: the site's stylesheet, the settings panel, the previews.
+ */
+export const SITE_SURFACE = 'neumorphic' satisfies Surface;
 
 /** The site's own theme: the default seed plus showcase themes selectable in the header. */
 export const SITE_THEME: ThemeConfig = {
   name: 'prismora-site',
   seed: '#7c5cff',
   harmony: 'analogous',
-  surface: 'flat',
+  surface: SITE_SURFACE,
   themes: {
     ocean: { seed: '#0ea5e9', harmony: 'analogous' },
     sunset: { seed: '#f97316', harmony: 'analogous', secondary: '#e11d48' },

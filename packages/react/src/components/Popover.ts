@@ -11,7 +11,7 @@ export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   trigger?: 'click' | 'hover';
   /** id of the element that opens a hover card. */
   for?: string;
-  /** Side of the trigger it opens on (default bottom); flips when there is no room. */
+  /** Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class="pm-popover-body">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`). */
   placement?: 'bottom' | 'top' | 'start' | 'end';
   /** Light-dismiss behaviour (default auto). */
   popover?: 'auto' | 'manual';

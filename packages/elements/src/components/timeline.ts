@@ -60,3 +60,10 @@ export class PmTimelineItem extends PmElement {
 
 defineElement('pm-timeline', PmTimeline);
 defineElement('pm-timeline-item', PmTimelineItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-timeline': PmTimeline;
+    'pm-timeline-item': PmTimelineItem;
+  }
+}

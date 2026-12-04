@@ -33,8 +33,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "pm-toggle",
     ],
     "methods": [],
-    "parts": [],
-    "slots": [],
+    "parts": [
+      "base",
+      "content",
+      "summary",
+    ],
+    "slots": [
+      "",
+      "heading",
+    ],
   },
   "pm-ai-response": {
     "attributes": [
@@ -120,7 +127,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "heading: string",
       "menu-label: string",
-      "mobile: string",
+      "mobile: boolean",
       "motion: none | reduced | full",
       "nav-toggle: boolean",
       "radius: none | sharp | rounded | soft | pill",
@@ -381,6 +388,12 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "methods": [],
     "parts": [
       "base",
+      "body",
+      "description",
+      "footer",
+      "header",
+      "media",
+      "title",
     ],
     "slots": [
       "",
@@ -543,7 +556,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -581,7 +593,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -612,7 +623,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "hide-copy: boolean",
       "label: string",
-      "language: json",
+      "language: markup | js | css | shell | json | text",
       "line-numbers: boolean",
       "max-lines: number",
       "motion: none | reduced | full",
@@ -740,7 +751,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "events": [
       "pm-change",
       "pm-create",
-      "pm-input",
       "pm-load",
       "pm-load-error",
       "pm-search",
@@ -1067,7 +1077,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -1126,7 +1135,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "heading: string",
       "mobile-variant: sheet | center | fullscreen",
-      "mobile: string",
+      "mobile: boolean",
       "motion: none | reduced | full",
       "open: boolean",
       "radius: none | sharp | rounded | soft | pill",
@@ -1143,7 +1152,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "show",
     ],
     "parts": [
+      "body",
+      "close",
       "dialog",
+      "footer",
+      "title",
     ],
     "slots": [
       "",
@@ -1175,7 +1188,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "heading: string",
       "mobile-variant: sheet | center | fullscreen",
-      "mobile: string",
+      "mobile: boolean",
       "motion: none | reduced | full",
       "open: boolean",
       "radius: none | sharp | rounded | soft | pill",
@@ -1193,7 +1206,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "show",
     ],
     "parts": [
+      "body",
+      "close",
       "dialog",
+      "footer",
+      "title",
     ],
     "slots": [
       "",
@@ -1414,6 +1431,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "live: boolean",
       "max: number",
       "motion: none | reduced | full",
+      "overlap: box | icon | circle",
       "placement: top-end | top-start | bottom-end | bottom-start",
       "pulse: boolean",
       "radius: none | sharp | rounded | soft | pill",
@@ -1711,7 +1729,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "label: string",
       "max-tabs: number",
       "mobile-variant: bar | sidebar | none",
-      "mobile: string",
+      "mobile: boolean",
       "more-label: string",
       "motion: none | reduced | full",
       "presentation: list | icons | rail | top | bar",
@@ -1988,7 +2006,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "attributes": [
       "density: compact | comfortable | spacious",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
-      "error-correction: json",
+      "error-correction: L | M | Q | H",
       "label: string",
       "margin: number",
       "motion: none | reduced | full",
@@ -2043,7 +2061,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -2149,7 +2166,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "events": [],
     "methods": [],
     "parts": [
+      "actions",
       "base",
+      "extra",
       "icon",
     ],
     "slots": [
@@ -2581,7 +2600,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -2791,7 +2809,6 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
-      "pm-input",
     ],
     "methods": [
       "checkValidity",
@@ -2935,7 +2952,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   "pm-tour": {
     "attributes": [
       "label: string",
-      "steps: string",
+      "steps: json",
     ],
     "events": [
       "pm-finish",
@@ -3145,6 +3162,7 @@ exports[`public API contract package exports 1`] = `
 {
   "@prismora/color": {
     "names": [
+      "HARMONIES",
       "HARMONY_OFFSETS",
       "ROLES",
       "STATUS_SEEDS",
@@ -3288,6 +3306,7 @@ exports[`public API contract package exports 1`] = `
   },
   "@prismora/motion": {
     "names": [
+      "PRESETS",
       "VERSION",
       "animate",
       "durations",
@@ -3306,10 +3325,12 @@ exports[`public API contract package exports 1`] = `
     "names": [
       "DEFAULT_THEME",
       "EXPORT_FORMATS",
+      "MOTION_LEVELS",
       "STYLE_COLORS",
       "STYLE_CONTROLS",
       "STYLE_GROUPS",
       "SURFACES",
+      "SURFACE_TOKENS",
       "TONE_KEYS",
       "ThemeController",
       "VERSION",
@@ -3601,18 +3622,39 @@ exports[`public API contract design tokens 1`] = `
   "--pm-secondary-7",
   "--pm-secondary-8",
   "--pm-secondary-9",
+  "--pm-sf-active",
   "--pm-sf-backdrop",
   "--pm-sf-bg",
   "--pm-sf-border",
   "--pm-sf-control-bg",
   "--pm-sf-control-border",
   "--pm-sf-control-shadow",
+  "--pm-sf-float-backdrop",
+  "--pm-sf-float-bg",
+  "--pm-sf-float-shadow",
+  "--pm-sf-hover",
   "--pm-sf-image",
+  "--pm-sf-lift-1",
+  "--pm-sf-lift-2",
+  "--pm-sf-lift-3",
+  "--pm-sf-lift-4",
+  "--pm-sf-lift-5",
+  "--pm-sf-neutral",
+  "--pm-sf-opaque",
+  "--pm-sf-page",
+  "--pm-sf-page-image",
   "--pm-sf-press",
   "--pm-sf-raise",
+  "--pm-sf-raise-bg",
+  "--pm-sf-region-backdrop",
+  "--pm-sf-region-bg",
+  "--pm-sf-region-shadow",
   "--pm-sf-shadow",
   "--pm-sf-soft-mix",
   "--pm-sf-solid-image",
+  "--pm-sf-subtle",
+  "--pm-sf-well",
+  "--pm-sf-well-shadow",
   "--pm-shadow-blur",
   "--pm-shadow-color",
   "--pm-shadow-color-soft",

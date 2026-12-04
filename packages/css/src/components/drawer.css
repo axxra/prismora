@@ -4,7 +4,6 @@
   :where(.pm-drawer) {
     --_size: min(100vw, var(--pm-drawer-size, 24rem));
     margin: 0;
-    padding: calc(var(--pm-space-6) * var(--pm-density, 1));
     max-inline-size: none;
     max-block-size: none;
     inline-size: var(--_size);

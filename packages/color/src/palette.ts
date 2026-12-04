@@ -105,7 +105,9 @@ export function onSolid(solid: Oklch, target = 4.55): { fg: Oklch; solid: Oklch 
 
 export type Harmony = 'mono' | 'analogous' | 'complementary' | 'triadic' | 'split';
 
-export const HARMONY_OFFSETS: Record<Harmony, number> = {
+/** Every harmony, for option lists. */
+export const HARMONIES = ['mono', 'analogous', 'complementary', 'triadic', 'split'] as const satisfies readonly Harmony[];
+export const HARMONY_OFFSETS: Record<(typeof HARMONIES)[number], number> = {
   mono: 0,
   analogous: 35,
   complementary: 180,
@@ -127,8 +129,9 @@ export const STATUS_SEEDS = {
 } as const satisfies Record<string, Oklch>;
 
 export type StatusRole = keyof typeof STATUS_SEEDS;
-export type Role = 'accent' | 'secondary' | 'neutral' | StatusRole;
-export const ROLES: Role[] = ['accent', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'];
+/** Every colour role. The type comes from this list; `StatusRole` keeps it in step with the status seeds. */
+export const ROLES = ['accent', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'] as const satisfies readonly ('accent' | 'secondary' | 'neutral' | StatusRole)[];
+export type Role = (typeof ROLES)[number];
 
 export function harmonizeHue(statusHue: number, brandHue: number, amount = 0.12): number {
   // Limit drift so "danger" never becomes orange/purple.

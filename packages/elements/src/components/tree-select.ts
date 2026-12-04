@@ -13,6 +13,8 @@ type Row = { option: TreeOption; depth: number; parent?: TreeOption };
 
 const leaves = (o: TreeOption): string[] => (o.children?.length ? o.children.flatMap(leaves) : o.disabled ? [] : [o.value]);
 
+export interface PmTreeSelectEvents { 'pm-change': { value: string | string[] } }
+
 /**
  * Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).
  *
@@ -20,10 +22,10 @@ const leaves = (o: TreeOption): string[] => (o.children?.length ? o.children.fla
  * Down move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.
  * Form-associated: submits the value (one entry per ticked item when `multiple`).
  * @tag pm-tree-select
- * @fires pm-change - The selection changed. detail: { value } (a string, or an array of strings when `multiple`)
+ * @fires pm-change - The selection changed. `detail.value` is a string, or an array of strings with `multiple`.
  * @example <pm-tree-select label="Folder" name="folder" options='[{"value":"docs","label":"Documents","children":[{"value":"inv","label":"Invoices"}]}]'></pm-tree-select>
  */
-export class PmTreeSelect extends PmElement {
+export class PmTreeSelect extends PmElement<PmTreeSelectEvents> {
   static override componentName = 'tree-select';
   static formAssociated = true;
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
@@ -234,3 +236,9 @@ export class PmTreeSelect extends PmElement {
 }
 
 defineElement('pm-tree-select', PmTreeSelect);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-tree-select': PmTreeSelect;
+  }
+}

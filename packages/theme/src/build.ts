@@ -10,7 +10,7 @@ import {
 } from '@prismora/color';
 import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_PRESETS, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations } from '@prismora/tokens';
 import { motionDeclarations } from '@prismora/motion';
-import { DEFAULT_THEME, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
+import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, controlValue } from './controls';
 import { shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
 
@@ -47,9 +47,12 @@ function pickPalette(o: PaletteOptions): PaletteOptions {
 /** Keys of the inherited tone context (`--pm-tone-*`) consumed by every component. */
 export const TONE_KEYS = ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hover', 'soft-active', 'border', 'border-strong', 'text', 'text-strong'] as const;
 
+/** The neutral tone has no colour of its own: its soft fills are the surface's, so they show on every surface. */
+const NEUTRAL_FILLS: Partial<Record<(typeof TONE_KEYS)[number], string>> = { soft: 'var(--pm-sf-neutral)', 'soft-hover': 'var(--pm-sf-hover)', 'soft-active': 'var(--pm-sf-active)' };
+
 /** `--pm-tone-*` declarations pointing at a colour role. */
 export function toneDeclarations(role = 'accent'): string[] {
-  return TONE_KEYS.map((k) => `--pm-tone-${k}: var(--pm-color-${role}-${k});`);
+  return TONE_KEYS.map((k) => `--pm-tone-${k}: ${(role === 'neutral' && NEUTRAL_FILLS[k]) || `var(--pm-color-${role}-${k})`};`);
 }
 
 /** Resolve the root theme and every named theme into light & dark palettes. */
@@ -124,7 +127,9 @@ export function styleDeclarations(options: StyleOptions): string[] {
  */
 export const attrSelector = (attr: string) => `:root${attr}, ${attr}`;
 
-const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const;
+const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfies Record<MotionLevel, number>;
+/** Every motion level, for option lists. */
+export const MOTION_LEVELS = Object.keys(MOTION_SCALE) as MotionLevel[];
 
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
@@ -181,15 +186,16 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     const scheme = t.scheme === 'both' ? '' : `color-scheme: ${t.scheme};\n  `;
     const own = input.themes?.[t.name] ?? {};
     const style = styleDeclarations(own);
-    // A theme with style options of its own draws its surface again with them, even when the surface is the root's.
-    const sf = own.surface ?? (style.length ? config.surface ?? 'flat' : undefined);
-    const sfDecls = sf ? `\n  --pm-surface: ${sf};\n  ${surfaceDeclarations(sf).join('\n  ')}` : '';
+    // Surface tokens are worked out where they are declared, from the colours and style options there: every theme
+    // draws its surface again (its own, or the root's), or it would keep the colours of the theme around it.
+    const sf = own.surface ?? config.surface ?? 'flat';
+    const sfDecls = `\n  --pm-surface: ${sf};\n  ${surfaceDeclarations(sf).join('\n  ')}`;
     // Shadows embed --pm-shadow-color, which is theme-tinted, and the style controls: declared again so they resolve per theme.
     blocks.push(`${attrSelector(`[data-theme="${t.name}"]`)} {\n  ${scheme}${[...colorDeclarations(t), ...style, ...shadowDeclarations()].join('\n  ')}${sfDecls}\n}`);
   }
 
   if (includeSurfaces) {
-    blocks.push(surfacesCss());
+    blocks.push(surfacesCss(named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name)));
     blocks.push(presetAttributesCss());
   }
 

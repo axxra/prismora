@@ -4,6 +4,8 @@
  */
 import { html } from 'lit';
 import type { Tone } from './base';
+import { byteSize } from './byte-size';
+import { localeOf } from './locale';
 
 export type Row = Record<string, unknown>;
 export type SortDirection = 'asc' | 'desc';
@@ -49,19 +51,22 @@ export interface TableColumn<R extends Row = Row> {
   stack?: 'title' | 'hide';
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-/** Natural, case-insensitive compare; empty values sort last. */
-export function compare(a: unknown, b: unknown): number {
+// One collator per locale given: building one is slow, and a sort compares thousands of times.
+const collators = new Map<string | undefined, Intl.Collator>();
+/** Natural, case-insensitive compare in the table's `locale` (default: the browser's); empty values sort last. */
+export function compare(a: unknown, b: unknown, locale?: string): number {
   if (a == null || a === '') return b == null || b === '' ? 0 : 1;
   if (b == null || b === '') return -1;
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
-  return collator.compare(String(a), String(b));
+  let c = collators.get(locale);
+  if (!c) collators.set(locale, c = new Intl.Collator(localeOf(locale), { numeric: true, sensitivity: 'base' }));
+  return c.compare(String(a), String(b));
 }
 
-/** Sort rows by several keys (stable). */
-export function sortRows<R extends Row>(rows: R[], sorts: SortState[], columns: TableColumn<R>[], first?: (a: R, b: R) => number): R[] {
+/** Sort rows by several keys (stable), text in the order of `locale`. */
+export function sortRows<R extends Row>(rows: R[], sorts: SortState[], columns: TableColumn<R>[], first?: (a: R, b: R) => number, locale?: string): R[] {
   const getters = sorts.map((s) => {
     const c = columns.find((x) => x.key === s.key);
     return [c?.sortValue ?? ((r: R) => r[s.key]), s.direction === 'desc' ? -1 : 1] as const;
@@ -70,13 +75,14 @@ export function sortRows<R extends Row>(rows: R[], sorts: SortState[], columns: 
   return [...rows].sort((a, b) => {
     const f = first?.(a, b);
     if (f) return f;
-    for (const [get, m] of getters) { const d = compare(get(a), get(b)); if (d) return d * m; }
+    for (const [get, m] of getters) { const d = compare(get(a), get(b), locale); if (d) return d * m; }
     return 0;
   });
 }
 
 const fmtCache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
-function fmt(locale: string | undefined, type: ColumnType, currency?: string, extra?: object) {
+function fmt(given: string | undefined, type: ColumnType, currency?: string, extra?: object) {
+  const locale = localeOf(given);
   const id = `${locale}|${type}|${currency}|${extra ? JSON.stringify(extra) : ''}`;
   let f = fmtCache.get(id);
   if (!f) {
@@ -91,12 +97,6 @@ function fmt(locale: string | undefined, type: ColumnType, currency?: string, ex
   }
   return f;
 }
-const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
-function bytes(n: number, locale?: string) {
-  let i = 0;
-  while (Math.abs(n) >= 1024 && i < BYTE_UNITS.length - 1) { n /= 1024; i++; }
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: BYTE_UNITS[i], unitDisplay: 'short', maximumFractionDigits: i ? 1 : 0 }).format(n);
-}
 /** "09:30" or "09:30:15" as a Date today (for `type: 'time'`). */
 const timeOf = (v: string) => { const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if (!m) return null; const d = new Date(); d.setHours(+m[1]!, +m[2]!, +(m[3] ?? 0), 0); return d; };
 
@@ -110,7 +110,7 @@ function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown 
   if (t === 'number' || t === 'currency' || t === 'percent' || t === 'bytes') {
     const n = typeof value === 'number' ? value : Number(value);
     if (!Number.isFinite(n)) return String(value);
-    return t === 'bytes' ? bytes(n, locale) : (fmt(locale, t, col.currency, o) as Intl.NumberFormat).format(n);
+    return t === 'bytes' ? byteSize(n, localeOf(locale)) : (fmt(locale, t, col.currency, o) as Intl.NumberFormat).format(n);
   }
   if (t === 'boolean') return value ? '✓' : '—';
   if (Array.isArray(value)) return value.join(', ');
@@ -136,7 +136,7 @@ const URL_ATTRS = /^(href|src|action|formaction|xlink:href|srcdoc|poster|data)$/
  * HTML). Event-handler attributes and `javascript:` URLs are removed. Available fields: the row's fields (dotted
  * paths allowed), `value` (raw), `text` (formatted), `key`, `label`.
  */
-export function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): DocumentFragment {
+function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): DocumentFragment {
   const frag = tpl.content.cloneNode(true) as DocumentFragment;
   const sub = (s: string) => s.replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, (_, k: string) => { const v = get(data, k); return v == null ? '' : String(v); });
   const walker = document.createTreeWalker(frag, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);

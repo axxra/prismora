@@ -14,7 +14,7 @@
     padding-inline: var(--pm-space-2-5, 0.625rem);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
     border-radius: var(--pm-radius-control, var(--pm-radius-md));
-    background: var(--pm-sf-control-bg, var(--pm-color-bg-surface));
+    background: var(--pm-sf-control-bg);
     color: var(--pm-color-fg-muted);
     font: inherit;
     font-size: var(--pm-font-size-sm);
@@ -25,8 +25,8 @@
     &[data-size="sm"] { --_h: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
     &[data-size="lg"] { --_h: var(--pm-control-height-lg); padding-inline: var(--pm-space-3); font-size: var(--pm-font-size-md); }
     &[data-variant="ghost"] { border-color: transparent; background: transparent; }
-    &[data-variant="soft"] { border-color: transparent; background: var(--pm-color-bg-muted); }
-    &:hover:not([data-pressed], [aria-pressed="true"], [data-disabled], :disabled) { background: var(--pm-color-bg-hover); color: var(--pm-color-fg); }
+    &[data-variant="soft"] { border-color: transparent; background: var(--pm-sf-neutral); }
+    &:hover:not([data-pressed], [aria-pressed="true"], [data-disabled], :disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
     &:is([data-pressed], [aria-pressed="true"]) {
       border-color: var(--pm-tone-border-strong, var(--pm-tone-border));
       background: var(--pm-tone-soft);

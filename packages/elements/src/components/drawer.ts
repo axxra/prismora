@@ -29,3 +29,9 @@ export class PmDrawer extends PmDialog {
 }
 
 defineElement('pm-drawer', PmDrawer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-drawer': PmDrawer;
+  }
+}

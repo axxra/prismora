@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmCalendar } from '@prismora/elements/calendar';
 import { createComponent } from '../create-component';
 
@@ -31,7 +32,9 @@ export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  /** Return true to disable a date (e.g. weekends, booked days). */
+  isDateDisabled?: PmCalendar['isDateDisabled'];
+  onPmChange?: (event: CustomEvent<EventDetail<PmCalendar, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'firstDay');
+export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'firstDay', 'isDateDisabled');

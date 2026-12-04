@@ -24,3 +24,9 @@ export class PmSpinner extends PmElement {
 }
 
 defineElement('pm-spinner', PmSpinner);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-spinner': PmSpinner;
+  }
+}

@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmDrawer } from '@prismora/elements/drawer';
 import { createComponent } from '../create-component';
 
@@ -10,14 +11,14 @@ export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   /** Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet). */
   placement?: 'start' | 'end' | 'bottom' | 'top';
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
-  mobile?: string;
+  mobile?: boolean;
   /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */
   open?: boolean;
   /** Title text. */
   heading?: string;
   /** Supporting text under the title. */
   description?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md, lg or full (md when not set). */
   size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   dismiss?: 'any' | 'closerequest' | 'none';
@@ -31,8 +32,8 @@ export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmOpen?: (event: CustomEvent) => void;
-  onPmClose?: (event: CustomEvent) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
 export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/drawer'), 'placement:side mobileVariant');

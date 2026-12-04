@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/indicator';
+  import { split } from './props';
 
   interface Props {
     count?: number;
@@ -13,6 +14,7 @@
     pulse?: boolean;
     live?: boolean;
     size?: 'sm' | 'md' | 'lg';
+    overlap?: 'box' | 'icon' | 'circle';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -26,8 +28,13 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { showZero: 'show-zero' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-indicator {...rest}
+<pm-indicator bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-indicator>

@@ -2,17 +2,18 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTreeSelect } from '@prismora/elements/tree-select';
 import { createComponent } from '../create-component';
 
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
 export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
-  options?: unknown[];
+  options?: NonNullable<PmTreeSelect['options']>;
   /** The chosen value (single choice). */
   value?: string;
   /** The ticked values (with `multiple`): the items without children. */
-  values?: string[];
+  values?: NonNullable<PmTreeSelect['values']>;
   /** Allow several choices, with tick boxes. */
   multiple?: boolean;
   /** Form field name: the value is submitted under it. */
@@ -25,7 +26,7 @@ export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>,
   hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   error?: string;
-  /** Size: xs, sm, md (default), lg or xl. */
+  /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** The form cannot be submitted until this has a value. */
   required?: boolean;
@@ -43,7 +44,7 @@ export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>,
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmChange?: (event: CustomEvent) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmTreeSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'), 'expandAll');

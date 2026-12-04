@@ -10,16 +10,18 @@ import pickersCss from '../styles/pickers';
 export interface TransferOption { value: string; label: string; disabled?: boolean }
 type Side = 'source' | 'target';
 
+export interface PmTransferEvents { 'pm-change': { value: string[] } }
+
 /**
  * Transfer list: move items between "available" and "selected" (assign permissions, pick table columns).
  *
  * Tick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space
  * ticks, Enter moves the ticked items across, Ctrl+A ticks all. Form-associated: submits one entry per selected item.
  * @tag pm-transfer
- * @fires pm-change - The selection changed. detail: { value }
+ * @fires pm-change - The selection changed.
  * @example <pm-transfer label="Columns" name="columns" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]' value='["name"]'></pm-transfer>
  */
-export class PmTransfer extends PmElement {
+export class PmTransfer extends PmElement<PmTransferEvents> {
   static override componentName = 'transfer';
   static formAssociated = true;
   static override styles = [...PmElement.styles, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
@@ -166,3 +168,9 @@ export class PmTransfer extends PmElement {
 }
 
 defineElement('pm-transfer', PmTransfer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-transfer': PmTransfer;
+  }
+}

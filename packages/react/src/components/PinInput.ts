@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmPinInput } from '@prismora/elements/pin-input';
 import { createComponent } from '../create-component';
 
@@ -43,9 +44,9 @@ export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmComplete?: (event: CustomEvent) => void;
-  onPmInput?: (event: CustomEvent) => void;
-  onPmChange?: (event: CustomEvent) => void;
+  onPmComplete?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-complete'>>) => void;
+  onPmInput?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-input'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
 export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'), 'hideLabel');

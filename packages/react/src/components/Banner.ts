@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmBanner } from '@prismora/elements/banner';
 import { createComponent } from '../create-component';
 
@@ -27,7 +28,7 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'none' | 'reduced' | 'full';
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmDismiss?: (event: CustomEvent) => void;
+  onPmDismiss?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
   children?: React.ReactNode;
 }
 export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/banner'), 'storageKey');
