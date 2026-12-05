@@ -148,6 +148,35 @@ describe('surface contract', () => {
     expect(found).toEqual([]);
   });
 
+  test('a piece the surface shadows is outlined by the surface too', () => {
+    // A container, raised piece or floating layer that takes its shadow from the surface but keeps the fixed hairline
+    // looks wrong on outline (whose line is strong) and on glass (whose edge is light): the line is `--pm-sf-border`.
+    const shadowed = /box-shadow:[^;]*var\(--pm-sf-(?:shadow|raise|float-shadow|region-shadow)\)/;
+    const found: string[] = [];
+    for (const { file, text } of [...sources, ...site]) {
+      for (const rule of ownRules(text)) {
+        if (shadowed.test(rule) && /(?:^|[\s;])border:[^;]*var\(--pm-color-border\)/.test(rule)) found.push(`${file}: ${rule.trim().replace(/\s+/g, ' ').slice(0, 120)}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  test('a native select inside an element draws no box of its own', () => {
+    // WebKit draws a native select's own box and leaves out box-shadow, so the surface never reaches it: every
+    // select an element renders resets `appearance` (and draws the chevron itself, see .pm-select).
+    const css = sources.filter((s) => s.file.endsWith('.css')).map((s) => s.text).join('\n');
+    const found: string[] = [];
+    for (const { file, text } of sources) {
+      if (!file.endsWith('.ts')) continue;
+      for (const [, classes] of text.matchAll(/<select[^>]*\sclass="([^"]+)"/g)) {
+        const own = classes!.split(/\s+/).some((c) => c === 'pm-select'
+          || ownRules(css).some((r, i, all) => r.includes('appearance: none') && selectorsOf(css).get(i)?.includes(`.${c}`)));
+        if (!own) found.push(`${file}: <select class="${classes}">`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   test('a shadow that can be `none` is never one of several', () => {
     // `box-shadow: none, 0 0 0 1px red` is not valid CSS: the whole declaration would be dropped on that surface.
     const maybeNone = TOKENS.filter((t) => SURFACES.some((s) => surfaceTokens[s][t] === 'none'));
@@ -203,4 +232,39 @@ function topLevel(value: string): string[] {
     if (c === ',' && depth === 0) { out.push(part); part = ''; } else part += c;
   }
   return [...out, part];
+}
+
+/** Every rule of a stylesheet with its own declarations only (nested rules taken out), in source order. */
+function ownRules(text: string): string[] {
+  return parseRules(text).map((r) => r.body);
+}
+
+/** The selector of each rule `ownRules` returns, by index. */
+function selectorsOf(text: string): Map<number, string> {
+  return new Map(parseRules(text).map((r, i) => [i, r.selector]));
+}
+
+const parsed = new Map<string, { selector: string; body: string }[]>();
+function parseRules(text: string): { selector: string; body: string }[] {
+  const cached = parsed.get(text);
+  if (cached) return cached;
+  const out: { selector: string; body: string }[] = [];
+  const stack: { selector: string; body: string; index: number }[] = [];
+  let pending = '';
+  for (const c of text) {
+    if (c === '{') {
+      // The text since the last `;`, `{` or `}` is this rule's selector.
+      const selector = pending.slice(Math.max(pending.lastIndexOf(';'), -1) + 1).trim();
+      if (stack.length) stack[stack.length - 1]!.body += pending.slice(0, pending.length - selector.length);
+      out.push({ selector, body: '' });
+      stack.push({ selector, body: '', index: out.length - 1 });
+      pending = '';
+    } else if (c === '}') {
+      const top = stack.pop();
+      if (top) out[top.index]!.body = top.body + pending;
+      pending = '';
+    } else pending += c;
+  }
+  parsed.set(text, out);
+  return out;
 }

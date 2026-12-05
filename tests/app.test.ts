@@ -376,7 +376,8 @@ describe('native helpers and page transitions', () => {
       let during: string | undefined;
       await P.viewTransition(() => { during = root.dataset.pmNav; document.getElementById('title')!.textContent = 'Order 1043'; }, 'push');
       const shift = getComputedStyle(root).getPropertyValue('--pm-nav-shift').trim();
-      await new Promise((r) => setTimeout(r, 900));
+      // The mark is cleared when the transition finishes, which a slow engine (WebKit on CI) reaches late: wait for it.
+      for (let t = 0; t < 50 && root.dataset.pmNav; t++) await new Promise((r) => setTimeout(r, 100));
       return { during, shift, title: document.getElementById('title')!.textContent, after: root.dataset.pmNav ?? null };
     });
     expect(r).toEqual({ during: 'push', shift: '28%', title: 'Order 1043', after: null });

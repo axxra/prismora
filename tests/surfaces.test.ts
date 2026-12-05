@@ -111,6 +111,42 @@ function flatOnNeumorphic(): string[] {
   return [...found];
 }
 
+/**
+ * Runs in the page: pieces that take their shadow from the surface but keep the fixed hairline. On outline the
+ * surface's line is strong and on glass it is a light edge, so such a piece stands out as the one that was missed.
+ */
+function lineOffSurface(): string[] {
+  const probe = document.createElement('div');
+  document.querySelector('main')?.append(probe) ?? document.body.append(probe);
+  const read = (prop: 'borderTopColor' | 'boxShadow', value: string) => {
+    if (prop === 'borderTopColor') { probe.style.border = `1px solid ${value}`; return getComputedStyle(probe).borderTopColor; }
+    probe.style.boxShadow = value; return getComputedStyle(probe).boxShadow;
+  };
+  const fixed = read('borderTopColor', 'var(--pm-color-border)');
+  const surface = read('borderTopColor', 'var(--pm-sf-border)');
+  const shadows = new Set(['sf-shadow', 'sf-raise', 'sf-float-shadow', 'sf-region-shadow'].map((t) => read('boxShadow', `var(--pm-${t})`)));
+  // A line-drawn piece (tag, key, toggle, step) keeps its own line: the line is the piece. Where its shadow is the
+  // same as a raised piece's (neumorphic), raised pieces are checked on the other surfaces instead.
+  for (const t of ['sf-line-raise', 'sf-line-press']) shadows.delete(read('boxShadow', `var(--pm-${t})`));
+  probe.remove();
+  shadows.delete('none');
+  if (fixed === surface || !shadows.size) return [];
+  const found = new Set<string>();
+  const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
+  const walk = (el: Element, host: string) => {
+    if (['style', 'script', 'template', 'svg'].includes(el.localName)) return;
+    if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none') return;
+    const sides = (['Top', 'Right', 'Bottom', 'Left'] as const).filter((side) => parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Color`] === fixed).length;
+    if (sides >= 3 && shadows.has(cs.boxShadow) && ours(el)) found.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
+    for (const child of el.children) walk(child, host);
+    if (el.shadowRoot) for (const child of el.shadowRoot.children) walk(child, `${el.localName} >> `);
+  };
+  walk(document.querySelector('main') ?? document.body, '');
+  return [...found];
+}
+
 describe('surfaces', () => {
   test('found the components and the templates', () => {
     expect(COMPONENTS.length).toBeGreaterThan(90);
@@ -144,6 +180,23 @@ describe('surfaces', () => {
     await ctx.close();
     expect(found).toEqual([]);
   }, 600_000);
+
+  test('a piece the surface shadows is outlined by the surface, on every surface', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
+    let page = await ctx.newPage();
+    const found: string[] = [];
+    let n = 0;
+    for (const surface of SURFACES.filter((s) => s !== 'flat')) {
+      for (const name of COMPONENTS) {
+        if (n++ % 25 === 24) { await page.close(); page = await ctx.newPage(); }
+        await page.goto(`${base}/components/${name}/preview?mode=light&surface=${surface}`);
+        await ready(page);
+        for (const f of await page.evaluate(lineOffSurface)) found.push(`${surface} ${name}: ${f}`);
+      }
+    }
+    await ctx.close();
+    expect(found).toEqual([]);
+  }, 1_200_000);
 
   for (const [device, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
     test(`no template is painted around the surface (${device})`, async () => {

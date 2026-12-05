@@ -58,7 +58,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.1 }, // +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.2 }, // +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.8 }, // month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 15.4 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once

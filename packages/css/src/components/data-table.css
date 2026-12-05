@@ -122,6 +122,17 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -1px; border-color: var(--pm-color-ring); }
     @media (pointer: coarse) { font-size: max(1rem, var(--pm-font-size-sm)); }
   }
+  /* A native select draws its own box and drops box-shadow in WebKit: the same reset and chevron as .pm-select. */
+  :where(select.pm-dt-input) {
+    appearance: none;
+    padding-inline-end: calc(var(--pm-space-2) + 1.25em);
+    background-image: var(--pm-chevron);
+    background-repeat: no-repeat;
+    background-position: right var(--pm-space-2) center;
+    background-size: 1em;
+    cursor: pointer;
+    &:dir(rtl) { background-position: left var(--pm-space-2) center; }
+  }
   :where(.pm-dt-editor) { margin-block: calc(var(--pm-space-1) * -1); }
   :where(td[data-editable]) { cursor: text; }
   :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 1px var(--pm-color-border-strong); }

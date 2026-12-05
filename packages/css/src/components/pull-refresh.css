@@ -16,7 +16,7 @@
     inline-size: 2.25rem;
     block-size: 2.25rem;
     margin-inline-start: -1.125rem;
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-radius: 50%;
     background: var(--pm-sf-raise-bg);
     color: var(--pm-color-accent-text);

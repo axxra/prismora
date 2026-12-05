@@ -3,7 +3,7 @@
  * sync, fire events, show a toast and switch light/dark through the theme runtime — with zero console errors. The
  * setup files must match what `prismora init` writes (the inline no-flash script is the package's own).
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { noFlashScript } from '@prismora/theme';
@@ -12,6 +12,8 @@ import { serve } from './serve';
 
 const CHROME = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const EXAMPLES = join(import.meta.dir, '../examples');
+// Starting Chrome on a busy CI runner can take longer than the 5 s default for hooks.
+setDefaultTimeout(30_000);
 let browser: Browser;
 beforeAll(async () => { browser = await chromium.launch({ executablePath: CHROME, headless: true }); });
 afterAll(async () => { await browser?.close(); });

@@ -45,7 +45,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.7 KB (0.2.0): style controls (theme.css above), and every hairline border reads --pm-border-width
   // -2.2 KB (0.2.0): the stylesheets are minified (tools/build-css.ts) and the per-surface component rules went
   // into the surface contract, so the budgets of the bundles were lowered to what they weigh now.
-  ['packages/css/dist/prismora.css', 38.8],
+  // +0.2 (0.2.1): neumorphic line-drawn pieces (outline button and badge, tag, key, toggle, step) read --pm-sf-line-raise
+  // and --pm-sf-line-press; alerts, accordions, lists, splitters and field parts read the region and control shadows; the
+  // data table's selects drop the native box (WebKit drew it without the surface shadow).
+  ['packages/css/dist/prismora.css', 39.0],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -54,7 +57,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: .pm-toc (the sections of an article, the one being read marked) and prose rhythm inside <section>
   // +0.2 KB (0.2.0): every hairline border reads --pm-border-width (style controls)
   // -2.9 KB (0.2.0): minified, see prismora.css
-  ['packages/css/dist/core.css', 32.3],
+  // +0.1 (0.2.1): the same surface rules as prismora.css above
+  ['packages/css/dist/core.css', 32.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -68,7 +72,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // the check of what it wrote and the renderer. A page that imports single elements pays for it only when it uses it.
   // -5.5 KB (0.2.0): the standalone file is built for production (Lit without its development checks), and helpers
   // that several elements had their own copy of (byte sizes, CSV fields, reduced motion, platform) are shared.
-  ['packages/elements/dist/prismora.standalone.js', 182.5],
+  // +0.1 KB (0.2.1): the data table's selects carry their own chevron (styles/chevron.ts, generated from select.css).
+  ['packages/elements/dist/prismora.standalone.js', 182.6],
 ];
 
 describe('size budgets (gzip KB)', () => {

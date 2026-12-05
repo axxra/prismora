@@ -40,7 +40,7 @@
   :where(.pm-chart-tip) {
     position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; pointer-events: none;
     display: grid; gap: 2px; min-inline-size: 7rem; max-inline-size: 16rem; padding: var(--pm-space-2) var(--pm-space-3);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md);
     background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-float-shadow); font-size: var(--pm-font-size-xs); white-space: nowrap;
     & :where(.pm-chart-tip-title) { font-weight: var(--pm-font-weight-semibold); }

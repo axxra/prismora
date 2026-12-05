@@ -57,11 +57,17 @@ describe('site crawl', () => {
         if (n % 8 === 7) await collectGarbage(page as never);
         // Firefox and WebKit cannot be told to free memory: a new tab every forty pages keeps them under a memory cap.
         if (BROWSER !== 'chromium' && n % 40 === 39) { await page.close(); page = await fresh(); }
-        errors = [];
-        await page.goto(`http://localhost:${server.port}${route}`, { waitUntil: 'load' });
-        // Until its start-up is through: a page that is left while it still loads its scripts reports them as failed.
-        await hydrated(page);
-        await page.waitForTimeout(250);
+        const visit = async () => {
+          errors = [];
+          await page.goto(`http://localhost:${server.port}${route}`, { waitUntil: 'load' });
+          // Until its start-up is through: a page that is left while it still loads its scripts reports them as failed.
+          await hydrated(page);
+          await page.waitForTimeout(250);
+        };
+        await visit();
+        // A busy CI machine can drop one fetch of a script chunk that exists (SvelteKit loads the error page's chunk on
+        // every start-up). Visit such a page once more: a chunk that is really missing or broken fails again.
+        if (errors.length && errors.every((e) => e.includes('Failed to fetch dynamically imported module'))) await visit();
         const r: Report = await page.evaluate(() => {
           const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')]
             .filter((a) => a.origin === location.origin && !a.hasAttribute('download'))

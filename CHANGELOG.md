@@ -14,7 +14,16 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   empty states, and the alert, accordion, bordered list, splitter and cookie-consent panels. Before, they stayed flat
   with a border. Flat, outline, gradient and glass look the same as before, except that alerts, accordions, bordered
   lists, splitters and consent items now take the same light lift as tables on gradient and glass.
+- The toolbar, sortable items, kanban cards, the carousel and pull-to-refresh buttons, the chart's tooltip, the
+  cookie-consent panel, the hero frame and the call-to-action band draw their line with `--pm-sf-border`, like cards
+  and menus. Before, they kept the fixed hairline while their shadow followed the surface, so on outline (strong
+  lines) and glass (light edges) they did not match the pieces around them.
+- In Safari (WebKit), the data table's filter and rows-per-page selects drew the browser's own box, so they skipped
+  the surface (flat on neumorphic). They now draw their own box and chevron, like `.pm-select`.
 - The gallery pictures of the components and templates are taken again with these fixes.
+- Two new checks keep this from coming back: a piece whose shadow comes from the surface must take its line from the
+  surface too (in the stylesheets and in the browser, for every component on every surface), and a native select an
+  element renders must reset its `appearance`.
 
 #### Added
 - Surface tokens `--pm-sf-line-raise` and `--pm-sf-line-press`: the shadow of a small piece drawn by its line, and of

@@ -42,7 +42,7 @@
   }
   :where(.pm-kanban-card) {
     display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-md);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md);
     background: var(--pm-sf-image), var(--pm-sf-bg); color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-raise);
     font-size: var(--pm-font-size-sm); list-style: none;

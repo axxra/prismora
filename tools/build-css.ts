@@ -95,6 +95,10 @@ writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS
 for (const n of ORDER) {
   writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(`${layers}\n${read(`components/${n}.css`)}`)});\n`);
 }
+// The chevron alone, for elements that draw a native select without the rest of select.css (data table).
+const chevron = read('components/select.css').match(/--pm-chevron: ?url\("[^"]+"\)/)?.[0];
+if (!chevron) throw new Error('select.css no longer declares --pm-chevron');
+writeFileSync(join(stylesDir, 'chevron.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(`@layer pm.components { :where(:host) { ${chevron}; } }`)});\n`);
 
 const gz = (s: string) => Bun.gzipSync(new TextEncoder().encode(s)).length;
 const all = readFileSync(join(dist, 'prismora.css'), 'utf8');

@@ -66,7 +66,7 @@
   }
   :where(.pm-hero-media) {
     box-sizing: border-box; inline-size: min(100%, var(--pm-container, 68rem)); margin-block-start: var(--pm-space-6); text-align: start;
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-xl); background: var(--pm-sf-page);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl); background: var(--pm-sf-page);
     box-shadow: var(--pm-sf-float-shadow); overflow: clip;
   }
   /* Title bar of the frame: three dots and an optional label. */
@@ -150,7 +150,7 @@
   :where(.pm-cta) {
     display: grid; justify-items: center; gap: var(--pm-space-4); text-align: center;
     padding: clamp(2rem, 6vw, 4rem) var(--pm-space-6);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-2xl);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-2xl);
     background:
       radial-gradient(60% 120% at 50% 0%, color-mix(in oklab, var(--pm-color-accent-solid) 14%, transparent), transparent 70%),
       var(--pm-sf-opaque);
