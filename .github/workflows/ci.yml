@@ -25,12 +25,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           # The version in "packageManager" of package.json: one place for CI, releases and contributors.
           bun-version-file: package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
@@ -58,12 +58,12 @@ jobs:
         # Every tests/<suite>.test.ts except visual (see the top of this file). packages/mcp/test/drift.test.ts fails when one is missing.
         suite: [basics, components, props, props-behaviour, style-controls, surfaces, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           # The version in "packageManager" of package.json: one place for CI, releases and contributors.
           bun-version-file: package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
@@ -89,12 +89,12 @@ jobs:
         browser: [firefox, webkit]
         suite: [basics, components, style-controls, surfaces, ai, utils, app, mobile, rtl, templates, site]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           # The version in "packageManager" of package.json: one place for CI, releases and contributors.
           bun-version-file: package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
