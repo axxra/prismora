@@ -20,7 +20,7 @@
     "@prismora/elements": "workspace:*"
   },
   "devDependencies": {
-    "@sveltejs/package": "^2",
+    "@sveltejs/package": "^3",
     "svelte": "^5",
     "svelte-check": "^4",
     "typescript": "^5.9"
