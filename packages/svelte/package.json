@@ -23,6 +23,6 @@
     "@sveltejs/package": "^3",
     "svelte": "^5",
     "svelte-check": "^4",
-    "typescript": "^6.0"
+    "typescript": "^7.0"
   }
 }
