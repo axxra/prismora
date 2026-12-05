@@ -496,7 +496,7 @@ export function split(rest: Record<string, unknown>, attr: Record<string, string
         exports: { '.': { types: './src/index.ts', svelte: './src/index.ts', default: './src/index.ts' } },
         peerDependencies: { svelte: '>=5' },
         dependencies: { '@prismora/elements': 'workspace:*' },
-        devDependencies: { '@sveltejs/package': '^2', svelte: '^5', 'svelte-check': '^4', typescript: '^5.9' },
+        devDependencies: { '@sveltejs/package': '^3', svelte: '^5', 'svelte-check': '^4', typescript: '^6.0' },
       },
       null,
       2,
@@ -667,7 +667,8 @@ ${TYPES}
         dependencies: { '@prismora/elements': 'workspace:*' },
         devDependencies: {
           '@angular/core': '^20', '@angular/forms': '^20', '@angular/common': '^20', '@angular/platform-browser': '^20',
-          '@angular/compiler': '^20', '@angular/compiler-cli': '^20', rxjs: '^7.8.0',
+          // The oldest supported major's compiler accepts TypeScript below 6: it gets its own (the repo is on 6).
+          '@angular/compiler': '^20', '@angular/compiler-cli': '^20', rxjs: '^7.8.0', typescript: '~5.9.3',
         },
       },
       null,
