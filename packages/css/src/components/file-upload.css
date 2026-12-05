@@ -8,6 +8,7 @@
     border: 2px dashed var(--pm-color-border-strong);
     border-radius: var(--pm-radius-xl);
     background: var(--pm-sf-subtle);
+    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg-muted);
     text-align: center;
     font-size: var(--pm-font-size-sm);

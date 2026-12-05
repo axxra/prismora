@@ -3,6 +3,32 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Surfaces
+
+#### Fixed
+- On the neumorphic surface, everything drawn with a line now follows the surface too: outline buttons (and with
+  them button groups, the command button, share and copy buttons), tags, outline badges, keys, toggles (pressed in
+  when on), step markers, the tree's checkboxes, the editor and phone-number fields, the upload drop zone, bordered
+  empty states, and the alert, accordion, bordered list, splitter and cookie-consent panels. Before, they stayed flat
+  with a border. Flat, outline, gradient and glass look the same as before, except that alerts, accordions, bordered
+  lists, splitters and consent items now take the same light lift as tables on gradient and glass.
+- The gallery pictures of the components and templates are taken again with these fixes.
+
+#### Added
+- Surface tokens `--pm-sf-line-raise` and `--pm-sf-line-press`: the shadow of a small piece drawn by its line, and of
+  the same piece when pressed. `none` on every surface except neumorphic.
+
+### Examples
+- The reference apps in `examples/` (React, Vue, Solid, Angular, SvelteKit, plain HTML) carry the current no-flash
+  script, so they restore saved style controls before the first paint too. Apps set up with `prismora init` already
+  had it.
+
+### Site
+- The AI responses page no longer stops the dev server's dependency scan (`@prismora/vue` in a code sample was read
+  as an import).
+
 ## 0.2.0 (2026-12-04)
 
 ### CLI

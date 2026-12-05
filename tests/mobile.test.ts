@@ -35,10 +35,20 @@ const box = (js: string) => page.evaluate(js) as Promise<{ sheet: boolean; left:
 const inShadow = (host: string, sel: string) => `(() => { const el = document.querySelector('${host}').shadowRoot.querySelector('${sel}'); const r = el.getBoundingClientRect();
   return { sheet: el.hasAttribute('data-sheet'), left: Math.round(r.left), bottom: Math.round(r.bottom), width: Math.round(r.width), vh: innerHeight }; })()`;
 
+/**
+ * Until a sheet has slid to the bottom edge (or 4 s passed: the assertions after it then say what is wrong). Polled on
+ * a timer, not on animation frames: a busy machine's WebKit draws frames late and runs the slide-in for longer.
+ */
+const docked = (host: string, sel: string) => page.waitForFunction(([host, sel]) => {
+  const el = document.querySelector(host)?.shadowRoot?.querySelector(sel);
+  return !!el && el.hasAttribute('data-sheet') && Math.abs(el.getBoundingClientRect().bottom - innerHeight) <= 1;
+}, [host, sel] as const, { polling: 100, timeout: 4000 }).catch(() => undefined);
+
 describe('mobile on (<html mobile>)', () => {
   test('date picker opens as a full-width bottom sheet', async () => {
     await tap(page.locator('#dp [part="trigger"]'));
     await pause(350);
+    await docked('#dp', '.popup');
     const b = await box(inShadow('#dp', '.popup'));
     expect(b.sheet).toBe(true);
     expect(b.left).toBe(0);
@@ -55,6 +65,7 @@ describe('mobile on (<html mobile>)', () => {
   test('dialog is a bottom sheet and swipe down closes it', async () => {
     await tap(page.locator('#open-dlg'));
     await pause(400);
+    await docked('#dlg', 'dialog');
     const b = await box(inShadow('#dlg', 'dialog'));
     expect(b.sheet).toBe(true);
     expect(Math.abs(b.bottom - b.vh)).toBeLessThanOrEqual(1);
@@ -69,6 +80,7 @@ describe('mobile on (<html mobile>)', () => {
       ev('pointerup', y);
     });
     await pause(600);
+    await page.waitForFunction(() => !(document.querySelector('#dlg') as unknown as { open: boolean }).open, null, { polling: 100, timeout: 4000 }).catch(() => undefined);
     expect(await page.evaluate(() => (document.querySelector('#dlg') as unknown as { open: boolean }).open)).toBe(false);
   });
   test('mobile-variant="center" keeps a centred dialog', async () => {

@@ -35,9 +35,10 @@
     place-items: center;
     inline-size: 1rem;
     block-size: 1rem;
-    border: 1.5px solid var(--pm-color-border-strong);
+    border: 1.5px solid var(--pm-sf-control-border);
     border-radius: var(--pm-radius-xs, 3px);
     background: var(--pm-sf-control-bg);
+    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-accent-on-solid, white);
     &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
     @media (forced-colors: active) { &:is([data-state="checked"], [data-state="mixed"]) { background: Highlight; color: HighlightText; } }

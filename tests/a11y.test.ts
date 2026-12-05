@@ -2,10 +2,13 @@
  * Accessibility: axe-core (WCAG 2.2 A/AA rules) on every prerendered site page, light and dark.
  * Pages are visited sequentially in one browser to keep memory low.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
 import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
+
+// Starting a browser and the server can take more than the default 5 s on a busy CI machine.
+setDefaultTimeout(30_000);
 
 const BUILD = SITE_BUILD;
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();

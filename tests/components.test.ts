@@ -58,7 +58,8 @@ describe('components', () => {
     await inp.fill('hello');
     expect(await page.locator('#inp .pm-input-counter').textContent()).toContain('5 / 10');
     await listen('inp', 'pm-clear');
-    await page.locator('#inp [part="clear"]').click();
+    // Stable means the same box on two frames in a row; a busy machine's WebKit draws frames late, so allow longer.
+    await page.locator('#inp [part="clear"]').click({ timeout: 15_000 });
     expect(await got('pm-clear')).toBeTruthy();
     expect(await prop('inp', 'value')).toBe('');
     expect(await page.locator('#inp [part="clear"]').count()).toBe(0);
@@ -1418,7 +1419,8 @@ describe('components', () => {
     expect(await prop('cd', 'remaining')).toBe(0);
     const hidden = () => page.evaluate(() => document.getElementById('btt')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
     await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(100);
+    // A scroll event comes with the next frame, which a busy machine's WebKit draws late: wait on a timer for it.
+    await page.waitForFunction(() => document.getElementById('btt')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'), null, { polling: 100, timeout: 4000 }).catch(() => undefined);
     expect(await hidden()).toBe(true);
     await page.evaluate(() => scrollTo(0, 400));
     await page.waitForFunction(() => !document.getElementById('btt')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));

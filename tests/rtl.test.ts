@@ -3,10 +3,13 @@
  * and must not scroll sideways, on a desktop and on a phone. Components use logical properties, so this catches
  * any physical left/right that slipped into a component or template.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { type Browser } from 'playwright-core';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SITE_BUILD, collectGarbage, serve, launch } from './serve';
+
+// Starting a browser and the server can take more than the default 5 s on a busy CI machine.
+setDefaultTimeout(30_000);
 
 let browser: Browser;
 let server: ReturnType<typeof serve>;

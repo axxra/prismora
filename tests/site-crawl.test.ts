@@ -7,11 +7,14 @@
  * - never scroll sideways on a phone.
  * Pages are visited one at a time in a single browser to keep memory low.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
 import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
+
+// Starting a browser and the server can take more than the default 5 s on a busy CI machine.
+setDefaultTimeout(30_000);
 
 const ROUTES = sitePages();
 let browser: Browser;

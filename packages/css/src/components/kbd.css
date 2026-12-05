@@ -11,6 +11,7 @@
     border-block-end-width: 2px;
     border-radius: var(--pm-radius-sm);
     background: var(--pm-sf-subtle);
+    box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-color-fg-muted);
     font-family: var(--pm-font-sans);
     font-size: var(--pm-font-size-xs);

@@ -83,6 +83,34 @@ function fixedPaint(drawnOnly = false): string[] {
   return [...found];
 }
 
+/**
+ * Runs in the page: pieces of a component that keep their line but draw no shadow. On neumorphic everything is raised
+ * or pressed in, so an outline button, a tag or a bordered panel with no shadow there looks like it skipped the surface.
+ */
+function flatOnNeumorphic(): string[] {
+  const found = new Set<string>();
+  const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
+  // Drawn as a line on every surface: a spinner is a ring, a code block is dark ink everywhere.
+  const lineByDesign = '.pm-spinner, .pm-code';
+  const walk = (el: Element, host: string) => {
+    if (['style', 'script', 'template', 'svg'].includes(el.localName)) return;
+    if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const box = el.getBoundingClientRect();
+    const lined = (['Top', 'Right', 'Bottom', 'Left'] as const).filter((side) =>
+      parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none' && !/, 0\)$|transparent/.test(cs[`border${side}Color`])).length;
+    if (lined >= 3 && cs.boxShadow === 'none' && box.width >= 14 && box.height >= 14 && ours(el)
+      && !el.matches(`${lineByDesign}, :disabled, [aria-disabled="true"]`)) {
+      found.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
+    }
+    for (const child of el.children) walk(child, host);
+    if (el.shadowRoot) for (const child of el.shadowRoot.children) walk(child, `${el.localName} >> `);
+  };
+  walk(document.querySelector('main') ?? document.body, '');
+  return [...found];
+}
+
 describe('surfaces', () => {
   test('found the components and the templates', () => {
     expect(COMPONENTS.length).toBeGreaterThan(90);
@@ -98,6 +126,20 @@ describe('surfaces', () => {
       await page.goto(`${base}/components/${name}/preview?mode=dark&surface=neumorphic`);
       await ready(page);
       for (const f of await page.evaluate(fixedPaint, BROWSER === 'webkit')) found.push(`${name}: ${f}`);
+    }
+    await ctx.close();
+    expect(found).toEqual([]);
+  }, 600_000);
+
+  test('no component piece is left flat on neumorphic', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
+    let page = await ctx.newPage();
+    const found: string[] = [];
+    for (const [n, name] of COMPONENTS.entries()) {
+      if (n % 25 === 24) { await page.close(); page = await ctx.newPage(); }
+      await page.goto(`${base}/components/${name}/preview?mode=dark&surface=neumorphic`);
+      await ready(page);
+      for (const f of await page.evaluate(flatOnNeumorphic)) found.push(`${name}: ${f}`);
     }
     await ctx.close();
     expect(found).toEqual([]);

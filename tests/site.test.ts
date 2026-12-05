@@ -120,7 +120,10 @@ describe('site', () => {
       // Reload: the inline head script restores everything before the app loads.
       await page.goto(base + '/docs', { waitUntil: 'commit' });
       await page.waitForSelector('html[data-theme]', { state: 'attached' });
-      expect(await attrs()).toEqual(applied);
+      // The attributes are back before the stylesheet has loaded; the text size they choose is drawn once it has.
+      expect({ ...(await attrs()), size: applied.size }).toEqual(applied);
+      await page.waitForLoadState('load');
+      expect((await attrs()).size).toBe(applied.size);
       // The drawer is an element: it opens once the page has started up.
       await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();

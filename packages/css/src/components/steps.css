@@ -32,6 +32,7 @@
       border: 2px solid var(--pm-color-border-strong);
       border-radius: 50%;
       background: var(--pm-sf-opaque);
+      box-shadow: var(--pm-sf-line-raise);
       font-size: var(--pm-font-size-sm);
       font-weight: var(--pm-font-weight-semibold);
       font-variant-numeric: tabular-nums;

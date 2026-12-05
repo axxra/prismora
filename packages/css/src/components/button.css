@@ -75,7 +75,8 @@
     --_fg: var(--pm-tone-text);
     --_border: var(--pm-tone-border-strong);
     --_image: none;
-    --_shadow: none;
+    --_shadow: var(--pm-sf-line-raise);
+    --_shadow-active: var(--pm-sf-line-press);
   }
   :where(.pm-button[data-variant="ghost"]) {
     --_bg: transparent;

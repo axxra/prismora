@@ -732,7 +732,7 @@ export default defineTheme({
   </pm-nav-group>
 </pm-nav>` },
   { tag: 'pm-app', category: 'Navigation', playground: ['layout', 'collapsible', 'collapsed', 'tablet-nav', 'mobile-nav'],
-    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
   <aside class="pm-app-side" aria-label="Workspace" style="block-size: 26rem">
     <span class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
     <pm-nav label="Main">
@@ -755,12 +755,12 @@ export default defineTheme({
   </div>
 </pm-app>` },
   { tag: 'pm-app-bar', category: 'Navigation', playground: ['heading', 'title-mode', 'show-back', 'nav-toggle'],
-    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
   <pm-badge tone="success" variant="soft">Paid</pm-badge>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="share" label="Share"></pm-button>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="more-horizontal" label="More actions"></pm-button>
 </pm-app-bar>
-<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: clip">
+<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
   <span slot="start" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
   <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search" size="sm"></pm-input>
   <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>

@@ -188,15 +188,6 @@ answer.addEventListener('pm-action', (event) => {
 export function Answer({ text, busy, onAsk }: { text: string; busy: boolean; onAsk: (text: string) => void }) {
   return <AiResponse value={text} streaming={busy} onPmAction={(event) => onAsk(event.detail.text)} />;
 }`;
-  const vue = `<script setup lang="ts">
-import { AiResponse } from '@prismora/vue';
-defineProps<{ text: string; busy: boolean }>();
-defineEmits<{ ask: [text: string] }>();
-<\/script>
-
-<template>
-  <AiResponse :value="text" :streaming="busy" @pm-action="$emit('ask', $event.detail.text)" />
-</template>`;
   const tool = `import { checkUi, uiTool } from '@prismora/elements/ai';
 
 const { name, description, schema } = uiTool();     // show_ui, with the JSON Schema of every component
@@ -357,7 +348,15 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
 <h2 id="frameworks">Frameworks</h2>
 <p>The element has a wrapper in every framework package, like every other component:</p>
 <Code lang="js" file="Answer.tsx" code={react} />
-<Code lang="markup" file="Answer.vue" code={vue} />
+<Code lang="markup" file="Answer.vue" code={`<script setup lang="ts">
+import { AiResponse } from '@prismora/vue';
+defineProps<{ text: string; busy: boolean }>();
+defineEmits<{ ask: [text: string] }>();
+<\/script>
+
+<template>
+  <AiResponse :value="text" :streaming="busy" @pm-action="$emit('ask', $event.detail.text)" />
+</template>`} />
 <p>
   The elements an answer uses are loaded the first time an answer needs them, so the chat costs what its answers show.
   On a server, <code>@prismora/elements/ai</code> has no DOM: the prompt, the schema and the check run in Node, Bun,

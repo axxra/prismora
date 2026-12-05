@@ -2,7 +2,7 @@
 @layer pm.components {
   :where(.pm-editor) { display: block; }
   :where(.pm-editor-box) {
-    display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-control-bg); overflow: hidden;
+    display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-control-bg); box-shadow: var(--pm-sf-control-shadow); overflow: hidden;
     &:focus-within { outline: 2px solid var(--pm-color-ring); outline-offset: 0; border-color: var(--pm-color-ring); }
     &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
     &:where([data-disabled]) { opacity: 0.6; }

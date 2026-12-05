@@ -3,11 +3,14 @@
  * the test, playground controls start in sync with the demo markup, and every control can be changed without
  * breaking the demo.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { serve, launch } from './serve';
+
+// Starting a browser and the server can take more than the default 5 s on a busy CI machine.
+setDefaultTimeout(30_000);
 
 // Elements whose demo is closed or off-screen until opened by a trigger that the same demo also renders.
 const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu',
