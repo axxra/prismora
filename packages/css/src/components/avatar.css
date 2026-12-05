@@ -26,6 +26,9 @@
   :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-md); }
   :where(.pm-avatar-group) {
     display: inline-flex;
+    /* On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next. */
+    border-radius: var(--pm-radius-full);
+    box-shadow: var(--pm-sf-line-raise);
     & > :where(.pm-avatar) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); }
     & > :where(.pm-avatar:not(:first-child)) { margin-inline-start: calc(var(--_size, 2.5rem) * -0.2); }
   }

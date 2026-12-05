@@ -1,4 +1,5 @@
 import { definePattern } from '../types';
+import { displayCorner } from '../display-settings';
 import { setup } from './behavior';
 import { data } from './data';
 
@@ -38,7 +39,8 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </div>
     </template>
   </div>
-</main>`;
+</main>
+${displayCorner}`;
 
 export const comingSoon = definePattern({
   id: 'coming-soon',

@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import toolbarCss from '../styles/toolbar';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
@@ -72,8 +72,9 @@ export class PmToolbar extends SafeHTMLElement {
 }
 
 const TOOLBAR_ATTRS = { label: String, orientation: ['horizontal', 'vertical'] } as const;
-export interface PmToolbar extends AttributeProps<typeof TOOLBAR_ATTRS> {}
+export interface PmToolbar extends AttributeProps<typeof TOOLBAR_ATTRS>, ContextProps {}
 attributeProperties(PmToolbar, TOOLBAR_ATTRS);
+contextAttributes(PmToolbar);
 defineElement('pm-toolbar', PmToolbar, [toolbarCss]);
 
 declare global {

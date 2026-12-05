@@ -9,15 +9,25 @@
     mobile?: boolean;
     menu?: string;
     disabled?: boolean;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    onPmClose?: (event: CustomEvent<EventDetail<PmContextMenu, 'pm-close'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpen, ...rest }: Props = $props();
+  let {  children, onPmClose, onPmOpen, ...rest }: Props = $props();
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
 </script>
 
 <pm-context-menu {...rest}
-  onpm-open={(e: Event) => { onPmOpen?.(e as CustomEvent); }}
+  onpm-close={handlePmClose}
+  onpm-open={handlePmOpen}
 >{@render children?.()}</pm-context-menu>

@@ -35,7 +35,9 @@ sw.addEventListener('fetch', (event) => {
     }
     try {
       const res = await fetch(req);
-      if (res.ok && res.type === 'basic') void cache.put(req, res.clone());
+      // The copy is read while the page reads its own; leaving the page mid-way cuts it short (WebKit then rejects with
+      // NotReadableError). Nothing is kept then, and the next visit stores it.
+      if (res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(() => undefined);
       return res;
     } catch {
       return (await cache.match(req)) ?? (await cache.match(url.pathname.replace(/\/$/, '') || '/')) ?? Response.error();

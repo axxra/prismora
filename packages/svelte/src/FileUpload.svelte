@@ -18,6 +18,8 @@
     disabled?: boolean;
     required?: boolean;
     capture?: 'user' | 'environment';
+    hideLabel?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -34,14 +36,16 @@
   }
 
   let {  children, onPmChange, onPmReject, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  const handlePmReject = (e: Event) => { onPmReject?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files' };
+  const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-file-upload bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
-  onpm-reject={(e: Event) => { onPmReject?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
+  onpm-reject={handlePmReject}
 >{@render children?.()}</pm-file-upload>

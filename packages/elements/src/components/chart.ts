@@ -33,6 +33,9 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
 
 export interface PmChartEvents { 'pm-select': { index: number; label: string; values: (number | undefined)[] } }
 
+/** Counts charts, so each has its own well filter id. */
+let wells = 0;
+
 /**
  * Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles,
  * so charts follow every theme, mode and tone.
@@ -128,6 +131,8 @@ export class PmChart extends PmElement<PmChartEvents> {
     else if (e.key === 'Escape' && this._active >= 0) { e.preventDefault(); this.#setActive(-1); }
     else if ((e.key === 'Enter' || e.key === ' ') && this._active >= 0) { e.preventDefault(); this.#select(this._active); }
   };
+  /** The id of this chart's well filter (ids are per shadow root, but one root can hold several charts' SVGs). */
+  #well = `pm-chart-well-${++wells}`;
   #select(i: number) { this.emit('pm-select', { index: i, label: this.#labelAt(i), values: this.#data.map((s) => s.values[i]) }); }
 
   /* ---------- Cartesian (bar, line, area) ---------- */
@@ -151,6 +156,7 @@ export class PmChart extends PmElement<PmChartEvents> {
     const every = Math.max(1, Math.ceil(longest / band));
 
     const marks: TemplateResult[] = [];
+    const tracks: TemplateResult[] = [];
     if (type === 'bar') {
       const groups = stacked ? 1 : data.length;
       const bw = Math.min((band * 0.72) / groups, 48);
@@ -160,6 +166,8 @@ export class PmChart extends PmElement<PmChartEvents> {
           const base = stacked ? data.slice(0, si).reduce((a, p) => a + Math.max(p.values[i] ?? 0, 0), 0) : 0;
           const y0 = y(base); const y1 = y(base + v);
           const x = stacked ? cx(i) - bw / 2 : cx(i) - (bw * groups) / 2 + bw * si;
+          // The slot each bar rises in: pressed into the surface on neumorphic, unseen elsewhere.
+          if (si === 0 || !stacked) tracks.push(svg`<rect x=${x + 1} y=${top} width=${Math.max(bw - 2, 1)} height=${ph} rx="3"></rect>`);
           marks.push(svg`<rect class="pm-chart-mark" x=${x + 1} y=${Math.min(y0, y1)} width=${Math.max(bw - 2, 1)} height=${Math.max(Math.abs(y1 - y0), v ? 1 : 0)} rx="3"
             fill=${this.#color(si, s)} ?data-dim=${active >= 0 && active !== i}></rect>`);
         }
@@ -194,10 +202,20 @@ export class PmChart extends PmElement<PmChartEvents> {
       @pointermove=${move} @pointerdown=${move} @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') this.#setActive(-1); }}
       @click=${() => { if (this._active >= 0) this.#select(this._active); }}>
       ${ticks.map((t) => svg`<line class="pm-chart-grid ${t === 0 ? 'pm-chart-zero' : ''}" x1=${left} x2=${W - right} y1=${Math.round(y(t)) + 0.5} y2=${Math.round(y(t)) + 0.5}></line>
+        <line class="pm-chart-groove" x1=${left} x2=${W - right} y1=${Math.round(y(t)) + 1.5} y2=${Math.round(y(t)) + 1.5}></line>
         <text x=${left - 8} y=${y(t)} text-anchor="end" dominant-baseline="middle">${this.#fmt(t, true)}</text>`)}
       ${Array.from({ length: n }, (_, i) => (i % every === 0 ? svg`<text x=${cx(i)} y=${H - 6} text-anchor="middle">${this.#labelAt(i)}</text>` : nothing))}
       ${active >= 0 && type !== 'bar' ? svg`<line class="pm-chart-guide" x1=${cx(active)} x2=${cx(active)} y1=${top} y2=${top + ph}></line>` : nothing}
-      ${marks}
+      ${tracks.length ? svg`<defs><filter id=${this.#well} x="-20%" y="-5%" width="140%" height="110%" color-interpolation-filters="sRGB">
+        <feFlood class="pm-chart-shade" result="sc"></feFlood><feComposite in="sc" in2="SourceAlpha" operator="out" result="so"></feComposite>
+        <feOffset in="so" dx="1.5" dy="1.5" result="sd"></feOffset><feGaussianBlur in="sd" stdDeviation="1.5" result="sb"></feGaussianBlur>
+        <feComposite in="sb" in2="SourceAlpha" operator="in" result="shade"></feComposite>
+        <feFlood class="pm-chart-lit" result="lc"></feFlood><feComposite in="lc" in2="SourceAlpha" operator="out" result="lo"></feComposite>
+        <feOffset in="lo" dx="-1.5" dy="-1.5" result="ld"></feOffset><feGaussianBlur in="ld" stdDeviation="1.5" result="lb"></feGaussianBlur>
+        <feComposite in="lb" in2="SourceAlpha" operator="in" result="lit"></feComposite>
+        <feMerge><feMergeNode in="SourceGraphic"></feMergeNode><feMergeNode in="shade"></feMergeNode><feMergeNode in="lit"></feMergeNode></feMerge>
+      </filter></defs><g class="pm-chart-tracks" filter=${`url(#${this.#well})`}>${tracks}</g>` : nothing}
+      <g class="pm-chart-marks">${marks}</g>
     </svg>${this.#tip(active, active >= 0 ? cx(active) : 0, W)}`;
   }
 
@@ -219,8 +237,8 @@ export class PmChart extends PmElement<PmChartEvents> {
     };
     const active = this._active;
     return html`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" aria-hidden="true" @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') this.#setActive(-1); }}>
-      ${vals.map((v, i) => (v ? svg`<path class="pm-chart-mark pm-chart-slice" d=${arc(v)} fill=${`var(--pm-color-${TONES[i % TONES.length]}-solid)`} ?data-dim=${active >= 0 && active !== i}
-        @pointerenter=${() => this.#setActive(i)} @pointerdown=${() => this.#setActive(i)} @click=${() => this.#select(i)}></path>` : nothing))}
+      <g class="pm-chart-marks">${vals.map((v, i) => (v ? svg`<path class="pm-chart-mark pm-chart-slice" d=${arc(v)} fill=${`var(--pm-color-${TONES[i % TONES.length]}-solid)`} ?data-dim=${active >= 0 && active !== i}
+        @pointerenter=${() => this.#setActive(i)} @pointerdown=${() => this.#setActive(i)} @click=${() => this.#select(i)}></path>` : nothing))}</g>
       <text class="pm-chart-total" x=${cx} y=${cy - 2} text-anchor="middle" dominant-baseline="middle">${this.#fmt(active >= 0 ? vals[active] ?? 0 : total, true)}</text>
       <text x=${cx} y=${cy + 20} text-anchor="middle">${active >= 0 ? this.#labelAt(active) : 'Total'}</text>
     </svg>`;

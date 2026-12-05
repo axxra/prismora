@@ -9,7 +9,7 @@ import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
-export interface PmCheckboxGroupEvents extends PmFormControlEvents { 'pm-input': never }
+export interface PmCheckboxGroupEvents extends PmFormControlEvents { 'pm-input': never; 'pm-change': { value: string; values: string[] } }
 
 /**
  * Checkbox group: choose any number of options under one label.
@@ -18,7 +18,7 @@ export interface PmCheckboxGroupEvents extends PmFormControlEvents { 'pm-input':
  * receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how
  * many. `variant="card"` shows options as cards with an optional description.
  * @tag pm-checkbox-group
- * @fires pm-change - The selection changed. `detail.value` is the chosen values joined with commas.
+ * @fires pm-change - The selection changed. `detail.values` lists the chosen values; `detail.value` joins them with commas.
  * @example <pm-checkbox-group label="Notify me about" name="topics" value="mentions"><pm-choice value="mentions">Mentions</pm-choice><pm-choice value="replies">Replies</pm-choice></pm-checkbox-group>
  */
 export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
@@ -37,9 +37,9 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
 
   constructor() { super(); this.orientation = 'vertical'; }
 
-  /** The chosen values. */
+  /** The chosen values as a list (`value` split at the commas). Setting it sets `value`. */
   get values(): string[] { return this.value ? this.value.split(',').filter(Boolean) : []; }
-  set values(v: string[]) { this.value = v.join(','); }
+  set values(v: string[]) { this.value = (v ?? []).join(','); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -77,7 +77,7 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
     if (on) set.add(value); else set.delete(value);
     // Keep the declared order.
     this.values = this.#items.map((i) => i.value).filter((v) => set.has(v));
-    this.onChange();
+    this.onChange({ value: this.value, values: this.values });
   }
   override render() {
     const chosen = new Set(this.values);

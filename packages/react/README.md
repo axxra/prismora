@@ -1,6 +1,6 @@
 # @prismora/react
 
-React 19 components for Prismora: typed props and camelCase events (onPmChange) for every element.
+React components for Prismora (React 18.2 and later): typed props and camelCase events (onPmChange) for every element.
 
 ```sh
 npm install @prismora/react @prismora/css

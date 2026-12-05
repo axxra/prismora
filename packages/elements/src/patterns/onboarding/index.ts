@@ -1,4 +1,5 @@
 import { definePattern } from '../types';
+import { displayCorner } from '../display-settings';
 import { setup } from './behavior';
 import { data } from './data';
 
@@ -92,7 +93,8 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
   <pm-result status="success" heading="Your workspace is ready" heading-level="2" data-ref="done" hidden>
     <pm-button href="/dashboard" icon-end="arrow-right">Open the workspace</pm-button>
   </pm-result>
-</main>`;
+</main>
+${displayCorner}`;
 
 export const onboarding = definePattern({
   id: 'onboarding',

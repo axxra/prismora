@@ -20,6 +20,8 @@
     unit?: string;
     error?: string;
     size?: 'sm' | 'md' | 'lg';
+    hideLabel?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -35,14 +37,16 @@
 
   let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value' };
+  const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-range-slider bind:this={element} {...out.attrs} value={value}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-range-slider>

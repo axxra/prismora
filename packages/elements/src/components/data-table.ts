@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import { PmElement, defineElement } from '../base';
 import checkboxCss from '../styles/checkbox';
 import dataTableCss from '../styles/data-table';
@@ -39,9 +40,8 @@ export interface PmDataTableEvents<R extends Row = Row> {
   'pm-load': { query: DataTableQuery; rows: R[]; total: number | undefined };
   'pm-load-error': { query: DataTableQuery; error: unknown };
   'pm-end-reached': { rows: number };
+  'pm-column-resize': { key: string; width: number | undefined };
 }
-/** Fired, but not documented: to make it public, move it into the map above and add its `@fires` line. */
-type Undocumented = { 'pm-column-resize': { key: string; width: number | undefined } };
 
 /**
  * Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing
@@ -85,12 +85,14 @@ type Undocumented = { 'pm-column-resize': { key: string; width: number | undefin
  * @fires pm-expand - A row's detail was opened or closed.
  * @fires pm-cell-edit - A cell was edited. Cancelable (call preventDefault to reject).
  * @fires pm-state-change - Column layout, sort or filters changed.
+ * @fires pm-column-resize - A column was resized by its handle (`key`, `width` in px), to save it.
  * @fires pm-load - Server rows arrived.
  * @fires pm-load-error - A server request failed.
  * @fires pm-end-reached - Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.
  * @example <pm-data-table label="Invoices" page-size="10" selectable searchable column-picker exportable></pm-data-table>
  */
-export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R> & Undocumented> {
+export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
+  #outerScroll = new OuterScrollController(this);
   static override componentName = 'data-table';
   static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
@@ -159,7 +161,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare pinnedRows: string[];
   /** BCP 47 locale for number/date formatting. */
   declare locale?: string;
-  /** Scroll inside the table past this height, e.g. "28rem" (sticky header and footer). */
+  /**
+   * Scroll inside the table past this height, e.g. "28rem" (sticky header and footer). Rows that would overflow it by
+   * less than a wheel notch are shown whole instead (a sliver of inner scroll catches the wheel); not in the narrow
+   * card layout, where cards flow with the page.
+   */
   declare maxHeight?: string;
   /** Save the user's view (columns, sort, filters) in localStorage under this key. */
   declare persist?: string;
@@ -198,6 +204,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     failed: (error, query) => this.emit('pm-load-error', { query, error }),
   });
   #remoteLoaded = false;
+  /** Rows (or "no results") have been shown once: later loads keep them in place instead of skeleton rows, so the
+   * table does not change height with each keystroke of a search. */
+  #settled = false;
+  #wholeFrame = 0;
   /** Rows come from a server now, and what `manual` was before they did. */
   #served = false;
   #ownManual = false;
@@ -340,6 +350,13 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   override connectedCallback() {
     super.connectedCallback();
     this.#tplObserver ??= watchTemplates(this);
+    // Moved in the page (into a dialog, a tab…): Lit does not render again on reconnect, so watch the table's size
+    // again (a request the move cut off is asked again by the remote controller).
+    if (this.hasUpdated) {
+      const table = this.renderRoot.querySelector('table');
+      if (table && !this.#ro && typeof ResizeObserver !== 'undefined') { this.#ro = new ResizeObserver(() => this.#measure()); this.#ro.observe(table); }
+      requestAnimationFrame(() => this.#measure());
+    }
     if (this.persist) {
       try { const raw = localStorage.getItem(`pm-data-table:${this.persist}`); if (raw) this.state = JSON.parse(raw) as DataTableState; } catch { /* ignore */ }
     }
@@ -375,6 +392,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     }
     this.sorts = sorts;
     this.page = 1;
+    this.#toTop();
     this.emit('pm-sort', { key: c.key, direction: next, sorts });
     this.#changed();
   }
@@ -382,10 +400,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (key === null) this.filter = value;
     else this.filters = { ...this.filters, [key]: value };
     this.page = 1;
+    this.#toTop();
     this.emit('pm-filter', { filter: this.filter ?? '', filters: this.filters });
     this.#changed();
   }
-  #goTo(page: number) { this.page = page; this.emit('pm-page', { page, pageSize: this.pageSize }); }
+  #goTo(page: number) { this.page = page; this.#toTop(); this.emit('pm-page', { page, pageSize: this.pageSize }); }
+  /** Another page, sort or filter shows other rows: start them at the top of the scroll area, not where the last ones
+   * were scrolled to. The page itself is not scrolled. */
+  #toTop() { const area = this.renderRoot.querySelector<HTMLElement>('[part="scroll"]'); if (area) area.scrollTop = 0; }
 
   /* ---------------- Selection ---------------- */
 
@@ -397,6 +419,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (this.selection === 'single') { this.#setSelected(new Set([k])); this.#anchor = i; return; }
     const on = !this.selected.has(k);
     const n = new Set(this.selected);
+    // A pinned row (i = -1) is not in the list a range runs over: it toggles alone and is no range's end.
+    if (i < 0) { on ? n.add(k) : n.delete(k); this.#setSelected(n); return; }
     if (e.shiftKey && this.#anchor !== undefined) {
       const [a, b] = [Math.min(this.#anchor, i), Math.max(this.#anchor, i)];
       for (let j = a; j <= b; j++) on ? n.add(keys[j]!) : n.delete(keys[j]!);
@@ -461,12 +485,21 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const rtl = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
     this.#resizing = true;
     handle.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => { this.#widths.set(c.key, Math.max(c.minWidth ?? 56, Math.round(startW + (ev.clientX - startX) * rtl))); this.requestUpdate(); };
+    // Pointer moves come faster than frames: draw the newest width once per frame.
+    let frame = 0;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      moved = true;
+      this.#widths.set(c.key, Math.max(c.minWidth ?? 56, Math.round(startW + (ev.clientX - startX) * rtl)));
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; this.requestUpdate(); });
+    };
     const up = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', up);
+      cancelAnimationFrame(frame);
       this.#resizing = false;
+      if (!moved) return; // a click on the handle, not a resize
       this.emit('pm-column-resize', { key: c.key, width: this.#widths.get(c.key) });
       this.#changed();
     };
@@ -500,10 +533,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
   /** Switch to fixed layout using the widths columns have right now (so resizing one doesn't reflow the rest). */
   #freezeWidths() {
-    if (this.#widths.size) return;
+    // Only the columns without a width yet: one restored by `persist` or set before keeps its own, and the others keep
+    // what they have now instead of falling back to the default.
     for (const th of this.renderRoot.querySelectorAll<HTMLElement>('thead th[data-col]')) {
       const k = th.dataset.col!;
-      if (!k.startsWith('__')) this.#widths.set(k, Math.ceil(th.getBoundingClientRect().width));
+      if (!k.startsWith('__') && !this.#widths.has(k)) this.#widths.set(k, Math.ceil(th.getBoundingClientRect().width));
     }
   }
 
@@ -565,7 +599,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!td) return;
     for (const x of this.renderRoot.querySelectorAll<HTMLElement>('td[data-c][tabindex="0"]')) if (x !== td) x.tabIndex = -1;
     td.tabIndex = 0;
-    td.focus({ preventScroll: false });
+    // Focus without the browser's own scroll (it scrolls every ancestor, the page too), then bring the cell into view
+    // once; the scroll area's scroll-padding keeps it clear of the sticky header, pinned rows and frozen columns.
+    td.focus({ preventScroll: true });
     td.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
   #onGridKey = (e: KeyboardEvent) => {
@@ -630,7 +666,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     ed?.focus();
     if (ed instanceof HTMLInputElement) ed.select();
   }
-  #commit(raw: string | null) {
+  /** Saves (or with `null` cancels) the cell being edited. `refocus`: Enter and Escape put focus back on the cell; a
+   * blur does not (the person went somewhere else, and pulling focus and scroll back would undo that). */
+  #commit(raw: string | null, refocus = true) {
     const ed = this.#editing;
     if (!ed) return;
     this.#editing = undefined;
@@ -644,7 +682,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         if (ok) (row as Row)[c.key] = value;
       }
     }
-    this.#focusAfter = ed;
+    if (refocus) this.#focusAfter = ed;
     this.requestUpdate();
   }
 
@@ -673,14 +711,43 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!table) return;
     const th = (k: string) => table.querySelector<HTMLElement>(`thead th[data-col="${CSS.escape(k)}"]`);
     let acc = 0;
-    this.#startKeys.forEach((k, i) => { table.style.setProperty(`--ps${i}`, `${acc}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
+    this.#startKeys.forEach((k, i) => { table.style.setProperty(`--ps${i}`, `${Math.floor(acc)}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
+    const startW = acc;
     acc = 0;
-    this.#endKeys.forEach((k, i) => { table.style.setProperty(`--pe${i}`, `${acc}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
+    this.#endKeys.forEach((k, i) => { table.style.setProperty(`--pe${i}`, `${Math.floor(acc)}px`); acc += th(k)?.getBoundingClientRect().width ?? 0; });
+    const endW = acc;
     // Offsets of columns that are no longer pinned.
     for (const [name, count] of [['--ps', this.#startKeys.length], ['--pe', this.#endKeys.length]] as const) for (let i = count; table.style.getPropertyValue(`${name}${i}`); i++) table.style.removeProperty(`${name}${i}`);
     for (const h of table.querySelectorAll<HTMLElement>('thead th[data-col] > .pm-dt-resizer')) h.setAttribute('aria-valuenow', String(Math.round(h.parentElement!.getBoundingClientRect().width)));
+    // Whole pixels, rounded down: while a scroll runs the compositor places each sticky part on its own, and a
+    // fractional offset (121.33px) rounds away from the header, opening a 1px line the rows show through. Rounded
+    // down, neighbours overlap by under a pixel instead.
+    // Header and pinned rows get whole-pixel heights. Text makes them fractional (76.33px), and while a scroll runs
+    // the GPU draws the sticky header at a fractional offset: two opaque cells then each cover part of the pixel row
+    // they share, and the rows beneath show through that seam as a 1px line.
+    // Done in the next frame: changing the table's size inside the ResizeObserver callback is a resize loop (WebKit
+    // reports it). The next measure finds the heights whole and changes nothing, so it settles.
+    const stuck = [...table.querySelectorAll<HTMLElement>('thead > tr, tbody.pm-dt-pinned > tr')];
+    // Also when a row was rounded before: its content may have changed since (density, an added column).
+    if (stuck.some((tr) => tr.style.blockSize || tr.getBoundingClientRect().height % 1)) {
+      cancelAnimationFrame(this.#wholeFrame);
+      this.#wholeFrame = requestAnimationFrame(() => {
+        for (const tr of stuck) tr.style.removeProperty('block-size');
+        const natural = stuck.map((tr) => tr.getBoundingClientRect().height);
+        stuck.forEach((tr, i) => { const h = natural[i]!; if (h % 1) tr.style.blockSize = `${Math.ceil(h)}px`; else if (!tr.getAttribute('style')) tr.removeAttribute('style'); });
+      });
+    }
     let top = table.tHead?.getBoundingClientRect().height ?? 0;
-    for (const tr of table.querySelectorAll<HTMLElement>('tbody.pm-dt-pinned > tr')) { tr.style.setProperty('--_top', `${top}px`); top += tr.getBoundingClientRect().height; }
+    for (const tr of table.querySelectorAll<HTMLElement>('tbody.pm-dt-pinned > tr')) { tr.style.setProperty('--_pin-top', `${Math.floor(top)}px`); top += tr.getBoundingClientRect().height; }
+    // What stays in view over the rows (header, pinned rows, frozen columns): a cell brought into view by the keyboard
+    // stops clear of it instead of under it.
+    const area = table.parentElement as HTMLElement | null;
+    fitShortOverflow(area);
+    if (area) {
+      area.style.scrollPaddingBlockStart = `${Math.round(top)}px`;
+      area.style.scrollPaddingInlineStart = `${Math.round(startW)}px`;
+      area.style.scrollPaddingInlineEnd = `${Math.round(endW)}px`;
+    }
   };
 
   protected override updated(changed: PropertyValues<this>) {
@@ -691,6 +758,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const typed = changed.has('filter') || changed.has('filters');
       if (now || typed) { this.#remoteLoaded = true; this.#remote.request(this.query, now); }
     }
+    if (!this.#busy) this.#settled = true;
     this.#measure();
     nameCustomHeaders(this.renderRoot);
     const table = this.renderRoot.querySelector('table');
@@ -710,7 +778,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #onScroll = (e: Event) => {
     const el = e.currentTarget as HTMLElement;
-    if (this.#busy || el.scrollTop + el.clientHeight < el.scrollHeight - 160) return;
+    // Read the geometry before marking the area (marking restyles every row, and a read after it waits for that).
+    const { scrollTop, clientHeight, scrollHeight } = el;
+    markScrolling(e);
+    // Only a vertical scroll near the end: a table that does not scroll vertically (no max-height) is always "at the
+    // end", and a sideways scroll there must not ask for more rows.
+    if (this.#busy || scrollHeight <= clientHeight + 1 || scrollTop + clientHeight < scrollHeight - 160) return;
     if (this.#endAt === this.rows.length) return;
     this.#endAt = this.rows.length;
     this.emit('pm-end-reached', { rows: this.rows.length });
@@ -881,7 +954,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (e.key === 'Enter') { e.preventDefault(); this.#commit((e.target as HTMLInputElement).value); }
       else if (e.key === 'Escape') { e.preventDefault(); this.#commit(null); }
     };
-    const blur = (e: FocusEvent) => this.#commit((e.target as HTMLInputElement).value);
+    const blur = (e: FocusEvent) => this.#commit((e.target as HTMLInputElement).value, false);
     if (c.options || c.type === 'boolean') {
       const opts = c.options ?? ['true', 'false'];
       return html`<select class="pm-dt-input pm-dt-editor" aria-label=${c.label} @keydown=${keydown} @blur=${blur}>
@@ -972,7 +1045,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         </div>
         <div class="pm-dt-bar-end">
           ${this.selected.size ? html`<span class="count" aria-live="polite">${this.#t('selected', { n: this.selected.size })}</span>
-            ${this.selection !== 'single' && allOn && matching > this.selected.size ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
+            ${this.selection !== 'single' && allOn && !this.manual && matching > this.selected.size ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
             <button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.clearSelection()}>${this.#t('clearSelection')}</button>` : nothing}
           ${this.columnPicker ? html`<button type="button" class="pm-dt-btn" popovertarget="col-picker">${ICON.columns}<span>${this.#t('columns')}</span></button>` : nothing}
           ${this.exportable ? html`<button type="button" class="pm-dt-btn" @click=${() => this.exportCsv(undefined, { selectedOnly: this.selected.size > 0 })}>${ICON.download}<span>${this.#t('exportCsv')}</span></button>` : nothing}
@@ -982,7 +1055,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       ${this.#remote.error && !this.#busy ? html`<div class="pm-dt-alert" role="alert" part="error">${this.#t('loadError')}
         <button type="button" class="pm-dt-btn" @click=${() => this.#remote.retry()}>${this.#t('retry')}</button></div>` : nothing}
       <div class="pm-data-table-scroll pm-table-scroll" part="scroll" role="region" aria-label=${this.label ?? 'Table'}
-        style=${this.maxHeight ? `max-block-size:${this.maxHeight}` : nothing} @scroll=${this.#onScroll}>
+        style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${this.#onScroll}>
         <table class="pm-table" role="grid" ?data-striped=${this.striped} data-hover ?data-fixed=${fixed} aria-busy=${this.#busy ? 'true' : 'false'}
           aria-rowcount=${this.groupBy ? nothing : matching + headRows + (hasFilters ? 1 : 0)} aria-colcount=${span}
           aria-multiselectable=${this.selectable && this.selection !== 'single' ? 'true' : nothing}
@@ -997,7 +1070,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           </thead>
           ${pinned.length ? html`<tbody class="pm-dt-pinned">${pinned.map((r) => this.#row(r, -1, -1, cols, new Map(), keys, { pinned: true, aria: aria++ }))}</tbody>` : nothing}
           <tbody>
-            ${this.#busy && !pageRows.length
+            ${this.#busy && !pageRows.length && !this.#settled
               ? Array.from({ length: Math.min(this.pageSize || 5, 8) }, () => html`<tr>${Array.from({ length: span }, () => html`<td><span class="pm-skeleton" style="display:block;block-size:0.9em;inline-size:70%"></span></td>`)}</tr>`)
               : pageItems.length
                 ? pageItems.map((it, idx) => {

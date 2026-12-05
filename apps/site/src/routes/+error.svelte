@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import PrismField from '#lib/hero/PrismField.svelte';
 </script>
 
 <svelte:head>
@@ -7,6 +8,7 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
+<PrismField band origin="center" />
 <div class="pm-container pm-stack" style="--pm-gap: var(--pm-space-5); padding-block: var(--pm-space-16); align-items: center; text-align: center">
   <p class="pm-display pm-gradient-text" aria-hidden="true">{page.status}</p>
   <h1>{page.status === 404 ? "We can't find that page" : 'Something went wrong'}</h1>

@@ -27,6 +27,7 @@
   }
 
   let {  children, onPmCopy, ...rest }: Props = $props();
+  const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy' };
   let element: HTMLElement | undefined = $state();
@@ -35,5 +36,5 @@
 </script>
 
 <pm-code-block bind:this={element} {...out.attrs}
-  onpm-copy={(e: Event) => { onPmCopy?.(e as CustomEvent); }}
+  onpm-copy={handlePmCopy}
 >{@render children?.()}</pm-code-block>

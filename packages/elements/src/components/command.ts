@@ -185,8 +185,11 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     }
   };
 
+  /** Open the palette. */
   show() { this.open = true; }
+  /** Close the palette. */
   hide() { this.open = false; }
+  /** Open the palette when closed, close it when open. */
   toggle() { this.open = !this.open; }
 
   get #dialog() { return this.renderRoot.querySelector<HTMLDialogElement>('dialog'); }

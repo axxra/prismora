@@ -33,6 +33,7 @@
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -41,5 +42,5 @@
 </script>
 
 <pm-radio-group bind:this={element} {...out.attrs} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-radio-group>

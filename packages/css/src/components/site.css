@@ -89,6 +89,8 @@
     display: grid; grid-template-columns: minmax(0, var(--pm-container, 24rem)); place-content: center; gap: var(--pm-space-6);
     box-sizing: border-box; padding: var(--pm-space-8) var(--pm-space-4);
   }
+  /* Colour mode and display settings in the top corner of a page without a header (account, centred pages). */
+  :where(.pm-display-corner) { position: fixed; z-index: 10; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); display: flex; gap: var(--pm-space-1); }
   :where(.pm-auth-aside) {
     display: none; position: relative; isolation: isolate; overflow: clip;
     flex-direction: column; justify-content: space-between; gap: var(--pm-space-8);

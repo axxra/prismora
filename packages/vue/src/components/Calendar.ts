@@ -5,13 +5,15 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCalendar } from '@prismora/elements/calendar';
 import '@prismora/elements/calendar';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { firstDay: 'first-day' };
+const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', firstDay: 'first-day' };
 
 /** Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year. — `<pm-calendar>` */
 export const Calendar = /* @__PURE__ */ defineComponent({
   name: 'PmCalendar',
   inheritAttrs: false,
   props: {
+    prevLabel: { type: String as PropType<string>, default: undefined },
+    nextLabel: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     min: { type: String as PropType<string>, default: undefined },
     max: { type: String as PropType<string>, default: undefined },

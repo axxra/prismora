@@ -10,23 +10,23 @@ import { createComponent } from '../create-component';
 export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** "low,high". */
   value?: string;
-  /** Form field name: the value is submitted under it. */
+  /** Form field name: both numbers are submitted under it. */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
-  /** Help text under the field, linked to it for screen readers. */
+  /** Help text under the slider, linked to it for screen readers. */
   hint?: string;
-  /** Lowest allowed value. */
+  /** Lowest value. */
   min?: number;
-  /** Highest allowed value. */
+  /** Highest value. */
   max?: number;
-  /** Increment between allowed values. */
+  /** Distance between allowed values. */
   step?: number;
   /** Smallest allowed distance between the thumbs. */
   minGap?: number;
-  /** Show the current value next to the control. */
+  /** Show the chosen range as text next to the label. */
   showValue?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Text after values in the output, e.g. "€" or " km". */
   unit?: string;
@@ -34,16 +34,24 @@ export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>
   error?: string;
   /** Thumb and track size. */
   size?: 'sm' | 'md' | 'lg';
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmInput?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'), 'minGap showValue');
+export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'), 'minGap showValue hideLabel');

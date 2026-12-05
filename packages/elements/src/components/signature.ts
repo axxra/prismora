@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
 import fieldCss from '../styles/field';
@@ -18,15 +19,16 @@ export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
  * @fires pm-change - A stroke was finished or the pad was cleared.
  * @example <pm-signature label="Signature" name="signature" required></pm-signature>
  */
-export class PmSignature extends PmElement<PmSignatureEvents> {
+export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   static override componentName = 'signature';
-  static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     label: {}, name: { reflect: true }, hint: {}, error: {}, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
-    height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, _empty: { state: true },
+    height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, hideLabel: { type: Boolean, attribute: 'hide-label' }, _empty: { state: true },
   };
+  /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
+  /** Form field name: the PNG data URL is submitted under it. */
   declare name?: string;
   /** Help text under the pad. */
   declare hint?: string;
@@ -34,7 +36,10 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
   declare error?: string;
   /** The form cannot be submitted until something is drawn. */
   declare required: boolean;
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
+  /** Hide the label visually; it stays the accessible name. */
+  declare hideLabel: boolean;
   /** Height of the drawing area: any CSS length (default 10rem). */
   declare height?: string;
   /** Stroke thickness in pixels (default 2). */
@@ -42,16 +47,15 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
   /** Text of the clear button. */
   declare clearLabel: string;
   declare _empty: boolean;
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.disabled && !this.readonly,
     missingMessage: 'Please sign here.', anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'),
   });
   #strokes: Point[][] = [];
   #current: Point[] | null = null;
   #resize?: ResizeObserver;
 
-  constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this._empty = true; }
+  constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this.hideLabel = false; this._empty = true; }
 
   get #canvas() { return this.renderRoot.querySelector<HTMLCanvasElement>('canvas')!; }
   /** True while nothing has been drawn. */
@@ -65,7 +69,7 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
     this.#resize.observe(this.#canvas);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
-  formResetCallback() { this.clear(false); this.#field.reset(); }
+  formResetCallback() { this.clear(false); this.field.reset(); }
   formDisabledCallback(d: boolean) { this.disabled = d; }
 
   /** Remove everything that was drawn. */
@@ -85,8 +89,8 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
   }
 
   #commit(notify: boolean) {
-    this.#internals.setFormValue(this._empty ? null : this.toDataURL());
-    if (notify) { this.#field.touch(); this.emit('pm-change', { empty: this._empty }); }
+    this.internals.setFormValue(this._empty ? null : this.toDataURL());
+    if (notify) { this.field.touch(); this.emit('pm-change', { empty: this._empty }); }
     this.requestUpdate();
   }
   #draw(ctx: CanvasRenderingContext2D, scale: number, colour: string) {
@@ -116,7 +120,7 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
     return { x: Math.round((e.clientX - r.left) * 10) / 10, y: Math.round((e.clientY - r.top) * 10) / 10 };
   }
   #down = (e: PointerEvent) => {
-    if (this.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.disabled || this.readonly || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     this.#canvas.setPointerCapture(e.pointerId);
     this.#current = [this.#point(e)];
@@ -136,18 +140,18 @@ export class PmSignature extends PmElement<PmSignatureEvents> {
   };
 
   override render() {
-    const invalid = this.#field.invalid;
+    const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class="pm-label" id="l" part="label" ?data-required=${this.required}>${this.label}</span>
-      <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.disabled} style=${this.height ? `--_height: ${this.height}` : nothing}>
-        <canvas part="canvas" role="img" tabindex="0" aria-labelledby="l" aria-describedby=${this.#field.describedBy ?? nothing}
-          aria-description=${this._empty ? 'Empty. Draw with a pointer or finger.' : 'Signed.'}
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.disabled} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
+        <canvas part="canvas" role="img" tabindex="0" aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
+          aria-description=${this._empty ? (this.readonly ? 'Empty.' : 'Empty. Draw with a pointer or finger.') : 'Signed.'}
           @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#up}></canvas>
         <span class="pm-signature-line"></span>
         ${this._empty ? html`<span class="pm-signature-hint" aria-hidden="true">Sign above the line</span>` : nothing}
-        ${this._empty || this.disabled ? nothing : html`<button type="button" class="pm-button pm-signature-clear" data-variant="ghost" data-tone="neutral" data-size="sm" part="clear" @click=${() => this.clear()}>${this.clearLabel}<span class="pm-visually-hidden"> ${this.label}</span></button>`}
+        ${this._empty || this.disabled || this.readonly ? nothing : html`<button type="button" class="pm-button pm-signature-clear" data-variant="ghost" data-tone="neutral" data-size="sm" part="clear" @click=${() => this.clear()}>${this.clearLabel}<span class="pm-visually-hidden"> ${this.label}</span></button>`}
       </div>
-      ${this.#field.messages()}
+      ${this.field.messages()}
     </div>`;
   }
 }

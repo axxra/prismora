@@ -22,14 +22,18 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1: overlay tags (dialog, drawer, menu, popover, tooltip, command) are hidden until defined, so their content never flashes in the page
   // +0.6 (0.2.0): style controls, the same rule as theme.css below (the foundation holds the theme)
   // +0.4 (0.2.0): the surface contract, the same rule as theme.css below
-  ['packages/css/dist/foundation.css', 12], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.2 (0.2.1): surface tokens for engraved lines, chart tracks and status bezels (--pm-sf-groove, --pm-sf-mark-track,
+  // --pm-sf-bezel), and the crisp neumorphic hover rim.
+  ['packages/css/dist/foundation.css', 12.2], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
   // +0.7 KB (0.2.0): the surface contract. Every surface now says what a well, a neutral fill, an inner panel, an
   // opaque (sticky) layer and a raised control are made of (packages/theme/src/surfaces.ts), so components read one
   // token on all six surfaces and no component carries a rule per surface any more.
-  ['packages/css/dist/theme.css', 6.4],
+  // +0.2 (0.2.1): joined pieces, chart marks and tracks on neumorphic (--pm-sf-joined-shadow, --pm-sf-mark-filter,
+  // --pm-sf-track-min), and color-scheme set only on :root so a scoped theme follows the page's mode.
+  ['packages/css/dist/theme.css', 6.6],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -52,7 +56,13 @@ const BUDGETS: [file: string, kb: number][] = [
   // blocks and engraved separators (--pm-sf-line-raise, --pm-sf-line-press, --pm-sf-groove-lit).
   // +0.2 (0.2.1): hover and selected states rise and press in on neumorphic (--pm-sf-hover-shadow, --pm-sf-line-press):
   // menu items, options, list and tree rows, table rows, nav items, calendar days and every small hover button.
-  ['packages/css/dist/prismora.css', 39.3],
+  // +0.4 (0.2.1): joined button and avatar groups, chart grooves and raised marks, neumorphic tracks, the carousel's
+  // Play / Pause bar, the code block drawn by the surface with its Wrap button, engraved table and list rows, and the
+  // corner of display settings on public-page templates (.pm-display-corner).
+  // +0.5 (0.2.1): consistent heights (xs/xl inputs, checkboxes, phone input), read-only cursors, neumorphic charts,
+  // timeline and status, and the tables' scroll fixes: GPU scrolling, row hover paused while scrolling, sticky
+  // dividers drawn inside the fill, pinned rows sticky as whole rows, short-overflow fit.
+  ['packages/css/dist/prismora.css', 40.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -64,7 +74,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.2.1): the same surface rules as prismora.css above
   // +0.1 (0.2.1): the same neumorphic pieces as prismora.css above
   // +0.2 (0.2.1): the same hover and selected states as prismora.css above
-  ['packages/css/dist/core.css', 32.7],
+  // +0.3 (0.2.1): the same joined groups, charts, tracks, carousel bar, code block and engraved rows as prismora.css above
+  // +0.4 (0.2.1): the same heights, cursors, charts and table scrolling as prismora.css above
+  ['packages/css/dist/core.css', 33.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -80,7 +92,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // that several elements had their own copy of (byte sizes, CSV fields, reduced motion, platform) are shared.
   // +0.1 KB (0.2.1): the data table's selects carry their own chevron (styles/chevron.ts, generated from select.css).
   // +0.4 KB (0.2.1): the elements' stylesheets carry the neumorphic pieces and hover states (see prismora.css).
-  ['packages/elements/dist/prismora.standalone.js', 183.0],
+  // +2.5 KB (0.2.1): <pm-theme-settings> (display settings: mode, theme, surface, corners, density, text size, motion,
+  // transition), the carousel's Play / Pause, keys and focus stop, and the code block's Wrap button.
+  // +3.4 KB (0.2.1): the form-control contract (PmFieldElement: validation API, readonly, value/values, form state
+  // restore), the overlay contract (show/hide/toggle, pm-request-close, context attributes), translatable labels on
+  // every element, and the data table's scroll work (hover pause, short-overflow fit, whole-pixel sticky rows).
+  ['packages/elements/dist/prismora.standalone.js', 189.0],
 ];
 
 describe('size budgets (gzip KB)', () => {

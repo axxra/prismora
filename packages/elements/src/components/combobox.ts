@@ -31,8 +31,8 @@ const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none"
 export interface PmComboboxEvents extends PmFormControlEvents {
   /** Not fired: typing searches (`pm-search`), choosing changes the value (`pm-change`). */
   'pm-input': never;
-  /** `values` comes with `multiple`, and when the field is cleared: the chosen values, which `value` joins with commas. */
-  'pm-change': { value: string; values?: string[] };
+  /** `values` is the chosen values as a list (one or none without `multiple`); `value` joins them with commas. */
+  'pm-change': { value: string; values: string[] };
   'pm-search': { query: string };
   'pm-create': { value: string };
   'pm-load': { query: string; options: ComboboxOption[] };
@@ -42,7 +42,7 @@ export interface PmComboboxEvents extends PmFormControlEvents {
 /**
  * Combobox / autocomplete: a searchable select.
  *
- * Single or `multiple` (selections become tags), `creatable` entries, `clearable` and grouped options. Options come
+ * Single or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come
  * from child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc
  * closes, Backspace removes the last tag.
  *
@@ -64,7 +64,6 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
   static override properties: PropertyDeclarations = {
     options: { attribute: false },
-    values: { attribute: false },
     multiple: { type: Boolean, reflect: true },
     placeholder: {},
     creatable: { type: Boolean },
@@ -89,8 +88,15 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   };
   /** Options (alternative to child `<option>` elements). */
   declare options: ComboboxOption[];
-  /** Selected values with `multiple`. */
-  declare values: string[];
+  /**
+   * The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
+   * `value` (joined with commas).
+   */
+  get values(): string[] {
+    if (!this.multiple) return this.value ? [this.value] : [];
+    return this.value.split(',').map((v) => v.trim()).filter(Boolean);
+  }
+  set values(v: string[]) { this.value = (v ?? []).join(','); }
   declare multiple: boolean;
   declare placeholder?: string;
   /** Offer "Create …" for queries that match nothing. */
@@ -168,7 +174,6 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   constructor() {
     super();
     this.options = [];
-    this.values = [];
     this.multiple = false;
     this.creatable = false;
     this.clearable = false;
@@ -185,7 +190,6 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
 
   override connectedCallback() {
     super.connectedCallback();
-    if (this.multiple && !this.values.length && this.getAttribute('value')) this.values = this.getAttribute('value')!.split(',').map((v) => v.trim()).filter(Boolean);
     this.#readChildren();
     this.#mo = new MutationObserver(() => this.#readChildren());
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
@@ -204,13 +208,19 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     if (opts.length) this.options = opts;
   }
 
-  override formResetCallback() { super.formResetCallback(); this.values = this.multiple ? (this.getAttribute('value')?.split(',').filter(Boolean) ?? []) : []; this._query = ''; }
+  override formResetCallback() { super.formResetCallback(); this._query = ''; this._typing = false; }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    // A value set from outside wins over half-typed text, as in the pickers: the field shows the new value.
+    if (changed.has('value') && this._typing) { this._typing = false; this._query = ''; }
+  }
 
   protected override syncFormValue() {
     if (this.multiple) {
       const data = new FormData();
       for (const v of this.values) data.append(this.name ?? 'value', v);
-      this.internals.setFormValue(this.values.length ? data : null);
+      this.internals.setFormValue(this.values.length ? data : null, this.value);
     } else this.internals.setFormValue(this.value || null);
   }
   protected override syncValidity() {
@@ -291,22 +301,24 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       this.values = this.values.includes(value) ? this.values.filter((v) => v !== value) : [...this.values, value];
       this._query = '';
       this._typing = false;
-      this.emit('pm-change', { value: this.values.join(','), values: this.values });
+      this.emit('pm-change', { value: this.value, values: this.values });
     } else {
       this.value = value;
       this.#close();
-      this.emit('pm-change', { value });
+      this.emit('pm-change', { value, values: [value] });
     }
   }
 
   #remove(v: string) {
+    if (this.readonly || this.disabled) return;
     this.values = this.values.filter((x) => x !== v);
-    this.emit('pm-change', { value: this.values.join(','), values: this.values });
+    this.emit('pm-change', { value: this.value, values: this.values });
     this.control?.focus();
   }
 
   #clear() {
-    if (this.multiple) this.values = []; else this.value = '';
+    if (this.readonly || this.disabled) return;
+    this.value = '';
     this._query = '';
     this.emit('pm-change', { value: '', values: [] });
     this.control?.focus();
@@ -402,7 +414,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
           aria-activedescendant=${ifDefined(activeId)} aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
           ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
           @input=${this.#onInput} @keydown=${this.#onKey} />
-        <span class="pm-combobox-icon">${this.clearable && hasValue && !this.disabled
+        <span class="pm-combobox-icon">${this.clearable && hasValue && !this.disabled && !this.readonly
           ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label="Clear selection" tabindex="-1" @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
           : CHEVRON}</span>
       </div>

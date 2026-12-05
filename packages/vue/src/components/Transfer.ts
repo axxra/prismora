@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmTransfer } from '@prismora/elements/transfer';
 import '@prismora/elements/transfer';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { sourceLabel: 'source-label', targetLabel: 'target-label' };
+const ATTR: Record<string, string> = { sourceLabel: 'source-label', targetLabel: 'target-label', hideLabel: 'hide-label' };
 
 /** Transfer list: move items between "available" and "selected" (assign permissions, pick table columns). — `<pm-transfer>` */
 export const Transfer = /* @__PURE__ */ defineComponent({
@@ -13,7 +13,7 @@ export const Transfer = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     options: { type: [Array, Object, String] as PropType<NonNullable<PmTransfer['options']>>, default: undefined },
-    value: { type: [Array, Object, String] as PropType<NonNullable<PmTransfer['value']>>, default: undefined },
+    value: { type: String as PropType<string>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     hint: { type: String as PropType<string>, default: undefined },
@@ -24,24 +24,31 @@ export const Transfer = /* @__PURE__ */ defineComponent({
     sourceLabel: { type: String as PropType<string>, default: undefined },
     targetLabel: { type: String as PropType<string>, default: undefined },
     height: { type: String as PropType<string>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
-    modelValue: { type: [Array, Object, String] as PropType<NonNullable<PmTransfer['value']>>, default: undefined },
+    values: { type: null as unknown as PropType<PmTransfer['values']>, default: undefined },
+    modelValue: { type: String as PropType<string>, default: undefined },
   },
   emits: ['pm-change', 'update:modelValue'] as unknown as {
     'pm-change': (event: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => true;
-    'update:modelValue': (value: NonNullable<PmTransfer['value']>) => true;
+    'update:modelValue': (value: string) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) {
+        if (v === undefined || k === 'modelValue') continue;
+        if (/^(?:values)$/.test(k)) p[`.${k}`] = v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      }
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
-      p['onPm-change'] = (ev: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: NonNullable<PmTransfer['value']> })['value']); };
+      p['onPm-change'] = (ev: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-transfer', p, slots.default?.());
     };
   },

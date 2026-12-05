@@ -14,31 +14,40 @@ export interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLElement>
   error?: string;
   /** Pressed value(s); comma-separated with `multiple`. */
   value?: string;
-  /** Form field name: the value is submitted under it. */
+  /** Form field name: the value is submitted under it (one entry per pressed toggle with `multiple`). */
   name?: string;
-  /** Accessible name of the group. */
+  /** Accessible name of the group (not shown on screen). */
   label?: string;
-  /** Allow more than one value. */
+  /** Allow several toggles to be pressed at once. */
   multiple?: boolean;
-  /** Single mode: keep one toggle pressed (cannot clear). */
+  /** At least one toggle must be pressed: the form cannot be submitted while none is. In single mode the pressed
+toggle also cannot be clicked off (another one can still be chosen). */
   required?: boolean;
-  /** Size: sm, md or lg (md when not set). */
+  /** Toggle size. */
   size?: 'sm' | 'md' | 'lg';
-  /** Visual style. */
+  /** Look of the toggles. */
   variant?: 'outline' | 'ghost' | 'soft';
-  /** Layout and arrow-key direction: horizontal or vertical. */
+  /** Lay the toggles out in a row (default) or a column. */
   orientation?: 'horizontal' | 'vertical';
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
+  values?: PmToggleGroup['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ToggleGroup = /* @__PURE__ */ createComponent<PmToggleGroup, ToggleGroupProps>('pm-toggle-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toggle-group'));
+export const ToggleGroup = /* @__PURE__ */ createComponent<PmToggleGroup, ToggleGroupProps>('pm-toggle-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toggle-group'), '', 'values');

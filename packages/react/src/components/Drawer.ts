@@ -8,32 +8,39 @@ import { createComponent } from '../create-component';
 
 /** Side sheet / drawer (a modal dialog anchored to an edge). `side="bottom"` is a bottom sheet with a grab handle — `<pm-drawer>` */
 export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet). */
-  placement?: 'start' | 'end' | 'bottom' | 'top';
-  /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
+  /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
+  side?: 'start' | 'end' | 'top' | 'bottom';
+  /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
-  /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */
+  /** Open. Setting it opens or closes it (without `pm-request-close`). */
   open?: boolean;
-  /** Title text. */
+  /** Title in the header; it names the dialog. */
   heading?: string;
-  /** Supporting text under the title. */
+  /** Text under the title; it describes the dialog. */
   description?: string;
-  /** Size: sm, md, lg or full (md when not set). */
+  /** Width: `sm`, `md` (default), `lg` or `full`. */
   size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   dismiss?: 'any' | 'closerequest' | 'none';
-  /** Layout on phones when native mobile is on. */
+  /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
   mobileVariant?: 'sheet' | 'center' | 'fullscreen';
+  /** Accessible name of the close button (default "Close"). */
+  closeLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmOpen?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
+  onPmRequestClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/drawer'), 'placement:side mobileVariant');
+export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close' }, () => import('@prismora/elements/drawer'), 'mobileVariant closeLabel');

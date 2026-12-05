@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -32,30 +33,37 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
  * @fires pm-change - A value was chosen or cleared.
  * @example <pm-cascader label="Location" name="city" options='[{"value":"de","label":"Germany","children":[{"value":"ber","label":"Berlin"}]}]'></pm-cascader>
  */
-export class PmCascader extends PmElement<PmCascaderEvents> {
+export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   static override componentName = 'cascader';
-  static formAssociated = true;
-  static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
+  static override styles = [...PmFieldElement.styles, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, placeholder: {}, hint: {}, error: {}, size: { reflect: true },
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, anyLevel: { type: Boolean, attribute: 'any-level' },
-    separator: {}, _open: { state: true }, _trail: { state: true },
+    separator: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _open: { state: true }, _trail: { state: true },
   };
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   declare options: CascaderOption[];
   /** Value of the chosen option. */
   declare value: string;
+  /** Form field name: the value is submitted under it. */
   declare name?: string;
+  /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
+  /** Shown while nothing is chosen. */
   declare placeholder: string;
   /** Help text under the field. */
   declare hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   declare error?: string;
+  /** Field size. */
   declare size?: 'sm' | 'md' | 'lg';
+  /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
+  /** Hide the label visually; it stays the accessible name. */
+  declare hideLabel: boolean;
   /** Let options that have children be chosen too (Enter or a second click). */
   declare anyLevel: boolean;
   /** Text between the levels in the field (default " / "). */
@@ -63,9 +71,8 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
   declare _open: boolean;
   /** Highlighted option per column: values from the top level down. The last entry is the keyboard cursor. */
   declare _trail: string[];
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   #default = '';
@@ -74,11 +81,11 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
   constructor() {
     super();
     this.options = []; this.value = ''; this.label = 'Choose'; this.placeholder = 'Select…'; this.required = false; this.disabled = false;
-    this.anyLevel = false; this.separator = ' / '; this._open = false; this._trail = [];
+    this.anyLevel = false; this.separator = ' / '; this.hideLabel = false; this._open = false; this._trail = [];
   }
   override connectedCallback() { super.connectedCallback(); this.#default = this.value; this.addEventListener('focusout', this.#onFocusOut); }
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
-  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
   formDisabledCallback(d: boolean) { this.disabled = d; }
 
@@ -87,7 +94,7 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
 
   #onFocusOut = (e: FocusEvent) => { if (!e.relatedTarget || !this.contains(e.relatedTarget as Node)) queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   #open() {
-    if (this._open || this.disabled) return;
+    if (this._open || this.disabled || this.readonly) return;
     const path = this.path.map((o) => o.value);
     this._trail = path.length ? path : this.options.length ? [this.#firstEnabled(this.options)] : [];
     this._open = true;
@@ -111,7 +118,7 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
   #choose(o: CascaderOption) {
     if (o.disabled) return;
     this.value = o.value;
-    this.#field.touch();
+    this.field.touch();
     this.emit('pm-change', { value: o.value, path: this.path.map((p) => p.value) });
     this.#close(true);
   }
@@ -156,7 +163,7 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
 
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
-    this.#internals.setFormValue(this.value || null);
+    this.internals.setFormValue(this.value || null);
     const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
     const trigger = this.renderRoot.querySelector<HTMLElement>('button');
     if (!popup || !trigger) return;
@@ -171,11 +178,11 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
     const path = this.path;
     const cols = this._open ? this.#columns() : [];
     const cursor = this._trail[this._trail.length - 1];
-    const invalid = this.#field.invalid;
+    const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class="pm-label" id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="pop"
-        aria-labelledby="l v" aria-describedby=${this.#field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} ?disabled=${this.disabled}
+        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.disabled}
         aria-activedescendant=${this._open && cursor ? `o-${cursor}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
         <span class="pm-picker-value" id="v" ?data-placeholder=${!path.length}>${path.length ? path.map((o) => o.label).join(this.separator) : this.placeholder}</span>
@@ -188,7 +195,7 @@ export class PmCascader extends PmElement<PmCascaderEvents> {
             @click=${() => this.#click(o, depth)}><span class="pm-option-label">${o.label}</span></li>`)}
         </ul>`)}
       </div>
-      ${this.#field.messages()}
+      ${this.field.messages()}
     </div>`;
   }
 }

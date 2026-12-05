@@ -32,6 +32,9 @@
   }
 
   let {  children, onPmSend, onPmStop, onPmInput, start, top, ...rest }: Props = $props();
+  const handlePmSend = (e: Event) => { onPmSend?.(e as CustomEvent); };
+  const handlePmStop = (e: Event) => { onPmStop?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { sendLabel: 'send-label' };
   let element: HTMLElement | undefined = $state();
@@ -40,7 +43,7 @@
 </script>
 
 <pm-composer bind:this={element} {...out.attrs}
-  onpm-send={(e: Event) => { onPmSend?.(e as CustomEvent); }}
-  onpm-stop={(e: Event) => { onPmStop?.(e as CustomEvent); }}
-  onpm-input={(e: Event) => { onPmInput?.(e as CustomEvent); }}
+  onpm-send={handlePmSend}
+  onpm-stop={handlePmStop}
+  onpm-input={handlePmInput}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if top}<div slot="top" style="display: contents">{@render top()}</div>{/if}</pm-composer>

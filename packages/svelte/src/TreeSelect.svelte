@@ -7,9 +7,9 @@
   import { split } from './props';
 
   interface Props {
+    values?: string;
     options?: NonNullable<PmTreeSelect['options']>;
     value?: string;
-    values?: NonNullable<PmTreeSelect['values']>;
     multiple?: boolean;
     name?: string;
     label?: string;
@@ -21,6 +21,8 @@
     disabled?: boolean;
     searchable?: boolean;
     expandAll?: boolean;
+    hideLabel?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -35,13 +37,14 @@
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { expandAll: 'expand-all' };
+  const ATTR: Record<string, string> = { expandAll: 'expand-all', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-tree-select bind:this={element} {...out.attrs} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-tree-select>

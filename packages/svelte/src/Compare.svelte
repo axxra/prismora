@@ -29,6 +29,8 @@
   }
 
   let {  children, onPmInput, onPmChange, before, after, ...rest }: Props = $props();
+  const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { beforeLabel: 'before-label', afterLabel: 'after-label' };
   let element: HTMLElement | undefined = $state();
@@ -37,6 +39,6 @@
 </script>
 
 <pm-compare bind:this={element} {...out.attrs}
-  onpm-input={(e: Event) => { onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}{#if before}<div slot="before" style="display: contents">{@render before()}</div>{/if}{#if after}<div slot="after" style="display: contents">{@render after()}</div>{/if}</pm-compare>

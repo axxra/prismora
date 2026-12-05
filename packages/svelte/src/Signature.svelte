@@ -16,12 +16,16 @@
     height?: string;
     lineWidth?: number;
     clearLabel?: string;
+    hideLabel?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
+    strokes?: PmSignature['strokes'];
     onPmChange?: (event: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => void;
 
     children?: Snippet;
@@ -29,13 +33,14 @@
   }
 
   let {  children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { lineWidth: 'line-width', clearLabel: 'clear-label' };
+  const ATTR: Record<string, string> = { lineWidth: 'line-width', clearLabel: 'clear-label', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-signature bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-signature>

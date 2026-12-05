@@ -53,6 +53,9 @@
 
   let { value = $bindable(), children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end', passwordToggle: 'password-toggle', showCount: 'show-count', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -61,7 +64,7 @@
 </script>
 
 <pm-input bind:this={element} {...out.attrs} value={value}
-  onpm-clear={(e: Event) => { onPmClear?.(e as CustomEvent); }}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-clear={handlePmClear}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}</pm-input>

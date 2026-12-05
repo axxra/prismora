@@ -7,6 +7,8 @@
   import { split } from './props';
 
   interface Props {
+    prevLabel?: string;
+    nextLabel?: string;
     page?: number;
     pages?: number;
     total?: number;
@@ -31,13 +33,14 @@
   }
 
   let {  children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { pageSize: 'page-size', hrefTemplate: 'href-template' };
+  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', pageSize: 'page-size', hrefTemplate: 'href-template' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-pagination bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-pagination>

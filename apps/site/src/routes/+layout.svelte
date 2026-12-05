@@ -13,7 +13,7 @@
   import VersionMenu from '#lib/components/VersionMenu.svelte';
   import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts';
   import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
-  import { MOTION_LEVELS, SURFACES, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
+  import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
   import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '#lib/site-icons.ts';
@@ -78,11 +78,12 @@
     { key: 'density', label: 'Density', values: Object.keys(DENSITY_PRESETS) },
     { key: 'textSize', label: 'Text size', values: ['sm', 'md', 'lg', 'xl'], names: { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Extra large' } },
     { key: 'motion', label: 'Motion', values: [...MOTION_LEVELS].reverse() },
+    { key: 'transition', label: 'Theme transition', values: THEME_TRANSITIONS, names: { fade: 'Fade', circle: 'Circle from where you click', wipe: 'Wipe across', prism: 'Prism sweep', blur: 'Blur and focus', none: 'None (instant)' } },
     { key: 'mobile', label: 'Phone layout', values: ['native', 'web'], names: { native: 'Native style (sheets, swipe, tab bar)', web: 'Web (responsive only)' } },
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
   /** What the empty choice of an option means, where "Theme default" does not say enough. */
-  const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
+  const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', transition: 'Default (circle after a click, else fade)', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
 
   /** Text direction for trying right-to-left layouts. A site setting (apps set `dir` on <html> from the user's language). */
   let dir = $state<'' | 'rtl'>('');
@@ -189,8 +190,9 @@
     { v: 'dark', label: 'Dark', icon: icon(moon) },
     { v: 'system', label: 'System (follows your device)', icon: icon(monitor) },
   ] as const;
-  let lastPointer = { x: 0, y: 0 };
-  const setMode = (v: 'system' | 'light' | 'dark') => void controller?.set({ mode: v }, lastPointer);
+  /** Where the mode was picked with a pointer; a change from the keyboard grows from the focused control instead. */
+  let lastPointer: { x: number; y: number } | undefined;
+  const setMode = (v: 'system' | 'light' | 'dark') => { void controller?.set({ mode: v }, lastPointer); lastPointer = undefined; };
   const setTheme = (v: string) => void controller?.set({ theme: v === 'default' ? null : v });
   const setOpt = (k: OptKey, v: string) => void controller?.set({ [k]: v || null } as Partial<ThemeState>);
   const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || !!prefs.tune || OPTIONS.some((o) => !!prefs[o.key]));
@@ -284,6 +286,12 @@
       <div class="site-controls">
         <SiteSearch />
       <a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
+        <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
+      <button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
+        aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onclick={() => settingsPanel?.show?.()}>
+        {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
+        </button>
+        <!-- GitHub and Display settings sit together; the colour mode comes last, at the edge. -->
         <span class="wide-only">{@render modeSwitch('site-mode')}</span>
         <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
       <div class="pm-segmented mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
@@ -296,11 +304,6 @@
             {@html icon(globe)}<span class="seg-text">Web</span>
           </label>
         </div>
-        <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
-      <button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
-        aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onclick={() => settingsPanel?.show?.()}>
-        {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
-        </button>
       </div>
     </div>
   </header>

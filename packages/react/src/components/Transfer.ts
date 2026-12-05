@@ -10,11 +10,12 @@ import { createComponent } from '../create-component';
 export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Every item that can be chosen. */
   options?: NonNullable<PmTransfer['options']>;
-  /** Values of the selected items, in the order they were added. */
-  value?: NonNullable<PmTransfer['value']>;
-  /** Form field name: the value is submitted under it. */
+  /** The selected values joined with commas, in the order they were added. Also accepts a list or a JSON array
+(`value='["a","b"]'`, as before 0.2.0); use `values` for values that contain commas. */
+  value?: string;
+  /** Form field name: one entry per selected item is submitted under it. */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
   /** Help text under the lists. */
   hint?: string;
@@ -22,7 +23,7 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   error?: string;
   /** At least one item must be selected. */
   required?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Show a filter box above each list. */
   searchable?: boolean;
@@ -32,15 +33,25 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   targetLabel?: string;
   /** Height of the lists: any CSS length (default 14rem). */
   height?: string;
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** The selected values as a list, in the order they were added. Setting it sets `value`. */
+  values?: PmTransfer['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'), 'sourceLabel targetLabel');
+export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'), 'sourceLabel targetLabel hideLabel', 'values');

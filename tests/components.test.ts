@@ -244,6 +244,62 @@ describe('components', () => {
     expect(await page.locator('#car > div').first().getAttribute('aria-roledescription')).toBe('slide');
   });
 
+  test('carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion', async () => {
+    const car = page.locator('#car-auto');
+    await car.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const index = () => car.locator('.pm-carousel-dot[aria-current="true"]').getAttribute('aria-label');
+    const pause = car.locator('[part="pause"]');
+    expect(await pause.getAttribute('aria-label')).toBe('Pause slides');
+    expect(await pause.locator('svg').count()).toBe(1);
+    expect((await pause.textContent())!.trim()).toBe('');
+    // Its names can be changed (another language).
+    await car.evaluate((el) => { el.setAttribute('pause-label', 'Pausar'); el.setAttribute('play-label', 'Reproducir'); });
+    expect(await pause.getAttribute('aria-label')).toBe('Pausar');
+    await car.evaluate((el) => { el.setAttribute('paused', ''); });
+    expect(await pause.getAttribute('aria-label')).toBe('Reproducir');
+    await car.evaluate((el) => { el.removeAttribute('paused'); el.removeAttribute('pause-label'); el.removeAttribute('play-label'); });
+    // It moves on by itself.
+    await page.waitForFunction(() => document.querySelector('#car-auto')!.shadowRoot!.querySelector('.pm-carousel-dot[aria-current="true"]')?.getAttribute('aria-label') !== 'Slide 1 of 3', null, { timeout: 5000 });
+    // Pause: the attribute, the event and the button's name follow; nothing moves.
+    await listen('car-auto', 'pm-toggle');
+    await pause.click();
+    expect(await got('pm-toggle')).toEqual({ paused: true });
+    expect(await car.getAttribute('paused')).toBe('');
+    expect(await pause.getAttribute('aria-label')).toBe('Play slides');
+    const at = await index();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(2200);
+    expect(await index()).toBe(at);
+    // Play from code, then keyboard focus into the slides stops it for good.
+    await car.evaluate((el: HTMLElement & { play(): void }) => el.play());
+    expect(await car.getAttribute('paused')).toBeNull();
+    // From the Play / Pause button back into the slides with the keyboard. (Safari does not focus a button it
+    // clicks, so focus it as a keyboard user would have.)
+    await pause.focus();
+    await page.keyboard.press('Shift+Tab');
+    // WebKit's Tab skips a scroll area with tabindex (its own setting, "Press Tab to highlight each item"); move
+    // there after the key press, still as keyboard focus.
+    if (process.env.BROWSER === 'webkit') await car.evaluate((el) => (el.shadowRoot!.querySelector('[part="track"]') as HTMLElement).focus());
+    expect(await car.evaluate((el) => el.shadowRoot!.activeElement?.getAttribute('part'))).toBe('track');
+    expect(await car.getAttribute('paused')).toBe('');
+    await page.keyboard.press('End');
+    const settle = (want: string) => page.waitForFunction((w) => document.querySelector('#car-auto')!.shadowRoot!.querySelector('.pm-carousel-dot[aria-current="true"]')?.getAttribute('aria-label') === w, want, { timeout: 3000 }).catch(() => undefined);
+    await settle('Slide 3 of 3');
+    expect(await index()).toBe('Slide 3 of 3');
+    await car.locator('[part="track"]').press('Home');
+    await settle('Slide 1 of 3');
+    expect(await index()).toBe('Slide 1 of 3');
+    // Reduced motion: no autoplay, so no button to pause it.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const btn = (n: number) => page.waitForFunction((k) => document.querySelector('#car-auto')!.shadowRoot!.querySelectorAll('[part="pause"]').length === k, n, { timeout: 3000 });
+    await btn(0);
+    expect(await pause.count()).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await btn(1);
+    expect(await pause.count()).toBe(1);
+  });
+
   test('data table: sort (natural, case-insensitive), select all, paging', async () => {
     const names = () => page.locator('#dt tbody td:not(.pm-select-cell)').evaluateAll((tds) => tds.filter((_, i) => i % 2 === 0).map((t) => t.textContent!.trim()));
     expect(await names()).toEqual(['Cara', 'abe']);
@@ -282,6 +338,77 @@ describe('components', () => {
         };
       });
       expect(r).toMatchObject({ idPos: 'sticky', amountPos: 'sticky', amountEnd: '0px', pinned: 'INV-9', group: 2, region: [2, 2], note: 2, extraHidden: true, total: '830' });
+      // Rows scroll under the header and the pinned row, never over them: the pinned row (sticky as a whole row) sticks
+      // right under the whole header (a name registered elsewhere as not inherited once stopped its offset), and the
+      // header and filter cells are opaque under their quiet fill, also where that fill is see-through.
+      const under = await page.evaluate(() => {
+        const root = document.getElementById('dt2')!.shadowRoot!;
+        const head = (root.querySelector('table.pm-table') as HTMLTableElement).tHead!.getBoundingClientRect().height;
+        const alpha = (sel: string) => { const c = getComputedStyle(root.querySelector(sel)!).backgroundColor; const m = c.match(/\/\s*([\d.]+)\)|rgba\([^)]*,\s*([\d.]+)\)/); return m ? Number(m[1] ?? m[2]) : 1; };
+        return { top: parseFloat(getComputedStyle(root.querySelector('tbody.pm-dt-pinned tr')!).insetBlockStart), head, th: alpha('thead th'), filter: root.querySelector('.pm-dt-filters td') ? alpha('.pm-dt-filters td') : 1 };
+      });
+      expect(Math.abs(under.top - under.head)).toBeLessThan(1);
+      expect([under.th, under.filter]).toEqual([1, 1]);
+    });
+
+    test('row hover pauses while the rows scroll, so it does not ride along and jump', async () => {
+      const row = dt2().locator('tbody:not(.pm-dt-pinned) tr[data-key="INV-1"]');
+      const bg = () => row.evaluate((tr) => getComputedStyle(tr).backgroundColor);
+      const plain = await bg();
+      await row.hover();
+      // Getting there may scroll the page, which pauses hover too; wait for that to settle.
+      await page.waitForFunction(() => !document.getElementById('dt2')!.shadowRoot!.querySelector('[part="scroll"][data-scrolling]'));
+      const hovered = await bg();
+      expect(hovered).not.toBe(plain);
+      // A scroll marks the area; the hover style steps aside until 150 ms after the last scroll event.
+      await dt2().locator('[part="scroll"]').evaluate((el) => el.dispatchEvent(new Event('scroll')));
+      expect(await dt2().locator('[part="scroll"]').getAttribute('data-scrolling')).toBe('');
+      expect(await bg()).toBe(plain);
+      await page.waitForFunction(() => !document.getElementById('dt2')!.shadowRoot!.querySelector('[part="scroll"][data-scrolling]'));
+      expect(await bg()).toBe(hovered);
+      // The page scrolling the rows past a still pointer pauses it as well.
+      await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
+      expect(await dt2().locator('[part="scroll"]').getAttribute('data-scrolling')).toBe('');
+      expect(await bg()).toBe(plain);
+      await page.waitForFunction(() => !document.getElementById('dt2')!.shadowRoot!.querySelector('[part="scroll"][data-scrolling]'));
+      expect(await bg()).toBe(hovered);
+      await page.mouse.move(0, 0);
+    });
+
+    test('max-height scrolls inside a wide table, and cards in a narrow one flow with the page', async () => {
+      const box = () => dt2().locator('[part="scroll"]').evaluate((el) => ({ limit: getComputedStyle(el).maxBlockSize, scrolls: el.scrollHeight > el.clientHeight + 1 }));
+      await page.evaluate(() => { const el = document.getElementById('dt2')!; el.setAttribute('max-height', '6rem'); });
+      await page.waitForTimeout(100);
+      expect(await box()).toEqual({ limit: '96px', scrolls: true });
+      await page.evaluate(() => { document.getElementById('dt2')!.style.maxInlineSize = '24rem'; });
+      await page.waitForTimeout(150);
+      expect(await box()).toEqual({ limit: 'none', scrolls: false });
+      await page.evaluate(() => { const el = document.getElementById('dt2')!; el.removeAttribute('max-height'); el.style.maxInlineSize = '56rem'; });
+      await page.waitForTimeout(150);
+      // Over the limit by less than a wheel notch: shown whole, no sliver of inner scroll to swallow the wheel.
+      const full = await dt2().locator('[part="scroll"]').evaluate((el) => el.scrollHeight);
+      await page.evaluate((h) => document.getElementById('dt2')!.setAttribute('max-height', `${h - 60}px`), full);
+      await page.waitForTimeout(150);
+      expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([true, false]);
+      await page.evaluate((h) => document.getElementById('dt2')!.setAttribute('max-height', `${h - 200}px`), full);
+      await page.waitForTimeout(150);
+      expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([false, true]);
+      await page.evaluate(() => document.getElementById('dt2')!.removeAttribute('max-height'));
+    });
+
+    test('the table has no stray overflow, and a new sort starts at the top', async () => {
+      const area = dt2().locator('[part="scroll"]');
+      // The last column's resize handle stays inside: no 4px sideways scroll (a scrollbar with classic scrollbars).
+      expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      await page.evaluate(() => document.getElementById('dt2')!.setAttribute('max-height', '6rem'));
+      await page.waitForTimeout(100);
+      await area.evaluate((el) => { el.scrollTop = 60; });
+      await dt2().locator('thead th[data-col] button.pm-sort').first().click();
+      await page.waitForTimeout(100);
+      expect(await area.evaluate((el) => el.scrollTop)).toBe(0);
+      await dt2().locator('thead th[data-col] button.pm-sort').first().click();
+      await dt2().locator('thead th[data-col] button.pm-sort').first().click();
+      await page.evaluate(() => document.getElementById('dt2')!.removeAttribute('max-height'));
     });
 
     test('search, select filter and number range filter', async () => {
@@ -1560,6 +1687,12 @@ describe('components', () => {
     expect(await page.evaluate(() => document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code')!.hasAttribute('data-collapsed'))).toBe(true);
     await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code-more') as HTMLElement).click());
     expect(await page.evaluate(() => document.getElementById('cblock')!.shadowRoot!.querySelector('.pm-code')!.hasAttribute('data-collapsed'))).toBe(false);
+    // Wrap: a toggle in the bar, its state the wrap attribute.
+    const wrapped = () => page.evaluate(() => [document.getElementById('cblock')!.hasAttribute('wrap'), document.getElementById('cblock')!.shadowRoot!.querySelector('[part="wrap"]')!.getAttribute('aria-pressed'), getComputedStyle(document.getElementById('cblock')!.shadowRoot!.querySelector('pre')!).whiteSpace]);
+    expect(await wrapped()).toEqual([false, 'false', 'pre']);
+    await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="wrap"]') as HTMLElement).click());
+    expect(await wrapped()).toEqual([true, 'true', 'pre-wrap']);
+    await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="wrap"]') as HTMLElement).click());
     await listen('cblock', 'pm-copy');
     await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
     await page.waitForTimeout(100);
@@ -1712,7 +1845,7 @@ describe('components', () => {
     await page.waitForTimeout(80);
     await listen('ts-many', 'pm-change');
     await inShadow('ts-many', `(r) => r.querySelector('#t-media').click()`);
-    expect(await got('pm-change')).toEqual({ value: ['photos', 'video'] });
+    expect(await got('pm-change')).toEqual({ value: 'photos,video', values: ['photos', 'video'] });
     await inShadow('ts-many', `(r) => r.querySelector('#t-docs .pm-tree-twist').click()`);
     await page.waitForTimeout(50);
     await inShadow('ts-many', `(r) => r.querySelector('#t-invoices').click()`);
@@ -1733,7 +1866,7 @@ describe('components', () => {
     await listen('tr', 'pm-change');
     await inShadow('tr', `(r) => r.querySelector('[aria-label="Add ticked to Selected"]').click()`);
     await page.waitForTimeout(50);
-    expect(await got('pm-change')).toEqual({ value: ['name', 'email', 'team'] });
+    expect(await got('pm-change')).toEqual({ value: 'name,email,team', values: ['name', 'email', 'team'] });
     expect((await pickData()).cols).toEqual(['name', 'email', 'team']);
     // Keyboard in the source list: Down, Space ticks, Enter moves.
     await inShadow('tr', `(r) => r.querySelector('#lb-source').focus()`);

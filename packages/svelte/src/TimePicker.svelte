@@ -14,6 +14,7 @@
     locale?: string;
     hourCycle?: '12' | '24';
     placeholder?: string;
+    open?: boolean;
     name?: string;
     value?: string;
     label?: string;
@@ -30,14 +31,19 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    onPmOpen?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => void;
+    onPmClose?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hourCycle: 'hour-cycle', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -46,5 +52,7 @@
 </script>
 
 <pm-time-picker bind:this={element} {...out.attrs} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-time-picker>

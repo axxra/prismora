@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmDatePicker } from '@prismora/elements/date-picker';
 import '@prismora/elements/date-picker';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { hideFooter: 'hide-footer', hideLabel: 'hide-label' };
+const ATTR: Record<string, string> = { hideFooter: 'hide-footer', todayLabel: 'today-label', clearLabel: 'clear-label', presetsLabel: 'presets-label', hideLabel: 'hide-label' };
 
 /** Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup. — `<pm-date-picker>` */
 export const DatePicker = /* @__PURE__ */ defineComponent({
@@ -21,6 +21,10 @@ export const DatePicker = /* @__PURE__ */ defineComponent({
     months: { type: Number as PropType<number>, default: undefined },
     presets: { type: [Array, Object, String] as PropType<NonNullable<PmDatePicker['presets']>>, default: undefined },
     hideFooter: { type: Boolean as PropType<boolean>, default: undefined },
+    todayLabel: { type: String as PropType<string>, default: undefined },
+    clearLabel: { type: String as PropType<string>, default: undefined },
+    presetsLabel: { type: String as PropType<string>, default: undefined },
+    open: { type: Boolean as PropType<boolean>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
@@ -40,7 +44,9 @@ export const DatePicker = /* @__PURE__ */ defineComponent({
     isDateDisabled: { type: null as unknown as PropType<PmDatePicker['isDateDisabled']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
-  emits: ['pm-change', 'update:modelValue'] as unknown as {
+  emits: ['pm-open', 'pm-close', 'pm-change', 'update:modelValue'] as unknown as {
+    'pm-open': (event: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => true;
+    'pm-close': (event: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => true;
     'pm-change': (event: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => true;
     'update:modelValue': (value: string) => true;
   },
@@ -53,6 +59,8 @@ export const DatePicker = /* @__PURE__ */ defineComponent({
         else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
       }
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
+      p['onPm-open'] = (ev: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => { emit('pm-open', ev); };
+      p['onPm-close'] = (ev: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-date-picker', p, slots.default?.());
     };

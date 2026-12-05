@@ -12,6 +12,7 @@
     inline?: boolean;
     swatches?: NonNullable<PmColorPicker['swatches']>;
     placeholder?: string;
+    open?: boolean;
     name?: string;
     value?: string;
     label?: string;
@@ -28,6 +29,8 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    onPmOpen?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => void;
+    onPmClose?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => void;
     onPmInput?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
 
@@ -35,8 +38,12 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), children, onPmOpen, onPmClose, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -45,6 +52,8 @@
 </script>
 
 <pm-color-picker bind:this={element} {...out.attrs} value={value}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-color-picker>

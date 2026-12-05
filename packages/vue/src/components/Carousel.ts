@@ -5,13 +5,15 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCarousel } from '@prismora/elements/carousel';
 import '@prismora/elements/carousel';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { perView: 'per-view', hideControls: 'hide-controls', hideDots: 'hide-dots' };
+const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', perView: 'per-view', hideControls: 'hide-controls', hideDots: 'hide-dots', pauseLabel: 'pause-label', playLabel: 'play-label' };
 
 /** Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work). — `<pm-carousel>` */
 export const Carousel = /* @__PURE__ */ defineComponent({
   name: 'PmCarousel',
   inheritAttrs: false,
   props: {
+    prevLabel: { type: String as PropType<string>, default: undefined },
+    nextLabel: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     perView: { type: Number as PropType<number>, default: undefined },
     gap: { type: String as PropType<string>, default: undefined },
@@ -19,6 +21,9 @@ export const Carousel = /* @__PURE__ */ defineComponent({
     autoplay: { type: Number as PropType<number>, default: undefined },
     hideControls: { type: Boolean as PropType<boolean>, default: undefined },
     hideDots: { type: Boolean as PropType<boolean>, default: undefined },
+    paused: { type: Boolean as PropType<boolean>, default: undefined },
+    pauseLabel: { type: String as PropType<string>, default: undefined },
+    playLabel: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -26,14 +31,16 @@ export const Carousel = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-change'] as unknown as {
+  emits: ['pm-change', 'pm-toggle'] as unknown as {
     'pm-change': (event: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => true;
+    'pm-toggle': (event: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => { emit('pm-change', ev); };
+      p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
       return h('pm-carousel', p, slots.default?.());
     };
   },

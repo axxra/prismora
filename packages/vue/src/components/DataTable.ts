@@ -56,8 +56,10 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     strings: { type: null as unknown as PropType<PmDataTable<any>['strings']>, default: undefined },
     loader: { type: null as unknown as PropType<PmDataTable<any>['loader']>, default: undefined },
     mapRow: { type: null as unknown as PropType<PmDataTable<any>['mapRow']>, default: undefined },
+    sort: { type: null as unknown as PropType<PmDataTable<any>['sort']>, default: undefined },
+    state: { type: null as unknown as PropType<PmDataTable<any>['state']>, default: undefined },
   },
-  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
+  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
     'pm-sort': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => true;
     'pm-filter': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => true;
     'pm-selection-change': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => true;
@@ -66,6 +68,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     'pm-expand': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => true;
     'pm-cell-edit': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-cell-edit'>>) => true;
     'pm-state-change': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-state-change'>>) => true;
+    'pm-column-resize': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-column-resize'>>) => true;
     'pm-load': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load'>>) => true;
     'pm-load-error': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load-error'>>) => true;
     'pm-end-reached': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-end-reached'>>) => true;
@@ -75,7 +78,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
-        if (/^(?:selected|sorts|filters|renderDetail|strings|loader|mapRow)$/.test(k)) p[`.${k}`] = v;
+        if (/^(?:selected|sorts|filters|renderDetail|strings|loader|mapRow|sort|state)$/.test(k)) p[`.${k}`] = v;
         else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : k === 'columnMenu' ? 'false' : undefined) : (v as unknown) === false && k !== 'columnMenu' ? undefined : v;
       }
       p['onPm-sort'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => { emit('pm-sort', ev); };
@@ -86,6 +89,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
       p['onPm-expand'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => { emit('pm-expand', ev); };
       p['onPm-cell-edit'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-cell-edit'>>) => { emit('pm-cell-edit', ev); };
       p['onPm-state-change'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-state-change'>>) => { emit('pm-state-change', ev); };
+      p['onPm-column-resize'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-column-resize'>>) => { emit('pm-column-resize', ev); };
       p['onPm-load'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load'>>) => { emit('pm-load', ev); };
       p['onPm-load-error'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load-error'>>) => { emit('pm-load-error', ev); };
       p['onPm-end-reached'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-end-reached'>>) => { emit('pm-end-reached', ev); };

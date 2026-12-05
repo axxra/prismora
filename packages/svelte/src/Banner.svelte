@@ -29,6 +29,7 @@
   }
 
   let {  children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
+  const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { storageKey: 'storage-key' };
   let element: HTMLElement | undefined = $state();
@@ -37,5 +38,5 @@
 </script>
 
 <pm-banner bind:this={element} {...out.attrs}
-  onpm-dismiss={(e: Event) => { onPmDismiss?.(e as CustomEvent); }}
+  onpm-dismiss={handlePmDismiss}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-banner>

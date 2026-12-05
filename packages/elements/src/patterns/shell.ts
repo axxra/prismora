@@ -2,6 +2,7 @@
  * App shell shared by the application templates: `pm-app` with a sidebar, `pm-app-bar` and the page. The shell
  * picks the navigation for the screen: sidebar, icon rail or drawer on the web; tab bar and labelled rail in native mode.
  */
+import { displayControls, displayDrawer } from './display-settings';
 
 export type ShellPage = 'dashboard' | 'orders' | 'customers' | 'inbox' | 'analytics' | 'projects' | 'chat' | 'assistant' | 'team' | 'billing' | 'settings' | 'profile' | 'notifications';
 
@@ -69,7 +70,8 @@ export function shell(current: ShellPage | undefined, content: string, opts: She
   </aside>
   <div class="pm-app-main">
     <pm-app-bar nav-toggle${opts.back ? ` back="${opts.back}"` : ''}>
-      <pm-input slot="search" type="search" label="Search" hide-label placeholder="${opts.search ?? 'Search…'}" icon-start="search" size="sm"></pm-input>
+      <pm-input slot="search" type="search" label="Search" hide-label placeholder="${opts.search ?? 'Search…'}" icon-start="search"></pm-input>
+      ${displayControls('end', 'md')}
       <pm-indicator slot="end" count="3" label="{count} unread"><pm-button variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications" href="/notifications"></pm-button></pm-indicator>
       <pm-button slot="end" variant="ghost" tone="neutral" icon label="Account menu" popovertarget="account-menu" aria-haspopup="menu"><pm-avatar slot="start" name="Ada Lovelace" size="sm" status="online"></pm-avatar></pm-button>
       <pm-menu slot="end" id="account-menu">
@@ -83,5 +85,6 @@ export function shell(current: ShellPage | undefined, content: string, opts: She
 ${pad(content, '      ')}
     </main>
   </div>${opts.detail ? `\n  <aside class="pm-app-detail" aria-label="${opts.detail.label}">\n${pad(opts.detail.content, '    ')}\n  </aside>` : ''}
-</pm-app>${opts.after ? `\n${opts.after}` : ''}`;
+</pm-app>
+${displayDrawer}${opts.after ? `\n${opts.after}` : ''}`;
 }

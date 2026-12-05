@@ -2,7 +2,8 @@
 @layer pm.components {
   :where(.pm-carousel) { position: relative; display: grid; gap: var(--pm-space-3); }
   /* Centre the arrows on the slides, not on slides + dots. */
-  :where(.pm-carousel:has(.pm-carousel-dots)) { --_dots: calc(24px + var(--pm-space-3)); }
+  :where(.pm-carousel:has(.pm-carousel-bar)) { --_dots: calc(24px + var(--pm-space-3)); }
+  :where(.pm-carousel:has(.pm-carousel-pause)) { --_dots: calc(2rem + var(--pm-space-3)); }
   :where(.pm-carousel-track) {
     display: grid;
     grid-auto-flow: column;
@@ -37,6 +38,16 @@
     &[data-dir="next"] { inset-inline-end: var(--pm-space-2); }
     &:dir(rtl) { scale: -1 1; }
   }
+  /* The row under the slides: Play / Pause at the start, the dots in the middle. */
+  :where(.pm-carousel-bar) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; & > :where(.pm-carousel-dots) { grid-column: 2; } }
+  :where(.pm-carousel-pause) {
+    grid-column: 1; grid-row: 1; justify-self: start;
+    display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; padding: 0;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: 50%;
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); cursor: pointer;
+    &:active { box-shadow: var(--pm-sf-press); }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  }
   :where(.pm-carousel-dots) { display: flex; justify-content: center; }
   /* 24×24 hit area (WCAG 2.5.8); the visible pill is drawn by ::before */
   :where(.pm-carousel-dot) {
@@ -55,9 +66,11 @@
       block-size: 0.5rem;
       border-radius: 99px;
       background: var(--pm-color-border-strong);
+      /* Pressed into the page on neumorphic, and the current one raised (none on other surfaces). */
+      box-shadow: var(--pm-sf-line-press);
       transition: inline-size var(--pm-duration-moderate) var(--pm-ease-standard), background-color var(--pm-duration-fast);
     }
-    &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); }
+    &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); box-shadow: var(--pm-sf-line-raise); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   @media (forced-colors: active) {

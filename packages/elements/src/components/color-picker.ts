@@ -2,13 +2,14 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
 import sheetCss from '../styles/sheet';
 import colorPickerCss from '../styles/color-picker';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
-import { PmFormControl } from './form-control';
+import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { inheritedBoolean } from '../attribute-properties';
 
 export interface Hsva { h: number; s: number; v: number; a: number }
@@ -47,6 +48,8 @@ export function toHex(c: Hsva): string {
   return `#${hex2(r)}${hex2(g)}${hex2(b)}${c.a < 1 ? hex2(c.a * 255) : ''}`;
 }
 
+export interface PmColorPickerEvents extends PmFormControlEvents { 'pm-open': void; 'pm-close': void }
+
 type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
 
 /**
@@ -56,9 +59,11 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  * Value is "#rrggbb" ("#rrggbbaa" with alpha) and is submitted with forms. Keys on the area: arrows ±1%, Shift ±10%.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-color-picker
+ * @fires pm-open - The popup opened.
+ * @fires pm-close - The popup closed.
  * @example <pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#22c55e,#f59e0b,#ef4444"></pm-color-picker>
  */
-export class PmColorPicker extends PmFormControl {
+export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
   static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: 2.75rem; font-family: var(--pm-font-mono); text-transform: lowercase; }
@@ -70,7 +75,7 @@ export class PmColorPicker extends PmFormControl {
   static override properties: PropertyDeclarations = {
     mobile: { reflect: true, converter: inheritedBoolean },
     alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: {}, placeholder: {},
-    _open: { state: true }, _hsva: { state: true }, _text: { state: true },
+    open: { type: Boolean, reflect: true }, _hsva: { state: true }, _text: { state: true },
   };
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean;
@@ -81,13 +86,14 @@ export class PmColorPicker extends PmFormControl {
   /** Preset colours: comma-separated or a JSON array. */
   declare swatches?: string | string[];
   declare placeholder?: string;
-  declare _open: boolean;
+  /** The popup is open. Setting it opens or closes it. */
+  declare open: boolean;
   declare _hsva: Hsva;
   declare _text?: string;
   #detach?: () => void;
   #dragging = false;
 
-  constructor() { super(); this.alpha = false; this.inline = false; this._open = false; this._hsva = { h: 0, s: 0, v: 0, a: 1 }; }
+  constructor() { super(); this.alpha = false; this.inline = false; this.open = false; this._hsva = { h: 0, s: 0, v: 0, a: 1 }; }
 
   get #swatchList(): string[] {
     const s = this.swatches;
@@ -99,6 +105,9 @@ export class PmColorPicker extends PmFormControl {
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
+    if (changed.has('value')) this._text = undefined;
+    if (this.open && (this.disabled || this.readonly || this.inline)) this.open = false;
     if (changed.has('value') && !this.#dragging) {
       const c = parseColor(this.value);
       if (c && toHex(c) !== toHex(this._hsva)) this._hsva = this.alpha ? c : { ...c, a: 1 };
@@ -129,8 +138,27 @@ export class PmColorPicker extends PmFormControl {
     else if (!this._text.trim() && this.value) { this.value = ''; this._text = undefined; this.emit('pm-change', { value: '' }); }
   }
 
-  open() { if (!this.disabled && !this.readonly && !this.inline) this._open = true; }
-  close(focus = false) { this._open = false; if (focus) this.control?.focus(); }
+  /** Open the popup. */
+  show() { if (!this.disabled && !this.readonly && !this.inline) this.open = true; }
+  /** Close the popup; `focus` moves focus back to the field. */
+  hide(focus = false) { this.open = false; if (focus) this.control?.focus(); }
+  /** Open the popup when closed, close it when open. */
+  toggle() { if (this.open) this.hide(); else this.show(); }
+  /**
+   * Close the popup.
+   * @deprecated Use `hide()`: `open` is the property that says whether the popup is open.
+   */
+  close(focus = false) { deprecated('pm-color-picker `close()`', '0.2.1', '`hide()`'); this.hide(focus); }
+
+  #shown = false;
+  /** The popup opened or closed: tell the page once per change. */
+  #announce() {
+    if (this.open === this.#shown) return;
+    this.#shown = this.open;
+    this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+  }
+
+  override formResetCallback() { this._text = undefined; super.formResetCallback(); }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
@@ -138,15 +166,16 @@ export class PmColorPicker extends PmFormControl {
     const popup = this.renderRoot.querySelector<HTMLElement>('.popup');
     const anchor = this.renderRoot.querySelector<HTMLElement>('.pm-input-group');
     if (!popup || !anchor) return;
-    if (this._open) {
+    if (this.open) {
       showPopup(popup);
       if (!this.#detach) {
         const off = attachBelow(popup, anchor, { matchWidth: false, sheet: true });
-        const drag = enableSheetDrag(popup, () => this.close(true));
+        const drag = enableSheetDrag(popup, () => this.hide(true));
         this.#detach = () => { off(); drag(); };
       }
-      if (changed.has('_open')) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.pm-color-area-thumb')?.focus());
+      if (changed.has('open')) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.pm-color-area-thumb')?.focus());
     } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
+    this.#announce();
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
 
@@ -181,7 +210,7 @@ export class PmColorPicker extends PmFormControl {
     else if (e.key === 'ArrowLeft') c.s = clamp(c.s - (rtl ? -step : step));
     else if (e.key === 'ArrowUp') c.v = clamp(c.v + step);
     else if (e.key === 'ArrowDown') c.v = clamp(c.v - step);
-    else if (e.key === 'Enter' && !this.inline) { e.preventDefault(); this.close(true); return; }
+    else if (e.key === 'Enter' && !this.inline) { e.preventDefault(); this.hide(true); return; }
     else return;
     e.preventDefault();
     this.#set(c, true);
@@ -230,22 +259,22 @@ export class PmColorPicker extends PmFormControl {
   override render() {
     const field = html`<div class="pm-input-group">
         <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${this.value || 'transparent'}`}
-          aria-label=${this.inline ? 'Current colour' : 'Open colour picker'} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this._open ? 'true' : 'false'}
-          ?disabled=${this.disabled || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => (this._open ? this.close() : this.open())}></button>
+          aria-label=${this.inline ? 'Current colour' : 'Open colour picker'} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
+          ?disabled=${this.disabled || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" spellcheck="false"
           .value=${live(this._text ?? this.value)} placeholder=${ifDefined(this.placeholder ?? '#000000')} maxlength="32"
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()}
           @blur=${() => { this.#commitText(); this.onBlur(); }}
-          @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#commitText(); else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.open(); } }} />
+          @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#commitText(); else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } }} />
       </div>`;
     if (this.inline) return this.field(html`${this.#panel()}${field}`);
     return this.field(html`${field}
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose colour'}
-        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(true); } }}
-        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.close(); }); }}>
-        ${this._open ? this.#panel() : nothing}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
+        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
+        ${this.open ? this.#panel() : nothing}
       </div>`);
   }
 }

@@ -5,13 +5,13 @@
     --_h: 0.5rem;
     appearance: none;
     inline-size: 100%;
-    block-size: var(--_h);
+    block-size: max(var(--_h), var(--pm-sf-track-min));
     border: 0;
     border-radius: 999px;
     background: var(--pm-sf-active);
     color: var(--pm-tone-solid);
     overflow: hidden;
-    box-shadow: var(--pm-sf-control-shadow);
+    box-shadow: var(--pm-sf-well-shadow);
     &::-webkit-progress-bar { background: transparent; }
     &::-webkit-progress-value {
       background: var(--pm-sf-solid-image), var(--pm-tone-solid);

@@ -103,16 +103,16 @@ describe('site', () => {
       expect(regions.after).toEqual(regions.before);
       expect(regions.resetBottom).toBeLessThanOrEqual(regions.height);
       await page.setViewportSize({ width: 1440, height: 1000 });
-      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: 'native' };
+      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
       for (const [k, v] of Object.entries(want)) await panel.locator(`#set-${k}`).selectOption(v);
       await panel.getByRole('radio', { name: 'Dark' }).check();
       await page.waitForTimeout(400);
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
         return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
-          textSize: d.dataset.textSize, motion: d.dataset.motion, mobile: d.getAttribute('mobile'), size: getComputedStyle(d).fontSize };
+          textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: getComputedStyle(d).fontSize };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', mobile: '', size: '18px' };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: '18px' };
       expect(await attrs()).toEqual(applied);
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
       expect((await settingsBox(page)).backdrop).toContain('blur');
@@ -131,7 +131,99 @@ describe('site', () => {
       expect(await page.locator('#set-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await page.waitForTimeout(400);
-      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, mobile: null, size: '16px' });
+      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: '16px' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('theme transitions: every choice in Display settings plays its own movement; none and reduced motion change at once', async () => {
+    const { page, errors, close } = await open('/docs');
+    try {
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      const panel = page.locator('#site-settings');
+      const choices = await panel.locator('#set-transition option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+      expect(choices).toEqual(['', 'fade', 'circle', 'wipe', 'prism', 'blur', 'none']);
+      // What the next change of theme animates: every animation the page starts on a view-transition snapshot and
+      // what it changes (WebKit does not list them in getAnimations(), so the calls are recorded).
+      await page.evaluate(() => {
+        const w = window as unknown as { seen: string[] };
+        w.seen = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
+          const pseudo = typeof o === 'object' ? o.pseudoElement ?? '' : '';
+          if (pseudo.includes('view-transition')) for (const p of ['clipPath', 'filter']) if (frames && p in frames) w.seen.push(`${pseudo.replace(/^::view-transition-|\(root\)$/g, '')}:${p}`);
+          return animate.call(this, frames, o);
+        };
+        const start = document.startViewTransition?.bind(document);
+        const ended = window as unknown as { running: number };
+        ended.running = 0;
+        if (start) document.startViewTransition = ((cb: ViewTransitionUpdateCallback) => {
+          w.seen.push('vt');
+          ended.running++;
+          const vt = start(cb);
+          // Its own movement starts once the snapshots are ready, then runs out.
+          void vt.finished.catch(() => undefined).then(() => setTimeout(() => ended.running--, 50));
+          return vt;
+        }) as typeof document.startViewTransition;
+      });
+      const next = async (kind: string) => {
+        await panel.locator('#set-transition').selectOption(kind);
+        await page.evaluate(() => { (window as unknown as { seen: string[] }).seen = []; });
+        const theme = await panel.locator('#set-theme').inputValue();
+        await panel.locator('#set-theme').selectOption(theme === 'ocean' ? 'forest' : 'ocean');
+        // Every transition has run its course before the next change (WebKit takes over a second to start the first).
+        await page.waitForTimeout(100);
+        await page.waitForFunction(() => (window as unknown as { running: number }).running === 0, undefined, { timeout: 10_000 });
+        return page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)].sort());
+      };
+      const supported = await page.evaluate(() => 'startViewTransition' in document);
+      if (supported) {
+        expect(await next('circle')).toEqual(['new:clipPath', 'vt']);
+        expect(await next('wipe')).toEqual(['new:clipPath', 'vt']);
+        expect(await next('prism')).toEqual(['new:clipPath', 'new:filter', 'old:filter', 'vt']);
+        expect(await next('blur')).toEqual(['new:filter', 'old:filter', 'vt']);
+        expect(await next('fade')).toEqual(['vt']);
+      }
+      expect(await next('none')).toEqual([]);
+      // Reduced motion: no transition, whatever was chosen.
+      await panel.locator('#set-motion').selectOption('reduced');
+      expect(await next('prism')).toEqual([]);
+      await page.getByRole('button', { name: 'Reset to defaults' }).click();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('backdrop: light through a prism behind the hero and page headers; the pause button stops it on every page', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      // Pulses of light running along the lattice (twelve of them), the glow and the two pools.
+      const moving = () => page.locator('.pf').first().evaluate((el) => el.querySelector('.art')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+      for (const path of ['/', '/components', '/examples', '/docs']) {
+        await page.goto(base + path);
+        await hydrated(page);
+        expect(await page.locator('.pf').count(), path).toBeGreaterThan(0);
+        // The docs keep still behind what people read: lattice, glow and pools, no light running across the text.
+        expect(await page.locator('.pf').first().locator('.pulse').count(), path).toBe(path === '/docs' ? 0 : 12);
+        // Decorative: hidden from assistive technology, and it takes no clicks from the page.
+        expect(await page.locator('.pf .art').first().getAttribute('aria-hidden'), path).toBe('true');
+        expect(await page.locator('.pf').first().evaluate((el) => getComputedStyle(el).pointerEvents), path).toBe('none');
+        expect(await moving(), path).toBe(path === '/docs' ? 3 : 15);
+      }
+      await page.getByRole('button', { name: 'Pause background animation' }).click();
+      expect(await moving()).toBe(0);
+      // Stopped from before the first paint on the next page, until played again.
+      await page.goto(base + '/components', { waitUntil: 'commit' });
+      await page.waitForSelector('html[data-field="still"]', { state: 'attached' });
+      await hydrated(page);
+      expect(await moving()).toBe(0);
+      await page.getByRole('button', { name: 'Play background animation' }).click();
+      expect(await moving()).toBe(15);
+      // Reduced motion: nothing moves, and there is nothing to pause.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await moving()).toBe(0);
+      expect(await page.locator('.pf .pause').first().isVisible()).toBe(false);
+      // The pulses are gone, not frozen part-way: the lattice and the glow stay.
+      expect(await page.locator('.pf .pulse').first().isVisible()).toBe(false);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -154,10 +246,8 @@ describe('site', () => {
       // A surface set further down the page (the demos of this guide) follows the control set on the root.
       expect(await shadow()).not.toBe(usual);
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
-      // The surface's own controls follow the surface in use: the site's default (glass, which has none), then the chosen one.
-      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (glass)');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
-      await panel.locator('#set-surface').selectOption('neumorphic');
+      // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
+      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (neumorphic)');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
       await panel.locator('#set-surface').selectOption('flat');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
@@ -490,6 +580,26 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('a mode picked on the site wins over the system one in component stages too (no opposite background)', async () => {
+    for (const [os, site] of [['dark', 'light'], ['light', 'dark']] as const) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: os });
+      try {
+        await ctx.addInitScript((m) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('pm-theme', JSON.stringify({ mode: m })); sessionStorage.setItem('seeded', '1'); } }, site);
+        const page = await ctx.newPage();
+        await page.goto(`${base}/components/button`);
+        await hydrated(page);
+        const scheme = await page.evaluate(() => {
+          const lum = (c: string) => { const m = /oklch\(([\d.]+)|oklab\(([\d.]+)/.exec(c); return m ? Number(m[1] ?? m[2]) : NaN; };
+          const stage = document.querySelector('.stage')!;
+          return { root: document.documentElement.dataset.mode, stage: getComputedStyle(stage).colorScheme, light: lum(getComputedStyle(stage).backgroundColor) > 0.6 };
+        });
+        expect(scheme.root).toBe(site);
+        expect(scheme.stage).toBe(site);
+        expect(scheme.light).toBe(site === 'light');
+      } finally { await ctx.close(); }
+    }
+  });
+
   test('dialog opens from a pm-button invoker and closes with its close button', async () => {
     const { page, errors, close } = await open('/components/dialog');
     try {
@@ -528,6 +638,51 @@ describe('theme generator', () => {
       expect(errors).toEqual([]);
     } finally { await close(); }
   }, 30000);
+
+  test('randomize: icons, not emoji; one part at a time; history of the last 10 to restore or save, kept on reload', async () => {
+    const { page, errors, close } = await open('/generator');
+    // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result.
+    const until = async <T,>(get: () => Promise<T>, ok: (v: T) => boolean) => { let v = await get(); for (let i = 0; i < 60 && !ok(v); i++) { await page.waitForTimeout(50); v = await get(); } return v; };
+    try {
+      const rand = page.getByRole('button', { name: 'Randomize', exact: true });
+      const histBtn = page.locator('.hist-btn');
+      expect(await rand.locator('svg').count()).toBe(1);
+      expect(await page.locator('.gen-head').textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
+      // Closed popovers draw nothing over the buttons.
+      expect(await page.locator('#rand-menu, #gen-history').evaluateAll((els) => els.map((e) => getComputedStyle(e).display))).toEqual(['none', 'none']);
+      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: no earlier themes yet')).toBe('History: no earlier themes yet');
+      const seed = () => seedField(page).inputValue();
+      const first = await seed();
+      await rand.click();
+      expect(await until(seed, (v) => v !== first)).not.toBe(first);
+      // Only surface & corners: the colours stay.
+      const second = await seed();
+      await page.getByRole('button', { name: 'Randomize only part of the theme' }).click();
+      await page.getByRole('button', { name: 'Only surface & corners' }).click();
+      expect(await until(seed, (v) => v === second)).toBe(second);
+      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
+      // Restore the first theme; the one on screen goes into the history, nothing is lost.
+      await histBtn.click();
+      const rows = page.locator('#gen-history .hist-restore');
+      expect(await rows.count()).toBe(2);
+      await rows.last().click();
+      expect(await until(seed, (v) => v === first)).toBe(first);
+      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
+      // Save one from the history into Saved in this browser.
+      await histBtn.click();
+      await page.locator('#gen-history').getByRole('button', { name: /^Save / }).first().click();
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-gen-saved') ?? '[]').length)).toBe(1);
+      // At most 10, and kept after a reload.
+      await page.keyboard.press('Escape');
+      for (let i = 0; i < 12; i++) await rand.click();
+      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
+      await page.waitForTimeout(500);
+      await page.reload();
+      await hydrated(page);
+      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
 
   test('image extraction sets the seed; auto-fix repairs a bad pin', async () => {
     const { page, errors, close } = await open('/generator');

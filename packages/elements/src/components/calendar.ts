@@ -55,13 +55,17 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
     .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: 2rem; display: grid; place-items: center; }`];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     value: { reflect: true }, min: {}, max: {}, locale: {}, range: { type: Boolean }, firstDay: { type: Number, attribute: 'first-day' },
     months: { type: Number }, view: { reflect: true },
     isDateDisabled: { attribute: false }, _focus: { state: true }, _hover: { state: true }, _anchor: { state: true }, _start: { state: true },
   };
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
   declare value: string;
+  /** Name of the previous-month button (default "Previous month"), for another language. */
+  declare prevLabel?: string;
+  /** Name of the next-month button (default "Next month"). */
+  declare nextLabel?: string;
   declare min?: string;
   declare max?: string;
   /** BCP 47 locale for names and week start (defaults to the document language). */
@@ -287,8 +291,8 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
         <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" aria-label=${`${title}, choose month and year`}
           @click=${() => this.#setView('months')}>${title}${chevron}</button>
         <span class="nav">
-          <button type="button" aria-label="Previous month" ?disabled=${!!this.min && prevMonthEnd < this.min} @click=${() => this.#shift(-1)}>${ARROW(false)}</button>
-          <button type="button" aria-label="Next month" ?disabled=${!!this.max && nextMonthStart > this.max} @click=${() => this.#shift(1)}>${ARROW(true)}</button>
+          <button type="button" aria-label=${this.prevLabel ?? 'Previous month'} ?disabled=${!!this.min && prevMonthEnd < this.min} @click=${() => this.#shift(-1)}>${ARROW(false)}</button>
+          <button type="button" aria-label=${this.nextLabel ?? 'Next month'} ?disabled=${!!this.max && nextMonthStart > this.max} @click=${() => this.#shift(1)}>${ARROW(true)}</button>
         </span>
       </div>
       <div class="months">${firsts.map((first, i) => html`<div class="month">

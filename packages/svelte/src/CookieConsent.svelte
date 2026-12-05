@@ -32,6 +32,7 @@
   }
 
   let {  children, onPmConsent, ...rest }: Props = $props();
+  const handlePmConsent = (e: Event) => { onPmConsent?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { storageKey: 'storage-key', acceptLabel: 'accept-label', rejectLabel: 'reject-label', customizeLabel: 'customize-label', saveLabel: 'save-label' };
   let element: HTMLElement | undefined = $state();
@@ -40,5 +41,5 @@
 </script>
 
 <pm-cookie-consent bind:this={element} {...out.attrs}
-  onpm-consent={(e: Event) => { onPmConsent?.(e as CustomEvent); }}
+  onpm-consent={handlePmConsent}
 >{@render children?.()}</pm-cookie-consent>

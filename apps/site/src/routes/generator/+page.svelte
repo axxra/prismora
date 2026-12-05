@@ -11,6 +11,8 @@
   import ContrastReport from '#lib/generator/ContrastReport.svelte';
   import ExportPanel from '#lib/generator/ExportPanel.svelte';
   import StyleControls from '#lib/components/StyleControls.svelte';
+  import { icon } from '@prismora/icons';
+  import { bookmarkPlus, chevronDown, history as historyIcon, shuffle, undo2, x } from '#lib/site-icons.ts';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
@@ -19,6 +21,9 @@
 
   const STORE_KEY = 'pm-gen-config';
   const SAVED_KEY = 'pm-gen-saved';
+  /** The themes a change replaced (Randomize, a preset, a restore), newest first, so any of them can come back. */
+  const HISTORY_KEY = 'pm-gen-history';
+  const HISTORY_MAX = 10;
 
   let config = $state<ThemeConfig>(structuredClone(DEFAULT_CONFIG));
   // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
@@ -43,7 +48,14 @@
   const current = $derived(EXAMPLES.find((e) => e.id === example)!);
   const previewKey = $derived(`${example}|${previewTheme}|${JSON.stringify(snap.components ?? {})}`);
 
-  let locks = $state<Locks>({ seed: false, secondary: false, style: false, type: false });
+  let past = $state<{ at: number; config: ThemeConfig }[]>([]);
+  /** What Randomize changes: everything, or one part, the rest kept. */
+  const RANDOM = {
+    all: { label: 'Everything', keep: { seed: false, secondary: false, style: false, type: false } },
+    colours: { label: 'Only colours', keep: { seed: false, secondary: false, style: true, type: true } },
+    style: { label: 'Only surface & corners', keep: { seed: true, secondary: true, style: false, type: true } },
+    type: { label: 'Only typography', keep: { seed: true, secondary: true, style: true, type: false } },
+  } satisfies Record<string, { label: string; keep: Locks }>;
   let saved = $state<{ name: string; config: ThemeConfig }[]>([]);
   let status = $state('');
   let exportOpen = $state(false);
@@ -65,6 +77,7 @@
       announce('Could not read that theme link — loaded the default theme.');
     }
     saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]');
+    try { past = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]').slice(0, HISTORY_MAX); } catch { /* unreadable: start afresh */ }
     ready = true;
   });
   onDestroy(() => {
@@ -74,6 +87,11 @@
   $effect(() => {
     const text = css;
     sheet?.replaceSync(text);
+  });
+
+  $effect(() => {
+    const value = JSON.stringify(past);
+    if (ready) localStorage.setItem(HISTORY_KEY, value);
   });
 
   let persistTimer: ReturnType<typeof setTimeout> | undefined;
@@ -159,6 +177,7 @@
 
   // Presets
   function loadPreset(c: ThemeConfig) {
+    remember();
     config = structuredClone(c);
     previewTheme = 'default';
     announce(`Loaded ${c.name ?? 'preset'}`);
@@ -185,9 +204,39 @@
     await navigator.clipboard.writeText(aiPrompt(snap, await shareUrl()));
     announce('AI prompt copied');
   }
-  function doRandom() {
-    config = randomize($state.snapshot(config) as ThemeConfig, locks);
+  /** Keep the theme on screen in the history before something replaces it (once: the same theme is not listed twice). */
+  function remember() {
+    const now = JSON.stringify(snap);
+    past = [{ at: Date.now(), config: snap }, ...past.filter((h) => JSON.stringify(h.config) !== now)].slice(0, HISTORY_MAX);
   }
+  function doRandom(kind: keyof typeof RANDOM = 'all') {
+    remember();
+    config = randomize($state.snapshot(config) as ThemeConfig, RANDOM[kind].keep);
+    document.getElementById('rand-menu')?.hidePopover();
+  }
+  function restore(i: number) {
+    const item = past[i];
+    if (!item) return;
+    remember();
+    past = past.filter((h) => h !== item && JSON.stringify(h.config) !== JSON.stringify(item.config));
+    config = $state.snapshot(item.config) as ThemeConfig;
+    // Closed once a theme is picked: the list reorders (the replaced theme goes on top), so it would shift under the pointer.
+    document.getElementById('gen-history')?.hidePopover();
+    announce('Earlier theme restored');
+  }
+  function saveFromHistory(i: number) {
+    const c = past[i] && ($state.snapshot(past[i].config) as ThemeConfig);
+    if (!c) return;
+    const name = `${c.name || 'Theme'} ${c.seed}`;
+    saved = [{ name, config: c }, ...saved.filter((s) => s.name !== name)].slice(0, 20);
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+    announce(`Saved “${name}”`);
+  }
+  const ago = (t: number) => {
+    const s = Math.round((t - Date.now()) / 1000);
+    const f = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
+    return s > -60 ? f.format(s, 'second') : s > -3600 ? f.format(Math.round(s / 60), 'minute') : s > -86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day');
+  };
   function doFix() {
     const { config: next, applied } = autoFix($state.snapshot(config) as ThemeConfig);
     config = next;
@@ -210,13 +259,37 @@
     <span class="pm-spacer"></span>
     <div class="pm-cluster">
       <div class="pm-button-group rand">
-        <button type="button" class="pm-button" data-variant="soft" onclick={doRandom}>🎲 Randomize</button>
-        <button type="button" class="pm-button" data-variant="soft" data-icon popovertarget="locks" aria-label="Randomize locks">🔒</button>
+        <button type="button" class="pm-button" data-variant="soft" onclick={() => doRandom()}>{@html icon(shuffle)} Randomize</button>
+        <button type="button" class="pm-button" data-variant="soft" data-icon popovertarget="rand-menu" aria-label="Randomize only part of the theme">{@html icon(chevronDown)}</button>
       </div>
-      <div id="locks" popover class="pm-popover locks">
-        <b class="pm-text-sm">Keep when randomizing</b>
-        {#each [['seed', 'Colours'], ['secondary', 'Secondary'], ['style', 'Surface & radius'], ['type', 'Typography']] as [k, label]}
-          <label class="pm-check-label pm-text-sm"><input type="checkbox" class="pm-checkbox" bind:checked={locks[k as keyof Locks]} /> {label}</label>
+      <div id="rand-menu" popover class="pm-popover gen-pop rand-menu">
+        <b class="pm-text-xs pm-muted">Randomize</b>
+        {#each Object.entries(RANDOM) as [k, r] (k)}
+          <button type="button" class="gen-row" onclick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button>
+        {/each}
+      </div>
+      <button type="button" class="pm-button hist-btn" data-variant="soft" data-tone="neutral" popovertarget="gen-history"
+        aria-label={past.length ? `History: ${past.length} earlier themes` : 'History: no earlier themes yet'}>
+        {@html icon(historyIcon)} History{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
+      </button>
+      <div id="gen-history" popover class="pm-popover gen-pop history">
+        <div class="hist-head">
+          <b class="pm-text-sm">Earlier themes</b>
+          <span class="pm-spacer"></span>
+          {#if past.length}<button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs" onclick={() => (past = [])}>Clear</button>{/if}
+        </div>
+        {#each past as h, i (h.at)}
+          <div class="hist-row">
+            <button type="button" class="hist-restore" onclick={() => restore(i)} aria-label="Restore {h.config.seed}, {h.config.surface ?? 'flat'}, {ago(h.at)}">
+              <span class="dots" aria-hidden="true"><i style="background: {toHexSafe(h.config.seed)}"></i><i style="background: {toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed))}"></i></span>
+              <span class="hist-text"><span>{h.config.seed}</span><span class="pm-text-xs pm-muted">{h.config.surface ?? 'flat'} · {h.config.radius ?? 'rounded'}</span></span>
+              <time class="pm-text-xs pm-muted" datetime={new Date(h.at).toISOString()}>{ago(h.at)}</time>
+              <span class="hist-go" aria-hidden="true">{@html icon(undo2)}</span>
+            </button>
+            <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Save {h.config.seed}" title="Save in this browser" onclick={() => saveFromHistory(i)}>{@html icon(bookmarkPlus)}</button>
+          </div>
+        {:else}
+          <p class="pm-text-sm pm-muted hist-empty">The last {HISTORY_MAX} themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p>
         {/each}
       </div>
       <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" onclick={copyLink}>Copy link</button>
@@ -431,7 +504,7 @@
             <div class="pm-cluster" style="flex-wrap: nowrap">
               <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="neutral" onclick={() => loadPreset(s.config)}><span class="chip small" style="background: {toHexSafe(s.config.seed)}"></span>{s.name}</button>
               <span class="pm-spacer"></span>
-              <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="danger" aria-label="Delete {s.name}" onclick={() => deletePreset(s.name)}>✕</button>
+              <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label="Delete {s.name}" onclick={() => deletePreset(s.name)}>{@html icon(x)}</button>
             </div>
           {:else}
             <p class="pm-text-xs pm-muted">Nothing saved yet.</p>
@@ -505,7 +578,28 @@
   .gen { padding: var(--pm-space-6) clamp(1rem, 2.5vw, 2rem) var(--pm-space-10); display: grid; gap: var(--pm-space-5); }
   .gen-head { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
   .gen-head h1 { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
-  .locks { display: grid; gap: .5rem; padding: var(--pm-space-3); min-inline-size: 13rem; }
+  /* Shown only while open: a display set here would draw a closed popover too. */
+  .gen-pop:popover-open { display: grid; gap: var(--pm-space-1); }
+  .rand-menu { min-inline-size: 13rem; }
+  .history { inline-size: min(24rem, 100vw - 1rem); }
+  .hist-head { display: flex; align-items: center; padding-block-end: var(--pm-space-1); }
+  .hist-row { display: flex; align-items: center; gap: var(--pm-space-1); }
+  :is(.hist-restore, .gen-row) {
+    border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+  }
+  /* After the shared rule, whose font: inherit would reset the size. */
+  .gen-row { padding: var(--pm-space-2); font-size: var(--pm-font-size-sm); }
+  .hist-restore {
+    flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--pm-space-3);
+    padding: var(--pm-space-2);
+    & .hist-go { display: grid; color: var(--pm-color-fg-muted); opacity: 0; }
+    &:is(:hover, :focus-visible) .hist-go { opacity: 1; }
+  }
+  .hist-text { display: grid; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); }
+  .hist-empty { max-inline-size: 20rem; margin: 0; padding: var(--pm-space-2); }
+  .hist-btn .pm-badge { margin-inline-start: 2px; }
   .gen-body { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: var(--pm-space-6); align-items: start; }
   /* The settings panel carries `popover` for the phone sheet; on wide screens it is simply part of the page. */
   .gen-open, .sheet-head { display: none; }

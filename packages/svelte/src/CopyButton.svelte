@@ -29,6 +29,8 @@
   }
 
   let {  children, onPmCopy, onPmError, ...rest }: Props = $props();
+  const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { copiedLabel: 'copied-label', showLabel: 'show-label' };
   let element: HTMLElement | undefined = $state();
@@ -37,6 +39,6 @@
 </script>
 
 <pm-copy-button bind:this={element} {...out.attrs}
-  onpm-copy={(e: Event) => { onPmCopy?.(e as CustomEvent); }}
-  onpm-error={(e: Event) => { onPmError?.(e as CustomEvent); }}
+  onpm-copy={handlePmCopy}
+  onpm-error={handlePmError}
 >{@render children?.()}</pm-copy-button>

@@ -18,10 +18,10 @@
   :where(.pm-range-track) {
     position: absolute;
     inset-inline: calc(var(--_thumb) / 2);
-    block-size: var(--_track);
+    block-size: max(var(--_track), var(--pm-sf-track-min));
     border-radius: 999px;
     background: var(--pm-sf-active);
-    box-shadow: var(--pm-sf-control-shadow);
+    box-shadow: var(--pm-sf-well-shadow);
   }
   :where(.pm-range-fill) {
     position: absolute;
@@ -70,4 +70,6 @@
     &:disabled::-webkit-slider-thumb { cursor: not-allowed; }
   }
   @media (forced-colors: active) { :where(.pm-range-fill) { background: Highlight; } }
+  /* Read-only: the value shows and can be focused, but nothing invites a change. */
+  :where(.pm-range[data-readonly]) :where(*) { cursor: default; }
 }

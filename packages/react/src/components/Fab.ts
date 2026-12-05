@@ -16,13 +16,13 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   extended?: boolean;
   /** Make the button a link (when it has no actions). */
   href?: string;
-  /** The speed dial is open. */
+  /** The speed dial is open. Setting it opens or closes it. */
   open?: boolean;
   /** Corner of the screen: `end` (default), `start` or `center`. */
   position?: 'end' | 'start' | 'center';
   /** Stay in the flow of the page instead of floating. */
   inline?: boolean;
-  /** Size: sm or md (md when not set). */
+  /** Size of the main button: `sm` or `md` (default). */
   size?: 'sm' | 'md';
   /** Look of the main button (default `solid`). */
   variant?: 'solid' | 'soft' | 'outline';
@@ -30,11 +30,17 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmToggle?: (event: CustomEvent<EventDetail<PmFab, 'pm-toggle'>>) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmFab, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmFab, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Fab = /* @__PURE__ */ createComponent<PmFab, FabProps>('pm-fab', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/fab'));
+export const Fab = /* @__PURE__ */ createComponent<PmFab, FabProps>('pm-fab', { onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/fab'));

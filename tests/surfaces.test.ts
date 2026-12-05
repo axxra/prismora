@@ -69,8 +69,7 @@ function fixedPaint(drawnOnly = false): string[] {
       // WebKit does not work out custom properties again inside what is not displayed: a hidden row still reports
       // the page colour from before the probe colour was set. There, only what is drawn is looked at.
       if (drawnOnly && cs.display === 'none') return;
-      // A code block is light text on dark ink on every surface (in dark mode that ink is the surface colour).
-      const colour = el.matches('.pm-code') ? undefined : colours.get(cs.backgroundColor);
+      const colour = colours.get(cs.backgroundColor);
       if (colour) found.add(`${name(el, host)} background ${colour}`);
       // A tooltip is the inverse colour on every surface, its shadow with it; a stuck sticky header says "scrolled".
       const shadow = shadows.get(cs.boxShadow);
@@ -90,8 +89,8 @@ function fixedPaint(drawnOnly = false): string[] {
 function flatOnNeumorphic(): string[] {
   const found = new Set<string>();
   const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
-  // Drawn as a line on every surface: a spinner is a ring, a code block is dark ink everywhere.
-  const lineByDesign = '.pm-spinner, .pm-code';
+  // Drawn as a line on every surface: a spinner is a ring.
+  const lineByDesign = '.pm-spinner';
   const walk = (el: Element, host: string) => {
     if (['style', 'script', 'template', 'svg'].includes(el.localName)) return;
     if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
@@ -295,6 +294,44 @@ describe('surfaces', () => {
     await ctx.close();
   }, 120_000);
 
+  test('joined pieces meet without shading each other: button group, avatar group, app bar beside the sidebar', async () => {
+    /** Outer shadow layers that can be seen (inset ones and transparent ones do not shade a neighbour). */
+    const outer = (shadow: string) => shadow === 'none' ? [] : shadow.split(/,(?![^(]*\))/).filter((l) => !/inset/.test(l) && !/(?:rgba?\([^)]*,\s*0\)|\/ 0\)|transparent)/.test(l));
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    for (const surface of ['neumorphic', 'flat'] as const) {
+      await page.goto(`${base}/components/button-group/preview?mode=light&surface=${surface}`);
+      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      const group = await page.locator('pm-button-group').first().evaluate((el) => ({
+        base: getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).boxShadow,
+        buttons: [...el.querySelectorAll('pm-button')].map((b) => getComputedStyle(b.shadowRoot!.querySelector('.pm-button')!).boxShadow),
+      }));
+      await page.goto(`${base}/components/avatar-group/preview?mode=light&surface=${surface}`);
+      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      const avatars = await page.locator('pm-avatar-group').first().evaluate((el) => ({
+        base: getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).boxShadow,
+        items: [...el.querySelectorAll('pm-avatar')].filter((a) => !(a as HTMLElement).hidden).map((a) => getComputedStyle(a.shadowRoot!.querySelector('.pm-avatar')!).boxShadow),
+      }));
+      if (surface === 'neumorphic') {
+        // The group rises as one; nothing inside it throws a shadow on the next piece.
+        expect(outer(group.base).length).toBeGreaterThan(0);
+        expect(group.buttons.flatMap(outer)).toEqual([]);
+        expect(outer(avatars.base).length).toBeGreaterThan(0);
+        // An avatar keeps only its ring (no blur): it separates, it does not shade.
+        expect(avatars.items.flatMap(outer).filter((l) => !/0px 0px 0px 2px/.test(l))).toEqual([]);
+      } else {
+        // Elsewhere every piece keeps its own look.
+        expect(outer(group.base)).toEqual([]);
+      }
+    }
+    // The app bar's shadow stops at its sides, so it does not fall on the sidebar beside it.
+    await page.goto(`${base}/examples/dashboard/preview?mode=light&surface=neumorphic`);
+    await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+    const bar = await page.locator('pm-app-bar').first().evaluate((el) => getComputedStyle(el).clipPath);
+    expect(bar).toMatch(/^inset\(0(px)? 0(px)? -?\d/);
+    await ctx.close();
+  });
+
   test("the site's own chrome is drawn by the surface: header, docs sidebar, code block", async () => {
     // A docs page has all three. `undefined` is a first visit: the site's default surface, with no attribute.
     for (const chosen of [undefined, ...SURFACES]) {
@@ -348,10 +385,10 @@ describe('surfaces', () => {
       expect(drawn.header.background, `${at}: header fill`).not.toBe('rgba(0, 0, 0, 0)');
       if (tokens['sf-well'] !== 'transparent') expect(drawn.code.background, `${at}: code block fill`).not.toBe('rgba(0, 0, 0, 0)');
     }
-    // Neumorphic presses code into the page and raises the bars; glass (the site's default) blurs what is under them.
+    // Neumorphic presses code into the page and raises the bars; glass blurs what is under them. The site is neumorphic.
     expect(surfaceTokens.neumorphic['sf-well-shadow']).toContain('inset');
     expect(surfaceTokens.glass['sf-region-backdrop']).toContain('blur');
-    expect(SITE_SURFACE).toBe('glass');
+    expect(SITE_SURFACE).toBe('neumorphic');
   }, 120_000);
 
   test('text keeps its contrast where the surface changes the colour under it', async () => {

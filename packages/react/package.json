@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": ">=18.2"
   },
   "dependencies": {
     "@prismora/elements": "workspace:*"

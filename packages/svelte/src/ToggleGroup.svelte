@@ -17,12 +17,15 @@
     variant?: 'outline' | 'ghost' | 'soft';
     orientation?: 'horizontal' | 'vertical';
     disabled?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
+    values?: PmToggleGroup['values'];
     onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
 
     children?: Snippet;
@@ -31,8 +34,9 @@
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
 </script>
 
 <pm-toggle-group {...rest} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-toggle-group>

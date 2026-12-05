@@ -45,6 +45,10 @@
   }
   :where(.pm-app-side-footer) { display: grid; gap: var(--pm-space-2); margin-block-start: auto; }
   :where(.pm-app-main) { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-inline-size: 0; }
+  /* The bar, the sidebar and the detail pane are all raised: the bar's shadow stops at its sides, where it meets
+     them, so they join cleanly instead of shading each other (the bar is above, and covers their shadows under it).
+     Below, it still falls on the page. */
+  :where(.pm-app-main) > :where(pm-app-bar, .pm-app-bar) { clip-path: inset(0 0 -100vmax 0); }
   :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding: var(--pm-space-6) var(--pm-space-4); inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; }
   :where(.pm-app-content) > * { min-inline-size: 0; }
   /* Menu button for the drawer in class-only markup: <pm-button class="pm-app-menu" popovertarget="app-side">. */

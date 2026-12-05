@@ -40,7 +40,8 @@
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** Options (alternative to child `<option>` elements). */
     options?: PmCombobox['options'];
-    /** Selected values with `multiple`. */
+    /** The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
+`value` (joined with commas). */
     values?: PmCombobox['values'];
     /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
     loader?: PmCombobox['loader'];
@@ -58,6 +59,11 @@
 
   let { value = $bindable(), children, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
+  const handlePmCreate = (e: Event) => { onPmCreate?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -66,9 +72,9 @@
 </script>
 
 <pm-combobox bind:this={element} {...out.attrs} value={value}
-  onpm-search={(e: Event) => { onPmSearch?.(e as CustomEvent); }}
-  onpm-create={(e: Event) => { onPmCreate?.(e as CustomEvent); }}
-  onpm-load={(e: Event) => { onPmLoad?.(e as CustomEvent); }}
-  onpm-load-error={(e: Event) => { onPmLoadError?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-search={handlePmSearch}
+  onpm-create={handlePmCreate}
+  onpm-load={handlePmLoad}
+  onpm-load-error={handlePmLoadError}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-combobox>

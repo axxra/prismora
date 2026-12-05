@@ -1,8 +1,8 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import collapsibleCss from '../styles/collapsible';
 
-export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean } }
+export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
 /**
  * Collapsible: content that opens and closes under a heading, or a long text cut short with "Show more".
@@ -15,6 +15,8 @@ export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean } }
  * @slot - The content.
  * @slot trigger - What the button shows, instead of `heading`.
  * @fires pm-toggle - Before it opens or closes (cancelable). `detail.open` is the new state.
+ * @fires pm-open - Opened.
+ * @fires pm-close - Closed.
  * @csspart trigger - The button.
  * @csspart content - The part that opens.
  * @example <pm-collapsible heading="Advanced options"><pm-switch label="Use a proxy"></pm-switch></pm-collapsible>
@@ -27,7 +29,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
     previewSize: { attribute: 'preview-size' }, moreLabel: { attribute: 'more-label' }, lessLabel: { attribute: 'less-label' },
     _fits: { state: true },
   };
-  /** Open. */
+  /** Open. Setting it opens or closes it (without `pm-toggle`). */
   declare open: boolean;
   /** Text of the button. */
   declare heading?: string;
@@ -65,7 +67,8 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
     this.#ro?.disconnect();
     this.#ro = undefined;
   }
-  protected override updated() {
+  protected override updated(changed: PropertyValues<this>) {
+    if (changed.has('open') && changed.get('open') !== undefined) this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
     const inner = this.renderRoot.querySelector<HTMLElement>('.pm-collapsible-inner');
     if (!this.previewSize || !inner || typeof ResizeObserver !== 'function') { this.#ro?.disconnect(); this.#ro = undefined; return; }
     if (this.#ro) return;

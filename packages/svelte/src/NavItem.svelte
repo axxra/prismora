@@ -33,6 +33,7 @@
   }
 
   let {  children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { countLabel: 'count-label' };
   let element: HTMLElement | undefined = $state();
@@ -41,5 +42,5 @@
 </script>
 
 <pm-nav-item bind:this={element} {...out.attrs}
-  onpm-toggle={(e: Event) => { onPmToggle?.(e as CustomEvent); }}
+  onpm-toggle={handlePmToggle}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-nav-item>

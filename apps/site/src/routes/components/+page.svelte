@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PrismField from '#lib/hero/PrismField.svelte';
   import { inlineMd } from '#lib/md.ts';
   import GalleryEmpty from '#lib/components/GalleryEmpty.svelte';
   import GalleryFilter, { hasWords, wordsOf } from '#lib/components/GalleryFilter.svelte';
@@ -47,6 +48,7 @@
   </li>
 {/snippet}
 
+<PrismField band intensity={0.8} />
 <div class="pm-container pm-stack" style="--pm-gap: var(--pm-space-8); padding-block: var(--pm-space-10)">
   <div class="pm-stack" style="--pm-gap: var(--pm-space-2)">
     <span class="eyebrow">Components</span>

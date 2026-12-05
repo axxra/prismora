@@ -34,6 +34,8 @@
   }
 
   let {  children, onPmSort, onPmRowClick, empty, ...rest }: Props = $props();
+  const handlePmSort = (e: Event) => { onPmSort?.(e as CustomEvent); };
+  const handlePmRowClick = (e: Event) => { onPmRowClick?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', maxHeight: 'max-height', rowClickable: 'row-clickable' };
   let element: HTMLElement | undefined = $state();
@@ -42,6 +44,6 @@
 </script>
 
 <pm-table bind:this={element} {...out.attrs}
-  onpm-sort={(e: Event) => { onPmSort?.(e as CustomEvent); }}
-  onpm-row-click={(e: Event) => { onPmRowClick?.(e as CustomEvent); }}
+  onpm-sort={handlePmSort}
+  onpm-row-click={handlePmRowClick}
 >{@render children?.()}{#if empty}<div slot="empty" style="display: contents">{@render empty()}</div>{/if}</pm-table>

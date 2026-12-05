@@ -14,33 +14,41 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   value?: string;
   /** Form field name: the value is submitted under it. */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
-  /** Hint text shown while empty (not a replacement for `label`). */
+  /** Shown while nothing is chosen. */
   placeholder?: string;
   /** Help text under the field. */
   hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   error?: string;
-  /** Size: sm, md or lg (md when not set). */
+  /** Field size. */
   size?: 'sm' | 'md' | 'lg';
-  /** The form cannot be submitted until this has a value. */
+  /** The form cannot be submitted until a value is chosen. */
   required?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Let options that have children be chosen too (Enter or a second click). */
   anyLevel?: boolean;
   /** Text between the levels in the field (default " / "). */
   separator?: string;
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmCascader, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'), 'anyLevel');
+export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'), 'anyLevel hideLabel');

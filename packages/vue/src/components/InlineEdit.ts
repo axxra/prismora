@@ -4,6 +4,9 @@ import { defineComponent, h, type PropType } from 'vue';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmInlineEdit } from '@prismora/elements/inline-edit';
 import '@prismora/elements/inline-edit';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { saveLabel: 'save-label', cancelLabel: 'cancel-label' };
+
 /** Inline edit: text that turns into an input in place, for renaming a project, a title or a table cell. — `<pm-inline-edit>` */
 export const InlineEdit = /* @__PURE__ */ defineComponent({
   name: 'PmInlineEdit',
@@ -15,6 +18,8 @@ export const InlineEdit = /* @__PURE__ */ defineComponent({
     required: { type: Boolean as PropType<boolean>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
     maxlength: { type: Number as PropType<number>, default: undefined },
+    saveLabel: { type: String as PropType<string>, default: undefined },
+    cancelLabel: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -29,7 +34,7 @@ export const InlineEdit = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmInlineEdit, 'pm-change'>>) => { emit('pm-change', ev); };
       p['onPm-cancel'] = (ev: CustomEvent<EventDetail<PmInlineEdit, 'pm-cancel'>>) => { emit('pm-cancel', ev); };
       return h('pm-inline-edit', p, slots.default?.());

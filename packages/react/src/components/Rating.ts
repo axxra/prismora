@@ -8,19 +8,19 @@ import { createComponent } from '../create-component';
 
 /** Star rating. Radio-group keyboard behaviour; form-associated; `readonly` for display. — `<pm-rating>` */
 export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Current value. */
+  /** Number of stars chosen (0 = none). */
   value?: number;
-  /** Highest allowed value. */
+  /** Number of stars shown. */
   max?: number;
   /** Form field name: the value is submitted under it. */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Accessible name of the stars (not shown on screen). */
   label?: string;
-  /** Size: sm, md or lg (md when not set). */
+  /** Star size. */
   size?: 'sm' | 'md' | 'lg';
-  /** Focusable and submitted, but not editable. */
+  /** Show the rating as a picture (not a control); the value is still submitted. */
   readonly?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Choosing the current value again clears it. */
   clearable?: boolean;
@@ -34,9 +34,13 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmRating, 'pm-change'>>) => void;
   children?: React.ReactNode;

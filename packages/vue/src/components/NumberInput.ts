@@ -5,13 +5,15 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmNumberInput } from '@prismora/elements/number-input';
 import '@prismora/elements/number-input';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { hideButtons: 'hide-buttons', hideLabel: 'hide-label' };
+const ATTR: Record<string, string> = { decreaseLabel: 'decrease-label', increaseLabel: 'increase-label', hideButtons: 'hide-buttons', hideLabel: 'hide-label' };
 
 /** Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively. — `<pm-number-input>` */
 export const NumberInput = /* @__PURE__ */ defineComponent({
   name: 'PmNumberInput',
   inheritAttrs: false,
   props: {
+    decreaseLabel: { type: String as PropType<string>, default: undefined },
+    increaseLabel: { type: String as PropType<string>, default: undefined },
     min: { type: Number as PropType<number>, default: undefined },
     max: { type: Number as PropType<number>, default: undefined },
     step: { type: Number as PropType<number>, default: undefined },
@@ -33,6 +35,7 @@ export const NumberInput = /* @__PURE__ */ defineComponent({
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    valueAsNumber: { type: null as unknown as PropType<PmNumberInput['valueAsNumber']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
   emits: ['pm-input', 'pm-change', 'update:modelValue'] as unknown as {
@@ -43,7 +46,11 @@ export const NumberInput = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) {
+        if (v === undefined || k === 'modelValue') continue;
+        if (/^(?:valueAsNumber)$/.test(k)) p[`.${k}`] = v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      }
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
       p['onPm-input'] = (ev: CustomEvent<EventDetail<PmNumberInput, 'pm-input'>>) => { emit('pm-input', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmNumberInput, 'pm-change'>>) => { emit('pm-change', ev); };

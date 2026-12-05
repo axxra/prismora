@@ -25,14 +25,18 @@ export const Collapsible = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-toggle'] as unknown as {
+  emits: ['pm-toggle', 'pm-open', 'pm-close'] as unknown as {
     'pm-toggle': (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => true;
+    'pm-open': (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => true;
+    'pm-close': (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
+      p['onPm-open'] = (ev: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => { emit('pm-open', ev); };
+      p['onPm-close'] = (ev: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => { emit('pm-close', ev); };
       return h('pm-collapsible', p, slots.default?.());
     };
   },

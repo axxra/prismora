@@ -33,6 +33,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, controller: { attribute: false }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   declare variant?: 'segmented' | 'toggle';
+  /** sm or md (default): the height of a button of the same size, in both variants. */
   declare size?: 'sm' | 'md';
   /** Accessible name (default "Colour mode"). */
   declare label?: string;
@@ -88,7 +89,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
         aria-label=${`Switch to ${next} mode`} @click=${() => this.#set(next)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
-    return html`<div part="base" class="pm-segmented" data-size=${this.size ?? 'sm'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
+    return html`<div part="base" class="pm-segmented" data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
       ${(['light', 'dark', 'system'] as Mode[]).map((m) => html`<label class="pm-segment" ?data-checked=${this._mode === m} title=${NAMES[m]}>
         <input type="radio" name="mode" value=${m} .checked=${this._mode === m} aria-label=${NAMES[m]} @change=${() => this.#set(m)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;

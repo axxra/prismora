@@ -17,6 +17,8 @@
   }
 
   let {  children, onPmInvalid, onPmSubmit, ...rest }: Props = $props();
+  const handlePmInvalid = (e: Event) => { onPmInvalid?.(e as CustomEvent); };
+  const handlePmSubmit = (e: Event) => { onPmSubmit?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { noSummary: 'no-summary', summaryTitle: 'summary-title' };
   let element: HTMLElement | undefined = $state();
@@ -25,6 +27,6 @@
 </script>
 
 <pm-form bind:this={element} {...out.attrs}
-  onpm-invalid={(e: Event) => { onPmInvalid?.(e as CustomEvent); }}
-  onpm-submit={(e: Event) => { onPmSubmit?.(e as CustomEvent); }}
+  onpm-invalid={handlePmInvalid}
+  onpm-submit={handlePmSubmit}
 >{@render children?.()}</pm-form>

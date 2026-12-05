@@ -111,7 +111,8 @@ function resolveType(text = 'string', file = BASE, where = text): Resolved {
   return { type: kind };
 }
 
-/** Reactive properties a class declares without an attribute: `name: { attribute: false }` in its `static properties`. */
+/** Properties a class offers without an attribute: `name: { attribute: false }` in its `static properties`, and public
+ * accessors with a setter (`get values()` / `set values(v)`, a view of another property). */
 function propertyOnly(className: string, file: string): Set<string> {
   const out = new Set<string>();
   const src = source(file);
@@ -119,6 +120,14 @@ function propertyOnly(className: string, file: string): Set<string> {
   if (start < 0) return out;
   const next = src.slice(start + 1).search(/^(?:export\s+)?(?:abstract\s+)?class\s/m);
   const body = next < 0 ? src.slice(start) : src.slice(start, start + 1 + next);
+  // A public get / set pair: settable from outside, so a wrapper offers it as a property.
+  // One marked @deprecated in the comment just above its getter is left out: a wrapper should not offer it.
+  for (const m of body.matchAll(/^\s+set\s+(\w+)\s*\(/gm)) {
+    const get = body.search(new RegExp(`^\\s+get\\s+${m[1]}\\s*\\(`, 'm'));
+    if (get < 0) continue;
+    const doc = body.slice(0, get).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.[0] ?? '';
+    if (!/@deprecated/.test(doc)) out.add(m[1]!);
+  }
   const at = body.search(/\bstatic\s+(?:override\s+)?properties\b/);
   const open = at < 0 ? -1 : body.indexOf('{', body.indexOf('=', at));
   if (open < 0) return out;
@@ -259,6 +268,13 @@ type Declared = { name: string; inheritedFrom?: { name: string; module: string }
 type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; description?: string; type?: { text: string } };
 type Attribute = Declared & { fieldName?: string; type?: { text: string }; default?: string; description?: string };
 
+/** The context attributes as `PmElement` declares them (base.ts): types and text for the light-DOM elements that take them. */
+const pmElement = cem.modules.find((m: { path: string }) => modulePath(m.path) === BASE)?.declarations?.find((x: { name: string }) => x.name === 'PmElement');
+const contextOfBase: ApiAttribute[] = ((pmElement?.attributes ?? []) as Attribute[]).filter((a) => CONTEXT.has(a.name)).map((a) => {
+  const text = a.description ?? ((pmElement?.members ?? []) as Field[]).find((m) => m.name === (a.fieldName ?? a.name))?.description;
+  return { name: a.name, property: a.fieldName ?? a.name, ...resolveType(a.type?.text, BASE, `PmElement ${a.name}`), ...(text ? { description: text } : {}), context: true };
+});
+
 const components: ApiComponent[] = [];
 /** Property-only properties left out because the element's parent sets them (listed in the build output). */
 const managed: string[] = [];
@@ -292,6 +308,10 @@ for (const mod of cem.modules) {
           ...(new RegExp(`(?:\\b${a.fieldName ?? camelCase(a.name)}|['"]${a.name}['"]): (?:INHERITED\\b|\\{[^}]*converter: inheritedBoolean)`).test(source(home(a))) ? { inherited: true } : {}),
         };
       });
+    // A light-DOM element given the theme attributes by `contextAttributes(PmX)` (base.ts) lists them as PmElement does.
+    if (new RegExp(`^contextAttributes\\(${d.name}\\b`, 'm').test(source(file))) {
+      for (const a of contextOfBase) if (!attributes.some((b) => b.name === a.name)) attributes.push(a);
+    }
     // Properties with no attribute. The analyzer lists every public field, so each one is checked against the
     // class's `static properties`: a plain getter or an internal field is not something a wrapper should offer.
     const withAttribute = new Set(attributes.map((a) => a.property));

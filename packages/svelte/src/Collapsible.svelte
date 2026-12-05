@@ -20,13 +20,18 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmToggle?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
+    onPmOpen?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
+    onPmClose?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => void;
     /** Snippet for the `trigger` slot — What the button shows, instead of `heading`. */
     trigger?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, trigger, ...rest }: Props = $props();
+  let {  children, onPmToggle, onPmOpen, onPmClose, trigger, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { previewSize: 'preview-size', moreLabel: 'more-label', lessLabel: 'less-label' };
   let element: HTMLElement | undefined = $state();
@@ -35,5 +40,7 @@
 </script>
 
 <pm-collapsible bind:this={element} {...out.attrs}
-  onpm-toggle={(e: Event) => { onPmToggle?.(e as CustomEvent); }}
+  onpm-toggle={handlePmToggle}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
 >{@render children?.()}{#if trigger}<div slot="trigger" style="display: contents">{@render trigger()}</div>{/if}</pm-collapsible>

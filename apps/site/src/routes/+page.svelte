@@ -1,6 +1,7 @@
 <script lang="ts">
   import Code from '#lib/components/Code.svelte';
   import HeroScene from '#lib/hero/HeroScene.svelte';
+  import PrismField from '#lib/hero/PrismField.svelte';
   import InstallTabs from '#lib/components/InstallTabs.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import type { Framework } from '@prismora/elements/catalog';
@@ -36,6 +37,7 @@
 
 
 <section class="hero">
+  <PrismField />
   <div class="pm-container hero-grid">
     <div class="pm-stack" style="--pm-gap: var(--pm-space-6)">
       <span class="eyebrow" data-animate="slide-up">Design system · 2026</span>
@@ -209,6 +211,7 @@ import { check } from '@prismora/icons';`} />
 
 <section class="pm-container" style="margin-block-start: var(--pm-space-16)">
   <div class="pm-card cta" data-surface="gradient">
+    <PrismField origin="center" intensity={0.7} />
     <h2>Pick a colour. Ship a product.</h2>
     <p class="pm-muted">Generate your theme in the browser, or set up a project in one command.</p>
     <div class="pm-cluster" style="justify-content: center">

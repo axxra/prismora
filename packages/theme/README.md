@@ -41,6 +41,7 @@ import { ThemeController } from '@prismora/theme';
 const theme = new ThemeController();
 button.addEventListener('click', () => theme.flip()); // light ⇄ dark, saved
 theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tuning, saved too
+theme.set({ transition: 'prism' });                  // how colour changes play out: fade, circle, wipe, prism, blur, none
 ```
 
 Documentation: [prismora.design/docs/theming](https://prismora.design/docs/theming) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

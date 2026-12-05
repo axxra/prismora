@@ -8,6 +8,10 @@ import { createComponent } from '../create-component';
 
 /** Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year. — `<pm-calendar>` */
 export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Name of the previous-month button (default "Previous month"), for another language. */
+  prevLabel?: string;
+  /** Name of the next-month button (default "Next month"). */
+  nextLabel?: string;
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
   value?: string;
   /** Lowest allowed value. */
@@ -28,13 +32,17 @@ export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** Return true to disable a date (e.g. weekends, booked days). */
   isDateDisabled?: PmCalendar['isDateDisabled'];
   onPmChange?: (event: CustomEvent<EventDetail<PmCalendar, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'firstDay', 'isDateDisabled');
+export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'prevLabel nextLabel firstDay', 'isDateDisabled');

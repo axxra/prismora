@@ -57,6 +57,10 @@
     loader?: PmDataTable<any>['loader'];
     /** Turn one server row into the row object the columns read. */
     mapRow?: PmDataTable<any>['mapRow'];
+    /** First sort level (kept for single-sort code). */
+    sort?: PmDataTable<any>['sort'];
+    /** The user's current view; assign a saved one to restore it. */
+    state?: PmDataTable<any>['state'];
     onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => void;
     onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => void;
     onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
@@ -65,6 +69,7 @@
     onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => void;
     onPmCellEdit?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-cell-edit'>>) => void;
     onPmStateChange?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-state-change'>>) => void;
+    onPmColumnResize?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-column-resize'>>) => void;
     onPmLoad?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load'>>) => void;
     onPmLoadError?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-load-error'>>) => void;
     onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-end-reached'>>) => void;
@@ -76,7 +81,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSort, onPmFilter, onPmSelectionChange, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: Props = $props();
+  let {  children, onPmSort, onPmFilter, onPmSelectionChange, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmColumnResize, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: Props = $props();
+  const handlePmSort = (e: Event) => { onPmSort?.(e as CustomEvent); };
+  const handlePmFilter = (e: Event) => { onPmFilter?.(e as CustomEvent); };
+  const handlePmSelectionChange = (e: Event) => { onPmSelectionChange?.(e as CustomEvent); };
+  const handlePmPage = (e: Event) => { onPmPage?.(e as CustomEvent); };
+  const handlePmRowClick = (e: Event) => { onPmRowClick?.(e as CustomEvent); };
+  const handlePmExpand = (e: Event) => { onPmExpand?.(e as CustomEvent); };
+  const handlePmCellEdit = (e: Event) => { onPmCellEdit?.(e as CustomEvent); };
+  const handlePmStateChange = (e: Event) => { onPmStateChange?.(e as CustomEvent); };
+  const handlePmColumnResize = (e: Event) => { onPmColumnResize?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  const handlePmEndReached = (e: Event) => { onPmEndReached?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { rowKey: 'row-key', pageSize: 'page-size', emptyText: 'empty-text', rowClickable: 'row-clickable', columnPicker: 'column-picker', columnMenu: 'column-menu', groupBy: 'group-by', pinnedRows: 'pinned-rows', maxHeight: 'max-height', pageSizes: 'page-sizes', rowsPath: 'rows-path', totalPath: 'total-path' };
   let element: HTMLElement | undefined = $state();
@@ -85,15 +102,16 @@
 </script>
 
 <pm-data-table bind:this={element} {...out.attrs}
-  onpm-sort={(e: Event) => { onPmSort?.(e as CustomEvent); }}
-  onpm-filter={(e: Event) => { onPmFilter?.(e as CustomEvent); }}
-  onpm-selection-change={(e: Event) => { onPmSelectionChange?.(e as CustomEvent); }}
-  onpm-page={(e: Event) => { onPmPage?.(e as CustomEvent); }}
-  onpm-row-click={(e: Event) => { onPmRowClick?.(e as CustomEvent); }}
-  onpm-expand={(e: Event) => { onPmExpand?.(e as CustomEvent); }}
-  onpm-cell-edit={(e: Event) => { onPmCellEdit?.(e as CustomEvent); }}
-  onpm-state-change={(e: Event) => { onPmStateChange?.(e as CustomEvent); }}
-  onpm-load={(e: Event) => { onPmLoad?.(e as CustomEvent); }}
-  onpm-load-error={(e: Event) => { onPmLoadError?.(e as CustomEvent); }}
-  onpm-end-reached={(e: Event) => { onPmEndReached?.(e as CustomEvent); }}
+  onpm-sort={handlePmSort}
+  onpm-filter={handlePmFilter}
+  onpm-selection-change={handlePmSelectionChange}
+  onpm-page={handlePmPage}
+  onpm-row-click={handlePmRowClick}
+  onpm-expand={handlePmExpand}
+  onpm-cell-edit={handlePmCellEdit}
+  onpm-state-change={handlePmStateChange}
+  onpm-column-resize={handlePmColumnResize}
+  onpm-load={handlePmLoad}
+  onpm-load-error={handlePmLoadError}
+  onpm-end-reached={handlePmEndReached}
 >{@render children?.()}{#if empty}<div slot="empty" style="display: contents">{@render empty()}</div>{/if}{#if toolbar}<div slot="toolbar" style="display: contents">{@render toolbar()}</div>{/if}</pm-data-table>

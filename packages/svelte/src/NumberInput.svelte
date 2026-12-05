@@ -7,6 +7,8 @@
   import { split } from './props';
 
   interface Props {
+    decreaseLabel?: string;
+    increaseLabel?: string;
     min?: number;
     max?: number;
     step?: number;
@@ -28,6 +30,7 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    valueAsNumber?: PmNumberInput['valueAsNumber'];
     onPmInput?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-input'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-change'>>) => void;
 
@@ -37,14 +40,16 @@
 
   let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideButtons: 'hide-buttons', hideLabel: 'hide-label' };
+  const ATTR: Record<string, string> = { decreaseLabel: 'decrease-label', increaseLabel: 'increase-label', hideButtons: 'hide-buttons', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-number-input bind:this={element} {...out.attrs} value={value}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-number-input>

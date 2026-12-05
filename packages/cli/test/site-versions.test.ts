@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import data from '../../../apps/site/src/lib/versions.json';
-import { compareLines, isArchiveBuild, isVersionList, lineOf, mergeLatest, versionList } from '../../../apps/site/src/lib/versions';
+import json from '../../../apps/site/src/lib/versions.json';
+import { compareLines, isArchiveBuild, isVersionList, lineOf, mergeLatest, versionList, type DocsVersion } from '../../../apps/site/src/lib/versions';
+
+// Typed: the list may be empty (only the latest version offered), which JSON alone types as never[].
+const data = json as { site: string; archived: DocsVersion[] };
 
 const archived = [
   { line: '0.1', version: '0.1.3', url: 'https://v0-1.prismora.design' },

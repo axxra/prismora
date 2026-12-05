@@ -32,8 +32,9 @@
   }
 
   let {  children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
 </script>
 
 <pm-tree-item {...rest}
-  onpm-toggle={(e: Event) => { onPmToggle?.(e as CustomEvent); }}
+  onpm-toggle={handlePmToggle}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-tree-item>

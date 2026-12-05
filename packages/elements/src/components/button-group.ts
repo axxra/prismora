@@ -10,7 +10,9 @@ import { PmElement, defineElement } from '../base';
 export class PmButtonGroup extends PmElement {
   static override properties: PropertyDeclarations = { label: {} };
   declare label?: string;
-  static override styles = [...PmElement.styles, css`:host { display: inline-flex; } [part='base'] { display: inline-flex; }`];
+  static override styles = [...PmElement.styles, css`:host { display: inline-flex; }
+    /* On neumorphic the group rises as one piece and its buttons sit flat in it (button.ts, sf-joined-shadow). */
+    [part='base'] { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); box-shadow: var(--pm-sf-line-raise); }`];
 
   override render() {
     return html`<div part="base" role="group" aria-label=${ifDefined(this.label)}>

@@ -7,7 +7,7 @@
     &:where([data-size="lg"]) { --_h: 0.75rem; }
     & :where(.pm-meter-head) { display: flex; justify-content: space-between; gap: var(--pm-space-3); color: var(--pm-color-fg); }
     & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
-    & :where(.pm-meter-track) { position: relative; block-size: var(--_h); border-radius: 999px; background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); overflow: hidden; }
+    & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); border-radius: 999px; background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); overflow: hidden; }
     & :where(.pm-meter-fill) {
       block-size: 100%; inline-size: var(--_pct, 0%); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
       transition: inline-size var(--pm-duration-normal, 0.2s) var(--pm-ease-standard, ease);

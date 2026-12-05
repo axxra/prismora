@@ -8,6 +8,10 @@ import { createComponent } from '../create-component';
 
 /** Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`. — `<pm-pagination>` */
 export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Text of the previous button (default "Previous"; its name is "Previous page"), for another language. */
+  prevLabel?: string;
+  /** Text of the next button (default "Next"; its name is "Next page"). */
+  nextLabel?: string;
   /** Current page (1-based). */
   page?: number;
   /** Number of pages (or use `total` + `page-size`). */
@@ -34,11 +38,15 @@ export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmPagination, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'), 'pageSize hrefTemplate');
+export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'), 'prevLabel nextLabel pageSize hrefTemplate');

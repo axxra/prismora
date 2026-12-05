@@ -75,7 +75,7 @@ export function isCompact(el?: Element | null): boolean {
  * anywhere while the sheet's content is scrolled to the top. Releasing past 30% of its height, or flicking down
  * quickly, calls `onDismiss`; otherwise it springs back. Returns a cleanup function.
  */
-export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts: { enabled?: () => boolean } = {}): () => void {
+export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts: { enabled?: () => boolean; canDismiss?: () => boolean } = {}): () => void {
   let startY = 0;
   let lastY = 0;
   let lastT = 0;
@@ -130,7 +130,8 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
     dragging = false;
     sheet.removeAttribute('data-dragging');
     const dy = e.clientY - startY;
-    const dismiss = dy > sheet.offsetHeight * 0.3 || (velocity > 0.6 && dy > 24);
+    // `canDismiss` may say no (a dialog with unsaved changes): the sheet then springs back instead of leaving.
+    const dismiss = (dy > sheet.offsetHeight * 0.3 || (velocity > 0.6 && dy > 24)) && (!opts.canDismiss || opts.canDismiss());
     if (dismiss) {
       if (!reduced()) sheet.style.translate = '0 100%';
       setTimeout(() => { sheet.style.translate = ''; onDismiss(); }, reduced() ? 0 : 180);

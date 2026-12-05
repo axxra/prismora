@@ -8,9 +8,9 @@ import { createComponent } from '../create-component';
 
 /** Signature pad: sign with a finger, pen or mouse. Form-associated; submits a PNG data URL. — `<pm-signature>` */
 export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
-  /** Form field name: the value is submitted under it. */
+  /** Form field name: the PNG data URL is submitted under it. */
   name?: string;
   /** Help text under the pad. */
   hint?: string;
@@ -18,7 +18,7 @@ export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   error?: string;
   /** The form cannot be submitted until something is drawn. */
   required?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Height of the drawing area: any CSS length (default 10rem). */
   height?: string;
@@ -26,15 +26,25 @@ export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   lineWidth?: number;
   /** Text of the clear button. */
   clearLabel?: string;
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
+  strokes?: PmSignature['strokes'];
   onPmChange?: (event: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'), 'lineWidth clearLabel');
+export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'), 'lineWidth clearLabel hideLabel', 'strokes');

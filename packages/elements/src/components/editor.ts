@@ -1,4 +1,4 @@
-import { nextId, SafeHTMLElement, defineElement } from '../base';
+import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import editorCss from '../styles/editor';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -368,8 +368,9 @@ export class PmEditor extends SafeHTMLElement {
 }
 
 const EDITOR_ATTRS = { label: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, toolbar: String, maxlength: Number, name: String } as const;
-export interface PmEditor extends AttributeProps<typeof EDITOR_ATTRS> {}
+export interface PmEditor extends AttributeProps<typeof EDITOR_ATTRS>, ContextProps {}
 attributeProperties(PmEditor, EDITOR_ATTRS);
+contextAttributes(PmEditor);
 defineElement('pm-editor', PmEditor, [fieldCss, inputCss, buttonCss, editorCss]);
 
 declare global {

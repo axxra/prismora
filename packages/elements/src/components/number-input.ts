@@ -16,10 +16,14 @@ import { PmFormControl } from './form-control';
 export class PmNumberInput extends PmFormControl {
   static override componentName = 'number-input';
   static override styles = [...PmFormControl.styles, inputCss, numberCss, css``];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { decreaseLabel: { attribute: 'decrease-label' }, increaseLabel: { attribute: 'increase-label' },
     min: { type: Number }, max: { type: Number }, step: { type: Number }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
   };
   declare min?: number;
+  /** Name of the minus button (default "Decrease"), for another language. */
+  declare decreaseLabel?: string;
+  /** Name of the plus button (default "Increase"). */
+  declare increaseLabel?: string;
   declare max?: number;
   declare step: number;
   declare placeholder?: string;
@@ -56,7 +60,7 @@ export class PmNumberInput extends PmFormControl {
     const atMax = this.max !== undefined && Number.isFinite(n) && n >= this.max;
     const off = this.disabled || this.readonly;
     return this.field(html`<div class="pm-number" data-size=${this.size ?? nothing}>
-      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label="Decrease"
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? 'Decrease'}
         ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
         name=${ifDefined(this.name)} .value=${live(this.value)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
@@ -65,7 +69,7 @@ export class PmNumberInput extends PmFormControl {
         ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
         @keydown=${this.#onKey} @input=${this.onInput} @change=${this.onChange} @blur=${this.onBlur} />
-      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label="Increase"
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? 'Increase'}
         ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>+</button>`}
     </div>`);
   }

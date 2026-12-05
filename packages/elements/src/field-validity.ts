@@ -1,6 +1,6 @@
 /**
  * Hint, error message and required validation for form-associated elements that build their own field markup
- * (rating, segmented, toggle group, range slider, file upload). Matches `FormControl`: the same `pm-hint` /
+ * (the `PmFieldElement` controls: rating, segmented, toggle group, range slider, file upload, transfer, …). Matches `FormControl`: the same `pm-hint` /
  * `pm-error` markup and ids for `aria-describedby`, a custom `error` that always shows, and a required/invalid
  * message that appears only after the user has tried to submit (the form's `invalid` event) or interacted.
  */
@@ -24,6 +24,8 @@ export class FieldValidity implements ReactiveController {
   readonly hintId = `${this.id}-hint`;
   readonly errorId = `${this.id}-err`;
   #touched = false;
+  /** A quiet `checkValidity()` is running: its `invalid` event does not reveal the message. */
+  #quiet = false;
 
   constructor(
     private readonly host: ReactiveControllerHost & HTMLElement,
@@ -35,7 +37,10 @@ export class FieldValidity implements ReactiveController {
 
   hostConnected() { this.host.addEventListener('invalid', this.#onInvalid); }
   hostDisconnected() { this.host.removeEventListener('invalid', this.#onInvalid); }
-  hostUpdated() {
+  hostUpdated() { this.sync(); }
+
+  /** Write the current problem (or none) to the element's validity now. */
+  sync() {
     const msg = this.#problem();
     const anchor = this.opts.anchor() ?? undefined;
     if (!msg) this.internals.setValidity({});
@@ -43,11 +48,21 @@ export class FieldValidity implements ReactiveController {
     else this.internals.setValidity({ valueMissing: true }, msg, anchor);
   }
 
-  #onInvalid = () => { this.#touched = true; this.host.requestUpdate(); };
+  #onInvalid = () => { if (!this.#quiet) this.touch(); };
   #problem() { return this.opts.error() || (this.opts.missing() ? this.opts.missingMessage : ''); }
 
   /** The user has interacted: show problems from now on. */
   touch() { if (!this.#touched) { this.#touched = true; this.host.requestUpdate(); } }
+  /** `checkValidity()`: the validity of the current value, without showing a message. */
+  check(): boolean {
+    this.sync();
+    this.#quiet = true;
+    try { return this.internals.checkValidity(); } finally { this.#quiet = false; }
+  }
+  /** `validate()`: check and show the message now (as after an interaction), without the browser's popup. */
+  validate(): boolean { this.sync(); this.touch(); return this.internals.checkValidity(); }
+  /** `reportValidity()`: check, show the message and let the browser report it. */
+  report(): boolean { this.sync(); this.touch(); return this.internals.reportValidity(); }
   /** Form reset: hide problems again until the next submit or interaction. */
   reset() { this.#touched = false; this.host.requestUpdate(); }
 

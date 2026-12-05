@@ -22,15 +22,22 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmToggle?: (event: CustomEvent<EventDetail<PmFab, 'pm-toggle'>>) => void;
+    onPmOpen?: (event: CustomEvent<EventDetail<PmFab, 'pm-open'>>) => void;
+    onPmClose?: (event: CustomEvent<EventDetail<PmFab, 'pm-close'>>) => void;
     /** Snippet for the `icon` slot — Your own icon for the main button. */
     iconSlot?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, iconSlot, ...rest }: Props = $props();
+  let {  children, onPmToggle, onPmOpen, onPmClose, iconSlot, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
 </script>
 
 <pm-fab {...rest}
-  onpm-toggle={(e: Event) => { onPmToggle?.(e as CustomEvent); }}
+  onpm-toggle={handlePmToggle}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}</pm-fab>

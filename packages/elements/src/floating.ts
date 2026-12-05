@@ -31,16 +31,23 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: { mat
     popup.style.left = `${Math.round(left)}px`;
   };
   place();
-  const onMove = () => requestAnimationFrame(place);
+  let frame = 0;
+  const onMove = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); };
   addEventListener('scroll', onMove, { capture: true, passive: true });
   addEventListener('resize', onMove, { passive: true });
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onMove) : undefined;
   ro?.observe(popup);
   ro?.observe(anchor);
+  // Detached (the popup closed): no placement still waiting for its frame, and none of its position left behind
+  // (closed anchored popups do not animate out, so nothing moves).
   return () => {
     removeEventListener('scroll', onMove, { capture: true });
     removeEventListener('resize', onMove);
     ro?.disconnect();
+    cancelAnimationFrame(frame);
+    for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = '';
+    if (!popup.getAttribute('style')) popup.removeAttribute('style');
+    // data-sheet stays: a phone sheet still slides out with it (sheet.css).
   };
 }
 

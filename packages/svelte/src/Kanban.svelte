@@ -29,6 +29,9 @@
   }
 
   let {  children, onPmMove, onPmSelect, onPmAdd, ...rest }: Props = $props();
+  const handlePmMove = (e: Event) => { onPmMove?.(e as CustomEvent); };
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
+  const handlePmAdd = (e: Event) => { onPmAdd?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', headingLevel: 'heading-level' };
   let element: HTMLElement | undefined = $state();
@@ -37,7 +40,7 @@
 </script>
 
 <pm-kanban bind:this={element} {...out.attrs}
-  onpm-move={(e: Event) => { onPmMove?.(e as CustomEvent); }}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
-  onpm-add={(e: Event) => { onPmAdd?.(e as CustomEvent); }}
+  onpm-move={handlePmMove}
+  onpm-select={handlePmSelect}
+  onpm-add={handlePmAdd}
 >{@render children?.()}</pm-kanban>

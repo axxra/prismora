@@ -30,6 +30,8 @@
   }
 
   let {  children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
+  const handlePmRemove = (e: Event) => { onPmRemove?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start' };
   let element: HTMLElement | undefined = $state();
@@ -38,6 +40,6 @@
 </script>
 
 <pm-tag bind:this={element} {...out.attrs}
-  onpm-remove={(e: Event) => { onPmRemove?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-remove={handlePmRemove}
+  onpm-change={handlePmChange}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}</pm-tag>

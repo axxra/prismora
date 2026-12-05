@@ -9,7 +9,7 @@
     font-variant-numeric: tabular-nums;
     & :where(th, td) {
       padding: calc(var(--pm-space-2) * var(--pm-density, 1)) var(--pm-space-3);
-      border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove);
       text-align: start;
       vertical-align: middle;
     }
@@ -19,9 +19,14 @@
     & :where(td[data-nowrap]) { white-space: nowrap; }
     & :where(td[data-align="end"]) { font-variant-numeric: tabular-nums; }
     & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
+    /* Engraved rows on neumorphic: a lit line just under the divider above (transparent on other surfaces). A
+       background line, so a row's own hover and selected shadows stay as they are. */
+    & :where(tbody td) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
     &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
-    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    /* Not while the rows scroll: a browser moves :hover only when the scroll pauses, so the hovered row would ride
+       along with the content and then jump (most visible where the hover rises, on neumorphic). */
+    &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); box-shadow: var(--pm-sf-line-press); }
     & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
   }
@@ -37,14 +42,30 @@
   }
   :where(.pm-table-scroll) {
     overflow: auto;
+    /* Scrolled by the GPU. Its background is see-through (the surface shows through), and on a 1x screen Chrome then
+       scrolls it on the main thread, repainting every frame, to keep subpixel text: the scroll lags and stutters. */
+    will-change: scroll-position;
     max-block-size: var(--pm-table-max-height, var(--pm-data-table-max-height, none));
     overscroll-behavior-inline: contain;
+    /* Set by the element when the rows would overflow the limit by less than a wheel notch: shown whole instead. */
+    &[data-fit] { max-block-size: none; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-table-wrap) :where(.pm-table) {
     & :where(thead) { position: sticky; inset-block-start: 0; z-index: 3; }
-    /* Opaque under the quiet fill: rows scroll under a sticky header, and that fill is see-through on some surfaces. */
+    /* Opaque under the quiet fill: rows scroll under a sticky header, and that fill is see-through on some surfaces.
+       The fill reaches under the cell's borders too: a see-through border (the engraved line on neumorphic) would
+       otherwise show the rows passing beneath as a 1px line while they scroll. */
     & :where(thead th) { background-color: var(--pm-sf-opaque); background-image: linear-gradient(var(--pm-sf-subtle), var(--pm-sf-subtle)); white-space: nowrap; }
+    /* The divider under a header cell is drawn inside its fill (an inset shadow), not as a border: during a GPU scroll
+       Chrome may trim the fill away from a see-through border (the engraved line on neumorphic), and the rows passing
+       beneath then show through it as a 1px line. */
+    & :where(thead) :where(th, td) {
+      background-clip: border-box;
+      border-block-end-style: none;
+      --_line: inset 0 calc(0px - var(--pm-border-width, 1px)) 0 var(--pm-sf-groove);
+      box-shadow: var(--_line);
+    }
   }
   :where(.pm-sort) {
     min-block-size: 1.5rem; /* WCAG 2.5.8 target size */
@@ -68,6 +89,9 @@
   /* ---------- Narrow containers (phones, side panels): rows become labelled cards ---------- */
   :where(.pm-table-wrap[data-stack="auto"]) { container: pm-table / inline-size; }
   @container pm-table (width < 36rem) {
+    /* Cards flow with the page: a height limit would nest a long scroll inside it (the header it kept in view is
+       gone here), and on a phone that inner scroll catches the swipe meant for the page. */
+    :where(.pm-table-wrap) :where(.pm-table-scroll) { max-block-size: none; }
     :where(.pm-table-wrap) :where(.pm-table) {
       display: block;
       & :where(caption) { display: block; }

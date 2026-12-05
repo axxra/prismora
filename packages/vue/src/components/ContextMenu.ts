@@ -12,14 +12,22 @@ export const ContextMenu = /* @__PURE__ */ defineComponent({
     mobile: { type: Boolean as PropType<boolean>, default: undefined },
     menu: { type: String as PropType<string>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
+    tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
+    surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
+    radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
+    density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
+    motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
+    elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-open'] as unknown as {
+  emits: ['pm-close', 'pm-open'] as unknown as {
+    'pm-close': (event: CustomEvent<EventDetail<PmContextMenu, 'pm-close'>>) => true;
     'pm-open': (event: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      p['onPm-close'] = (ev: CustomEvent<EventDetail<PmContextMenu, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => { emit('pm-open', ev); };
       return h('pm-context-menu', p, slots.default?.());
     };

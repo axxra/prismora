@@ -15,6 +15,7 @@
     size?: 'sm' | 'md' | 'lg';
     full?: boolean;
     disabled?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -29,8 +30,9 @@
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
 </script>
 
 <pm-segmented {...rest} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-segmented>

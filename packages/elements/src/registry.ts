@@ -94,6 +94,7 @@ import { PmTable } from './components/table';
 import { PmTag } from './components/tag';
 import { PmTextarea } from './components/textarea';
 import { PmThemeSwitch } from './components/theme-switch';
+import { PmThemeSettings } from './components/theme-settings';
 import { PmTimePicker } from './components/time-picker';
 import { PmTimeline, PmTimelineItem } from './components/timeline';
 import { PmToaster } from './components/toaster';
@@ -215,6 +216,7 @@ export const TAGS = {
   'pm-tag': PmTag,
   'pm-textarea': PmTextarea,
   'pm-theme-switch': PmThemeSwitch,
+  'pm-theme-settings': PmThemeSettings,
   'pm-time-picker': PmTimePicker,
   'pm-timeline': PmTimeline,
   'pm-timeline-item': PmTimelineItem,

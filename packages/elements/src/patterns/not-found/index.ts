@@ -1,4 +1,5 @@
 import { definePattern } from '../types';
+import { displayCorner } from '../display-settings';
 import { setup } from './behavior';
 import { data } from './data';
 
@@ -27,7 +28,8 @@ const page = `<main class="pm-centered-page" style="--pm-container: 36rem">
     </div>
   </pm-card>
   <p class="pm-text-sm pm-muted pm-text-center">Did a link on our site bring you here? <pm-button variant="link" size="sm" data-action="report" data-ref="report">Report the broken link</pm-button></p>
-</main>`;
+</main>
+${displayCorner}`;
 
 export const notFound = definePattern({
   id: 'not-found',

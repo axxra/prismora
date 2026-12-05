@@ -37,6 +37,8 @@
 
   let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { countryLabel: 'country-label', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -45,6 +47,6 @@
 </script>
 
 <pm-phone-input bind:this={element} {...out.attrs} value={value}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-phone-input>

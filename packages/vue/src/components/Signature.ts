@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmSignature } from '@prismora/elements/signature';
 import '@prismora/elements/signature';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { lineWidth: 'line-width', clearLabel: 'clear-label' };
+const ATTR: Record<string, string> = { lineWidth: 'line-width', clearLabel: 'clear-label', hideLabel: 'hide-label' };
 
 /** Signature pad: sign with a finger, pen or mouse. Form-associated; submits a PNG data URL. — `<pm-signature>` */
 export const Signature = /* @__PURE__ */ defineComponent({
@@ -21,12 +21,15 @@ export const Signature = /* @__PURE__ */ defineComponent({
     height: { type: String as PropType<string>, default: undefined },
     lineWidth: { type: Number as PropType<number>, default: undefined },
     clearLabel: { type: String as PropType<string>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    strokes: { type: null as unknown as PropType<PmSignature['strokes']>, default: undefined },
   },
   emits: ['pm-change'] as unknown as {
     'pm-change': (event: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => true;
@@ -34,7 +37,11 @@ export const Signature = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) {
+        if (v === undefined || k === 'modelValue') continue;
+        if (/^(?:strokes)$/.test(k)) p[`.${k}`] = v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-signature', p, slots.default?.());
     };

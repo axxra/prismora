@@ -8,6 +8,10 @@ import { createComponent } from '../create-component';
 
 /** Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work). — `<pm-carousel>` */
 export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Name of the previous button (default "Previous slide"), for another language. */
+  prevLabel?: string;
+  /** Name of the next button (default "Next slide"). */
+  nextLabel?: string;
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Slides visible at once. */
@@ -16,21 +20,32 @@ export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   gap?: string;
   /** Wrap around at the ends. */
   loop?: boolean;
-  /** Autoplay interval in ms (0 = off). */
+  /** Autoplay interval in ms (0 = off; at least 1500). */
   autoplay?: number;
   /** Hide the previous/next buttons. */
   hideControls?: boolean;
   /** Hide the slide position dots. */
   hideDots?: boolean;
+  /** Autoplay is stopped (by the Play / Pause button, keyboard focus, or code). */
+  paused?: boolean;
+  /** Name of the button while slides play (default "Pause slides"). */
+  pauseLabel?: string;
+  /** Name of the button while paused (default "Play slides"). */
+  playLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => void;
+  onPmToggle?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change' }, () => import('@prismora/elements/carousel'), 'perView hideControls hideDots');
+export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change', onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/carousel'), 'prevLabel nextLabel perView hideControls hideDots pauseLabel playLabel');

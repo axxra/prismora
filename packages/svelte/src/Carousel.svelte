@@ -7,6 +7,8 @@
   import { split } from './props';
 
   interface Props {
+    prevLabel?: string;
+    nextLabel?: string;
     label?: string;
     perView?: number;
     gap?: string;
@@ -14,6 +16,9 @@
     autoplay?: number;
     hideControls?: boolean;
     hideDots?: boolean;
+    paused?: boolean;
+    pauseLabel?: string;
+    playLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -21,19 +26,23 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmChange?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-change'>>) => void;
+    onPmToggle?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, ...rest }: Props = $props();
+  let {  children, onPmChange, onPmToggle, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { perView: 'per-view', hideControls: 'hide-controls', hideDots: 'hide-dots' };
+  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', perView: 'per-view', hideControls: 'hide-controls', hideDots: 'hide-dots', pauseLabel: 'pause-label', playLabel: 'play-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-carousel bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
+  onpm-toggle={handlePmToggle}
 >{@render children?.()}</pm-carousel>

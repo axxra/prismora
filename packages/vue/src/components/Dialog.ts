@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmDialog } from '@prismora/elements/dialog';
 import '@prismora/elements/dialog';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { mobileVariant: 'mobile-variant' };
+const ATTR: Record<string, string> = { mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
 
 /** Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return). — `<pm-dialog>` */
 export const Dialog = /* @__PURE__ */ defineComponent({
@@ -19,6 +19,7 @@ export const Dialog = /* @__PURE__ */ defineComponent({
     size: { type: String as PropType<'sm' | 'md' | 'lg' | 'full'>, default: undefined },
     dismiss: { type: String as PropType<'any' | 'closerequest' | 'none'>, default: undefined },
     mobileVariant: { type: String as PropType<'sheet' | 'center' | 'fullscreen'>, default: undefined },
+    closeLabel: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -26,9 +27,10 @@ export const Dialog = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-open', 'pm-close'] as unknown as {
+  emits: ['pm-open', 'pm-close', 'pm-request-close'] as unknown as {
     'pm-open': (event: CustomEvent<EventDetail<PmDialog, 'pm-open'>>) => true;
     'pm-close': (event: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => true;
+    'pm-request-close': (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
@@ -36,6 +38,7 @@ export const Dialog = /* @__PURE__ */ defineComponent({
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => { emit('pm-close', ev); };
+      p['onPm-request-close'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => { emit('pm-request-close', ev); };
       return h('pm-dialog', p, slots.default?.());
     };
   },

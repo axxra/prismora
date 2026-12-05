@@ -23,8 +23,9 @@
   }
 
   let {  children, onPmToggle, headingSlot, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
 </script>
 
 <pm-accordion-item {...rest}
-  onpm-toggle={(e: Event) => { onPmToggle?.(e as CustomEvent); }}
+  onpm-toggle={handlePmToggle}
 >{@render children?.()}{#if headingSlot}<div slot="heading" style="display: contents">{@render headingSlot()}</div>{/if}</pm-accordion-item>

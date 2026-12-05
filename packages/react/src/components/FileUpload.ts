@@ -8,35 +8,43 @@ import { createComponent } from '../create-component';
 
 /** File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count — `<pm-file-upload>` */
 export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Form field name: the value is submitted under it. */
+  /** Form field name: the files are submitted under it (default "files"). */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
-  /** Help text under the field, linked to it for screen readers. */
+  /** Help text under the drop zone, linked to it for screen readers. */
   hint?: string;
   /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
   error?: string;
   /** Allowed types, like the native attribute: ".pdf,image/*". */
   accept?: string;
-  /** Allow more than one value. */
+  /** Accept more than one file. */
   multiple?: boolean;
   /** Maximum size per file, in bytes. */
   maxSize?: number;
   /** Most files accepted when `multiple` is set. */
   maxFiles?: number;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
-  /** The form cannot be submitted until this has a value. */
+  /** The form cannot be submitted until a file is chosen. */
   required?: boolean;
   /** Phones: open the camera directly (`user` front, `environment` back). */
   capture?: 'user' | 'environment';
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** Selected files. */
   files?: PmFileUpload['files'];
@@ -44,4 +52,4 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmReject?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
   children?: React.ReactNode;
 }
-export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles', 'files');
+export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles hideLabel', 'files');

@@ -18,6 +18,7 @@ export const Segmented = /* @__PURE__ */ defineComponent({
     size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: undefined },
     full: { type: Boolean as PropType<boolean>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

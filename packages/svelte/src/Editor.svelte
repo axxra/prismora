@@ -17,6 +17,12 @@
     toolbar?: string;
     maxlength?: number;
     name?: string;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmInput?: (event: CustomEvent<EventDetail<PmEditor, 'pm-input'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmEditor, 'pm-change'>>) => void;
 
@@ -26,9 +32,11 @@
 
   let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
 </script>
 
 <pm-editor {...rest} value={value}
-  onpm-input={(e: Event) => { sync(e); onPmInput?.(e as CustomEvent); }}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-input={handlePmInput}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-editor>

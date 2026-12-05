@@ -32,6 +32,7 @@ export const CheckboxGroup = /* @__PURE__ */ defineComponent({
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    values: { type: null as unknown as PropType<PmCheckboxGroup['values']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
   emits: ['pm-change', 'update:modelValue'] as unknown as {
@@ -41,7 +42,11 @@ export const CheckboxGroup = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) {
+        if (v === undefined || k === 'modelValue') continue;
+        if (/^(?:values)$/.test(k)) p[`.${k}`] = v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      }
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-checkbox-group', p, slots.default?.());

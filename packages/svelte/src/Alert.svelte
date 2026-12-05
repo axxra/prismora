@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAlert } from '@prismora/elements/alert';
   import '@prismora/elements/alert';
+  import { split } from './props';
 
   interface Props {
     icon?: string;
@@ -11,6 +12,7 @@
     variant?: 'soft' | 'solid' | 'outline';
     dismissible?: boolean;
     live?: boolean;
+    dismissLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -27,8 +29,14 @@
   }
 
   let {  children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
+  const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { dismissLabel: 'dismiss-label' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-alert {...rest}
-  onpm-dismiss={(e: Event) => { onPmDismiss?.(e as CustomEvent); }}
+<pm-alert bind:this={element} {...out.attrs}
+  onpm-dismiss={handlePmDismiss}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-alert>

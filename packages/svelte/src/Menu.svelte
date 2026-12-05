@@ -7,6 +7,12 @@
 
   interface Props {
     mobile?: boolean;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
 
     children?: Snippet;
@@ -14,8 +20,9 @@
   }
 
   let {  children, onPmSelect, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
 </script>
 
 <pm-menu {...rest}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
+  onpm-select={handlePmSelect}
 >{@render children?.()}</pm-menu>

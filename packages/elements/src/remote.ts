@@ -91,11 +91,16 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   constructor(private readonly host: ReactiveControllerHost, private readonly opts: RemoteRequestOptions<Q, T>) {
     host.addController(this);
   }
-  hostConnected() {}
-  hostDisconnected() { this.cancel(); }
+  /** The query a disconnect cut off (waiting or running), asked again on reconnect: an element moved in the page
+   * (into a dialog, a tab…) still loads. One that had already loaded is not asked again. */
+  #resume?: Q;
+  #queued?: Q;
+  hostConnected() { const q = this.#resume; this.#resume = undefined; if (q !== undefined) this.request(q, true); }
+  hostDisconnected() { if (this.pending || this.loading) this.#resume = this.#queued; this.cancel(); }
 
   /** Load `query` after the debounce (or now with `immediate`); any pending or running request is superseded. */
   request(query: Q, immediate = false): void {
+    this.#queued = query;
     clearTimeout(this.#timer);
     if (!this.pending) { this.pending = true; this.host.requestUpdate(); }
     const wait = immediate ? 0 : (this.opts.debounce?.() ?? 0);

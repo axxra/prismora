@@ -31,9 +31,11 @@
   }
 
   let {  children, onPmLoad, onPmError, fallback, ...rest }: Props = $props();
+  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
 </script>
 
 <pm-image {...rest}
-  onpm-load={(e: Event) => { onPmLoad?.(e as CustomEvent); }}
-  onpm-error={(e: Event) => { onPmError?.(e as CustomEvent); }}
+  onpm-load={handlePmLoad}
+  onpm-error={handlePmError}
 >{@render children?.()}{#if fallback}<div slot="fallback" style="display: contents">{@render fallback()}</div>{/if}</pm-image>

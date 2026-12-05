@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmRangeSlider } from '@prismora/elements/range-slider';
 import '@prismora/elements/range-slider';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value' };
+const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value', hideLabel: 'hide-label' };
 
 /** Two-thumb range slider (price filters, time windows). — `<pm-range-slider>` */
 export const RangeSlider = /* @__PURE__ */ defineComponent({
@@ -25,6 +25,8 @@ export const RangeSlider = /* @__PURE__ */ defineComponent({
     unit: { type: String as PropType<string>, default: undefined },
     error: { type: String as PropType<string>, default: undefined },
     size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

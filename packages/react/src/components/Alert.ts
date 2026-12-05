@@ -10,23 +10,29 @@ import { createComponent } from '../create-component';
 export interface AlertProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
-  /** Title text. */
+  /** Title above the body. */
   heading?: string;
-  /** Visual style. */
+  /** Look: `soft`, `solid` or `outline`. */
   variant?: 'soft' | 'solid' | 'outline';
   /** Show a close button; the alert hides itself and fires `pm-dismiss`. */
   dismissible?: boolean;
   /** Announce the alert to screen readers when it appears (role="alert"). */
   live?: boolean;
+  /** Accessible name of the close button (default "Dismiss"). */
+  dismissLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmDismiss?: (event: CustomEvent<EventDetail<PmAlert, 'pm-dismiss'>>) => void;
   children?: React.ReactNode;
 }
-export const Alert = /* @__PURE__ */ createComponent<PmAlert, AlertProps>('pm-alert', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/alert'));
+export const Alert = /* @__PURE__ */ createComponent<PmAlert, AlertProps>('pm-alert', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/alert'), 'dismissLabel');

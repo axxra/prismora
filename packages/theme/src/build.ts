@@ -149,7 +149,9 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   const typo = config.typography ?? {};
 
   const rootDecls = [
-    'color-scheme: light dark;',
+    // Only the page follows the system: a theme scoped to a subtree keeps the scheme around it (the page's mode, or a
+    // data-mode on a parent), or a light page would show the subtree dark on a dark system, and the other way round.
+    ...(selector === ':root' ? ['color-scheme: light dark;'] : []),
     ...primitiveDeclarations({
       ...(typo.scale !== undefined && { typeRatio: typo.scale }),
       ...pairingOptions(typo.font),

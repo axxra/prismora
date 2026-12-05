@@ -38,6 +38,7 @@ type Row = { tag: string; attr: string; type: string; effect: 'style' | 'dom' | 
  */
 const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-tag.selected': { selectable: '' },
+  'pm-alert.dismiss-label': { dismissible: '' },
   'pm-tag.disabled': { selectable: '' },
   'pm-indicator.show-zero': { count: '0' },
   'pm-tab.show-zero': { count: '0' },
@@ -47,6 +48,7 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-nav-item.count-label': { count: '120' },
   'pm-list-item.interactive': { href: null },
   'pm-date-picker.months': { range: '' },
+  'pm-date-picker.presets-label': { presets: '[{"label":"Probe text","value":"2031-03-14"}]' },
   'pm-relative-time.date-style': { format: 'datetime' },
   'pm-relative-time.time-style': { format: 'datetime' },
   'pm-relative-time.numeric': { datetime: new Date(Date.now() - 26 * 3600_000).toISOString() },
@@ -100,7 +102,7 @@ const AT: Record<string, string> = {
   'pm-fab.href': 'pm-fab:not(:has(pm-button))',
 };
 
-const NORMALISES = new Set(['pm-phone-input.value']);
+const NORMALISES = new Set(['pm-phone-input.value', 'pm-tree-select.values']); // values: the 0.2.0 attribute, read as a list
 /** Elements that move by themselves (a clock): two looks a moment apart differ whatever is set. */
 const TICKING = new Set(['pm-countdown']);
 /**

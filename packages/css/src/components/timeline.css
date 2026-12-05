@@ -15,7 +15,8 @@
       inset-inline-start: calc(var(--_dot) / 2 - 1px);
       inline-size: 2px;
       border-radius: 1px;
-      background: var(--pm-color-border);
+      background: var(--pm-sf-groove);
+      box-shadow: 1px 0 0 var(--pm-sf-groove-lit); /* cut into the surface on neumorphic */
     }
     &:last-child { padding-block-end: 0; }
     &:last-child::before { display: none; }

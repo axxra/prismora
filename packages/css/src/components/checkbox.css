@@ -65,6 +65,10 @@
   :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="lg"] { --pm-check-size: 1.3125rem; --pm-switch-width: 3rem; --pm-switch-height: 1.65rem; }
   :where(.pm-check-label)[data-size="sm"] { gap: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
   :where(.pm-check-label)[data-size="lg"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-md); }
+  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="xs"] { --pm-check-size: 0.875rem; --pm-switch-width: 1.75rem; --pm-switch-height: 1rem; }
+  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="xl"] { --pm-check-size: 1.5rem; --pm-switch-width: 3.5rem; --pm-switch-height: 1.9rem; }
+  :where(.pm-check-label)[data-size="xs"] { gap: var(--pm-space-1); font-size: var(--pm-font-size-xs); }
+  :where(.pm-check-label)[data-size="xl"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-lg); }
   /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
   :where(.pm-hint) { margin-block-start: var(--pm-space-1); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) {

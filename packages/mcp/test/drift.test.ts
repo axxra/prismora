@@ -50,12 +50,21 @@ describe('continuous integration', () => {
   const job = (name: string) => ci.split(/^ {2}(?=[a-z-]+:\n)/m).find((j) => j.startsWith(`${name}:`)) ?? '';
   const suites = (name: string) => (/^\s*suite: \[([^\]]+)\]/m.exec(job(name))?.[1] ?? '').split(',').map((s) => s.trim());
   // Suites that do not run in CI, each with its reason.
-  const NOT_IN_CI: Record<string, string> = { visual: 'its baselines are specific to the machine that made them (see the top of ci.yml)' };
+  const NOT_IN_CI: Record<string, string> = {
+    visual: 'its baselines are specific to the machine that made them (see the top of ci.yml)',
+    'framework-versions': 'it has its own workflow, versions.yml, with one job per framework (tested below)',
+  };
 
   test('every browser suite in tests/ runs in CI', () => {
     const onDisk = readdirSync(join(ROOT, 'tests')).filter((f) => /^[a-z0-9].*\.test\.ts$/.test(f)).map((f) => f.slice(0, -'.test.ts'.length));
     expect(sorted(suites('browser')), 'Edit the suite matrix of the "browser" job in .github/workflows/ci.yml: it must list every tests/<suite>.test.ts (or add the suite to NOT_IN_CI in this test, with a reason).')
       .toEqual(sorted(onDisk.filter((s) => !(s in NOT_IN_CI))));
+  });
+
+  test('versions.yml has a job for every framework in frameworks.json', () => {
+    const matrix = /^\s*framework: \[([^\]]+)\]/m.exec(read('.github/workflows/versions.yml'))?.[1] ?? '';
+    const names = (JSON.parse(read('frameworks.json')) as { frameworks: { name: string }[] }).frameworks.map((f) => f.name);
+    expect(sorted(matrix.split(',').map((s) => s.trim())), 'Edit the framework matrix in .github/workflows/versions.yml: it must list every framework in frameworks.json.').toEqual(sorted(names));
   });
 
   test('the Firefox and WebKit suites exist and also run in Chrome', () => {

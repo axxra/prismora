@@ -38,6 +38,8 @@
   }
 
   let {  children, onPmSwipe, onPmSelect, swipeStart, swipeEnd, start, end, ...rest }: Props = $props();
+  const handlePmSwipe = (e: Event) => { onPmSwipe?.(e as CustomEvent); };
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end' };
   let element: HTMLElement | undefined = $state();
@@ -46,6 +48,6 @@
 </script>
 
 <pm-list-item bind:this={element} {...out.attrs}
-  onpm-swipe={(e: Event) => { onPmSwipe?.(e as CustomEvent); }}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
+  onpm-swipe={handlePmSwipe}
+  onpm-select={handlePmSelect}
 >{@render children?.()}{#if swipeStart}<div slot="swipe-start" style="display: contents">{@render swipeStart()}</div>{/if}{#if swipeEnd}<div slot="swipe-end" style="display: contents">{@render swipeEnd()}</div>{/if}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-list-item>

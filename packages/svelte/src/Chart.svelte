@@ -32,6 +32,7 @@
   }
 
   let {  children, onPmSelect, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideLegend: 'hide-legend', valuePrefix: 'value-prefix', valueSuffix: 'value-suffix', emptyText: 'empty-text' };
   let element: HTMLElement | undefined = $state();
@@ -40,5 +41,5 @@
 </script>
 
 <pm-chart bind:this={element} {...out.attrs}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
+  onpm-select={handlePmSelect}
 >{@render children?.()}</pm-chart>

@@ -23,8 +23,9 @@
   }
 
   let {  children, onPmRefresh, ...rest }: Props = $props();
+  const handlePmRefresh = (e: Event) => { onPmRefresh?.(e as CustomEvent); };
 </script>
 
 <pm-pull-refresh {...rest}
-  onpm-refresh={(e: Event) => { onPmRefresh?.(e as CustomEvent); }}
+  onpm-refresh={handlePmRefresh}
 >{@render children?.()}</pm-pull-refresh>

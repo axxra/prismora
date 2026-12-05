@@ -5,13 +5,15 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmPagination } from '@prismora/elements/pagination';
 import '@prismora/elements/pagination';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { pageSize: 'page-size', hrefTemplate: 'href-template' };
+const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', pageSize: 'page-size', hrefTemplate: 'href-template' };
 
 /** Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`. — `<pm-pagination>` */
 export const Pagination = /* @__PURE__ */ defineComponent({
   name: 'PmPagination',
   inheritAttrs: false,
   props: {
+    prevLabel: { type: String as PropType<string>, default: undefined },
+    nextLabel: { type: String as PropType<string>, default: undefined },
     page: { type: Number as PropType<number>, default: undefined },
     pages: { type: Number as PropType<number>, default: undefined },
     total: { type: Number as PropType<number>, default: undefined },

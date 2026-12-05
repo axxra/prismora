@@ -6,6 +6,15 @@ import type { Surface } from './surfaces';
 
 export type ModePreference = 'system' | 'light' | 'dark';
 
+/**
+ * How a change of colours (mode or theme) plays out, as a View Transition: `fade` cross-fades, `circle` grows
+ * from where the change was made, `wipe` sweeps across in the reading direction, `prism` sweeps diagonally while the
+ * new colours refract into place, `blur` focuses from the old view into the new, `none` changes at once. Without a
+ * choice: `circle` when the change has a point (a click), else `fade`. Nothing moves under reduced motion.
+ */
+export const THEME_TRANSITIONS = ['fade', 'circle', 'wipe', 'prism', 'blur', 'none'] as const;
+export type ThemeTransition = (typeof THEME_TRANSITIONS)[number];
+
 /** The values the system has (offered by the editor), or a name of your own: the root attribute takes any short token. */
 type Known<T extends string> = T | (string & {});
 
@@ -22,6 +31,8 @@ export interface ThemeState {
   font?: string | null;
   /** Root text size: sm (93.75%), md, lg (112.5%), xl (125%). Every rem-based token scales with it. */
   textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null;
+  /** How colour changes play out (THEME_TRANSITIONS); null = circle from a click, else fade. */
+  transition?: Known<ThemeTransition> | null;
   /** Phone UI: 'native' sets the `mobile` attribute (bottom sheets, swipe, tab bar); 'web' keeps responsive web. */
   mobile?: 'native' | 'web' | null;
   /**
@@ -34,7 +45,7 @@ export interface ThemeState {
 
 const STORAGE_KEY = 'pm-theme';
 /** Preference → root attribute. */
-const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size' } as const;
+const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size', transition: 'data-theme-transition' } as const;
 const TOKEN = /^[a-z0-9-]{1,32}$/;
 type Pref = keyof typeof PREFS;
 /** One value for every preference of PREFS, so reading and resetting cannot leave one out. */
@@ -71,6 +82,49 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
 }
 
 type Listener = (state: ThemeState) => void;
+
+/** Where a change made without a pointer came from: the focused control, else the middle of the screen. */
+function focusPoint(): { x: number; y: number } {
+  const el = document.activeElement;
+  if (el && el !== document.body) {
+    const r = el.getBoundingClientRect();
+    if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return { x: innerWidth / 2, y: innerHeight / 2 };
+}
+
+/**
+ * The transition's own movement, on the snapshots of the page before (`old`) and after (`new`). Script animations
+ * win over the browser's default cross-fade, so each one says what both snapshots do.
+ */
+function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x: number; y: number }) {
+  const root = document.documentElement;
+  const rtl = getComputedStyle(root).direction === 'rtl';
+  const old = '::view-transition-old(root)';
+  const neu = '::view-transition-new(root)';
+  const ease = 'cubic-bezier(0.2, 0, 0, 1)';
+  const play = (pseudoElement: string, keyframes: Keyframe[] | PropertyIndexedKeyframes, duration: number) =>
+    root.animate(keyframes, { duration, easing: ease, pseudoElement });
+  const still = { opacity: [1, 1] };
+  if (kind === 'circle') {
+    const r = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
+    play(old, still, 450);
+    play(neu, { ...still, clipPath: [`circle(0 at ${at.x}px ${at.y}px)`, `circle(${r}px at ${at.x}px ${at.y}px)`] }, 450);
+  } else if (kind === 'wipe') {
+    play(old, still, 500);
+    play(neu, { ...still, clipPath: [rtl ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', 'inset(0 0 0 0)'] }, 500);
+  } else if (kind === 'prism') {
+    // A facet edge crossing from the start corner; the new colours enter shifted along the spectrum and settle.
+    const edge = (p: number) => rtl
+      ? `polygon(100% 0, ${100 - p}% 0, ${160 - p}% 100%, 100% 100%)`
+      : `polygon(0 0, ${p}% 0, ${p - 60}% 100%, 0 100%)`;
+    play(old, { opacity: [1, 1], filter: ['none', 'saturate(1.4) brightness(1.05)'] }, 650);
+    play(neu, { opacity: [1, 1], clipPath: [edge(0), edge(160)], filter: ['hue-rotate(-70deg) saturate(1.8)', 'hue-rotate(0deg) saturate(1)'] }, 650);
+  } else if (kind === 'blur') {
+    play(old, { opacity: [1, 0], filter: ['blur(0)', 'blur(12px)'] }, 420);
+    play(neu, { opacity: [0, 1], filter: ['blur(12px)', 'blur(0)'] }, 420);
+  }
+}
 
 /**
  * Mode/theme controller: persists to localStorage, syncs across tabs, and animates
@@ -145,9 +199,11 @@ export class ThemeController {
     const motionOk =
       !matchMedia('(prefers-reduced-motion: reduce)').matches &&
       !['none', 'reduced'].includes(this.#root.closest('[data-motion]')?.getAttribute('data-motion') ?? '');
-    // Only colour changes (mode, theme) get the cross-fade / circular reveal; layout preferences apply instantly.
-    const recolour = ('mode' in next && next.mode !== this.#state.mode) || ('theme' in next && next.theme !== this.#state.theme);
-    if (doc.startViewTransition && motionOk && recolour) {
+    // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
+    const changes = (k: 'mode' | 'theme') => k in next && next[k] !== this.#state[k];
+    const recolour = changes('mode') || changes('theme');
+    const kind = (next.transition ?? this.#state.transition ?? (origin ? 'circle' : 'fade')) as ThemeTransition;
+    if (doc.startViewTransition && motionOk && recolour && kind !== 'none' && (THEME_TRANSITIONS as readonly string[]).includes(kind)) {
       const vt = doc.startViewTransition(update);
       // A newer change can cut a transition short; that is expected, not an error.
       const quiet = () => {};
@@ -156,14 +212,9 @@ export class ThemeController {
       vt.ready.catch(quiet);
       // `await set(…)` resolves once the new state is applied.
       await vt.updateCallbackDone.catch(quiet);
-      if (origin) {
-        try { await vt.ready; } catch { return; }
-        const r = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y));
-        document.documentElement.animate(
-          { clipPath: [`circle(0 at ${origin.x}px ${origin.y}px)`, `circle(${r}px at ${origin.x}px ${origin.y}px)`] },
-          { duration: 450, easing: 'cubic-bezier(0.2, 0, 0, 1)', pseudoElement: '::view-transition-new(root)' },
-        );
-      }
+      if (kind === 'fade') return;
+      try { await vt.ready; } catch { return; }
+      playTransition(kind, origin ?? focusPoint());
     } else {
       update();
     }

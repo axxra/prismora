@@ -1,5 +1,6 @@
-import { type PropertyDeclarations, type PropertyValues } from 'lit';
+import { type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
+import { deprecated } from '../deprecate';
 import { PmDialog } from './dialog';
 import drawerCss from '../styles/drawer';
 
@@ -12,20 +13,26 @@ import drawerCss from '../styles/drawer';
 export class PmDrawer extends PmDialog {
   static override styles = [...PmDialog.styles, drawerCss];
   static override componentName = 'drawer';
-  static override properties: PropertyDeclarations = { placement: { reflect: true, attribute: 'side' } };
-  /** Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet). */
-  declare placement: 'start' | 'end' | 'bottom' | 'top';
+  static override properties: PropertyDeclarations = { side: { reflect: true } };
+  /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
+  declare side: 'start' | 'end' | 'top' | 'bottom';
   protected override cls = 'pm-drawer';
   constructor() {
     super();
-    this.placement = 'end';
+    this.side = 'end';
     this.dismiss = 'any';
   }
-  protected override get sheet() { return this.placement === 'bottom'; }
-  override willUpdate(changed: PropertyValues<this>) {
-    super.willUpdate(changed);
-    this.side = this.placement === 'end' ? undefined : this.placement;
+  /**
+   * The edge it slides in from.
+   * @deprecated Use `side`, the name of its attribute.
+   */
+  get placement(): 'start' | 'end' | 'top' | 'bottom' { return this.side; }
+  set placement(value: 'start' | 'end' | 'top' | 'bottom') {
+    deprecated('pm-drawer `placement`', '0.2.1', '`side`');
+    this.side = value;
   }
+  protected override get sheet() { return this.side === 'bottom'; }
+  protected override get edge() { return this.side === 'end' ? undefined : this.side; }
 }
 
 defineElement('pm-drawer', PmDrawer);

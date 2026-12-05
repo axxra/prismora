@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import segmentedCss from '../styles/segmented';
 
@@ -13,20 +14,23 @@ export interface PmSegmentedEvents { 'pm-change': { value: string } }
  * @fires pm-change - Selection changed.
  * @example <pm-segmented label="View" value="grid"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment><pm-segment value="board">Board</pm-segment></pm-segmented>
  */
-export class PmSegmented extends PmElement<PmSegmentedEvents> {
+export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   static override componentName = 'segmented';
-  static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; max-inline-size: 100%; } .pm-field { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; max-inline-size: 100%; } .pm-field { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
   static override properties: PropertyDeclarations = { hint: {}, error: {}, required: { type: Boolean, reflect: true },
     value: { reflect: true }, name: { reflect: true }, label: {}, size: { reflect: true }, full: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
   };
+  /** Value of the chosen segment (the first enabled one when unset). */
   declare value?: string;
+  /** Form field name: the value is submitted under it. */
   declare name?: string;
   /** Accessible name of the group. */
   declare label?: string;
+  /** Control size. */
   declare size?: 'sm' | 'md' | 'lg';
   /** Stretch to the container width. */
   declare full: boolean;
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string;
@@ -34,9 +38,8 @@ export class PmSegmented extends PmElement<PmSegmentedEvents> {
   declare error?: string;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
   #default?: string;
@@ -49,7 +52,7 @@ export class PmSegmented extends PmElement<PmSegmentedEvents> {
     this.addEventListener('click', this.#onClick);
   }
 
-  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
   formDisabledCallback(d: boolean) { this.disabled = d; }
 
@@ -57,14 +60,14 @@ export class PmSegmented extends PmElement<PmSegmentedEvents> {
 
   override render() {
     const group = html`<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.disabled ? 'true' : nothing}
-      aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.#field.invalid ? 'true' : nothing} aria-describedby=${this.#field.describedBy ?? nothing}
+      aria-readonly=${this.readonly ? 'true' : nothing} aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-describedby=${this.field.describedBy ?? nothing}
       data-size=${this.size ?? nothing} ?data-full=${this.full}><slot @slotchange=${this.#sync}></slot></div>`;
-    return this.hint || this.#field.message ? html`<div class="pm-field" part="field">${group}${this.#field.messages()}</div>` : group;
+    return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }
 
   protected override updated() {
     this.#sync();
-    this.#internals.setFormValue(this.value ?? null);
+    this.internals.setFormValue(this.value ?? null);
   }
 
   #sync = () => {
@@ -81,9 +84,9 @@ export class PmSegmented extends PmElement<PmSegmentedEvents> {
   #select(seg: PmSegment, focus = false) {
     if (seg.disabled || this.disabled) return;
     if (focus) seg.focus();
-    if (seg.value === this.value) return;
+    if (seg.value === this.value || this.readonly) return;
     this.value = seg.value;
-    this.#field.touch();
+    this.field.touch();
     this.emit('pm-change', { value: this.value });
   }
 
@@ -116,7 +119,7 @@ export class PmSegmented extends PmElement<PmSegmentedEvents> {
  */
 export class PmSegment extends PmElement {
   static override componentName = 'segment';
-  static override styles = [...PmElement.styles, segmentedCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; } :host(:focus-visible) .pm-segment { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; } .pm-segment { inline-size: 100%; }`];
+  static override styles = [...PmFieldElement.styles, segmentedCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; } :host(:focus-visible) .pm-segment { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; } .pm-segment { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, disabled: { type: Boolean, reflect: true }, label: {},
     checked: { attribute: false }, groupDisabled: { attribute: false },

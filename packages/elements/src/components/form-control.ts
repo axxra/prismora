@@ -141,10 +141,11 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     this.emit('pm-input', { value: this.value });
   }
 
-  protected onChange() {
+  /** Commit: show problems from now on and fire `pm-change` (with `detail`, or `{ value }`). */
+  protected onChange(detail?: E['pm-change']) {
     if (this.readonly) return;
     this.#touch();
-    this.emit('pm-change', { value: this.value });
+    this.emit('pm-change', detail ?? ({ value: this.value } as E['pm-change']));
   }
 
   /** The user has tried the field: problems show from now on. */

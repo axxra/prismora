@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement, nextId } from '../base';
+import { defineElement, nextId } from '../base';
 import { byteSize } from '../byte-size';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import { elementLocale } from '../locale';
 import fieldCss from '../styles/field';
 import fileCss from '../styles/file-upload';
@@ -33,14 +34,13 @@ export interface PmFileUploadEvents {
  * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
  */
-export class PmFileUpload extends PmElement<PmFileUploadEvents> {
+export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
-  static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, fileCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, fileCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
   static override properties: PropertyDeclarations = {
     name: { reflect: true }, label: {}, hint: {}, error: {}, accept: {}, multiple: { type: Boolean }, maxSize: { type: Number, attribute: 'max-size' },
     maxFiles: { type: Number, attribute: 'max-files' }, disabled: { type: Boolean, reflect: true }, required: { type: Boolean, reflect: true },
-    files: { attribute: false }, capture: {}, _dragging: { state: true }, _message: { state: true },
+    files: { attribute: false }, capture: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _dragging: { state: true }, _message: { state: true },
   };
   /** Phones: open the camera directly (`user` front, `environment` back). */
   declare capture?: 'user' | 'environment';
@@ -58,31 +58,38 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
   }
   #onPaste = (e: ClipboardEvent) => {
     const files = [...(e.clipboardData?.files ?? [])];
-    if (!files.length || this.disabled) return;
+    if (!files.length || this.disabled || this.readonly) return;
     e.preventDefault();
     this.addFiles(files);
   };
+  /** Form field name: the files are submitted under it (default "files"). */
   declare name?: string;
+  /** Visible label (use `hide-label` to hide it visually). */
   declare label?: string;
+  /** Help text under the drop zone, linked to it for screen readers. */
   declare hint?: string;
   /** Allowed types, like the native attribute: ".pdf,image/*". */
   declare accept?: string;
+  /** Accept more than one file. */
   declare multiple: boolean;
   /** Maximum size per file, in bytes. */
   declare maxSize?: number;
   /** Most files accepted when `multiple` is set. */
   declare maxFiles?: number;
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
+  /** Hide the label visually; it stays the accessible name. */
+  declare hideLabel: boolean;
   /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
   declare error?: string;
+  /** The form cannot be submitted until a file is chosen. */
   declare required: boolean;
   /** Selected files. */
   declare files: File[];
   declare _dragging: boolean;
   declare _message: string;
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.disabled && !this.readonly,
     missingMessage: 'Please choose a file.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'),
   });
   #id = nextId('file');
@@ -90,19 +97,19 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
   #size(n: number) { return byteSize(n, elementLocale(this)); }
   #urls = new Map<File, string>();
 
-  constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.files = []; this._dragging = false; this._message = ''; }
+  constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._message = ''; }
 
-  formResetCallback() { this.files = []; this.#field.reset(); }
+  formResetCallback() { this.files = []; this.field.reset(); }
   formDisabledCallback(d: boolean) { this.disabled = d; }
   override disconnectedCallback() { super.disconnectedCallback(); for (const u of this.#urls.values()) URL.revokeObjectURL(u); this.#urls.clear(); }
 
   protected override updated() {
     const data = new FormData();
     for (const f of this.files) data.append(this.name ?? 'files', f);
-    this.#internals.setFormValue(this.files.length ? data : null);
+    this.internals.setFormValue(this.files.length ? data : null);
   }
 
-  /** Add files (validated); returns the accepted ones. */
+  /** Add files (validated); returns the accepted ones. Works while `readonly` (code may add files). */
   addFiles(list: Iterable<File>): File[] {
     const accepted: File[] = [];
     const reasons: string[] = [];
@@ -128,6 +135,7 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
     return accepted;
   }
 
+  /** Remove a chosen file. */
   removeFile(file: File) {
     this.files = this.files.filter((f) => f !== file);
     this.#state.delete(file);
@@ -136,16 +144,16 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
     this.emit('pm-change', { files: this.files });
   }
 
-  #browse() { if (!this.disabled) this.renderRoot.querySelector<HTMLInputElement>('input[type=file]')?.click(); }
+  #browse() { if (!this.disabled && !this.readonly) this.renderRoot.querySelector<HTMLInputElement>('input[type=file]')?.click(); }
   #onPick(e: Event) { const i = e.target as HTMLInputElement; if (i.files) this.addFiles(i.files); i.value = ''; }
   #onDrop(e: DragEvent) {
     e.preventDefault();
     this._dragging = false;
-    if (!this.disabled && e.dataTransfer?.files) this.addFiles(e.dataTransfer.files);
+    if (!this.disabled && !this.readonly && e.dataTransfer?.files) this.addFiles(e.dataTransfer.files);
   }
   #onDrag(e: DragEvent, on: boolean) {
     e.preventDefault();
-    if (!this.disabled) this._dragging = on;
+    if (!this.disabled && !this.readonly) this._dragging = on;
   }
 
   #thumb(f: File) {
@@ -158,11 +166,11 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
   override render() {
     const hasCustom = this.childElementCount > 0 || !!this.textContent?.trim();
     // One error line: validation (custom error / required) first, else the last rejected-file message.
-    const error = this.#field.message || this._message;
+    const error = this.field.message || this._message;
     return html`<div class="pm-field" part="field">
-      ${this.label ? html`<span class="pm-label" id=${`${this.#id}-l`} ?data-required=${this.required}>${this.label}</span>` : nothing}
-      <div class="pm-dropzone" part="dropzone" role="button" tabindex=${this.disabled ? -1 : 0} ?data-dragging=${this._dragging} ?data-disabled=${this.disabled}
-        aria-labelledby=${[this.label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.#field.hintId : '', error ? this.#field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.#field.invalid ? 'true' : nothing} aria-disabled=${this.disabled ? 'true' : nothing}
+      ${this.label ? html`<span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id=${`${this.#id}-l`} ?data-required=${this.required}>${this.label}</span>` : nothing}
+      <div class="pm-dropzone" part="dropzone" role="button" tabindex=${this.disabled ? -1 : 0} ?data-dragging=${this._dragging} ?data-disabled=${this.disabled} ?data-readonly=${this.readonly}
+        aria-labelledby=${[this.label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.field.hintId : '', error ? this.field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-disabled=${this.disabled ? 'true' : nothing}
         @click=${this.#browse} @paste=${this.#onPaste} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.#browse(); } }}
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
         <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
@@ -170,15 +178,15 @@ export class PmFileUpload extends PmElement<PmFileUploadEvents> {
         ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? `up to ${this.#size(this.maxSize)}` : ''].filter(Boolean).join(' · ')}</span>` : nothing}
       </div>
       <input type="file" accept=${this.accept ?? nothing} capture=${this.capture ?? nothing} ?multiple=${this.multiple} ?disabled=${this.disabled} tabindex="-1" aria-hidden="true" @change=${this.#onPick} />
-      ${this.hint ? html`<span class="pm-hint" id=${this.#field.hintId} part="hint">${this.hint}</span>` : nothing}
-      <span class="pm-error" id=${this.#field.errorId} part="error" role="alert" ?hidden=${!error}>${error}</span>
+      ${this.hint ? html`<span class="pm-hint" id=${this.field.hintId} part="hint">${this.hint}</span>` : nothing}
+      <span class="pm-error" id=${this.field.errorId} part="error" role="alert" ?hidden=${!error}>${error}</span>
       ${this.files.length ? html`<ul class="pm-file-list" part="list" aria-label="Selected files">
         ${this.files.map((f) => { const st = this.#state.get(f); return html`<li class="pm-file" part="file" data-status=${st?.status ?? nothing}>${this.#thumb(f)}
           <span style="min-inline-size: 0; display: grid; gap: 2px"><span class="pm-file-name">${f.name}</span>
             <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${`Uploading ${f.name}`} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
-          <button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
-            aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button></li>`; })}
+          ${this.readonly ? nothing : html`<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
+            aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button>`}</li>`; })}
       </ul>` : nothing}
     </div>`;
   }

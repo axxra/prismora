@@ -1,0 +1,152 @@
+{
+  "$comment": [
+    "The framework versions Prismora supports, and how each is tested. One source for tests/framework-versions.test.ts,",
+    "the peer ranges of the generated wrappers (tools/codegen-wrappers.ts) and the docs (/docs/frameworks).",
+    "Each framework is tested on its oldest supported release and on the newest release of every supported major,",
+    "by building its example app (examples/<example>) against the packed packages. `latest` and `next` are resolved",
+    "from npm when the test runs, so a new release is tested the day it ships (CI runs it daily).",
+    "A variant lists the packages it changes in the example; `edits` adapt the example where a major changed its setup."
+  ],
+  "frameworks": [
+    {
+      "name": "React",
+      "note": "Works with React 18.2 and later; the wrappers set properties and listen to events themselves, so React 18 needs nothing extra.",
+      "package": "react",
+      "wrapper": "@prismora/react",
+      "peer": ">=18.2",
+      "example": "react-vite", "out": "dist", "initial": "Hello Ada", "typecheck": true,
+      "variants": [
+        { "label": "18.2", "deps": { "react": "~18.2.0", "react-dom": "~18.2.0", "@types/react": "^18", "@types/react-dom": "^18" } },
+        { "label": "18", "deps": { "react": "^18", "react-dom": "^18", "@types/react": "^18", "@types/react-dom": "^18" } },
+        { "label": "latest", "deps": { "react": "latest", "react-dom": "latest", "@types/react": "latest", "@types/react-dom": "latest" } }
+      ]
+    },
+    {
+      "name": "Vue",
+      "note": "Tell Vue that pm-* tags are custom elements (compilerOptions.isCustomElement), as prismora init does.",
+      "package": "vue",
+      "wrapper": "@prismora/vue",
+      "peer": ">=3.3",
+      "example": "vue-vite", "out": "dist", "initial": "Hello Grace",
+      "variants": [
+        { "label": "3.3", "deps": { "vue": "~3.3.0" } },
+        { "label": "latest", "deps": { "vue": "latest" } }
+      ]
+    },
+    {
+      "name": "Svelte",
+      "note": "Svelte 5.25.6 is the oldest release that server-renders a bound component inside another component's children (an Input in a Card); earlier Svelte 5 releases fail there.",
+      "package": "svelte",
+      "wrapper": "@prismora/svelte",
+      "peer": ">=5.25.6",
+      "example": "sveltekit", "out": "build", "initial": "Hello Rosalind",
+      "variants": [
+        {
+          "label": "5.25.6 (SvelteKit 2)",
+          "deps": { "svelte": "5.25.6", "@sveltejs/kit": "~2.20.0", "@sveltejs/vite-plugin-svelte": "^4", "@sveltejs/adapter-static": "^3", "vite": "^5" },
+          "files": {
+            "svelte.config.js": "import adapter from '@sveltejs/adapter-static';\nimport { vitePreprocess } from '@sveltejs/vite-plugin-svelte';\nexport default { preprocess: vitePreprocess(), kit: { adapter: adapter(), paths: { relative: true } } };\n",
+            "vite.config.ts": "import { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\nexport default defineConfig({ plugins: [sveltekit()], build: { target: 'esnext' } });\n"
+          }
+        },
+        { "label": "latest (SvelteKit latest)", "deps": { "svelte": "latest", "@sveltejs/kit": "latest", "@sveltejs/vite-plugin-svelte": "latest", "@sveltejs/adapter-static": "latest", "vite": "latest" } }
+      ]
+    },
+    {
+      "name": "Solid",
+      "note": "Solid 2 apps set \"jsxImportSource\": \"@solidjs/web\"; the typings cover Solid 1 and Solid 2.",
+      "package": "solid-js",
+      "wrapper": "@prismora/solid",
+      "peer": ">=1.8",
+      "example": "solid-vite", "out": "dist", "initial": "Hello Linus", "typecheck": true,
+      "variants": [
+        { "label": "1.8", "deps": { "solid-js": "~1.8.0" } },
+        { "label": "1", "deps": { "solid-js": "^1" } },
+        {
+          "label": "2",
+          "deps": { "solid-js": "^2", "@solidjs/web": "^2", "vite-plugin-solid": "next" },
+          "edits": [
+            { "file": "src/main.tsx", "from": "from 'solid-js/web'", "to": "from '@solidjs/web'" },
+            { "file": "src/main.tsx", "from": "import { createSignal, onCleanup } from 'solid-js';", "to": "import { createSignal, onSettled } from 'solid-js';" },
+            { "file": "src/main.tsx", "from": "onCleanup(theme.subscribe(", "to": "onSettled(() => theme.subscribe(" },
+            { "file": "tsconfig.json", "from": "\"jsxImportSource\": \"solid-js\"", "to": "\"jsxImportSource\": \"@solidjs/web\"" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Angular",
+      "note": "Compiled with the oldest supported Angular, so every later major links it. Angular 20 apps without Zone.js add provideZonelessChangeDetection() (zoneless is the default from Angular 21).",
+      "package": "@angular/core",
+      "wrapper": "@prismora/angular",
+      "peer": ">=20",
+      "example": "angular", "out": "dist/browser", "initial": "Hello Katherine",
+      "variants": [
+        {
+          "label": "20.0",
+          "deps": {
+            "@angular/common": "~20.0.0", "@angular/compiler": "~20.0.0", "@angular/core": "~20.0.0", "@angular/forms": "~20.0.0",
+            "@angular/platform-browser": "~20.0.0", "@angular/build": "~20.0.0", "@angular/cli": "~20.0.0",
+            "@angular/compiler-cli": "~20.0.0", "typescript": "~5.8.2"
+          },
+          "edits": [
+            { "file": "src/main.ts", "from": "import { bootstrapApplication } from '@angular/platform-browser';", "to": "import { provideZonelessChangeDetection } from '@angular/core';\nimport { bootstrapApplication } from '@angular/platform-browser';" },
+            { "file": "src/main.ts", "from": "bootstrapApplication(App)", "to": "bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] })" }
+          ]
+        },
+        {
+          "label": "21",
+          "deps": {
+            "@angular/common": "^21", "@angular/compiler": "^21", "@angular/core": "^21", "@angular/forms": "^21",
+            "@angular/platform-browser": "^21", "@angular/build": "^21", "@angular/cli": "^21", "@angular/compiler-cli": "^21",
+            "typescript": "~5.9.3"
+          }
+        },
+        {
+          "label": "latest",
+          "deps": {
+            "@angular/common": "latest", "@angular/compiler": "latest", "@angular/core": "latest", "@angular/forms": "latest",
+            "@angular/platform-browser": "latest", "@angular/build": "latest", "@angular/cli": "latest", "@angular/compiler-cli": "latest"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Next.js",
+      "note": "App Router and Pages Router, with @prismora/react. Next.js 15 declares no types for CSS imports, which TypeScript 6 requires: keep a Next.js 15 app on TypeScript 5 (Next.js 16 works with both).",
+      "package": "next",
+      "uses": "React",
+      "example": "nextjs", "out": "out", "initial": "Hello Barbara",
+      "variants": [
+        { "label": "15", "deps": { "next": "^15", "typescript": "~5.9.3" } },
+        { "label": "latest", "deps": { "next": "latest", "react": "latest", "react-dom": "latest" } }
+      ]
+    },
+    {
+      "name": "Nuxt",
+      "note": "Nuxt 3 and 4, with @prismora/vue.",
+      "package": "nuxt",
+      "uses": "Vue",
+      "example": "nuxt", "out": ".output/public", "initial": "Hello Hedy",
+      "variants": [
+        {
+          "label": "3",
+          "deps": { "nuxt": "^3" },
+          "edits": [{ "file": "nuxt.config.ts", "from": "compatibilityDate:", "to": "future: { compatibilityVersion: 4 },\n  compatibilityDate:" }]
+        },
+        { "label": "latest", "deps": { "nuxt": "latest", "vue": "latest" } }
+      ]
+    },
+    {
+      "name": "Astro",
+      "note": "The custom elements directly, in any island or plain page.",
+      "package": "astro",
+      "uses": "the custom elements",
+      "example": "astro", "out": "dist", "initial": "Hello Margaret",
+      "variants": [
+        { "label": "5", "deps": { "astro": "^5" } },
+        { "label": "latest", "deps": { "astro": "latest" } }
+      ]
+    }
+  ]
+}

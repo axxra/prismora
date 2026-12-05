@@ -8,43 +8,52 @@ import { createComponent } from '../create-component';
 
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
 export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
+sets `value` (joined with commas). The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
+  values?: string;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   options?: NonNullable<PmTreeSelect['options']>;
-  /** The chosen value (single choice). */
+  /** The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas. */
   value?: string;
-  /** The ticked values (with `multiple`): the items without children. */
-  values?: NonNullable<PmTreeSelect['values']>;
   /** Allow several choices, with tick boxes. */
   multiple?: boolean;
-  /** Form field name: the value is submitted under it. */
+  /** Form field name: the value is submitted under it (one entry per ticked item with `multiple`). */
   name?: string;
-  /** Accessible name (and visible label where the component shows one). */
+  /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
-  /** Hint text shown while empty (not a replacement for `label`). */
+  /** Shown while nothing is chosen. */
   placeholder?: string;
   /** Help text under the field. */
   hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   error?: string;
-  /** Size: sm, md or lg (md when not set). */
+  /** Field size. */
   size?: 'sm' | 'md' | 'lg';
-  /** The form cannot be submitted until this has a value. */
+  /** The form cannot be submitted until something is chosen. */
   required?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
   /** Show a search box that filters the tree. */
   searchable?: boolean;
   /** Start with every branch open. */
   expandAll?: boolean;
+  /** Hide the label visually; it stays the accessible name. */
+  hideLabel?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmTreeSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'), 'expandAll');
+export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'), 'expandAll hideLabel');

@@ -7,6 +7,8 @@
     --_fill: var(--pm-value, 50%);
     &[data-size="xs"], &[data-size="sm"] { --_track: 4px; --_thumb: 0.9rem; }
     &[data-size="lg"], &[data-size="xl"] { --_track: 8px; --_thumb: 1.4rem; }
+    /* At least the surface's least track height, so the groove reads on neumorphic. */
+    --_tr: max(var(--_track), var(--pm-sf-track-min));
     appearance: none;
     inline-size: 100%;
     block-size: var(--_thumb);
@@ -16,22 +18,23 @@
     accent-color: var(--pm-tone-solid);
 
     &::-webkit-slider-runnable-track {
-      block-size: var(--_track);
+      block-size: var(--_tr);
       border-radius: 999px;
       background: linear-gradient(to right, var(--pm-tone-solid) var(--_fill), var(--pm-sf-active) var(--_fill));
-      box-shadow: var(--pm-sf-control-shadow);
+      box-shadow: var(--pm-sf-well-shadow);
     }
     &::-moz-range-track {
-      block-size: var(--_track);
+      block-size: var(--_tr);
       border-radius: 999px;
       background: var(--pm-sf-active);
+      box-shadow: var(--pm-sf-well-shadow);
     }
-    &::-moz-range-progress { block-size: var(--_track); border-radius: 999px; background: var(--pm-tone-solid); }
+    &::-moz-range-progress { block-size: var(--_tr); border-radius: 999px; background: var(--pm-tone-solid); }
     &::-webkit-slider-thumb {
       appearance: none;
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
-      margin-block-start: calc((var(--_track) - var(--_thumb)) / 2);
+      margin-block-start: calc((var(--_tr) - var(--_thumb)) / 2);
       border: 2px solid var(--pm-tone-solid);
       border-radius: 50%;
       background: var(--pm-sf-raise-bg);

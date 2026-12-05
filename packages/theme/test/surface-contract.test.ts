@@ -130,6 +130,8 @@ describe('surface contract', () => {
     for (const { file, text } of [...sources, ...site]) {
       for (const m of text.matchAll(/var\(--pm-sf-[a-z0-9-]+,\s*([^)]+)/g)) {
         if (file.endsWith('base.css')) continue;
+        // Another custom property (a piece's own value, as with sf-joined-shadow) is fine; a colour written out is not.
+        if (!/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(|\b(?:white|black|transparent|gr[ae]y)\b/i.test(m[1]!)) continue;
         found.push(`${file}: ${m[0]}`);
       }
     }

@@ -8,6 +8,10 @@ import { createComponent } from '../create-component';
 
 /** Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively. — `<pm-number-input>` */
 export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** Name of the minus button (default "Decrease"), for another language. */
+  decreaseLabel?: string;
+  /** Name of the plus button (default "Increase"). */
+  increaseLabel?: string;
   /** Lowest allowed value. */
   min?: number;
   /** Highest allowed value. */
@@ -42,12 +46,17 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  valueAsNumber?: PmNumberInput['valueAsNumber'];
   onPmInput?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'), 'hideButtons hideLabel');
+export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'), 'decreaseLabel increaseLabel hideButtons hideLabel', 'valueAsNumber');

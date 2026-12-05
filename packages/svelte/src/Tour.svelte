@@ -8,6 +8,12 @@
   interface Props {
     steps?: NonNullable<PmTour['steps']>;
     label?: string;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmStep?: (event: CustomEvent<EventDetail<PmTour, 'pm-step'>>) => void;
     onPmFinish?: (event: CustomEvent<EventDetail<PmTour, 'pm-finish'>>) => void;
     onPmSkip?: (event: CustomEvent<EventDetail<PmTour, 'pm-skip'>>) => void;
@@ -17,10 +23,13 @@
   }
 
   let {  children, onPmStep, onPmFinish, onPmSkip, ...rest }: Props = $props();
+  const handlePmStep = (e: Event) => { onPmStep?.(e as CustomEvent); };
+  const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
+  const handlePmSkip = (e: Event) => { onPmSkip?.(e as CustomEvent); };
 </script>
 
 <pm-tour {...rest}
-  onpm-step={(e: Event) => { onPmStep?.(e as CustomEvent); }}
-  onpm-finish={(e: Event) => { onPmFinish?.(e as CustomEvent); }}
-  onpm-skip={(e: Event) => { onPmSkip?.(e as CustomEvent); }}
+  onpm-step={handlePmStep}
+  onpm-finish={handlePmFinish}
+  onpm-skip={handlePmSkip}
 >{@render children?.()}</pm-tour>

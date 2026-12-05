@@ -8,7 +8,7 @@
 
   interface Props {
     options?: NonNullable<PmTransfer['options']>;
-    value?: NonNullable<PmTransfer['value']>;
+    value?: string;
     name?: string;
     label?: string;
     hint?: string;
@@ -19,12 +19,16 @@
     sourceLabel?: string;
     targetLabel?: string;
     height?: string;
+    hideLabel?: boolean;
+    readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** The selected values as a list, in the order they were added. Setting it sets `value`. */
+    values?: PmTransfer['values'];
     onPmChange?: (event: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => void;
 
     children?: Snippet;
@@ -33,13 +37,14 @@
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { sourceLabel: 'source-label', targetLabel: 'target-label' };
+  const ATTR: Record<string, string> = { sourceLabel: 'source-label', targetLabel: 'target-label', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-transfer bind:this={element} {...out.attrs} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-transfer>

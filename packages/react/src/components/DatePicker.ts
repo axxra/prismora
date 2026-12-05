@@ -27,6 +27,14 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   presets?: NonNullable<PmDatePicker['presets']>;
   /** Hide the Today / Clear footer. */
   hideFooter?: boolean;
+  /** Text of the footer's Today button (default "Today", or "Go to today" with `range`). */
+  todayLabel?: string;
+  /** Text of the footer's Clear button (default "Clear"). */
+  clearLabel?: string;
+  /** Accessible name of the list of `presets` (default "Quick picks"). */
+  presetsLabel?: string;
+  /** The popup is open. Setting it opens or closes it. */
+  open?: boolean;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Current value (submitted with the form). */
@@ -51,12 +59,18 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   isDateDisabled?: PmDatePicker['isDateDisabled'];
+  onPmOpen?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter hideLabel', 'isDateDisabled');
+export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter todayLabel clearLabel presetsLabel hideLabel', 'isDateDisabled');

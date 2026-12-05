@@ -5,16 +5,16 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmTreeSelect } from '@prismora/elements/tree-select';
 import '@prismora/elements/tree-select';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { expandAll: 'expand-all' };
+const ATTR: Record<string, string> = { expandAll: 'expand-all', hideLabel: 'hide-label' };
 
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
 export const TreeSelect = /* @__PURE__ */ defineComponent({
   name: 'PmTreeSelect',
   inheritAttrs: false,
   props: {
+    values: { type: String as PropType<string>, default: undefined },
     options: { type: [Array, Object, String] as PropType<NonNullable<PmTreeSelect['options']>>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
-    values: { type: [Array, Object, String] as PropType<NonNullable<PmTreeSelect['values']>>, default: undefined },
     multiple: { type: Boolean as PropType<boolean>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
@@ -26,6 +26,8 @@ export const TreeSelect = /* @__PURE__ */ defineComponent({
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
     searchable: { type: Boolean as PropType<boolean>, default: undefined },
     expandAll: { type: Boolean as PropType<boolean>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

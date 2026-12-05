@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PrismField from '#lib/hero/PrismField.svelte';
   import GalleryEmpty from '#lib/components/GalleryEmpty.svelte';
   import GalleryFilter, { hasWords, wordsOf } from '#lib/components/GalleryFilter.svelte';
   import type { PageData } from './$types';
@@ -20,6 +21,7 @@
   const TOP_ROW = 4;
 </script>
 
+<PrismField band intensity={0.8} />
 <div class="pm-container pm-stack page" style="--pm-gap: var(--pm-space-8)">
   <header class="pm-stack" style="--pm-gap: var(--pm-space-3)">
     <span class="eyebrow">Templates</span>

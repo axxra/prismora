@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
@@ -31,6 +32,7 @@ export interface PmTableEvents<R extends Row = Row> {
  * @example <pm-table label="Plans" columns='[{"key":"name","label":"Plan","sortable":true},{"key":"price","label":"Price","type":"currency"}]' rows='[{"name":"Pro","price":12}]'></pm-table>
  */
 export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
+  #outerScroll = new OuterScrollController(this);
   static override componentName = 'table';
   static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
@@ -88,13 +90,14 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     nameCustomHeaders(this.renderRoot);
+    if (this.maxHeight) fitShortOverflow(this.renderRoot.querySelector<HTMLElement>('[part="scroll"]'));
   }
 
   override render() {
     const rows = this.sortedRows;
     const n = this.columns.length;
     return html`<div class="pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'}>
-      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? 'Table'} style=${this.maxHeight ? `max-block-size:${this.maxHeight}` : nothing}>
+      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? 'Table'} style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${markScrolling}>
         <table class="pm-table" ?data-striped=${this.striped} data-hover aria-busy=${this.loading ? 'true' : 'false'}>
           ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
           <thead><tr>${this.columns.map((c) => {

@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   variant?: 'segmented' | 'toggle';
-  /** Size: sm or md (md when not set). */
+  /** sm or md (default): the height of a button of the same size, in both variants. */
   size?: 'sm' | 'md';
   /** Accessible name (default "Colour mode"). */
   label?: string;
@@ -20,9 +20,13 @@ export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** A `ThemeController` to drive instead of the built-in storage. */
   controller?: PmThemeSwitch['controller'];

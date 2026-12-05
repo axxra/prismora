@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -113,8 +113,9 @@ export class PmPopover extends SafeHTMLElement {
 }
 
 const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['bottom', 'top', 'start', 'end'] } as const;
-export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS> {}
+export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS>, ContextProps {}
 attributeProperties(PmPopover, POPOVER_ATTRS);
+contextAttributes(PmPopover);
 defineElement('pm-popover', PmPopover, [overlayCss, popoverCss]);
 
 declare global {

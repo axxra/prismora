@@ -442,22 +442,22 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-pin-input label="Verification code" length="6" separator="3" hint="We sent it to your phone."></pm-pin-input>` },
   { tag: 'pm-rating', category: 'Forms', playground: ['size', 'max', 'readonly', 'disabled'],
     demo: `<pm-rating label="Rate your stay" value="4"></pm-rating>` },
-  { tag: 'pm-segmented', category: 'Forms', playground: ['size', 'full', 'disabled'],
+  { tag: 'pm-segmented', category: 'Forms', playground: ['size', 'full', 'disabled', 'readonly'],
     demo: `<pm-segmented label="View" value="board">
   <pm-segment value="list">List</pm-segment>
   <pm-segment value="board">Board</pm-segment>
   <pm-segment value="calendar">Calendar</pm-segment>
 </pm-segmented>` },
   { tag: 'pm-segment', category: 'Forms', childOf: 'pm-segmented', demo: `<pm-segment value="list">List</pm-segment>` },
-  { tag: 'pm-file-upload', category: 'Forms', playground: ['multiple', 'disabled'],
+  { tag: 'pm-file-upload', category: 'Forms', playground: ['multiple', 'disabled', 'readonly', 'hide-label'],
     demo: `<pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880" hint="PNG, JPG or PDF. You can also paste a screenshot."></pm-file-upload>` },
   { tag: 'pm-color-picker', category: 'Forms', playground: ['alpha', 'inline', 'size', 'disabled'],
     demo: `<pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#10b981,#f59e0b,#ef4444,#ec4899,#64748b,#111827"></pm-color-picker>` },
   { tag: 'pm-time-picker', category: 'Forms', playground: ['size', 'hour-cycle', 'disabled'],
     demo: `<pm-time-picker label="Start time" value="09:30" step="15" hint="Type a time like 2:30 pm, or pick one."></pm-time-picker>` },
-  { tag: 'pm-range-slider', category: 'Forms', playground: ['show-value', 'disabled', 'size'],
+  { tag: 'pm-range-slider', category: 'Forms', playground: ['show-value', 'disabled', 'size', 'readonly', 'hide-label'],
     demo: `<pm-range-slider label="Price" min="0" max="500" step="10" value="100,350" unit=" €" show-value></pm-range-slider>` },
-  { tag: 'pm-toggle-group', category: 'Forms', playground: ['multiple', 'size', 'variant', 'disabled'],
+  { tag: 'pm-toggle-group', category: 'Forms', playground: ['multiple', 'size', 'variant', 'disabled', 'readonly'],
     demo: `<pm-toggle-group label="Text style" multiple value="bold">
   <pm-toggle value="bold" label="Bold"><pm-icon name="bold"></pm-icon></pm-toggle>
   <pm-toggle value="italic" label="Italic"><pm-icon name="italic"></pm-icon></pm-toggle>
@@ -519,7 +519,7 @@ export const CATALOG: CatalogEntry[] = [
 </pm-splitter>` },
   // ---- Data ----
   { tag: 'pm-data-table', category: 'Data', playground: ['selectable', 'striped', 'loading', 'searchable', 'column-picker', 'exportable', 'group-by'],
-    demo: `<pm-data-table label="Invoices" page-size="8" page-sizes="[8,25,50]" selectable searchable column-picker exportable max-height="26rem" pinned-rows='["INV-1048"]'
+    demo: `<pm-data-table label="Invoices" page-size="8" page-sizes="[8,25,50]" selectable searchable column-picker exportable max-height="20rem" pinned-rows='["INV-1048"]'
   columns='[{"key": "id", "label": "Invoice", "sortable": true, "pin": "start", "width": "8rem"}, {"key": "region", "label": "Region", "sortable": true, "filter": "select", "merge": true}, {"key": "customer", "label": "Customer", "sortable": true, "filter": "text", "group": "Account", "editable": true}, {"key": "owner", "label": "Owner", "sortable": true, "group": "Account", "hidden": false}, {"key": "status", "label": "Status", "sortable": true, "filter": "select", "options": ["Paid", "Pending", "Overdue"], "editable": true}, {"key": "issued", "label": "Issued", "sortable": true, "type": "date", "group": "Dates"}, {"key": "due", "label": "Due", "sortable": true, "type": "date", "group": "Dates"}, {"key": "amount", "label": "Amount", "sortable": true, "type": "currency", "currency": "USD", "filter": "number", "aggregate": "sum", "pin": "end", "editable": true}]'
   rows='[{"id": "INV-1042", "region": "EMEA", "customer": "Acme Corp", "owner": "Ada", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 1200}, {"id": "INV-1043", "region": "EMEA", "customer": "Globex", "owner": "Grace", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 860}, {"id": "INV-1044", "region": "EMEA", "customer": "Initech", "owner": "Linus", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2310}, {"id": "INV-1045", "region": "Americas", "customer": "Umbrella", "owner": "Margaret", "status": "Paid", "issued": "2026-04-10", "due": "2026-05-10", "amount": 475}, {"id": "INV-1046", "region": "Americas", "customer": "Hooli", "owner": "Ada", "status": "Pending", "issued": "2026-05-13", "due": "2026-06-13", "amount": 3900}, {"id": "INV-1047", "region": "Americas", "customer": "Stark Ind.", "owner": "Grace", "status": "Overdue", "issued": "2026-06-16", "due": "2026-07-16", "amount": 150}, {"id": "INV-1048", "region": "Americas", "customer": "Wayne Ent.", "owner": "Linus", "status": "Paid", "issued": "2026-07-19", "due": "2026-08-19", "amount": 7420}, {"id": "INV-1049", "region": "APAC", "customer": "Soylent", "owner": "Margaret", "status": "Pending", "issued": "2026-08-22", "due": "2026-09-22", "amount": 980}, {"id": "INV-1050", "region": "APAC", "customer": "Wonka", "owner": "Ada", "status": "Overdue", "issued": "2026-09-25", "due": "2026-10-25", "amount": 640}, {"id": "INV-1051", "region": "APAC", "customer": "Tyrell", "owner": "Grace", "status": "Paid", "issued": "2026-01-01", "due": "2026-02-01", "amount": 5210}, {"id": "INV-1052", "region": "APAC", "customer": "Cyberdyne", "owner": "Linus", "status": "Pending", "issued": "2026-02-04", "due": "2026-03-04", "amount": 1330}, {"id": "INV-1053", "region": "APAC", "customer": "Aperture", "owner": "Margaret", "status": "Overdue", "issued": "2026-03-07", "due": "2026-04-07", "amount": 2775}]'>
   <pm-button slot="toolbar" size="sm" variant="outline" tone="neutral" icon-start="plus">New invoice</pm-button>
@@ -583,15 +583,15 @@ export default defineTheme({
     demo: `<pm-qr-code value="https://prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
-  { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled'],
+  { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled', 'readonly', 'hide-label'],
     demo: `<pm-cascader label="Location" name="city" value="munich" style="inline-size: min(100%, 20rem)" options='[{"value":"de","label":"Germany","children":[{"value":"de-be","label":"Berlin","children":[{"value":"mitte","label":"Mitte"},{"value":"kreuzberg","label":"Kreuzberg"}]},{"value":"de-by","label":"Bavaria","children":[{"value":"munich","label":"Munich"},{"value":"nuremberg","label":"Nuremberg"}]}]},{"value":"jp","label":"Japan","children":[{"value":"jp-13","label":"Tokyo","children":[{"value":"shibuya","label":"Shibuya"},{"value":"shinjuku","label":"Shinjuku"}]}]},{"value":"is","label":"Iceland","disabled":true}]'></pm-cascader>` },
-  { tag: 'pm-tree-select', category: 'Forms', playground: ['multiple', 'searchable', 'expand-all', 'size', 'required', 'disabled'],
-    demo: `<pm-tree-select label="Folders" name="folders" multiple searchable values='["invoices","q1"]' style="inline-size: min(100%, 20rem)" options='[{"value":"docs","label":"Documents","children":[{"value":"invoices","label":"Invoices"},{"value":"contracts","label":"Contracts"},{"value":"reports","label":"Reports","children":[{"value":"q1","label":"Q1 report"},{"value":"q2","label":"Q2 report"}]}]},{"value":"media","label":"Media","children":[{"value":"photos","label":"Photos"},{"value":"video","label":"Video"}]},{"value":"archive","label":"Archive"}]'></pm-tree-select>` },
-  { tag: 'pm-transfer', category: 'Forms', playground: ['searchable', 'required', 'disabled'],
+  { tag: 'pm-tree-select', category: 'Forms', playground: ['multiple', 'searchable', 'expand-all', 'size', 'required', 'disabled', 'readonly', 'hide-label'],
+    demo: `<pm-tree-select label="Folders" name="folders" multiple searchable value="invoices,q1" style="inline-size: min(100%, 20rem)" options='[{"value":"docs","label":"Documents","children":[{"value":"invoices","label":"Invoices"},{"value":"contracts","label":"Contracts"},{"value":"reports","label":"Reports","children":[{"value":"q1","label":"Q1 report"},{"value":"q2","label":"Q2 report"}]}]},{"value":"media","label":"Media","children":[{"value":"photos","label":"Photos"},{"value":"video","label":"Video"}]},{"value":"archive","label":"Archive"}]'></pm-tree-select>` },
+  { tag: 'pm-transfer', category: 'Forms', playground: ['searchable', 'required', 'disabled', 'readonly', 'hide-label'],
     demo: `<pm-transfer label="Table columns" name="columns" source-label="Hidden" target-label="Shown" value='["name","email"]' style="inline-size: min(100%, 34rem)" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"},{"value":"role","label":"Role"},{"value":"team","label":"Team"},{"value":"status","label":"Status"},{"value":"created","label":"Created"},{"value":"last","label":"Last active"}]'></pm-transfer>` },
   { tag: 'pm-editor', category: 'Forms', playground: ['required', 'disabled', 'readonly'],
     demo: `<pm-editor label="Description" name="description" placeholder="Describe the change…" hint="Select text to format it. Ctrl+K adds a link." value="<p>Ship the <strong>new charts</strong> on Monday.</p><ul><li>Update the docs</li><li>Tell support</li></ul>" style="inline-size: min(100%, 34rem)"></pm-editor>` },
-  { tag: 'pm-signature', category: 'Forms', playground: ['required', 'disabled'],
+  { tag: 'pm-signature', category: 'Forms', playground: ['required', 'disabled', 'readonly', 'hide-label'],
     demo: `<pm-signature label="Signature" name="signature" hint="Use your finger, a pen or the mouse." style="inline-size: min(100%, 26rem)"></pm-signature>` },
   { tag: 'pm-tour', category: 'Overlays',
     demo: `<pm-button id="demo-tour-a" commandfor="demo-tour" command="--start">Start the tour</pm-button>
@@ -651,7 +651,7 @@ export default defineTheme({
   </pm-tree-item>
 </pm-tree>` },
   { tag: 'pm-tree-item', category: 'Data', childOf: 'pm-tree', demo: `<pm-tree-item label="index.ts"></pm-tree-item>` },
-  { tag: 'pm-carousel', category: 'Data', playground: ['per-view', 'loop', 'hide-dots', 'hide-controls'],
+  { tag: 'pm-carousel', category: 'Data', playground: ['per-view', 'autoplay', 'paused', 'loop', 'hide-dots', 'hide-controls'],
     demo: `<pm-carousel label="Surface styles" per-view="2">
   <pm-card heading="Glass" description="Frosted, translucent surfaces."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-info-solid))"></div></pm-card>
   <pm-card heading="Gradient" description="OKLCH-interpolated fills."><div slot="media" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--pm-color-secondary-solid), var(--pm-color-warning-solid))"></div></pm-card>
@@ -745,7 +745,7 @@ export default defineTheme({
   </aside>
   <div class="pm-app-main">
     <pm-app-bar nav-toggle data-static>
-      <pm-input slot="search" type="search" label="Search" hide-label placeholder="Search" icon-start="search" size="sm"></pm-input>
+      <pm-input slot="search" type="search" label="Search" hide-label placeholder="Search" icon-start="search"></pm-input>
       <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications"></pm-button>
     </pm-app-bar>
     <main class="pm-app-content">
@@ -762,7 +762,7 @@ export default defineTheme({
 </pm-app-bar>
 <pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
   <span slot="start" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
-  <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search" size="sm"></pm-input>
+  <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search"></pm-input>
   <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>
 </pm-app-bar>` },
   { tag: 'pm-pull-refresh', category: 'Navigation', playground: ['threshold', 'disabled', 'refreshing'],
@@ -783,6 +783,8 @@ export default defineTheme({
   { tag: 'pm-theme-switch', category: 'Actions', playground: ['variant', 'size', 'show-labels'],
     demo: `<pm-theme-switch></pm-theme-switch>
 <pm-theme-switch variant="toggle"></pm-theme-switch>` },
+  { tag: 'pm-theme-settings', category: 'Actions',
+    demo: `<pm-theme-settings themes="ocean, forest" style="inline-size: min(100%, 22rem)"></pm-theme-settings>` },
   { tag: 'pm-fab', category: 'Actions', playground: ['extended', 'size', 'variant'],
     demo: `<div class="pm-cluster" style="--pm-gap: var(--pm-space-8); align-items: end; min-block-size: 12rem">
   <pm-fab inline label="Create" icon="plus">

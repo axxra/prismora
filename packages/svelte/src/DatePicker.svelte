@@ -16,6 +16,10 @@
     months?: number;
     presets?: NonNullable<PmDatePicker['presets']>;
     hideFooter?: boolean;
+    todayLabel?: string;
+    clearLabel?: string;
+    presetsLabel?: string;
+    open?: boolean;
     name?: string;
     value?: string;
     label?: string;
@@ -33,21 +37,28 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     isDateDisabled?: PmDatePicker['isDateDisabled'];
+    onPmOpen?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => void;
+    onPmClose?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideFooter: 'hide-footer', hideLabel: 'hide-label' };
+  const ATTR: Record<string, string> = { hideFooter: 'hide-footer', todayLabel: 'today-label', clearLabel: 'clear-label', presetsLabel: 'presets-label', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-date-picker bind:this={element} {...out.attrs} value={value}
-  onpm-change={(e: Event) => { sync(e); onPmChange?.(e as CustomEvent); }}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-date-picker>

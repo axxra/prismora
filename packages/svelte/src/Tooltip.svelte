@@ -5,6 +5,12 @@
 
   interface Props {
     for?: string;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
 
 
     children?: Snippet;

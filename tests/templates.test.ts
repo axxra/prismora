@@ -34,7 +34,7 @@ async function open(id: string, width: number, query = '', height = 800): Promis
   page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message}`); });
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
-  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted/;
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
   page.on('console', (m) => { if (m.type() === 'error' && !left.test(m.text())) errors.push(`${id} ${width}: ${m.text()}`); });
   await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
@@ -59,6 +59,43 @@ const overflow = (page: Page) => page.evaluate(() => {
 });
 
 describe('every template', () => {
+  test('has the colour mode and display settings in its header, as prismora.design has', async () => {
+    const page = await open(PATTERNS[0]!.id, 1280);
+    const missing: string[] = [];
+    for (const p of PATTERNS) {
+      await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
+      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      const has = await page.evaluate(() => [!!document.querySelector('pm-theme-switch'), !!document.querySelector('pm-button[label="Display settings"]'), !!document.querySelector('pm-drawer#display-settings pm-theme-settings')]);
+      if (has.includes(false)) missing.push(`${p.id}: ${has}`);
+    }
+    await done(page);
+    expect(missing).toEqual([]);
+  }, 120_000);
+
+  for (const id of ['dashboard', 'sign-in']) {
+    test(`${id}: the settings drawer changes the page, is saved, survives a reload and resets`, async () => {
+      const page = await open(id, 1280);
+      const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.dataset.density ?? null]);
+      const settings = page.locator('pm-theme-settings');
+      await page.locator('pm-button[label="Display settings"]').click();
+      await page.waitForFunction(() => (document.querySelector('#display-settings') as HTMLElement & { dialog: HTMLDialogElement }).dialog.open);
+      // Its selects are Prismora fields, not bare browser selects.
+      expect(await settings.locator('select#ts-surface').evaluate((el) => { const c = getComputedStyle(el); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.fontSize !== '16px'; })).toBe(true);
+      await settings.locator('label', { hasText: 'Dark' }).click();
+      await settings.locator('select#ts-surface').selectOption('glass');
+      await settings.locator('select#ts-density').selectOption('compact');
+      expect(await root()).toEqual(['dark', 'glass', 'compact']);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', density: 'compact' });
+      await page.reload({ waitUntil: 'networkidle' });
+      expect(await root()).toEqual(['dark', 'glass', 'compact']);
+      await page.locator('pm-button[label="Display settings"]').click();
+      expect(await settings.locator('select#ts-surface').inputValue()).toBe('glass');
+      await settings.locator('[part="reset"]').click();
+      expect(await root()).toEqual([null, null, null]);
+      await done(page);
+    });
+  }
+
   for (const width of [320, 820, 1280, 1920]) {
     test(`fits a ${width}px screen`, async () => {
       const page = await open(PATTERNS[0]!.id, width);

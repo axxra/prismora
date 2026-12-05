@@ -18,6 +18,8 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   swatches?: NonNullable<PmColorPicker['swatches']>;
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
+  /** The popup is open. Setting it opens or closes it. */
+  open?: boolean;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Current value (submitted with the form). */
@@ -42,12 +44,18 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  onPmOpen?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'), 'hideLabel');
+export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'), 'hideLabel');

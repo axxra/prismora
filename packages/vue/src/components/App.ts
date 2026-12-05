@@ -21,6 +21,12 @@ export const App = /* @__PURE__ */ defineComponent({
     tabletNav: { type: String as PropType<'rail' | 'sidebar' | 'drawer'>, default: undefined },
     maxTabs: { type: Number as PropType<number>, default: undefined },
     detailOpen: { type: Boolean as PropType<boolean>, default: undefined },
+    tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
+    surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
+    radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
+    density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
+    motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
+    elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
   emits: ['pm-layout-change', 'pm-collapse', 'pm-nav-toggle', 'pm-detail-toggle'] as unknown as {
     'pm-layout-change': (event: CustomEvent<EventDetail<PmApp, 'pm-layout-change'>>) => true;

@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
@@ -170,8 +170,9 @@ export class PmTour extends SafeHTMLElement {
 }
 
 const TOUR_ATTRS = { label: String } as const;
-export interface PmTour extends AttributeProps<typeof TOUR_ATTRS> {}
+export interface PmTour extends AttributeProps<typeof TOUR_ATTRS>, ContextProps {}
 attributeProperties(PmTour, TOUR_ATTRS);
+contextAttributes(PmTour);
 defineElement('pm-tour', PmTour, [buttonCss, extrasCss]);
 
 declare global {

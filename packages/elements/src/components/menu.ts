@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -143,8 +143,9 @@ export class PmMenu extends SafeHTMLElement {
 }
 
 const MENU_ATTRS = { mobile: INHERITED } as const;
-export interface PmMenu extends AttributeProps<typeof MENU_ATTRS> {}
+export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}
 attributeProperties(PmMenu, MENU_ATTRS);
+contextAttributes(PmMenu);
 defineElement('pm-menu', PmMenu, [overlayCss, popoverCss, sheetCss]);
 
 declare global {

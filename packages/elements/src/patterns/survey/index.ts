@@ -1,4 +1,5 @@
 import { definePattern } from '../types';
+import { displayCorner } from '../display-settings';
 import { setup } from './behavior';
 import { data } from './data';
 
@@ -67,7 +68,8 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
     <pm-button variant="outline" tone="neutral" data-action="edit">Change my answers</pm-button>
     <pm-button href="/" variant="ghost" tone="neutral">Back to Lumen</pm-button>
   </pm-result>
-</main>`;
+</main>
+${displayCorner}`;
 
 export const survey = definePattern({
   id: 'survey',

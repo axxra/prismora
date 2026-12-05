@@ -8,6 +8,12 @@ export const Tooltip = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     for: { type: String as PropType<string>, default: undefined },
+    tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
+    surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
+    radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
+    density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
+    motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
+    elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
   emits: [],
   setup(props, { attrs, slots, emit }) {

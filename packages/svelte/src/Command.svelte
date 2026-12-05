@@ -43,6 +43,11 @@
   }
 
   let {  children, onPmSelect, onPmOpen, onPmClose, onPmLoad, onPmLoadError, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
   let element: HTMLElement | undefined = $state();
@@ -51,9 +56,9 @@
 </script>
 
 <pm-command bind:this={element} {...out.attrs}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
-  onpm-open={(e: Event) => { onPmOpen?.(e as CustomEvent); }}
-  onpm-close={(e: Event) => { onPmClose?.(e as CustomEvent); }}
-  onpm-load={(e: Event) => { onPmLoad?.(e as CustomEvent); }}
-  onpm-load-error={(e: Event) => { onPmLoadError?.(e as CustomEvent); }}
+  onpm-select={handlePmSelect}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
+  onpm-load={handlePmLoad}
+  onpm-load-error={handlePmLoadError}
 >{@render children?.()}</pm-command>

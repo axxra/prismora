@@ -20,7 +20,8 @@ export function dedent(text: string): string {
 export interface PmCodeBlockEvents { 'pm-copy': { value: string } }
 
 /**
- * Code snippet with syntax colours, a copy button and optional line numbers.
+ * Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well
+ * of the surface in use, in the page's text colours, like the code on prismora.design.
  *
  * Put the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language
  * is detected when not given. Long snippets can start collapsed with `max-lines`.
@@ -45,7 +46,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   declare label?: string;
   /** Number each line. */
   declare lineNumbers: boolean;
-  /** Wrap long lines instead of scrolling sideways. */
+  /** Wrap long lines instead of scrolling sideways. The Wrap button in the bar turns it on and off. */
   declare wrap: boolean;
   /** Collapse snippets longer than this many lines behind a "Show all" button. */
   declare maxLines?: number;
@@ -95,10 +96,11 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const title = this.label ?? LANG_LABEL[lang] ?? '';
     return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed}
       style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
-      ${title || !this.hideCopy ? html`<div class="pm-code-bar" part="bar">
+      ${html`<div class="pm-code-bar" part="bar">
         <span class="pm-code-label">${title}</span>
+        <button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>
         ${this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> code</span></button>`}
-      </div>` : nothing}
+      </div>`}
       <pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : 'Code'}><code>${unsafeHTML(body)}</code></pre>
       ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? 'Show less' : `Show all ${lines.length} lines`}</button>` : nothing}
       <span class="pm-visually-hidden" aria-live="polite">${this._copied ? 'Copied' : ''}</span>

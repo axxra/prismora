@@ -36,18 +36,24 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`. */
   loader?: PmTree['loader'];
   /** Turn one server item into tree item data. */
   mapItem?: PmTree['mapItem'];
+  /** Check the leaves with these values (checkbox mode). */
+  values?: PmTree['values'];
   onPmSelect?: (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => void;
   onPmCheck?: (event: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => void;
   onPmLoad?: (event: CustomEvent<EventDetail<PmTree, 'pm-load'>>) => void;
   onPmLoadError?: (event: CustomEvent<EventDetail<PmTree, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey', 'loader mapItem');
+export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey', 'loader mapItem values');

@@ -9,6 +9,18 @@ import { createComponent } from '../create-component';
 export interface MenubarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Accessible name of the bar. */
   label?: string;
+  /** Colour role. Inherited by descendants unless they set their own. */
+  tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  /** Surface style override for this component (and its descendants). */
+  surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
+  radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
+  density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
+  motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
+  elevation?: '0' | '1' | '2' | '3' | '4' | '5';
 
   children?: React.ReactNode;
 }

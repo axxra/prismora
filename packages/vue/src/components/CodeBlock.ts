@@ -7,7 +7,7 @@ import '@prismora/elements/code-block';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy' };
 
-/** Code snippet with syntax colours, a copy button and optional line numbers. — `<pm-code-block>` */
+/** Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well — `<pm-code-block>` */
 export const CodeBlock = /* @__PURE__ */ defineComponent({
   name: 'PmCodeBlock',
   inheritAttrs: false,

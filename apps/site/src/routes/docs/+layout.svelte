@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { DOC_NAV } from '#lib/docs.ts';
+  import PrismField from '#lib/hero/PrismField.svelte';
   let { data, children } = $props();
 
   // On this page: highlight the section being read.
@@ -25,6 +26,7 @@
   });
 </script>
 
+<PrismField band intensity={0.5} pulses={false} />
 <div class="pm-container doc-shell">
   <button type="button" class="pm-button doc-menu-btn" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="doc-menu">
     <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>

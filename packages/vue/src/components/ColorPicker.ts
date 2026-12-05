@@ -17,6 +17,7 @@ export const ColorPicker = /* @__PURE__ */ defineComponent({
     inline: { type: Boolean as PropType<boolean>, default: undefined },
     swatches: { type: [Array, Object, String] as PropType<NonNullable<PmColorPicker['swatches']>>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },
+    open: { type: Boolean as PropType<boolean>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
@@ -35,7 +36,9 @@ export const ColorPicker = /* @__PURE__ */ defineComponent({
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
-  emits: ['pm-input', 'pm-change', 'update:modelValue'] as unknown as {
+  emits: ['pm-open', 'pm-close', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {
+    'pm-open': (event: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => true;
+    'pm-close': (event: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => true;
     'pm-input': (event: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => true;
     'pm-change': (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => true;
     'update:modelValue': (value: string) => true;
@@ -45,6 +48,8 @@ export const ColorPicker = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
+      p['onPm-open'] = (ev: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => { emit('pm-open', ev); };
+      p['onPm-close'] = (ev: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-input'] = (ev: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => { emit('pm-input', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-color-picker', p, slots.default?.());

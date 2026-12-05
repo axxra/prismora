@@ -40,4 +40,6 @@
     &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
   }
   @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
+  /* Read-only: the value shows and can be focused, but nothing invites a change. */
+  :where(.pm-segmented[data-readonly]) :where(*) { cursor: default; }
 }

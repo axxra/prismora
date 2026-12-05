@@ -50,7 +50,9 @@ test('bind:value follows an event the element fires', () => {
   // A date is chosen, not typed: the picker fires `pm-change` and never `pm-input`.
   for (const name of ['DatePicker', 'TimePicker', 'Combobox', 'RadioGroup', 'CheckboxGroup']) {
     const source = readFileSync(join(import.meta.dir, '../src', `${name}.svelte`), 'utf8');
-    expect(source, name).toMatch(/onpm-change=\{\(e: Event\) => \{ sync\(e\);/);
-    expect(source, name).not.toContain('onpm-input');
+    // The handler lives in the script (the published markup is plain JS): `onpm-change={handlePmChange}`.
+    expect(source, name).toMatch(/const handlePmChange = \(e: Event\) => \{ sync\(e\);/);
+    expect(source, name).toContain('onpm-change={handlePmChange}');
+    expect(source, name).not.toMatch(/onpm-input|handlePmInput/);
   }
 });

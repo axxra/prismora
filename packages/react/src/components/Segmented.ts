@@ -14,25 +14,31 @@ export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   error?: string;
   /** The form cannot be submitted until a value is chosen. */
   required?: boolean;
-  /** Current value. */
+  /** Value of the chosen segment (the first enabled one when unset). */
   value?: string;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Accessible name of the group. */
   label?: string;
-  /** Size: sm, md or lg (md when not set). */
+  /** Control size. */
   size?: 'sm' | 'md' | 'lg';
   /** Stretch to the container width. */
   full?: boolean;
-  /** Not interactive (and not submitted, for form controls). */
+  /** Not interactive and not submitted. */
   disabled?: boolean;
+  /** Focusable and submitted, but the user cannot change the value. */
+  readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmChange?: (event: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => void;
   children?: React.ReactNode;

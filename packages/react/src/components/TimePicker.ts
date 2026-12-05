@@ -22,6 +22,8 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   hourCycle?: '12' | '24';
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
+  /** The popup is open. Setting it opens or closes it. */
+  open?: boolean;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Current value (submitted with the form). */
@@ -46,11 +48,17 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  onPmOpen?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel');
+export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel');

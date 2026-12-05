@@ -104,6 +104,7 @@ import { Table } from './components/Table';
 import { Tabs } from './components/Tabs';
 import { Tag } from './components/Tag';
 import { Textarea } from './components/Textarea';
+import { ThemeSettings } from './components/ThemeSettings';
 import { ThemeSwitch } from './components/ThemeSwitch';
 import { TimePicker } from './components/TimePicker';
 import { Timeline } from './components/Timeline';
@@ -227,6 +228,7 @@ export const Prismora = {
     app.component('PmTabs', Tabs);
     app.component('PmTag', Tag);
     app.component('PmTextarea', Textarea);
+    app.component('PmThemeSettings', ThemeSettings);
     app.component('PmThemeSwitch', ThemeSwitch);
     app.component('PmTimePicker', TimePicker);
     app.component('PmTimeline', Timeline);
@@ -352,6 +354,7 @@ declare module 'vue' {
     PmTabs: typeof Tabs;
     PmTag: typeof Tag;
     PmTextarea: typeof Textarea;
+    PmThemeSettings: typeof ThemeSettings;
     PmThemeSwitch: typeof ThemeSwitch;
     PmTimePicker: typeof TimePicker;
     PmTimeline: typeof Timeline;

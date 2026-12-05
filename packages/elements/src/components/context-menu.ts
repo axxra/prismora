@@ -1,10 +1,10 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { isCompact, isMobile } from '../sheet';
 import type { PmMenu } from './menu';
 import './menu';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
 
-export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target: EventTarget | null } }
+export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target: EventTarget | null }; 'pm-close': void }
 
 /**
  * Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`
@@ -15,6 +15,7 @@ export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target
  * @attr {boolean} disabled - Use the browser's own context menu instead.
  * @slot - The region that owns the menu.
  * @fires pm-open - The menu opened.
+ * @fires pm-close - The menu it opened closed.
  * @example <pm-context-menu menu="file-menu"><div>Right-click me</div></pm-context-menu>
  * <pm-menu id="file-menu"><button role="menuitem">Rename</button><button role="menuitem">Delete</button></pm-menu>
  */
@@ -57,7 +58,7 @@ export class PmContextMenu extends SafeHTMLElement {
     if (isCompact(m)) {
       // Phones: the menu opens as a bottom action sheet (pm-menu handles it).
       m.showPopover();
-      this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
+      this.#opened(m, { x, y, target }, false);
       return;
     }
     m.style.position = 'fixed';
@@ -71,13 +72,30 @@ export class PmContextMenu extends SafeHTMLElement {
     const vh = document.documentElement.clientHeight;
     if (r.right > vw - 8) m.style.left = `${Math.max(8, x - r.width)}px`;
     if (r.bottom > vh - 8) m.style.top = `${Math.max(8, y - r.height)}px`;
-    const restore = (e: Event) => {
+    this.#opened(m, { x, y, target }, true);
+  }
+  /** Close the menu this element opened, if it is open. */
+  hide() {
+    const m = this.#shown;
+    try { if (m?.matches(':popover-open')) m.hidePopover(); } catch { /* removed meanwhile */ }
+  }
+  /** The menu this element opened and that has not closed yet. */
+  #shown?: PmMenu;
+  /** Stops listening for the close of the menu opened last (opened again before it closed: one `pm-close`). */
+  #unwatch?: () => void;
+  #opened(m: PmMenu, detail: PmContextMenuEvents['pm-open'], refocus: boolean) {
+    this.#unwatch?.();
+    this.#shown = m;
+    const closed = (e: Event) => {
       if ((e as ToggleEvent).newState !== 'closed') return;
-      m.removeEventListener('toggle', restore);
-      if (this.#returnFocus && this.contains(this.#returnFocus) && !m.contains(document.activeElement)) this.#returnFocus.focus();
+      this.#unwatch?.();
+      this.#shown = undefined;
+      if (refocus && this.#returnFocus && this.contains(this.#returnFocus) && !m.contains(document.activeElement)) this.#returnFocus.focus();
+      this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-close']>('pm-close', { bubbles: true, composed: true }));
     };
-    m.addEventListener('toggle', restore);
-    this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail: { x, y, target }, bubbles: true, composed: true }));
+    m.addEventListener('toggle', closed);
+    this.#unwatch = () => { m.removeEventListener('toggle', closed); this.#unwatch = undefined; };
+    this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail, bubbles: true, composed: true }));
   }
   #onContext = (e: MouseEvent) => {
     const m = this.menuElement;
@@ -109,8 +127,9 @@ export class PmContextMenu extends SafeHTMLElement {
 }
 
 const CONTEXT_MENU_ATTRS = { mobile: INHERITED, menu: String, disabled: Boolean } as const;
-export interface PmContextMenu extends AttributeProps<typeof CONTEXT_MENU_ATTRS> {}
+export interface PmContextMenu extends AttributeProps<typeof CONTEXT_MENU_ATTRS>, ContextProps {}
 attributeProperties(PmContextMenu, CONTEXT_MENU_ATTRS);
+contextAttributes(PmContextMenu);
 defineElement('pm-context-menu', PmContextMenu);
 
 declare global {

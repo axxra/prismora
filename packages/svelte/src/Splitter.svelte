@@ -28,8 +28,9 @@
   }
 
   let {  children, onPmResize, start, end, ...rest }: Props = $props();
+  const handlePmResize = (e: Event) => { onPmResize?.(e as CustomEvent); };
 </script>
 
 <pm-splitter {...rest}
-  onpm-resize={(e: Event) => { onPmResize?.(e as CustomEvent); }}
+  onpm-resize={handlePmResize}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-splitter>

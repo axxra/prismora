@@ -8,7 +8,7 @@ import { createComponent } from '../create-component';
 
 /** Collapsible: content that opens and closes under a heading, or a long text cut short with "Show more". — `<pm-collapsible>` */
 export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Open. */
+  /** Open. Setting it opens or closes it (without `pm-toggle`). */
   open?: boolean;
   /** Text of the button. */
   heading?: string;
@@ -24,11 +24,17 @@ export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmToggle?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
+  onPmOpen?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
+  onPmClose?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');
+export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');

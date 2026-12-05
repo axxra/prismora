@@ -51,10 +51,11 @@
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--pm-space-3); align-items: stretch;
     & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; }
     &:where([data-invalid]) :where(.pm-transfer-pane:last-child) { border-color: var(--pm-color-danger-border-strong); }
-    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-transfer-count) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); font-variant-numeric: tabular-nums; }
-    & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    & :where(.pm-listbox) { --pm-listbox-max: var(--_height, 14rem); block-size: min(var(--_height, 14rem), 60vh); }
+    & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); }
+    /* Rows sit in from the pane's edge, so one that rises (neumorphic) does not run into the pane's own edge. */
+    & :where(.pm-listbox) { --pm-listbox-max: var(--_height, 14rem); block-size: min(var(--_height, 14rem), 60vh); padding: var(--pm-space-1); box-sizing: border-box; }
     & :where(.pm-listbox):focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & :where(.pm-transfer-actions) { display: grid; align-content: center; gap: var(--pm-space-2); }
     @container (width < 30rem) {
@@ -64,4 +65,6 @@
     }
   }
   :where(.pm-transfer-wrap) { container-type: inline-size; }
+  /* Read-only: the value shows and can be focused, but nothing invites a change. */
+  :where(.pm-transfer[data-readonly]) :where(*) { cursor: default; }
 }

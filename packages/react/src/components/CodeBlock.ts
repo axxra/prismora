@@ -6,7 +6,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCodeBlock } from '@prismora/elements/code-block';
 import { createComponent } from '../create-component';
 
-/** Code snippet with syntax colours, a copy button and optional line numbers. — `<pm-code-block>` */
+/** Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well — `<pm-code-block>` */
 export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The code to show. When not set, the element's text content is used. */
   code?: string;
@@ -16,7 +16,7 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   label?: string;
   /** Number each line. */
   lineNumbers?: boolean;
-  /** Wrap long lines instead of scrolling sideways. */
+  /** Wrap long lines instead of scrolling sideways. The Wrap button in the bar turns it on and off. */
   wrap?: boolean;
   /** Collapse snippets longer than this many lines behind a "Show all" button. */
   maxLines?: number;
@@ -26,9 +26,13 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
   surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+  /** Corner radius override for this component (and its descendants). */
   radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+  /** Spacing density override for this component (and its descendants). */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Motion override for this component (and its descendants). */
   motion?: 'none' | 'reduced' | 'full';
+  /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmCopy?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
   children?: React.ReactNode;

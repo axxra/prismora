@@ -91,6 +91,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -102,6 +103,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -113,6 +115,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -127,6 +130,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -209,6 +213,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -220,6 +225,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -231,6 +237,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -245,6 +252,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -369,6 +377,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -380,6 +389,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -391,6 +401,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -405,6 +416,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -449,7 +461,7 @@
           "name": "heading",
           "property": "heading",
           "type": "string",
-          "description": "Title text."
+          "description": "Title above the body."
         },
         {
           "name": "variant",
@@ -460,7 +472,7 @@
             "solid",
             "outline"
           ],
-          "description": "Visual style."
+          "description": "Look: `soft`, `solid` or `outline`."
         },
         {
           "name": "dismissible",
@@ -473,6 +485,13 @@
           "property": "live",
           "type": "boolean",
           "description": "Announce the alert to screen readers when it appears (role=\"alert\")."
+        },
+        {
+          "name": "dismiss-label",
+          "property": "dismissLabel",
+          "type": "string",
+          "default": "Dismiss",
+          "description": "Accessible name of the close button (default \"Dismiss\")."
         },
         {
           "name": "tone",
@@ -515,6 +534,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -526,6 +546,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -537,6 +558,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -551,6 +573,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -659,6 +682,89 @@
           "property": "detailOpen",
           "type": "boolean",
           "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -811,6 +917,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -822,6 +929,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -833,6 +941,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -847,6 +956,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1000,6 +1110,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1011,6 +1122,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1022,6 +1134,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1036,6 +1149,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1120,6 +1234,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1131,6 +1246,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1142,6 +1258,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1156,6 +1273,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1250,6 +1368,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1261,6 +1380,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1272,6 +1392,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1286,6 +1407,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1377,6 +1499,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1388,6 +1511,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1399,6 +1523,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1413,6 +1538,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1512,6 +1638,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1523,6 +1650,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1534,6 +1662,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1548,6 +1677,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1647,6 +1777,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1658,6 +1789,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1669,6 +1801,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1683,6 +1816,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1760,6 +1894,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1771,6 +1906,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1782,6 +1918,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1796,6 +1933,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -1979,6 +2117,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -1990,6 +2129,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2001,6 +2141,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2015,6 +2156,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2098,6 +2240,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2109,6 +2252,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2120,6 +2264,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2134,6 +2279,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2157,6 +2303,18 @@
       "description": "Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year.\n\nSingle date or `range` selection, `months=\"2\"` side by side, min/max, disabled dates, locale-aware week start and\nnames. Keys: arrows move by day/week, PgUp/PgDn month (+Shift year), Home/End week edges, Enter/Space select; in\nmonth/year views arrows move, Enter picks, Esc goes back.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "prev-label",
+          "property": "prevLabel",
+          "type": "string",
+          "description": "Name of the previous-month button (default \"Previous month\"), for another language."
+        },
+        {
+          "name": "next-label",
+          "property": "nextLabel",
+          "type": "string",
+          "description": "Name of the next-month button (default \"Next month\")."
+        },
         {
           "name": "value",
           "property": "value",
@@ -2255,6 +2413,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2266,6 +2425,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2277,6 +2437,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2291,6 +2452,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2393,6 +2555,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2404,6 +2567,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2415,6 +2579,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2429,6 +2594,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2490,9 +2656,21 @@
       "tag": "pm-carousel",
       "className": "PmCarousel",
       "module": "@prismora/elements/carousel",
-      "description": "Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).\nOptional autoplay pauses on hover/focus, offers a pause button (WCAG 2.2.2) and is off with reduced motion.",
+      "description": "Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).\n\nOptional autoplay (`autoplay=\"5000\"`) moves on every so many milliseconds. It waits while the pointer is over the\ncarousel, while it is off screen and while the tab is hidden; it stops for good once keyboard focus moves into it\n(until Play is pressed); and it is off with reduced motion. The Play / Pause button (WCAG 2.2.2) shows whenever\nautoplay can run; `paused`, `play()` and `stop()` drive it from code.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "prev-label",
+          "property": "prevLabel",
+          "type": "string",
+          "description": "Name of the previous button (default \"Previous slide\"), for another language."
+        },
+        {
+          "name": "next-label",
+          "property": "nextLabel",
+          "type": "string",
+          "description": "Name of the next button (default \"Next slide\")."
+        },
         {
           "name": "label",
           "property": "label",
@@ -2525,7 +2703,7 @@
           "property": "autoplay",
           "type": "number",
           "default": "0",
-          "description": "Autoplay interval in ms (0 = off)."
+          "description": "Autoplay interval in ms (0 = off; at least 1500)."
         },
         {
           "name": "hide-controls",
@@ -2540,6 +2718,25 @@
           "type": "boolean",
           "default": "false",
           "description": "Hide the slide position dots."
+        },
+        {
+          "name": "paused",
+          "property": "paused",
+          "type": "boolean",
+          "default": "false",
+          "description": "Autoplay is stopped (by the Play / Pause button, keyboard focus, or code)."
+        },
+        {
+          "name": "pause-label",
+          "property": "pauseLabel",
+          "type": "string",
+          "description": "Name of the button while slides play (default \"Pause slides\")."
+        },
+        {
+          "name": "play-label",
+          "property": "playLabel",
+          "type": "string",
+          "description": "Name of the button while paused (default \"Play slides\")."
         },
         {
           "name": "tone",
@@ -2582,6 +2779,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2593,6 +2791,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2604,6 +2803,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2618,6 +2818,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2627,6 +2828,11 @@
           "name": "pm-change",
           "description": "Active slide changed.",
           "detail": "{ index: number }"
+        },
+        {
+          "name": "pm-toggle",
+          "description": "Autoplay was paused or resumed (`paused`).",
+          "detail": "{ paused: boolean }"
         }
       ],
       "slots": [
@@ -2637,6 +2843,8 @@
       ],
       "parts": [],
       "methods": [
+        "play",
+        "stop",
         "goTo",
         "next",
         "prev"
@@ -2679,14 +2887,14 @@
           "property": "label",
           "type": "string",
           "default": "Choose",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "placeholder",
           "property": "placeholder",
           "type": "string",
           "default": "Select…",
-          "description": "Hint text shown while empty (not a replacement for `label`)."
+          "description": "Shown while nothing is chosen."
         },
         {
           "name": "hint",
@@ -2709,21 +2917,21 @@
             "md",
             "lg"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Field size."
         },
         {
           "name": "required",
           "property": "required",
           "type": "boolean",
           "default": "false",
-          "description": "The form cannot be submitted until this has a value."
+          "description": "The form cannot be submitted until a value is chosen."
         },
         {
           "name": "disabled",
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "any-level",
@@ -2738,6 +2946,20 @@
           "type": "string",
           "default": " / ",
           "description": "Text between the levels in the field (default \" / \")."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -2780,6 +3002,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2791,6 +3014,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2802,6 +3026,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2816,6 +3041,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -2830,7 +3056,10 @@
       "slots": [],
       "parts": [],
       "methods": [
-        "clear"
+        "clear",
+        "checkValidity",
+        "reportValidity",
+        "validate"
       ],
       "types": [
         "CascaderOption",
@@ -2969,6 +3198,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2980,6 +3210,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -2991,6 +3222,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3005,6 +3237,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -3079,6 +3312,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3090,6 +3324,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3101,6 +3336,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3115,6 +3351,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -3233,6 +3470,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3244,6 +3482,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3255,6 +3494,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3269,6 +3509,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -3429,6 +3670,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3440,6 +3682,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3451,6 +3694,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3465,6 +3709,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -3647,6 +3892,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3658,6 +3904,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3669,6 +3916,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3683,15 +3931,21 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
-      "properties": [],
+      "properties": [
+        {
+          "name": "values",
+          "description": "The chosen values as a list (`value` split at the commas). Setting it sets `value`."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed. `detail.value` is the chosen values joined with commas.",
-          "detail": "{ value: string }"
+          "description": "The selection changed. `detail.values` lists the chosen values; `detail.value` joins them with commas.",
+          "detail": "{ value: string; values: string[] }"
         }
       ],
       "slots": [],
@@ -3752,7 +4006,7 @@
       "tag": "pm-code-block",
       "className": "PmCodeBlock",
       "module": "@prismora/elements/code-block",
-      "description": "Code snippet with syntax colours, a copy button and optional line numbers.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.",
+      "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, like the code on prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3793,7 +4047,7 @@
           "property": "wrap",
           "type": "boolean",
           "default": "false",
-          "description": "Wrap long lines instead of scrolling sideways."
+          "description": "Wrap long lines instead of scrolling sideways. The Wrap button in the bar turns it on and off."
         },
         {
           "name": "max-lines",
@@ -3849,6 +4103,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3860,6 +4115,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3871,6 +4127,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -3885,6 +4142,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -3923,7 +4181,7 @@
           "property": "open",
           "type": "boolean",
           "default": "false",
-          "description": "Open."
+          "description": "Open. Setting it opens or closes it (without `pm-toggle`)."
         },
         {
           "name": "heading",
@@ -3997,6 +4255,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4008,6 +4267,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4019,6 +4279,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4033,6 +4294,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -4042,6 +4304,16 @@
           "name": "pm-toggle",
           "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
           "detail": "{ open: boolean }"
+        },
+        {
+          "name": "pm-open",
+          "description": "Opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "Closed.",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -4114,6 +4386,13 @@
           "property": "placeholder",
           "type": "string",
           "description": "Hint text shown while empty (not a replacement for `label`)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The popup is open. Setting it opens or closes it."
         },
         {
           "name": "name",
@@ -4228,6 +4507,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4239,6 +4519,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4250,6 +4531,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4264,11 +4546,22 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
       "properties": [],
       "events": [
+        {
+          "name": "pm-open",
+          "description": "The popup opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The popup closed.",
+          "detail": "void"
+        },
         {
           "name": "pm-input",
           "description": "On every value change while editing.",
@@ -4283,7 +4576,9 @@
       "slots": [],
       "parts": [],
       "methods": [
-        "open",
+        "show",
+        "hide",
+        "toggle",
         "close",
         "checkValidity",
         "reportValidity",
@@ -4292,7 +4587,7 @@
       ],
       "types": [
         "Hsva",
-        "PmFormControlEvents"
+        "PmColorPickerEvents"
       ],
       "examples": []
     },
@@ -4300,7 +4595,7 @@
       "tag": "pm-combobox",
       "className": "PmCombobox",
       "module": "@prismora/elements/combobox",
-      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.",
+      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.",
       "formAssociated": true,
       "attributes": [
         {
@@ -4519,6 +4814,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4530,6 +4826,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4541,6 +4838,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4555,6 +4853,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -4565,7 +4864,7 @@
         },
         {
           "name": "values",
-          "description": "Selected values with `multiple`."
+          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas)."
         },
         {
           "name": "loader",
@@ -4600,7 +4899,7 @@
         {
           "name": "pm-change",
           "description": "When the value is committed.",
-          "detail": "{ value: string; values?: string[] }"
+          "detail": "{ value: string; values: string[] }"
         }
       ],
       "slots": [],
@@ -4759,6 +5058,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4770,6 +5070,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4781,6 +5082,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4795,6 +5097,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -4988,6 +5291,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -4999,6 +5303,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5010,6 +5315,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5024,6 +5330,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -5157,6 +5464,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5168,6 +5476,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5179,6 +5488,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5193,6 +5503,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -5256,10 +5567,98 @@
           "property": "disabled",
           "type": "boolean",
           "description": "Use the browser's own context menu instead."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
       "events": [
+        {
+          "name": "pm-close",
+          "description": "The menu it opened closed.",
+          "detail": "void"
+        },
         {
           "name": "pm-open",
           "description": "The menu opened.",
@@ -5274,7 +5673,8 @@
       ],
       "parts": [],
       "methods": [
-        "openAt"
+        "openAt",
+        "hide"
       ],
       "types": [
         "PmContextMenuEvents"
@@ -5409,6 +5809,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5420,6 +5821,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5431,6 +5833,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5445,6 +5848,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -5590,6 +5994,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5601,6 +6006,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5612,6 +6018,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5626,6 +6033,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -5738,6 +6146,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5749,6 +6158,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5760,6 +6170,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -5774,6 +6185,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -5983,7 +6395,7 @@
           "name": "max-height",
           "property": "maxHeight",
           "type": "string",
-          "description": "Scroll inside the table past this height, e.g. \"28rem\" (sticky header and footer)."
+          "description": "Scroll inside the table past this height, e.g. \"28rem\" (sticky header and footer). Rows that would overflow it by\nless than a wheel notch are shown whole instead (a sliver of inner scroll catches the wheel); not in the narrow\ncard layout, where cards flow with the page."
         },
         {
           "name": "persist",
@@ -6064,6 +6476,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6075,6 +6488,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6086,6 +6500,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6100,6 +6515,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -6130,6 +6546,14 @@
         {
           "name": "mapRow",
           "description": "Turn one server row into the row object the columns read."
+        },
+        {
+          "name": "sort",
+          "description": "First sort level (kept for single-sort code)."
+        },
+        {
+          "name": "state",
+          "description": "The user's current view; assign a saved one to restore it."
         }
       ],
       "events": [
@@ -6172,6 +6596,11 @@
           "name": "pm-state-change",
           "description": "Column layout, sort or filters changed.",
           "detail": "DataTableState"
+        },
+        {
+          "name": "pm-column-resize",
+          "description": "A column was resized by its handle (`key`, `width` in px), to save it.",
+          "detail": "{ key: string; width: number | undefined }"
         },
         {
           "name": "pm-load",
@@ -6293,6 +6722,33 @@
           "description": "Hide the Today / Clear footer."
         },
         {
+          "name": "today-label",
+          "property": "todayLabel",
+          "type": "string",
+          "description": "Text of the footer's Today button (default \"Today\", or \"Go to today\" with `range`)."
+        },
+        {
+          "name": "clear-label",
+          "property": "clearLabel",
+          "type": "string",
+          "default": "Clear",
+          "description": "Text of the footer's Clear button (default \"Clear\")."
+        },
+        {
+          "name": "presets-label",
+          "property": "presetsLabel",
+          "type": "string",
+          "default": "Quick picks",
+          "description": "Accessible name of the list of `presets` (default \"Quick picks\")."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The popup is open. Setting it opens or closes it."
+        },
+        {
           "name": "name",
           "property": "name",
           "type": "string",
@@ -6405,6 +6861,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6416,6 +6873,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6427,6 +6885,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6441,6 +6900,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -6451,6 +6911,16 @@
       ],
       "events": [
         {
+          "name": "pm-open",
+          "description": "The popup opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The popup closed.",
+          "detail": "void"
+        },
+        {
           "name": "pm-change",
           "description": "When the value is committed.",
           "detail": "{ value: string }"
@@ -6459,7 +6929,9 @@
       "slots": [],
       "parts": [],
       "methods": [
-        "open",
+        "show",
+        "hide",
+        "toggle",
         "close",
         "checkValidity",
         "reportValidity",
@@ -6525,6 +6997,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6536,6 +7009,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6547,6 +7021,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6561,6 +7036,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -6657,6 +7133,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6668,6 +7145,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6679,6 +7157,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6693,6 +7172,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -6713,14 +7193,14 @@
       "tag": "pm-dialog",
       "className": "PmDialog",
       "module": "@prismora/elements/dialog",
-      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.",
+      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.",
       "formAssociated": false,
       "attributes": [
         {
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`.",
+          "description": "Native mobile patterns on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
         },
         {
@@ -6728,19 +7208,19 @@
           "property": "open",
           "type": "boolean",
           "default": "false",
-          "description": "Whether it is open. Set to open or close it; changes when the user opens or closes it."
+          "description": "Open. Setting it opens or closes it (without `pm-request-close`)."
         },
         {
           "name": "heading",
           "property": "heading",
           "type": "string",
-          "description": "Title text."
+          "description": "Title in the header; it names the dialog."
         },
         {
           "name": "description",
           "property": "description",
           "type": "string",
-          "description": "Supporting text under the title."
+          "description": "Text under the title; it describes the dialog."
         },
         {
           "name": "size",
@@ -6752,7 +7232,7 @@
             "lg",
             "full"
           ],
-          "description": "Size: sm, md, lg or full (md when not set)."
+          "description": "Width: `sm`, `md` (default), `lg` or `full`."
         },
         {
           "name": "dismiss",
@@ -6775,7 +7255,14 @@
             "center",
             "fullscreen"
           ],
-          "description": "Layout on phones when native mobile is on."
+          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`."
+        },
+        {
+          "name": "close-label",
+          "property": "closeLabel",
+          "type": "string",
+          "default": "Close",
+          "description": "Accessible name of the close button (default \"Close\")."
         },
         {
           "name": "tone",
@@ -6818,6 +7305,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6829,6 +7317,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6840,6 +7329,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6854,6 +7344,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -6868,6 +7359,11 @@
           "name": "pm-close",
           "description": "Closed.",
           "detail": "{ returnValue: string }"
+        },
+        {
+          "name": "pm-request-close",
+          "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
+          "detail": "{ reason: CloseReason }"
         }
       ],
       "slots": [
@@ -6904,9 +7400,12 @@
       ],
       "methods": [
         "show",
+        "hide",
+        "toggle",
         "close"
       ],
       "types": [
+        "CloseReason",
         "PmDialogEvents"
       ],
       "examples": []
@@ -6970,6 +7469,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6981,6 +7481,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -6992,6 +7493,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7006,6 +7508,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -7031,22 +7534,22 @@
       "attributes": [
         {
           "name": "side",
-          "property": "placement",
+          "property": "side",
           "type": "enum",
           "values": [
             "start",
             "end",
-            "bottom",
-            "top"
+            "top",
+            "bottom"
           ],
           "default": "end",
-          "description": "Edge the drawer slides in from: start, end (default) or bottom (a bottom sheet)."
+          "description": "Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet)."
         },
         {
           "name": "mobile",
           "property": "mobile",
           "type": "boolean",
-          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`.",
+          "description": "Native mobile patterns on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
         },
         {
@@ -7054,19 +7557,19 @@
           "property": "open",
           "type": "boolean",
           "default": "false",
-          "description": "Whether it is open. Set to open or close it; changes when the user opens or closes it."
+          "description": "Open. Setting it opens or closes it (without `pm-request-close`)."
         },
         {
           "name": "heading",
           "property": "heading",
           "type": "string",
-          "description": "Title text."
+          "description": "Title in the header; it names the dialog."
         },
         {
           "name": "description",
           "property": "description",
           "type": "string",
-          "description": "Supporting text under the title."
+          "description": "Text under the title; it describes the dialog."
         },
         {
           "name": "size",
@@ -7078,7 +7581,7 @@
             "lg",
             "full"
           ],
-          "description": "Size: sm, md, lg or full (md when not set)."
+          "description": "Width: `sm`, `md` (default), `lg` or `full`."
         },
         {
           "name": "dismiss",
@@ -7101,7 +7604,14 @@
             "center",
             "fullscreen"
           ],
-          "description": "Layout on phones when native mobile is on."
+          "description": "Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`."
+        },
+        {
+          "name": "close-label",
+          "property": "closeLabel",
+          "type": "string",
+          "default": "Close",
+          "description": "Accessible name of the close button (default \"Close\")."
         },
         {
           "name": "tone",
@@ -7144,6 +7654,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7155,6 +7666,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7166,6 +7678,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7180,6 +7693,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -7194,6 +7708,11 @@
           "name": "pm-close",
           "description": "Closed.",
           "detail": "{ returnValue: string }"
+        },
+        {
+          "name": "pm-request-close",
+          "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
+          "detail": "{ reason: CloseReason }"
         }
       ],
       "slots": [
@@ -7230,6 +7749,8 @@
       ],
       "methods": [
         "show",
+        "hide",
+        "toggle",
         "close"
       ],
       "types": [
@@ -7309,6 +7830,89 @@
           "property": "name",
           "type": "string",
           "description": "Form field name."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -7415,6 +8019,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7426,6 +8031,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7437,6 +8043,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7451,6 +8058,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -7508,7 +8116,7 @@
           "property": "open",
           "type": "boolean",
           "default": "false",
-          "description": "The speed dial is open."
+          "description": "The speed dial is open. Setting it opens or closes it."
         },
         {
           "name": "position",
@@ -7536,7 +8144,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: sm or md (md when not set)."
+          "description": "Size of the main button: `sm` or `md` (default)."
         },
         {
           "name": "variant",
@@ -7590,6 +8198,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7601,6 +8210,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7612,6 +8222,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7626,6 +8237,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -7633,8 +8245,18 @@
       "events": [
         {
           "name": "pm-toggle",
-          "description": "The speed dial opened or closed.",
+          "description": "The speed dial opened or closed by the user. `detail.open` is the new state.",
           "detail": "{ open: boolean }"
+        },
+        {
+          "name": "pm-open",
+          "description": "The speed dial opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The speed dial closed.",
+          "detail": "void"
         }
       ],
       "slots": [
@@ -7658,6 +8280,9 @@
         }
       ],
       "methods": [
+        "show",
+        "hide",
+        "toggle",
         "close"
       ],
       "types": [
@@ -7676,19 +8301,19 @@
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: the files are submitted under it (default \"files\")."
         },
         {
           "name": "label",
           "property": "label",
           "type": "string",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "hint",
           "property": "hint",
           "type": "string",
-          "description": "Help text under the field, linked to it for screen readers."
+          "description": "Help text under the drop zone, linked to it for screen readers."
         },
         {
           "name": "error",
@@ -7707,7 +8332,7 @@
           "property": "multiple",
           "type": "boolean",
           "default": "false",
-          "description": "Allow more than one value."
+          "description": "Accept more than one file."
         },
         {
           "name": "max-size",
@@ -7726,14 +8351,14 @@
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "required",
           "property": "required",
           "type": "boolean",
           "default": "false",
-          "description": "The form cannot be submitted until this has a value."
+          "description": "The form cannot be submitted until a file is chosen."
         },
         {
           "name": "capture",
@@ -7744,6 +8369,20 @@
             "environment"
           ],
           "description": "Phones: open the camera directly (`user` front, `environment` back)."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -7786,6 +8425,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7797,6 +8437,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7808,6 +8449,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -7822,6 +8464,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -7854,7 +8497,10 @@
         "setProgress",
         "setStatus",
         "addFiles",
-        "removeFile"
+        "removeFile",
+        "checkValidity",
+        "reportValidity",
+        "validate"
       ],
       "types": [
         "PmFileUploadEvents"
@@ -8008,6 +8654,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8019,6 +8666,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8030,6 +8678,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8044,6 +8693,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -8134,6 +8784,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8145,6 +8796,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8156,6 +8808,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8170,6 +8823,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -8304,6 +8958,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8315,6 +8970,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8326,6 +8982,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8340,6 +8997,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -8498,6 +9156,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8509,6 +9168,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8520,6 +9180,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8534,6 +9195,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -8603,6 +9265,20 @@
           "description": "Longest allowed value, in characters."
         },
         {
+          "name": "save-label",
+          "property": "saveLabel",
+          "type": "string",
+          "default": "Save",
+          "description": "Accessible name of the save (tick) button."
+        },
+        {
+          "name": "cancel-label",
+          "property": "cancelLabel",
+          "type": "string",
+          "default": "Cancel",
+          "description": "Accessible name of the cancel (cross) button."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -8643,6 +9319,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8654,6 +9331,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8665,6 +9343,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8679,6 +9358,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -8943,6 +9623,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8954,6 +9635,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8965,6 +9647,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -8979,6 +9662,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9127,6 +9811,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9138,6 +9823,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9149,6 +9835,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9163,6 +9850,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9269,6 +9957,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9280,6 +9969,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9291,6 +9981,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9305,6 +9996,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9389,6 +10081,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9400,6 +10093,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9411,6 +10105,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9425,6 +10120,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9558,6 +10254,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9569,6 +10266,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9580,6 +10278,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9594,6 +10293,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9752,6 +10452,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9763,6 +10464,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9774,6 +10476,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -9788,6 +10491,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -9830,6 +10534,89 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out).",
           "inherited": true
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -9865,6 +10652,89 @@
           "property": "label",
           "type": "string",
           "description": "Accessible name of the bar."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -10002,6 +10872,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10013,6 +10884,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10024,6 +10896,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10038,6 +10911,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -10165,6 +11039,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10176,6 +11051,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10187,6 +11063,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10201,6 +11078,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -10276,6 +11154,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10287,6 +11166,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10298,6 +11178,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10312,6 +11193,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -10443,6 +11325,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10454,6 +11337,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10465,6 +11349,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10479,6 +11364,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -10521,6 +11407,18 @@
       "description": "Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively.",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "decrease-label",
+          "property": "decreaseLabel",
+          "type": "string",
+          "description": "Name of the minus button (default \"Decrease\"), for another language."
+        },
+        {
+          "name": "increase-label",
+          "property": "increaseLabel",
+          "type": "string",
+          "description": "Name of the plus button (default \"Increase\")."
+        },
         {
           "name": "min",
           "property": "min",
@@ -10666,6 +11564,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10677,6 +11576,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10688,6 +11588,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10702,10 +11603,15 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
-      "properties": [],
+      "properties": [
+        {
+          "name": "valueAsNumber"
+        }
+      ],
       "events": [
         {
           "name": "pm-input",
@@ -10744,6 +11650,18 @@
       "description": "Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "prev-label",
+          "property": "prevLabel",
+          "type": "string",
+          "description": "Text of the previous button (default \"Previous\"; its name is \"Previous page\"), for another language."
+        },
+        {
+          "name": "next-label",
+          "property": "nextLabel",
+          "type": "string",
+          "description": "Text of the next button (default \"Next\"; its name is \"Next page\")."
+        },
         {
           "name": "page",
           "property": "page",
@@ -10867,6 +11785,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10878,6 +11797,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10889,6 +11809,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -10903,6 +11824,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -11074,6 +11996,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11085,6 +12008,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11096,6 +12020,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11110,6 +12035,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -11299,6 +12225,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11310,6 +12237,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11321,6 +12249,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11335,6 +12264,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -11413,6 +12343,89 @@
             "manual"
           ],
           "description": "Light-dismiss behaviour (default auto)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -11530,6 +12543,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11541,6 +12555,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11552,6 +12567,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11566,6 +12582,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -11653,6 +12670,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11664,6 +12682,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11675,6 +12694,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11689,6 +12709,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -11808,6 +12829,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11819,6 +12841,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11830,6 +12853,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -11844,6 +12868,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12044,6 +13069,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12055,6 +13081,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12066,6 +13093,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12080,6 +13108,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12122,40 +13151,40 @@
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: both numbers are submitted under it."
         },
         {
           "name": "label",
           "property": "label",
           "type": "string",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "hint",
           "property": "hint",
           "type": "string",
-          "description": "Help text under the field, linked to it for screen readers."
+          "description": "Help text under the slider, linked to it for screen readers."
         },
         {
           "name": "min",
           "property": "min",
           "type": "number",
           "default": "0",
-          "description": "Lowest allowed value."
+          "description": "Lowest value."
         },
         {
           "name": "max",
           "property": "max",
           "type": "number",
           "default": "100",
-          "description": "Highest allowed value."
+          "description": "Highest value."
         },
         {
           "name": "step",
           "property": "step",
           "type": "number",
           "default": "1",
-          "description": "Increment between allowed values."
+          "description": "Distance between allowed values."
         },
         {
           "name": "min-gap",
@@ -12169,14 +13198,14 @@
           "property": "showValue",
           "type": "boolean",
           "default": "false",
-          "description": "Show the current value next to the control."
+          "description": "Show the chosen range as text next to the label."
         },
         {
           "name": "disabled",
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "unit",
@@ -12200,6 +13229,20 @@
             "lg"
           ],
           "description": "Thumb and track size."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -12242,6 +13285,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12253,6 +13297,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12264,6 +13309,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12278,6 +13324,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12296,7 +13343,11 @@
       ],
       "slots": [],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate"
+      ],
       "types": [
         "PmRangeSliderEvents"
       ],
@@ -12314,14 +13365,14 @@
           "property": "value",
           "type": "number",
           "default": "0",
-          "description": "Current value."
+          "description": "Number of stars chosen (0 = none)."
         },
         {
           "name": "max",
           "property": "max",
           "type": "number",
           "default": "5",
-          "description": "Highest allowed value."
+          "description": "Number of stars shown."
         },
         {
           "name": "name",
@@ -12334,7 +13385,7 @@
           "property": "label",
           "type": "string",
           "default": "Rating",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Accessible name of the stars (not shown on screen)."
         },
         {
           "name": "size",
@@ -12345,21 +13396,21 @@
             "md",
             "lg"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Star size."
         },
         {
           "name": "readonly",
           "property": "readonly",
           "type": "boolean",
           "default": "false",
-          "description": "Focusable and submitted, but not editable."
+          "description": "Show the rating as a picture (not a control); the value is still submitted."
         },
         {
           "name": "disabled",
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "clearable",
@@ -12428,6 +13479,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12439,6 +13491,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12450,6 +13503,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12464,6 +13518,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12477,7 +13532,11 @@
       ],
       "slots": [],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate"
+      ],
       "types": [
         "PmRatingEvents"
       ],
@@ -12590,6 +13649,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12601,6 +13661,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12612,6 +13673,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12626,6 +13688,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12727,6 +13790,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12738,6 +13802,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12749,6 +13814,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12763,6 +13829,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -12924,6 +13991,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12935,6 +14003,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12946,6 +14015,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -12960,6 +14030,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -13078,6 +14149,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13089,6 +14161,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13100,6 +14173,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13114,6 +14188,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -13162,7 +14237,7 @@
           "name": "value",
           "property": "value",
           "type": "string",
-          "description": "Current value."
+          "description": "Value of the chosen segment (the first enabled one when unset)."
         },
         {
           "name": "name",
@@ -13185,7 +14260,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Control size."
         },
         {
           "name": "full",
@@ -13199,7 +14274,14 @@
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -13242,6 +14324,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13253,6 +14336,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13264,6 +14348,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13278,6 +14363,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -13296,7 +14382,11 @@
         }
       ],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate"
+      ],
       "types": [
         "PmSegmentedEvents"
       ],
@@ -13471,6 +14561,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13482,6 +14573,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13493,6 +14585,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13507,6 +14600,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -13668,6 +14762,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13679,6 +14774,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13690,6 +14786,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13704,6 +14801,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -13747,13 +14845,13 @@
           "property": "label",
           "type": "string",
           "default": "Signature",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: the PNG data URL is submitted under it."
         },
         {
           "name": "hint",
@@ -13779,7 +14877,7 @@
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "height",
@@ -13800,6 +14898,20 @@
           "type": "string",
           "default": "Clear",
           "description": "Text of the clear button."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -13842,6 +14954,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13853,6 +14966,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13864,6 +14978,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13878,10 +14993,16 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
-      "properties": [],
+      "properties": [
+        {
+          "name": "strokes",
+          "description": "The strokes, as lists of points in CSS pixels (store these to redraw at any size)."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
@@ -13893,7 +15014,10 @@
       "parts": [],
       "methods": [
         "clear",
-        "toDataURL"
+        "toDataURL",
+        "checkValidity",
+        "reportValidity",
+        "validate"
       ],
       "types": [
         "PmSignatureEvents"
@@ -13978,6 +15102,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -13989,6 +15114,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14000,6 +15126,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14014,6 +15141,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14192,6 +15320,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14203,6 +15332,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14214,6 +15344,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14228,6 +15359,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14371,6 +15503,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14382,6 +15515,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14393,6 +15527,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14407,6 +15542,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14484,6 +15620,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14495,6 +15632,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14506,6 +15644,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14520,6 +15659,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14624,6 +15764,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14635,6 +15776,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14646,6 +15788,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14660,6 +15803,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14794,6 +15938,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14805,6 +15950,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14816,6 +15962,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14830,6 +15977,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -14922,6 +16070,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14933,6 +16082,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14944,6 +16094,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -14958,6 +16109,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -15064,6 +16216,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15075,6 +16228,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15086,6 +16240,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15100,6 +16255,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -15198,6 +16354,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15209,6 +16366,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15220,6 +16378,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15234,6 +16393,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -15392,6 +16552,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15403,6 +16564,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15414,6 +16576,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15428,6 +16591,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -15675,6 +16839,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15686,6 +16851,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15697,6 +16863,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15711,6 +16878,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -15833,6 +17001,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15844,6 +17013,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15855,6 +17025,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -15869,6 +17040,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16006,6 +17178,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16017,6 +17190,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16028,6 +17202,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16042,6 +17217,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16237,6 +17413,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16248,6 +17425,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16259,6 +17437,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16273,6 +17452,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16303,6 +17483,128 @@
       "examples": []
     },
     {
+      "tag": "pm-theme-settings",
+      "className": "PmThemeSettings",
+      "module": "@prismora/elements/theme-settings",
+      "description": "Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion\nand theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "themes",
+          "property": "themes",
+          "type": "string",
+          "description": "Theme names to offer (comma separated), besides the default one. Without it there is no theme choice."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "controller",
+          "description": "A `ThemeController` to drive instead of the attributes and storage."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "A setting changed (`key`, and `value`, or null for the default).",
+          "detail": "{ key: Key; value: string | null }"
+        }
+      ],
+      "slots": [],
+      "parts": [],
+      "methods": [
+        "set",
+        "reset"
+      ],
+      "types": [
+        "ThemeSettingsController",
+        "PmThemeSettingsEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-theme-switch",
       "className": "PmThemeSwitch",
       "module": "@prismora/elements/theme-switch",
@@ -16327,7 +17629,7 @@
             "sm",
             "md"
           ],
-          "description": "Size: sm or md (md when not set)."
+          "description": "sm or md (default): the height of a button of the same size, in both variants."
         },
         {
           "name": "label",
@@ -16382,6 +17684,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16393,6 +17696,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16404,6 +17708,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16418,6 +17723,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16497,6 +17803,13 @@
           "property": "placeholder",
           "type": "string",
           "description": "Hint text shown while empty (not a replacement for `label`)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The popup is open. Setting it opens or closes it."
         },
         {
           "name": "name",
@@ -16611,6 +17924,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16622,6 +17936,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16633,6 +17948,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16647,11 +17963,22 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
       "properties": [],
       "events": [
+        {
+          "name": "pm-open",
+          "description": "The popup opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The popup closed.",
+          "detail": "void"
+        },
         {
           "name": "pm-change",
           "description": "When the value is committed.",
@@ -16661,7 +17988,9 @@
       "slots": [],
       "parts": [],
       "methods": [
-        "open",
+        "show",
+        "hide",
+        "toggle",
         "close",
         "checkValidity",
         "reportValidity",
@@ -16727,6 +18056,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16738,6 +18068,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16749,6 +18080,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16763,6 +18095,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16851,6 +18184,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16862,6 +18196,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16873,6 +18208,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -16887,6 +18223,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -16945,6 +18282,89 @@
           "property": "keepPosition",
           "type": "boolean",
           "description": "Keep `position` on phones instead of centring."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -17054,6 +18474,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17065,6 +18486,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17076,6 +18498,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17090,6 +18513,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -17119,7 +18543,7 @@
       "tag": "pm-toggle-group",
       "className": "PmToggleGroup",
       "module": "@prismora/elements/toggle-group",
-      "description": "Toggle button group (text formatting, filters, view options).\n\nSingle selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'\nvalues, comma-separated with `multiple`. Arrow keys move between toggles (roving tabindex), Space/Enter toggles.\nForm-associated.",
+      "description": "Toggle button group (text formatting, filters, view options).\n\nSingle selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'\nvalues, comma-separated with `multiple` (`values` is the same as a list). Arrow keys move between toggles (roving tabindex), Space/Enter toggles.\nForm-associated.",
       "formAssociated": true,
       "attributes": [
         {
@@ -17145,27 +18569,27 @@
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: the value is submitted under it (one entry per pressed toggle with `multiple`)."
         },
         {
           "name": "label",
           "property": "label",
           "type": "string",
-          "description": "Accessible name of the group."
+          "description": "Accessible name of the group (not shown on screen)."
         },
         {
           "name": "multiple",
           "property": "multiple",
           "type": "boolean",
           "default": "false",
-          "description": "Allow more than one value."
+          "description": "Allow several toggles to be pressed at once."
         },
         {
           "name": "required",
           "property": "required",
           "type": "boolean",
           "default": "false",
-          "description": "Single mode: keep one toggle pressed (cannot clear)."
+          "description": "At least one toggle must be pressed: the form cannot be submitted while none is. In single mode the pressed\ntoggle also cannot be clicked off (another one can still be chosen)."
         },
         {
           "name": "size",
@@ -17176,7 +18600,7 @@
             "md",
             "lg"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Toggle size."
         },
         {
           "name": "variant",
@@ -17187,7 +18611,7 @@
             "ghost",
             "soft"
           ],
-          "description": "Visual style."
+          "description": "Look of the toggles."
         },
         {
           "name": "orientation",
@@ -17197,14 +18621,21 @@
             "horizontal",
             "vertical"
           ],
-          "description": "Layout and arrow-key direction: horizontal or vertical."
+          "description": "Lay the toggles out in a row (default) or a column."
         },
         {
           "name": "disabled",
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -17247,6 +18678,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17258,6 +18690,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17269,6 +18702,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17283,10 +18717,16 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
-      "properties": [],
+      "properties": [
+        {
+          "name": "values",
+          "description": "The pressed values as a list (`value` split at the commas). Setting it sets `value`."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
@@ -17301,7 +18741,11 @@
         }
       ],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate"
+      ],
       "types": [
         "PmToggleGroupEvents",
         "PmToggleEvents"
@@ -17330,6 +18774,89 @@
             "vertical"
           ],
           "description": "Arrow-key direction and layout."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -17357,6 +18884,89 @@
           "property": "for",
           "type": "string",
           "description": "id of the trigger element."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -17391,6 +19001,89 @@
           "property": "label",
           "type": "string",
           "description": "Accessible name of the tour (default \"Tour\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
         }
       ],
       "properties": [],
@@ -17430,7 +19123,7 @@
       "tag": "pm-transfer",
       "className": "PmTransfer",
       "module": "@prismora/elements/transfer",
-      "description": "Transfer list: move items between \"available\" and \"selected\" (assign permissions, pick table columns).\n\nTick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space\nticks, Enter moves the ticked items across, Ctrl+A ticks all. Form-associated: submits one entry per selected item.",
+      "description": "Transfer list: move items between \"available\" and \"selected\" (assign permissions, pick table columns).\n\nTick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space\nticks, Enter moves the ticked items across, Ctrl+A ticks all. `value` is the selected values joined with commas,\n`values` the same as a list. Form-associated: submits one entry per selected item.",
       "formAssociated": true,
       "attributes": [
         {
@@ -17444,23 +19137,21 @@
         {
           "name": "value",
           "property": "value",
-          "type": "json",
-          "tsType": "string[]",
-          "default": "[]",
-          "description": "Values of the selected items, in the order they were added."
+          "type": "string",
+          "description": "The selected values joined with commas, in the order they were added. Also accepts a list or a JSON array\n(`value='[\"a\",\"b\"]'`, as before 0.2.0); use `values` for values that contain commas."
         },
         {
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: one entry per selected item is submitted under it."
         },
         {
           "name": "label",
           "property": "label",
           "type": "string",
           "default": "Items",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "hint",
@@ -17486,7 +19177,7 @@
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "searchable",
@@ -17514,6 +19205,20 @@
           "property": "height",
           "type": "string",
           "description": "Height of the lists: any CSS length (default 14rem)."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -17556,6 +19261,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17567,6 +19273,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17578,6 +19285,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17592,21 +19300,30 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
-      "properties": [],
+      "properties": [
+        {
+          "name": "values",
+          "description": "The selected values as a list, in the order they were added. Setting it sets `value`."
+        }
+      ],
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed.",
-          "detail": "{ value: string[] }"
+          "description": "The selection changed. `detail.value` is `detail.values` joined with commas.",
+          "detail": "{ value: string; values: string[] }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
-        "move"
+        "move",
+        "checkValidity",
+        "reportValidity",
+        "validate"
       ],
       "types": [
         "TransferOption",
@@ -17738,6 +19455,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17749,6 +19467,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17760,6 +19479,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17774,6 +19494,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -17785,6 +19506,10 @@
         {
           "name": "mapItem",
           "description": "Turn one server item into tree item data."
+        },
+        {
+          "name": "values",
+          "description": "Check the leaves with these values (checkbox mode)."
         }
       ],
       "events": [
@@ -17944,6 +19669,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17955,6 +19681,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17966,6 +19693,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -17980,6 +19708,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -18021,9 +19750,15 @@
       "tag": "pm-tree-select",
       "className": "PmTreeSelect",
       "module": "@prismora/elements/tree-select",
-      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.\nForm-associated: submits the value (one entry per ticked item when `multiple`).",
+      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.\n`value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.\nForm-associated: submits the value (one entry per ticked item when `multiple`).",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "values",
+          "property": "values",
+          "type": "string",
+          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas). The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+        },
         {
           "name": "options",
           "property": "options",
@@ -18037,15 +19772,7 @@
           "property": "value",
           "type": "string",
           "default": "",
-          "description": "The chosen value (single choice)."
-        },
-        {
-          "name": "values",
-          "property": "values",
-          "type": "json",
-          "tsType": "string[]",
-          "default": "[]",
-          "description": "The ticked values (with `multiple`): the items without children."
+          "description": "The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas."
         },
         {
           "name": "multiple",
@@ -18058,21 +19785,21 @@
           "name": "name",
           "property": "name",
           "type": "string",
-          "description": "Form field name: the value is submitted under it."
+          "description": "Form field name: the value is submitted under it (one entry per ticked item with `multiple`)."
         },
         {
           "name": "label",
           "property": "label",
           "type": "string",
           "default": "Choose",
-          "description": "Accessible name (and visible label where the component shows one)."
+          "description": "Visible label (use `hide-label` to hide it visually)."
         },
         {
           "name": "placeholder",
           "property": "placeholder",
           "type": "string",
           "default": "Select…",
-          "description": "Hint text shown while empty (not a replacement for `label`)."
+          "description": "Shown while nothing is chosen."
         },
         {
           "name": "hint",
@@ -18095,21 +19822,21 @@
             "md",
             "lg"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Field size."
         },
         {
           "name": "required",
           "property": "required",
           "type": "boolean",
           "default": "false",
-          "description": "The form cannot be submitted until this has a value."
+          "description": "The form cannot be submitted until something is chosen."
         },
         {
           "name": "disabled",
           "property": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Not interactive (and not submitted, for form controls)."
+          "description": "Not interactive and not submitted."
         },
         {
           "name": "searchable",
@@ -18124,6 +19851,20 @@
           "type": "boolean",
           "default": "false",
           "description": "Start with every branch open."
+        },
+        {
+          "name": "hide-label",
+          "property": "hideLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Focusable and submitted, but the user cannot change the value."
         },
         {
           "name": "tone",
@@ -18166,6 +19907,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18177,6 +19919,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18188,6 +19931,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18202,6 +19946,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -18209,13 +19954,17 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "The selection changed. `detail.value` is a string, or an array of strings with `multiple`.",
-          "detail": "{ value: string | string[] }"
+          "description": "The selection changed. `detail.value` is `detail.values` joined with commas.",
+          "detail": "{ value: string; values: string[] }"
         }
       ],
       "slots": [],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "validate"
+      ],
       "types": [
         "TreeOption",
         "PmTreeSelectEvents"
@@ -18326,6 +20075,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18337,6 +20087,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18348,6 +20099,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18362,6 +20114,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],
@@ -18483,6 +20236,7 @@
             "soft",
             "pill"
           ],
+          "description": "Corner radius override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18494,6 +20248,7 @@
             "comfortable",
             "spacious"
           ],
+          "description": "Spacing density override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18505,6 +20260,7 @@
             "reduced",
             "full"
           ],
+          "description": "Motion override for this component (and its descendants).",
           "context": true
         },
         {
@@ -18519,6 +20275,7 @@
             "4",
             "5"
           ],
+          "description": "Shadow depth override for this component (and its descendants).",
           "context": true
         }
       ],

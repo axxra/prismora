@@ -27,6 +27,7 @@
   }
 
   let {  children, onPmAction, ...rest }: Props = $props();
+  const handlePmAction = (e: Event) => { onPmAction?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { headingLevel: 'heading-level' };
   let element: HTMLElement | undefined = $state();
@@ -35,5 +36,5 @@
 </script>
 
 <pm-ai-response bind:this={element} {...out.attrs}
-  onpm-action={(e: Event) => { onPmAction?.(e as CustomEvent); }}
+  onpm-action={handlePmAction}
 >{@render children?.()}</pm-ai-response>

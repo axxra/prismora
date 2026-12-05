@@ -133,7 +133,14 @@ function compileSvelte(p: Pkg, dist: string) {
 /** `./src/a/b.ts` → `./dist/a/b.js` (or `.d.ts`). */
 const toDist = (v: string, ext: '.js' | '.d.ts') => v.replace(/^\.\/src\//, './dist/').replace(/\.ts$/, ext);
 
+/**
+ * Declarations for a stylesheet export. TypeScript 6 checks side-effect imports (`import '@prismora/css/foundation.css'`),
+ * and only some frameworks declare `*.css` for the app (Next.js 15 does not): with this, the import resolves anywhere.
+ */
+const STYLESHEET_TYPES = './dist/stylesheet.d.ts';
+
 function mapExports(e: Exports): Exports {
+  if (typeof e === 'string' && e.endsWith('.css')) return { types: STYLESHEET_TYPES, default: e };
   if (typeof e === 'string') return e.startsWith('./src/') && e.endsWith('.ts') ? { types: toDist(e, '.d.ts'), default: toDist(e, '.js') } : e;
   const out: { [k: string]: Exports } = {};
   for (const [k, v] of Object.entries(e)) {
@@ -228,7 +235,12 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
     const from = existsSync(join(src, f)) ? join(src, f) : join(ROOT, f);
     cpSync(from, join(dest, f));
   }
-  writeFileSync(join(dest, 'package.json'), `${JSON.stringify(manifest(p, version, names), null, 2)}\n`);
+  const json = manifest(p, version, names);
+  if (JSON.stringify(json.exports ?? {}).includes(STYLESHEET_TYPES)) {
+    mkdirSync(join(dest, 'dist'), { recursive: true });
+    writeFileSync(join(dest, STYLESHEET_TYPES), '// A stylesheet: importing it adds its CSS to the page and exports nothing.\nexport {};\n');
+  }
+  writeFileSync(join(dest, 'package.json'), `${JSON.stringify(json, null, 2)}\n`);
   return dest;
 }
 

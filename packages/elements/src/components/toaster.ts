@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { toast, type ToastOptions } from '../toast';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
@@ -47,8 +47,9 @@ export class PmToaster extends SafeHTMLElement {
 }
 
 const TOASTER_ATTRS = { position: ['top-start', 'top-center', 'top-end', 'bottom-start', 'bottom-center', 'bottom-end'], max: Number, 'keep-position': Boolean, label: String } as const;
-export interface PmToaster extends AttributeProps<typeof TOASTER_ATTRS> {}
+export interface PmToaster extends AttributeProps<typeof TOASTER_ATTRS>, ContextProps {}
 attributeProperties(PmToaster, TOASTER_ATTRS);
+contextAttributes(PmToaster);
 defineElement('pm-toaster', PmToaster);
 
 declare global {

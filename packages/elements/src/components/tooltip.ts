@@ -1,4 +1,4 @@
-import { nextId, SafeHTMLElement, defineElement } from '../base';
+import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -83,8 +83,9 @@ export class PmTooltip extends SafeHTMLElement {
 }
 
 const TOOLTIP_ATTRS = { for: String } as const;
-export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS> {}
+export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS>, ContextProps {}
 attributeProperties(PmTooltip, TOOLTIP_ATTRS);
+contextAttributes(PmTooltip);
 defineElement('pm-tooltip', PmTooltip, [overlayCss, popoverCss, tooltipCss]);
 
 declare global {

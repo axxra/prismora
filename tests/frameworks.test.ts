@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { noFlashScript } from '@prismora/theme';
 import { type Browser, chromium } from 'playwright-core';
-import { serve } from './serve';
+import { checkApp } from './framework-app';
 
 const CHROME = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const EXAMPLES = join(import.meta.dir, '../examples');
@@ -44,39 +44,5 @@ describe('framework reference apps', () => {
     }
   });
 
-  for (const c of cases) {
-    test(c.name, async () => {
-      const server = serve(join(EXAMPLES, c.name, c.out));
-      const page = await browser.newPage();
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-      try {
-        await page.goto(`http://localhost:${server.port}/`);
-        await expect(page.locator('#state').textContent()).resolves.toContain(c.initial);
-        // Two-way binding through the shadow DOM input
-        await page.locator('pm-input input').fill('Prismora');
-        await page.waitForFunction(() => document.querySelector('#state')?.textContent?.includes('Hello Prismora'));
-        const before = await page.locator('#state').textContent();
-        await page.locator('pm-switch input').click();
-        await page.waitForFunction((b) => document.querySelector('#state')?.textContent !== b, before);
-        await page.locator('#btn').click();
-        await page.waitForFunction(() => document.querySelector('#state')?.textContent?.includes('clicks 1'));
-        await expect(page.locator('.pm-toast').count()).resolves.toBe(1);
-        // Light/dark through ThemeController, saved for the next visit
-        const mode = () => page.evaluate(() => document.documentElement.dataset.mode ?? null);
-        // Headless Chrome prefers light, so the first click must show dark.
-        await page.locator('#mode').click();
-        await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
-        await page.waitForFunction(() => document.querySelector('#mode')?.textContent?.includes('Light mode'));
-        await page.reload();
-        await expect(mode()).resolves.toBe('dark');
-        await page.waitForFunction(() => /(Light|Dark) mode/.test(document.querySelector('#mode')?.textContent ?? ''));
-        expect(errors).toEqual([]);
-      } finally {
-        await page.close();
-        server.stop(true);
-      }
-    }, 30000);
-  }
+  for (const c of cases) test(c.name, () => checkApp(browser, join(EXAMPLES, c.name, c.out), c.initial), 30000);
 });

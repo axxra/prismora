@@ -4,7 +4,7 @@ import buttonCss from '../styles/button';
 import fabCss from '../styles/fab';
 import { namedIcon } from '../named-icon';
 
-export interface PmFabEvents { 'pm-toggle': { open: boolean } }
+export interface PmFabEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
 /**
  * Floating action button: the main action of a screen, fixed in a corner, with an optional menu of actions.
@@ -16,7 +16,9 @@ export interface PmFabEvents { 'pm-toggle': { open: boolean } }
  * @tag pm-fab
  * @slot - Actions of the speed dial: `<pm-button>` elements, buttons or links.
  * @slot icon - Your own icon for the main button.
- * @fires pm-toggle - The speed dial opened or closed.
+ * @fires pm-toggle - The speed dial opened or closed by the user. `detail.open` is the new state.
+ * @fires pm-open - The speed dial opened.
+ * @fires pm-close - The speed dial closed.
  * @csspart button - The main button.
  * @csspart actions - The list of actions.
  * @example <pm-fab label="Create" icon="plus"><pm-button icon-start="file-text">Document</pm-button><pm-button icon-start="folder">Folder</pm-button></pm-fab>
@@ -26,7 +28,7 @@ export class PmFab extends PmElement<PmFabEvents> {
   static override styles = [...PmElement.styles, buttonCss, fabCss, css`:host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     label: {}, icon: {}, extended: { type: Boolean, reflect: true }, href: {}, open: { type: Boolean, reflect: true },
-    position: { reflect: true }, inline: { type: Boolean, reflect: true }, size: { reflect: true }, variant: {},
+    position: { reflect: true }, inline: { type: Boolean, reflect: true }, size: { reflect: true }, variant: { reflect: true },
     _dial: { state: true },
   };
   /** What the button does, e.g. "Create". It is the accessible name, and the visible text with `extended`. */
@@ -37,12 +39,13 @@ export class PmFab extends PmElement<PmFabEvents> {
   declare extended: boolean;
   /** Make the button a link (when it has no actions). */
   declare href?: string;
-  /** The speed dial is open. */
+  /** The speed dial is open. Setting it opens or closes it. */
   declare open: boolean;
   /** Corner of the screen: `end` (default), `start` or `center`. */
   declare position?: 'end' | 'start' | 'center';
   /** Stay in the flow of the page instead of floating. */
   declare inline: boolean;
+  /** Size of the main button: `sm` or `md` (default). */
   declare size?: 'sm' | 'md';
   /** Look of the main button (default `solid`). */
   declare variant?: 'solid' | 'soft' | 'outline';
@@ -55,8 +58,14 @@ export class PmFab extends PmElement<PmFabEvents> {
 
   #actions() { return [...this.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hasAttribute('slot')); }
 
+  /** Open the speed dial (when it has actions). */
+  show() { if (this._dial) this.#set(true); }
   /** Close the speed dial. */
-  close() { this.#set(false); }
+  hide() { this.#set(false); }
+  /** Open the speed dial when closed, close it when open. */
+  toggle() { if (this.open) this.hide(); else this.show(); }
+  /** The same as `hide()`. */
+  close() { this.hide(); }
   #set(open: boolean) {
     if (open === this.open) return;
     this.open = open;
@@ -76,6 +85,7 @@ export class PmFab extends PmElement<PmFabEvents> {
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());
+      this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
     }
   }
 

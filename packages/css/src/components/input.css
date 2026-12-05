@@ -42,6 +42,9 @@
   }
   :where(.pm-input, .pm-select)[data-size="sm"] { --_h: var(--pm-control-height-sm); --_px: var(--pm-space-2); }
   :where(.pm-input, .pm-select)[data-size="lg"] { --_h: var(--pm-control-height-lg); --_px: var(--pm-space-4); font-size: var(--pm-font-size-md); }
+  /* The ends of the scale, the same heights as a button of that size. */
+  :where(.pm-input, .pm-select)[data-size="xs"] { --_h: var(--pm-control-height-xs); --_px: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
+  :where(.pm-input, .pm-select)[data-size="xl"] { --_h: var(--pm-control-height-xl); --_px: var(--pm-space-5); font-size: var(--pm-font-size-lg); }
 
   /* Input group with leading/trailing adornments */
   :where(.pm-input-group) {

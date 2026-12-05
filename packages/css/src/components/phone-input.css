@@ -24,5 +24,7 @@
     & :where(.pm-input) { flex: 1; min-inline-size: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
     &:where([data-size="sm"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-sm); }
     &:where([data-size="lg"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-lg); }
+    &:where([data-size="xs"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-xs); font-size: var(--pm-font-size-xs); }
+    &:where([data-size="xl"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-xl); font-size: var(--pm-font-size-md); }
   }
 }

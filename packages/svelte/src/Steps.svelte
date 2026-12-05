@@ -23,8 +23,9 @@
   }
 
   let {  children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
 </script>
 
 <pm-steps {...rest}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-steps>

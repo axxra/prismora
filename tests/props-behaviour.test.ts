@@ -26,6 +26,10 @@ const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
+  'pm-carousel.autoplay': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
+  'pm-carousel.paused': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
+  'pm-carousel.pause-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
+  'pm-carousel.play-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
 };
 
 type Setting = 'still' | 'moving' | 'phone';
@@ -914,6 +918,21 @@ const CHECKS: Record<string, Check> = {
       await page.locator('#probe pm-inline-edit input').pressSequentially('abcdefgh');
       await page.keyboard.press('Enter');
       expect(await prop<string>(page, '#probe pm-inline-edit', 'value')).toBe(value);
+    }
+  },
+  // The names of the Save and Cancel buttons, shown only while editing.
+  'pm-inline-edit.save-label': async (page) => {
+    for (const [extra, name] of [['save-label="Guardar"', 'Guardar'], ['', 'Save']] as const) {
+      await mount(page, `<pm-inline-edit label="Name" value="x" ${extra}></pm-inline-edit>`);
+      await page.locator('#probe pm-inline-edit .text').click();
+      expect(await page.locator('#probe pm-inline-edit button.pm-button').first().getAttribute('aria-label')).toBe(name);
+    }
+  },
+  'pm-inline-edit.cancel-label': async (page) => {
+    for (const [extra, name] of [['cancel-label="Cancelar"', 'Cancelar'], ['', 'Cancel']] as const) {
+      await mount(page, `<pm-inline-edit label="Name" value="x" ${extra}></pm-inline-edit>`);
+      await page.locator('#probe pm-inline-edit .text').click();
+      expect(await page.locator('#probe pm-inline-edit button.pm-button').nth(1).getAttribute('aria-label')).toBe(name);
     }
   },
   'pm-inline-edit.required': async (page) => {

@@ -32,6 +32,7 @@ export const Tree = /* @__PURE__ */ defineComponent({
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
     loader: { type: null as unknown as PropType<PmTree['loader']>, default: undefined },
     mapItem: { type: null as unknown as PropType<PmTree['mapItem']>, default: undefined },
+    values: { type: null as unknown as PropType<PmTree['values']>, default: undefined },
   },
   emits: ['pm-select', 'pm-check', 'pm-load', 'pm-load-error'] as unknown as {
     'pm-select': (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => true;
@@ -44,7 +45,7 @@ export const Tree = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
-        if (/^(?:loader|mapItem)$/.test(k)) p[`.${k}`] = v;
+        if (/^(?:loader|mapItem|values)$/.test(k)) p[`.${k}`] = v;
         else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       }
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => { emit('pm-select', ev); };

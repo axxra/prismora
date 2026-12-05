@@ -207,8 +207,10 @@ test('generated wrappers type data props by the element: JSON attributes, proper
   expect(vue).toContain("options: { type: null as unknown as PropType<PmCombobox['options']>, default: undefined },");
   expect(vue).toContain('p[`.${k}`] = v;');
   expect(wrapper('react/src/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");
-  // v-model takes what `value` takes: a list for pm-transfer, a number for pm-rating.
-  expect(wrapper('vue/src/components/Transfer.ts')).toContain("modelValue: { type: [Array, Object, String] as PropType<NonNullable<PmTransfer['value']>>, default: undefined },");
+  // v-model takes what `value` takes: the comma-joined string for pm-transfer (its list is `values`), a number for
+  // pm-rating.
+  expect(wrapper('vue/src/components/Transfer.ts')).toContain('modelValue: { type: String as PropType<string>, default: undefined },');
+  expect(wrapper('react/src/components/Transfer.ts')).toContain("values?: PmTransfer['values'];");
   expect(wrapper('vue/src/components/Rating.ts')).toContain('modelValue: { type: Number as PropType<number>, default: undefined },');
   expect(wrapper('react/src/index.ts')).toMatch(/export type \{[^}]*\bTourStep\b[^}]*\} from '@prismora\/elements';/);
 });

@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
 import { isMobile, onMobileChange } from '../sheet';
 import appCss from '../styles/app';
@@ -212,8 +212,9 @@ export class PmApp extends SafeHTMLElement {
 }
 
 const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number } as const;
-export interface PmApp extends AttributeProps<typeof APP_ATTRS> {}
+export interface PmApp extends AttributeProps<typeof APP_ATTRS>, ContextProps {}
 attributeProperties(PmApp, APP_ATTRS);
+contextAttributes(PmApp);
 defineElement('pm-app', PmApp, [appCss, appBarCss]);
 
 declare global {

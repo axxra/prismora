@@ -2,6 +2,7 @@
  * Header and footer shared by the public pages (landing, pricing, article, help…): brand, links and actions in a
  * sticky header whose links move into a menu on narrow screens, and a footer with columns of links.
  */
+import { displayControls, displayDrawer } from './display-settings';
 
 export type SitePage = 'product' | 'pricing' | 'customers' | 'blog' | 'help';
 
@@ -23,6 +24,7 @@ export function siteHeader(current?: SitePage): string {
     ${LINKS.map(link).join('\n    ')}
   </nav>
   <div class="pm-site-actions">
+    ${displayControls()}
     <pm-button class="pm-site-wide" variant="ghost" tone="neutral" size="sm" href="/sign-in">Sign in</pm-button>
     <pm-button size="sm" href="/sign-up">Start free</pm-button>
     <pm-button class="pm-site-menu" variant="ghost" tone="neutral" size="sm" icon icon-start="menu" label="Menu" popovertarget="site-menu" aria-haspopup="menu"></pm-button>
@@ -32,7 +34,8 @@ export function siteHeader(current?: SitePage): string {
       <a role="menuitem" href="/sign-in">Sign in</a>
     </pm-menu>
   </div>
-</header>`;
+</header>
+${displayDrawer}`;
 }
 
 export const siteFooter = `<footer class="pm-site-footer">

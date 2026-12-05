@@ -29,6 +29,8 @@
     loader?: PmTree['loader'];
     /** Turn one server item into tree item data. */
     mapItem?: PmTree['mapItem'];
+    /** Check the leaves with these values (checkbox mode). */
+    values?: PmTree['values'];
     onPmSelect?: (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => void;
     onPmCheck?: (event: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => void;
     onPmLoad?: (event: CustomEvent<EventDetail<PmTree, 'pm-load'>>) => void;
@@ -39,6 +41,10 @@
   }
 
   let {  children, onPmSelect, onPmCheck, onPmLoad, onPmLoadError, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
+  const handlePmCheck = (e: Event) => { onPmCheck?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', childrenPath: 'children-path', labelKey: 'label-key', valueKey: 'value-key', lazyKey: 'lazy-key', iconKey: 'icon-key', childrenKey: 'children-key' };
   let element: HTMLElement | undefined = $state();
@@ -47,8 +53,8 @@
 </script>
 
 <pm-tree bind:this={element} {...out.attrs}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
-  onpm-check={(e: Event) => { onPmCheck?.(e as CustomEvent); }}
-  onpm-load={(e: Event) => { onPmLoad?.(e as CustomEvent); }}
-  onpm-load-error={(e: Event) => { onPmLoadError?.(e as CustomEvent); }}
+  onpm-select={handlePmSelect}
+  onpm-check={handlePmCheck}
+  onpm-load={handlePmLoad}
+  onpm-load-error={handlePmLoadError}
 >{@render children?.()}</pm-tree>

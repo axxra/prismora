@@ -44,4 +44,6 @@
   :where(.pm-file[data-status="done"]) :where(.pm-file-meta) { color: var(--pm-color-success-text); }
   :where(.pm-file-error) { color: var(--pm-color-danger-text); }
   :where(.pm-file[data-status="error"]) { border-color: var(--pm-color-danger-border, var(--pm-color-danger-solid)); }
+  /* Read-only: the value shows and can be focused, but nothing invites a change. */
+  :where(.pm-dropzone[data-readonly]) { cursor: default; border-style: solid; }
 }

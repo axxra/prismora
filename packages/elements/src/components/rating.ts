@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import ratingCss from '../styles/rating';
 
@@ -14,21 +15,27 @@ export interface PmRatingEvents { 'pm-change': { value: number } }
  * @fires pm-change - Value changed.
  * @example <pm-rating label="Rate this product" value="4"></pm-rating>
  */
-export class PmRating extends PmElement<PmRatingEvents> {
+export class PmRating extends PmFieldElement<PmRatingEvents> {
   static override componentName = 'rating';
-  static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } :host([hidden]) { display: none; } .pm-field { justify-items: start; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } :host([hidden]) { display: none; } .pm-field { justify-items: start; }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number, reflect: true }, max: { type: Number }, name: { reflect: true }, label: {}, size: { reflect: true },
     readonly: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, clearable: { type: Boolean }, _hover: { state: true },
     hint: {}, error: {}, required: { type: Boolean, reflect: true },
   };
+  /** Number of stars chosen (0 = none). */
   declare value: number;
+  /** Number of stars shown. */
   declare max: number;
+  /** Form field name: the value is submitted under it. */
   declare name?: string;
+  /** Accessible name of the stars (not shown on screen). */
   declare label: string;
+  /** Star size. */
   declare size?: 'sm' | 'md' | 'lg';
+  /** Show the rating as a picture (not a control); the value is still submitted. */
   declare readonly: boolean;
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Choosing the current value again clears it. */
   declare clearable: boolean;
@@ -39,24 +46,23 @@ export class PmRating extends PmElement<PmRatingEvents> {
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   declare _hover: number;
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
     missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
   });
   #default = 0;
   constructor() { super(); this.value = 0; this.max = 5; this.label = 'Rating'; this.readonly = false; this.disabled = false; this.clearable = false; this.required = false; this._hover = 0; }
 
   override connectedCallback() { super.connectedCallback(); this.#default = Number(this.getAttribute('value') ?? 0); }
-  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = Number(v); }
   formDisabledCallback(d: boolean) { this.disabled = d; }
-  protected override updated() { this.#internals.setFormValue(this.value ? String(this.value) : null); }
+  protected override updated() { this.internals.setFormValue(this.value ? String(this.value) : null); }
 
   #set(v: number, focus = false) {
     if (this.readonly || this.disabled) return;
     const next = this.clearable && v === this.value ? 0 : Math.max(0, Math.min(this.max, v));
-    if (next !== this.value) { this.value = next; this.#field.touch(); this.emit('pm-change', { value: next }); }
+    if (next !== this.value) { this.value = next; this.field.touch(); this.emit('pm-change', { value: next }); }
     if (focus) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
   }
 
@@ -76,14 +82,14 @@ export class PmRating extends PmElement<PmRatingEvents> {
     }
     const focusIndex = Math.max(0, this.value - 1);
     const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${this.label} data-size=${this.size ?? nothing}
-        aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.#field.invalid ? 'true' : nothing}
-        aria-describedby=${this.#field.describedBy ?? nothing}
+        aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
+        aria-describedby=${this.field.describedBy ?? nothing}
         aria-disabled=${this.disabled ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
       ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
         aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${`${i + 1} star${i ? 's' : ''}`} tabindex=${i === focusIndex ? 0 : -1}
         ?data-on=${i < shown} ?disabled=${this.disabled} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
     </div>`;
-    return this.hint || this.#field.message ? html`<div class="pm-field" part="field">${group}${this.#field.messages()}</div>` : group;
+    return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }
 }
 

@@ -19,15 +19,21 @@ export interface PmAlertEvents { 'pm-dismiss': void }
 export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';
   static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean } };
+  static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean }, dismissLabel: { attribute: 'dismiss-label' } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string;
+  /** Title above the body. */
   declare heading?: string;
+  /** Look: `soft`, `solid` or `outline`. */
   declare variant?: 'soft' | 'solid' | 'outline';
   /** Show a close button; the alert hides itself and fires `pm-dismiss`. */
   declare dismissible?: boolean;
   /** Announce the alert to screen readers when it appears (role="alert"). */
   declare live?: boolean;
+  /** Accessible name of the close button (default "Dismiss"). */
+  declare dismissLabel: string;
+
+  constructor() { super(); this.dismissLabel = 'Dismiss'; }
 
   static icons: Record<string, string> = { success: '✓', warning: '⚠', danger: '⨯', info: 'ℹ', accent: '✦', neutral: '•', secondary: '✦' };
 
@@ -40,7 +46,7 @@ export class PmAlert extends PmElement<PmAlertEvents> {
       <div class="pm-alert-actions">
         <slot name="actions"></slot>
         ${this.dismissible
-          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label="Dismiss" @click=${this.#dismiss}>✕</button>`
+          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label=${this.dismissLabel} @click=${this.#dismiss}>✕</button>`
           : nothing}
       </div>
     </div>`;

@@ -16,7 +16,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     `*.label-key *.value-key *.group-key *.description-key *.icon-key *.href-key *.children-key *.lazy-key *.options-path *.items-path *.children-path *.rows-path *.total-path
      *.debounce *.min-chars *.results-group select.src combobox.src command.src tree.src tree-item.lazy data-table.total`],
   ['How fast or how long something moves. The suite runs with reduced motion, where these elements stand still.',
-    'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up'],
+    'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up carousel.autoplay carousel.paused carousel.pause-label carousel.play-label'],
   ['The key something is remembered under in the browser: it shows on the next visit.',
     '*.storage-key *.persist cookie-consent.version'],
   ['How the element answers a key, a pointer or typing: nothing looks different until someone does that.',
@@ -28,7 +28,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
   ['The id or address of something else the element works with.',
     'popover.for tooltip.for copy-button.for context-menu.menu back-to-top.target command-item.href'],
   ['Shown at another moment than the picture is taken: after a copy, once something is drawn, while editing, after a failed submit, when a search finds nothing, with the next toast, while the tour runs, while refreshing, before the choices are opened, in what is shared.',
-    `copy-button.copied-label signature.clear-label inline-edit.maxlength inline-edit.required form.no-summary form.summary-title combobox.empty-text command.empty-text tree.empty-text
+    `copy-button.copied-label signature.clear-label inline-edit.maxlength inline-edit.required inline-edit.save-label inline-edit.cancel-label form.no-summary form.summary-title combobox.empty-text command.empty-text tree.empty-text
      toaster.position toaster.max toaster.keep-position tour.steps tour.label share-button.share-title share-button.text share-button.url command-item.keywords
      cookie-consent.customize-label pull-refresh.label`],
   ['The value an element stands for (what is submitted, copied, or reported in an event), not something it draws.',

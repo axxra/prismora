@@ -1,7 +1,7 @@
 /* Chart and sparkline: dependency-free SVG. Colours come from the theme's roles, so every theme and mode works. */
 @layer pm.components {
   :where(.pm-chart) {
-    --pm-chart-grid: var(--pm-color-border);
+    --pm-chart-grid: var(--pm-sf-groove);
     --pm-chart-text: var(--pm-color-fg-muted);
     position: relative;
     display: grid;
@@ -14,6 +14,14 @@
     & :where(svg) { display: block; inline-size: 100%; direction: ltr; overflow: visible; }
     & :where(text) { fill: var(--pm-chart-text); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
     & :where(.pm-chart-grid) { stroke: var(--pm-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+    /* Engraved on neumorphic: a lit line just under each grid line (transparent on other surfaces). */
+    & :where(.pm-chart-groove) { stroke: var(--pm-sf-groove-lit); stroke-width: 1; shape-rendering: crispEdges; }
+    /* Bars, lines and slices rise off the page on neumorphic (none elsewhere). */
+    & :where(.pm-chart-marks) { filter: var(--pm-sf-mark-filter); }
+    /* The slots bars rise in: pressed into the surface on neumorphic (an inner shade and lit edge), unseen elsewhere. */
+    & :where(.pm-chart-tracks) { fill: var(--pm-sf-well); opacity: var(--pm-sf-mark-track); }
+    & :where(.pm-chart-shade) { flood-color: var(--pm-neu-shade); }
+    & :where(.pm-chart-lit) { flood-color: var(--pm-neu-lit); }
     & :where(.pm-chart-zero) { stroke: var(--pm-color-border-strong); }
     & :where(.pm-chart-guide) { stroke: var(--pm-color-border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     & :where(.pm-chart-line) { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -52,6 +60,7 @@
   /* ---------- Sparkline: <pm-sparkline values="3,5,4,8"> ---------- */
   :where(.pm-sparkline) {
     display: block; inline-size: var(--pm-sparkline-width, 6rem); block-size: var(--pm-sparkline-height, 1.75rem); overflow: visible; color: var(--pm-tone-solid);
+    filter: var(--pm-sf-mark-filter);
     & :where(.pm-sparkline-line) { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
     & :where(.pm-sparkline-area) { fill: currentColor; opacity: 0.16; }
     & :where(.pm-sparkline-bar) { fill: currentColor; }

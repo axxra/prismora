@@ -34,6 +34,8 @@
   }
 
   let {  children, onPmBack, onPmNavToggle, start, search, end, ...rest }: Props = $props();
+  const handlePmBack = (e: Event) => { onPmBack?.(e as CustomEvent); };
+  const handlePmNavToggle = (e: Event) => { onPmNavToggle?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showBack: 'show-back', navToggle: 'nav-toggle', titleMode: 'title-mode', menuLabel: 'menu-label', backLabel: 'back-label' };
   let element: HTMLElement | undefined = $state();
@@ -42,6 +44,6 @@
 </script>
 
 <pm-app-bar bind:this={element} {...out.attrs}
-  onpm-back={(e: Event) => { onPmBack?.(e as CustomEvent); }}
-  onpm-nav-toggle={(e: Event) => { onPmNavToggle?.(e as CustomEvent); }}
+  onpm-back={handlePmBack}
+  onpm-nav-toggle={handlePmNavToggle}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if search}<div slot="search" style="display: contents">{@render search()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-app-bar>

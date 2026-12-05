@@ -26,6 +26,7 @@
   }
 
   let {  children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showLabels: 'show-labels' };
   let element: HTMLElement | undefined = $state();
@@ -34,5 +35,5 @@
 </script>
 
 <pm-theme-switch bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
 >{@render children?.()}</pm-theme-switch>

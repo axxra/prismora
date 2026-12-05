@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCascader } from '@prismora/elements/cascader';
 import '@prismora/elements/cascader';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { anyLevel: 'any-level' };
+const ATTR: Record<string, string> = { anyLevel: 'any-level', hideLabel: 'hide-label' };
 
 /** Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory). — `<pm-cascader>` */
 export const Cascader = /* @__PURE__ */ defineComponent({
@@ -24,6 +24,8 @@ export const Cascader = /* @__PURE__ */ defineComponent({
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
     anyLevel: { type: Boolean as PropType<boolean>, default: undefined },
     separator: { type: String as PropType<string>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

@@ -1,5 +1,6 @@
 import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
+import { attributeProperties } from './attribute-properties';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 export type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -8,6 +9,7 @@ export type Surface = 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
 export type Radius = 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
 export type Density = 'compact' | 'comfortable' | 'spacious';
 export type Motion = 'none' | 'reduced' | 'full';
+export type Elevation = '0' | '1' | '2' | '3' | '4' | '5';
 
 /**
  * `HTMLElement` that is safe to extend during SSR (Node/Bun have no DOM). Classes are only
@@ -38,7 +40,49 @@ export const sharedStyles = foundationCss;
 export { adoptDocumentStyles, defineElement } from './register';
 
 /** Attributes that establish inherited token context; mirrored to `data-*` on the host. */
-const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'] as const;
+export const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'] as const;
+export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
+
+/** The per-instance theme properties: on every `PmElement`, and on a light-DOM element through `contextAttributes`. */
+export interface ContextProps {
+  /** Colour role. Inherited by descendants unless they set their own. */
+  tone?: Tone;
+  /** Surface style override for this component (and its descendants). */
+  surface?: Surface;
+  /** Corner radius override for this component (and its descendants). */
+  radius?: Radius;
+  /** Spacing density override for this component (and its descendants). */
+  density?: Density;
+  /** Motion override for this component (and its descendants). */
+  motion?: Motion;
+  /** Shadow depth override for this component (and its descendants). */
+  elevation?: Elevation;
+}
+
+/** Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it. */
+export function mirrorContext(host: Element, key: ContextAttr, value: unknown): void {
+  if (value !== undefined && value !== null && value !== '') host.setAttribute(`data-${key}`, String(value));
+  else host.removeAttribute(`data-${key}`);
+}
+
+/**
+ * Give an element that is not built on `PmElement` (the light-DOM ones: `pm-popover`, `pm-menu`, `pm-app`…) the same
+ * per-instance theme attributes: `tone`, `surface`, `radius`, `density`, `motion` and `elevation`, as attributes and
+ * properties, each mirrored to `data-*` on the element. Call it before the element is defined, and declare the types
+ * with `export interface PmX extends ContextProps {}`.
+ */
+export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
+  attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
+  const statics = ctor as unknown as { observedAttributes?: readonly string[] };
+  const observed = [...(statics.observedAttributes ?? []), ...keys];
+  Object.defineProperty(ctor, 'observedAttributes', { configurable: true, get: () => observed });
+  const proto = ctor.prototype as HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void };
+  const own = proto.attributeChangedCallback;
+  proto.attributeChangedCallback = function (this: HTMLElement, name: string, old: string | null, value: string | null) {
+    if ((keys as readonly string[]).includes(name)) mirrorContext(this, name as ContextAttr, value);
+    else own?.call(this, name, old, value);
+  };
+}
 
 /** What each property of a component is before anything sets it, read once from an instance that is never used. */
 const INITIAL = new WeakMap<typeof PmElement, Record<string, unknown>>();
@@ -83,10 +127,14 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   declare tone?: Tone;
   /** Surface style override for this component (and its descendants). */
   declare surface?: Surface;
+  /** Corner radius override for this component (and its descendants). */
   declare radius?: Radius;
+  /** Spacing density override for this component (and its descendants). */
   declare density?: Density;
+  /** Motion override for this component (and its descendants). */
   declare motion?: Motion;
-  declare elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** Shadow depth override for this component (and its descendants). */
+  declare elevation?: Elevation;
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.
@@ -133,8 +181,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     for (const key of CONTEXT_ATTRS) {
       if (!first && !changed.has(key)) continue;
       const value = this[key] ?? (style ? this.defaultFor(key, style) : undefined);
-      if (value) this.setAttribute(`data-${key}`, String(value));
-      else if (!first) this.removeAttribute(`data-${key}`);
+      if (value || !first) mirrorContext(this, key, value);
     }
   }
 

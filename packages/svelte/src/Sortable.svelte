@@ -15,8 +15,9 @@
   }
 
   let {  children, onPmReorder, ...rest }: Props = $props();
+  const handlePmReorder = (e: Event) => { onPmReorder?.(e as CustomEvent); };
 </script>
 
 <pm-sortable {...rest}
-  onpm-reorder={(e: Event) => { onPmReorder?.(e as CustomEvent); }}
+  onpm-reorder={handlePmReorder}
 >{@render children?.()}</pm-sortable>

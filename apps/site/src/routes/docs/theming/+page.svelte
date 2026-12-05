@@ -66,6 +66,19 @@ createTheme({ seed: userColor, surface: 'gradient' }); // injects a constructabl
 const theme = new ThemeController();          // persists, syncs tabs, animates
 button.onclick = (e) => theme.toggle({ x: e.clientX, y: e.clientY }); // circular reveal`} />
 
+<h3 id="theme-transitions">Theme transitions</h3>
+<p>A change of mode or theme plays out as a View Transition. The visitor's choice is saved with their other
+  preferences (Display settings on this site offers it): <code>fade</code> cross-fades, <code>circle</code> grows from
+  where they clicked (or the focused control), <code>wipe</code> sweeps across in the reading direction,
+  <code>prism</code> crosses diagonally while the new colours refract into place, <code>blur</code> focuses from the
+  old view into the new, and <code>none</code> changes at once. Without a choice it is <code>circle</code> after a
+  click and <code>fade</code> otherwise. Nothing moves under reduced motion, or with <code>data-motion</code> at
+  <code>reduced</code> or <code>none</code>; browsers without View Transitions change at once.</p>
+<Code code={`import { THEME_TRANSITIONS, ThemeController } from '@prismora/theme';
+
+const theme = new ThemeController();
+theme.set({ transition: 'prism' }); // one of THEME_TRANSITIONS, or null for the default`} />
+
 <h2>Component defaults</h2>
 <p>Set default props for every instance of a component, globally or per subtree:</p>
 <Code code={`/* CSS: any subtree can change the default */

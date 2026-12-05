@@ -29,6 +29,8 @@
   }
 
   let {  children, onPmChange, onPmFinish, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { deleteSpeed: 'delete-speed', noCursor: 'no-cursor' };
   let element: HTMLElement | undefined = $state();
@@ -37,6 +39,6 @@
 </script>
 
 <pm-typewriter bind:this={element} {...out.attrs}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
-  onpm-finish={(e: Event) => { onPmFinish?.(e as CustomEvent); }}
+  onpm-change={handlePmChange}
+  onpm-finish={handlePmFinish}
 >{@render children?.()}</pm-typewriter>

@@ -29,6 +29,8 @@
   }
 
   let {  children, onPmEnd, onPmSelect, ...rest }: Props = $props();
+  const handlePmEnd = (e: Event) => { onPmEnd?.(e as CustomEvent); };
+  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { itemHeight: 'item-height', emptyText: 'empty-text' };
   let element: HTMLElement | undefined = $state();
@@ -37,6 +39,6 @@
 </script>
 
 <pm-virtual-list bind:this={element} {...out.attrs}
-  onpm-end={(e: Event) => { onPmEnd?.(e as CustomEvent); }}
-  onpm-select={(e: Event) => { onPmSelect?.(e as CustomEvent); }}
+  onpm-end={handlePmEnd}
+  onpm-select={handlePmSelect}
 >{@render children?.()}</pm-virtual-list>

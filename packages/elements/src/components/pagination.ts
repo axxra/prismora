@@ -32,7 +32,7 @@ export interface PmPaginationEvents { 'pm-change': { page: number } }
 export class PmPagination extends PmElement<PmPaginationEvents> {
   static override componentName = 'pagination';
   static override styles = [...PmElement.styles, paginationCss, css`:host { display: block; }`];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     page: { type: Number, reflect: true },
     pages: { type: Number },
     total: { type: Number },
@@ -47,6 +47,10 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   };
   /** Current page (1-based). */
   declare page: number;
+  /** Text of the previous button (default "Previous"; its name is "Previous page"), for another language. */
+  declare prevLabel?: string;
+  /** Text of the next button (default "Next"; its name is "Next page"). */
+  declare nextLabel?: string;
   /** Number of pages (or use `total` + `page-size`). */
   declare pages?: number;
   /** Total number of items. */
@@ -104,8 +108,8 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
     const n = this.pageCount;
     const page = Math.min(n, Math.max(1, this.page));
     const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
-    const prev = this.#item(page - 1, html`${arrow('prev')}<span>Previous</span>`, { label: 'Previous page', disabled: page <= 1 });
-    const next = this.#item(page + 1, html`<span>Next</span>${arrow('next')}`, { label: 'Next page', disabled: page >= n });
+    const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? 'Previous'}</span>`, { label: this.prevLabel ?? 'Previous page', disabled: page <= 1 });
+    const next = this.#item(page + 1, html`<span>${this.nextLabel ?? 'Next'}</span>${arrow('next')}`, { label: this.nextLabel ?? 'Next page', disabled: page >= n });
     const middle = this.variant === 'simple'
       ? html`<span class="pm-page-status" aria-live="polite">Page ${page} of ${n}</span>`
       : pageItems(page, n, this.siblings, this.boundaries).map((it) => it === 'gap'

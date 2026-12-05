@@ -24,8 +24,9 @@
   }
 
   let {  children, onPmComplete, ...rest }: Props = $props();
+  const handlePmComplete = (e: Event) => { onPmComplete?.(e as CustomEvent); };
 </script>
 
 <pm-countdown {...rest}
-  onpm-complete={(e: Event) => { onPmComplete?.(e as CustomEvent); }}
+  onpm-complete={handlePmComplete}
 >{@render children?.()}</pm-countdown>

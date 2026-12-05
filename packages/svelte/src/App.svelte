@@ -16,6 +16,12 @@
     tabletNav?: 'rail' | 'sidebar' | 'drawer';
     maxTabs?: number;
     detailOpen?: boolean;
+    tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+    surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+    radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+    density?: 'compact' | 'comfortable' | 'spacious';
+    motion?: 'none' | 'reduced' | 'full';
+    elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmLayoutChange?: (event: CustomEvent<EventDetail<PmApp, 'pm-layout-change'>>) => void;
     onPmCollapse?: (event: CustomEvent<EventDetail<PmApp, 'pm-collapse'>>) => void;
     onPmNavToggle?: (event: CustomEvent<EventDetail<PmApp, 'pm-nav-toggle'>>) => void;
@@ -26,6 +32,10 @@
   }
 
   let {  children, onPmLayoutChange, onPmCollapse, onPmNavToggle, onPmDetailToggle, ...rest }: Props = $props();
+  const handlePmLayoutChange = (e: Event) => { onPmLayoutChange?.(e as CustomEvent); };
+  const handlePmCollapse = (e: Event) => { onPmCollapse?.(e as CustomEvent); };
+  const handlePmNavToggle = (e: Event) => { onPmNavToggle?.(e as CustomEvent); };
+  const handlePmDetailToggle = (e: Event) => { onPmDetailToggle?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { mobileNav: 'mobile-nav', tabletNav: 'tablet-nav', maxTabs: 'max-tabs', detailOpen: 'detail-open' };
   let element: HTMLElement | undefined = $state();
@@ -34,8 +44,8 @@
 </script>
 
 <pm-app bind:this={element} {...out.attrs}
-  onpm-layout-change={(e: Event) => { onPmLayoutChange?.(e as CustomEvent); }}
-  onpm-collapse={(e: Event) => { onPmCollapse?.(e as CustomEvent); }}
-  onpm-nav-toggle={(e: Event) => { onPmNavToggle?.(e as CustomEvent); }}
-  onpm-detail-toggle={(e: Event) => { onPmDetailToggle?.(e as CustomEvent); }}
+  onpm-layout-change={handlePmLayoutChange}
+  onpm-collapse={handlePmCollapse}
+  onpm-nav-toggle={handlePmNavToggle}
+  onpm-detail-toggle={handlePmDetailToggle}
 >{@render children?.()}</pm-app>

@@ -82,7 +82,9 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(others([]).filter((k) => has('elements-table', MARK[k]))).toEqual([]);
     // ≈ 2.5 KB on top of Lit + base (incl. templates and Intl formats); +0.1 for the shared :host([hidden]) rule;
     // +0.1 (0.2.0) for phone cards: the one-line sort header and the column option `stack`.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14);
+    // +0.2 (0.2.1): the shared scroll helper (row hover paused while the rows or the page scroll, a sliver of
+    // overflow shown whole) and GPU scrolling with sticky dividers inside the fill.
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.2);
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {

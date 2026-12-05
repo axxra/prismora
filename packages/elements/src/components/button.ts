@@ -29,6 +29,8 @@ export class PmButton extends PmElement {
       :host([data-group='first']) .pm-button { border-start-end-radius: 0; border-end-end-radius: 0; }
       :host([data-group='last']) .pm-button { border-start-start-radius: 0; border-end-start-radius: 0; }
       :host([data-group]:not([data-group='first'])) { margin-inline-start: -1px; }
+      /* In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere. */
+      :host([data-group]) .pm-button:not(:active) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
       :host(:focus-within) { position: relative; z-index: 1; }
     `,
   ];

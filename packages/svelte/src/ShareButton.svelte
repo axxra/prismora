@@ -29,6 +29,8 @@
   }
 
   let {  children, onPmShare, onPmError, ...rest }: Props = $props();
+  const handlePmShare = (e: Event) => { onPmShare?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { shareTitle: 'share-title', iconOnly: 'icon-only' };
   let element: HTMLElement | undefined = $state();
@@ -37,6 +39,6 @@
 </script>
 
 <pm-share-button bind:this={element} {...out.attrs}
-  onpm-share={(e: Event) => { onPmShare?.(e as CustomEvent); }}
-  onpm-error={(e: Event) => { onPmError?.(e as CustomEvent); }}
+  onpm-share={handlePmShare}
+  onpm-error={handlePmError}
 >{@render children?.()}</pm-share-button>

@@ -56,7 +56,13 @@ export const SURFACE_TOKENS = {
   'sf-line-raise': 'The shadow of a small piece that is flat on other surfaces (outline and ghost button, badge, tag, key, toggle, step, chat bubble, timeline marker, today in a calendar): raised where every piece is, `none` where its line or fill is enough.',
   'sf-line-press': 'The same piece while pressed or on (a pressed toggle, the chosen day), or `none`.',
   'sf-hover-shadow': 'The shadow of a row, option or item under the pointer or the keyboard (menu, list box, table row, nav item): it rises on neumorphic, or `none` where the hover fill is enough.',
+  'sf-groove': 'The colour of a dividing line: the border colour, or on neumorphic the shaded edge, so with `sf-groove-lit` under it the line is cut into the surface.',
   'sf-groove-lit': 'The lit edge under a dividing line, which engraves it into the surface (neumorphic), or `transparent`.',
+  'sf-mark-filter': 'A filter on drawn marks (chart bars, lines and slices, sparklines): `none`, or on neumorphic a soft lit and shaded edge that lifts them off the page.',
+  'sf-mark-track': 'Whether a chart draws the slot each bar rises in: `1` on neumorphic (pressed into the surface), `0` elsewhere.',
+  'sf-bezel': 'The shadow of a small round indicator (a status dot): `none`, or on neumorphic a raised ring of the surface around it.',
+  'sf-track-min': 'The least height of a thin track (progress, meter, slider), so its groove reads on neumorphic; `0px` elsewhere.',
+  'sf-joined-shadow': "The shadow of a piece inside a joined group (button group): `initial` keeps the piece's own shadow (read as `var(--pm-sf-joined-shadow, <own>)`); on neumorphic the group rises as one, so its pieces have none and their seams stay flat.",
   'sf-solid-image': 'A layer over solid colour fills (gloss), or `none`.',
   'sf-soft-mix': 'How much of a soft tone fill is its own colour (less on glass).',
 } as const;
@@ -123,6 +129,15 @@ const NEU_VECTOR = { x: value(neuX), y: value(neuY) };
 const LIT = 'var(--pm-neu-lit)';
 const SHADE = 'var(--pm-neu-shade)';
 const CURVE = 'var(--pm-neu-curve, 0)';
+/**
+ * A small raised piece (button, chip, selected segment): a short, tight pair of shadows and a 1px bevel inside its
+ * edge, lit towards the light and shaded away from it. Wide soft shadows alone blur the outline of something this
+ * small (most of all on a dark page, where the lit one is a grey haze); the bevel draws the edge sharp.
+ */
+const neuSmallRaise = (neu: { vector: string }) =>
+  `${shadowLayer(1.41, 0, LIT, { ...neu, inset: true })}, ${shadowLayer(-1.41, 0, SHADE, { ...neu, inset: true })}, ` +
+  `${shadowLayer(-2.83, 5, LIT, neu)}, ${shadowLayer(2.83, 6, SHADE, neu)}`;
+
 /** The face of a neumorphic surface: lighter towards the light when rounded out, darker when hollowed. */
 const curve = (amount: string, order: 'out' | 'in') => {
   const lit = `light-dark(oklch(100% 0 0 / calc(0.6*${amount})), oklch(100% 0 0 / calc(0.07*${amount})))`;
@@ -136,8 +151,8 @@ const surfaceLocals: Partial<Record<Surface, Record<string, string>>> = {
     // Its own shadow numbers: lit from the top left unless a light direction is set.
     'neu-x': NEU_VECTOR.x,
     'neu-y': NEU_VECTOR.y,
-    'neu-lit': part('var(--pm-neu-light, white)', 85, 9, '--pm-neu-highlight'),
-    'neu-shade': part('var(--pm-shadow-ink)', 22, 55, '--pm-shadow-strength'),
+    'neu-lit': part('var(--pm-neu-light, white)', 90, 9, '--pm-neu-highlight'),
+    'neu-shade': part('var(--pm-shadow-ink)', 34, 65, '--pm-shadow-strength'),
   },
 };
 
@@ -172,7 +187,13 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-press': 'none',
     'sf-line-raise': 'none',
     'sf-line-press': 'none',
+    'sf-groove': 'var(--pm-color-border)',
     'sf-groove-lit': 'transparent',
+    'sf-joined-shadow': 'initial',
+    'sf-mark-filter': 'none',
+    'sf-track-min': '0px',
+    'sf-mark-track': '0',
+    'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
@@ -210,7 +231,13 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-press': 'none',
     'sf-line-raise': 'none',
     'sf-line-press': 'none',
+    'sf-groove': 'var(--pm-color-border)',
     'sf-groove-lit': 'transparent',
+    'sf-joined-shadow': 'initial',
+    'sf-mark-filter': 'none',
+    'sf-track-min': '0px',
+    'sf-mark-track': '0',
+    'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
@@ -245,7 +272,13 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-press': 'var(--pm-elevation-1)',
     'sf-line-raise': 'none',
     'sf-line-press': 'none',
+    'sf-groove': 'var(--pm-color-border)',
     'sf-groove-lit': 'transparent',
+    'sf-joined-shadow': 'initial',
+    'sf-mark-filter': 'none',
+    'sf-track-min': '0px',
+    'sf-mark-track': '0',
+    'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
     'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.22, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
     'sf-soft-mix': '100%',
@@ -283,7 +316,13 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-press': 'none',
     'sf-line-raise': 'none',
     'sf-line-press': 'none',
+    'sf-groove': 'var(--pm-color-border)',
     'sf-groove-lit': 'transparent',
+    'sf-joined-shadow': 'initial',
+    'sf-mark-filter': 'none',
+    'sf-track-min': '0px',
+    'sf-mark-track': '0',
+    'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
     'sf-solid-image': `linear-gradient(${awayFromLight('0deg')}, oklch(100% 0 0 / ${times(0.2, '--pm-glass-sheen')}), oklch(100% 0 0 / 0) 60%)`,
     'sf-soft-mix': 'calc(var(--pm-glass-opacity, 58%) + 14%)',
@@ -304,7 +343,8 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-well-shadow': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
     // Fills under text go towards the light: a darker one would take muted text under 4.5:1 on this page tone.
     'sf-neutral': lit(40, 5),
-    'sf-hover': lit(70, 9),
+    // The rise shows the hover; the face keeps the surface's colour, only a touch lighter.
+    'sf-hover': lit(25, 4),
     'sf-active': veil('var(--pm-color-fg)', 10, 14),
     // Higher is further from the page: both shadows reach further and blur more.
     ...lifts((n) => `${shadowLayer(-2.83 * (n + 0.5), 5 + 4 * n, LIT, neu)}, ${shadowLayer(2.83 * (n + 0.5), 6 + 4.5 * n, SHADE, neu)}`),
@@ -319,12 +359,20 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-control-border': 'color-mix(in oklab, var(--pm-color-border-strong) 78%, var(--pm-color-fg))',
     'sf-control-shadow': `${shadowLayer(4.24, 6, SHADE, { ...neu, inset: true })}, ${shadowLayer(-4.24, 6, LIT, { ...neu, inset: true })}`,
     'sf-raise-bg': NEU_PAGE,
-    'sf-raise': `${shadowLayer(-4.24, 8, LIT, neu)}, ${shadowLayer(4.24, 8, SHADE, neu)}`,
+    'sf-raise': neuSmallRaise(neu),
     'sf-press': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
-    'sf-line-raise': `${shadowLayer(-4.24, 8, LIT, neu)}, ${shadowLayer(4.24, 8, SHADE, neu)}`,
+    'sf-line-raise': neuSmallRaise(neu),
     'sf-line-press': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
+    'sf-groove': part('var(--pm-shadow-ink)', 20, 55, '--pm-shadow-strength'),
     'sf-groove-lit': LIT,
-    'sf-hover-shadow': `${shadowLayer(-2.83, 6, LIT, neu)}, ${shadowLayer(2.83, 6, SHADE, neu)}`,
+    'sf-joined-shadow': '0 0 0 transparent',
+    'sf-mark-filter': `drop-shadow(${shadowLayer(2.12, 3, SHADE, neu)}) drop-shadow(${shadowLayer(-2.12, 3, LIT, neu)})`,
+    'sf-track-min': '0.625rem',
+    'sf-mark-track': '1',
+    'sf-bezel': `0 0 0 3px ${NEU_PAGE}, ${shadowLayer(-1.41, 3, LIT, { ...neu, spread: 3 })}, ${shadowLayer(1.41, 3, SHADE, { ...neu, spread: 3 })}`,
+    // The same raise as a small piece (a button, badge, tag): a crisp lit and shaded rim inside the edge, so the
+    // top is sharp, not only a soft glow.
+    'sf-hover-shadow': neuSmallRaise(neu),
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
   },

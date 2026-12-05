@@ -7,7 +7,7 @@
   import { split } from './props';
 
   interface Props {
-    placement?: 'start' | 'end' | 'bottom' | 'top';
+    side?: 'start' | 'end' | 'top' | 'bottom';
     mobile?: boolean;
     open?: boolean;
     heading?: string;
@@ -15,6 +15,7 @@
     size?: 'sm' | 'md' | 'lg' | 'full';
     dismiss?: 'any' | 'closerequest' | 'none';
     mobileVariant?: 'sheet' | 'center' | 'fullscreen';
+    closeLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -23,21 +24,26 @@
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmOpen?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
+    onPmRequestClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
     /** Snippet for the `footer` slot — Actions. */
     footer?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpen, onPmClose, footer, ...rest }: Props = $props();
+  let {  children, onPmOpen, onPmClose, onPmRequestClose, footer, ...rest }: Props = $props();
+  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmRequestClose = (e: Event) => { onPmRequestClose?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { placement: 'side', mobileVariant: 'mobile-variant' };
+  const ATTR: Record<string, string> = { mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
 <pm-drawer bind:this={element} {...out.attrs}
-  onpm-open={(e: Event) => { onPmOpen?.(e as CustomEvent); }}
-  onpm-close={(e: Event) => { onPmClose?.(e as CustomEvent); }}
+  onpm-open={handlePmOpen}
+  onpm-close={handlePmClose}
+  onpm-request-close={handlePmRequestClose}
 >{@render children?.()}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-drawer>

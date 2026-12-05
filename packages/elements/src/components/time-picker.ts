@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
 import sheetCss from '../styles/sheet';
@@ -25,7 +26,7 @@ export function parseTime(text: string): string | undefined {
 }
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
-export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': never }
+export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': never; 'pm-open': void; 'pm-close': void }
 
 /**
  * Time picker: type a time ("14:30", "2:30 pm") or pick hours and minutes from a popup.
@@ -35,6 +36,8 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
  * switch column, Esc closes.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-time-picker
+ * @fires pm-open - The popup opened.
+ * @fires pm-close - The popup closed.
  * @example <pm-time-picker label="Start time" value="09:30" step="15"></pm-time-picker>
  */
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
@@ -49,7 +52,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override properties: PropertyDeclarations = {
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, step: { type: Number }, locale: {}, hourCycle: { attribute: 'hour-cycle' }, placeholder: {},
-    _open: { state: true }, _text: { state: true },
+    open: { type: Boolean, reflect: true }, _text: { state: true },
   };
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean;
@@ -63,10 +66,18 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   /** Force 12- or 24-hour display. */
   declare hourCycle?: '12' | '24';
   declare placeholder?: string;
-  declare _open: boolean;
+  /** The popup is open. Setting it opens or closes it. */
+  declare open: boolean;
   declare _text?: string;
   #detach?: () => void;
-  constructor() { super(); this.step = 5; this._open = false; }
+  constructor() { super(); this.step = 5; this.open = false; }
+
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
+    if (changed.has('value')) this._text = undefined;
+    if (this.open && (this.disabled || this.readonly)) this.open = false;
+  }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   get #h12() {
@@ -110,26 +121,46 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (v) this.#set(v);
   }
 
-  open() { if (!this.disabled && !this.readonly) this._open = true; }
-  close(focus = false) { this._open = false; if (focus) this.control?.focus(); }
+  /** Open the popup. */
+  show() { if (!this.disabled && !this.readonly) this.open = true; }
+  /** Close the popup; `focus` moves focus back to the field. */
+  hide(focus = false) { this.open = false; if (focus) this.control?.focus(); }
+  /** Open the popup when closed, close it when open. */
+  toggle() { if (this.open) this.hide(); else this.show(); }
+  /**
+   * Close the popup.
+   * @deprecated Use `hide()`: `open` is the property that says whether the popup is open.
+   */
+  close(focus = false) { deprecated('pm-time-picker `close()`', '0.2.1', '`hide()`'); this.hide(focus); }
+
+  #shown = false;
+  /** The popup opened or closed: tell the page once per change. */
+  #announce() {
+    if (this.open === this.#shown) return;
+    this.#shown = this.open;
+    this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+  }
+
+  override formResetCallback() { this._text = undefined; super.formResetCallback(); }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     const popup = this.renderRoot.querySelector<HTMLElement>('.popup');
     const anchor = this.renderRoot.querySelector<HTMLElement>('.pm-input-group');
     if (!popup || !anchor) return;
-    if (this._open) {
+    if (this.open) {
       showPopup(popup);
       if (!this.#detach) {
         const off = attachBelow(popup, anchor, { matchWidth: false, sheet: true });
-        const drag = enableSheetDrag(popup, () => this.close(true));
+        const drag = enableSheetDrag(popup, () => this.hide(true));
         this.#detach = () => { off(); drag(); };
       }
-      if (changed.has('_open')) this.updateComplete.then(() => {
+      if (changed.has('open')) this.updateComplete.then(() => {
         for (const col of this.renderRoot.querySelectorAll<HTMLElement>('.pm-time-col')) col.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'center' });
         this.renderRoot.querySelector<HTMLElement>('.pm-time-col [tabindex="0"]')?.focus({ preventScroll: true });
       });
     } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
+    this.#announce();
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
 
@@ -168,7 +199,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       (e.target as HTMLElement).click();
-      if (e.key === 'Enter') this.close(true);
+      if (e.key === 'Enter') this.hide(true);
     }
   }
 
@@ -202,18 +233,18 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
           .value=${live(this._text ?? this.#fmt(this.value))} placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
-          aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this._open ? 'true' : 'false'}
+          aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
-          @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.open(); } else if (e.key === 'Enter') this.#commitText(); }} />
+          @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.disabled || this.readonly}
-          @click=${() => (this._open ? this.close() : this.open())}>
+          @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </button>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose time'}
-        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(true); } }}
-        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.close(); }); }}>
-        ${this._open ? this.#popup() : nothing}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
+        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
+        ${this.open ? this.#popup() : nothing}
       </div>`);
   }
 }

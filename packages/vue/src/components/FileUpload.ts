@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmFileUpload } from '@prismora/elements/file-upload';
 import '@prismora/elements/file-upload';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files' };
+const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files', hideLabel: 'hide-label' };
 
 /** File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count — `<pm-file-upload>` */
 export const FileUpload = /* @__PURE__ */ defineComponent({
@@ -23,6 +23,8 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
     required: { type: Boolean as PropType<boolean>, default: undefined },
     capture: { type: String as PropType<'user' | 'environment'>, default: undefined },
+    hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -41,7 +43,7 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
         if (/^(?:files)$/.test(k)) p[`.${k}`] = v;
-        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => { emit('pm-change', ev); };
       p['onPm-reject'] = (ev: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => { emit('pm-reject', ev); };

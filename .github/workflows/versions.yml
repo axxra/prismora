@@ -1,0 +1,53 @@
+# Every supported framework version (frameworks.json): each framework's reference app is built against the packed
+# packages on its oldest supported release and on the newest release of each supported major, then driven in Chrome
+# (tests/framework-versions.test.ts). The newest releases come from npm when the job runs, so the daily run checks a
+# framework release the day it ships. packages/mcp/test/drift.test.ts keeps the matrix in step with frameworks.json.
+name: Framework versions
+
+on:
+  push:
+    branches: [main, 'v[0-9]+.[0-9]+']
+  pull_request:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: versions-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  versions:
+    name: ${{ matrix.framework }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [React, Vue, Svelte, Solid, Angular, Next.js, Nuxt, Astro]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # The version in "packageManager" of package.json: one place for CI, releases and contributors.
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Pack the packages an app installs
+        run: bun run pack
+      - name: Chrome
+        id: chrome
+        run: echo "path=$(command -v google-chrome || command -v chromium-browser || command -v chromium)" >> "$GITHUB_OUTPUT"
+      - run: bun test tests/framework-versions.test.ts
+        env:
+          FRAMEWORK: ${{ matrix.framework }}
+          CHROME_PATH: ${{ steps.chrome.outputs.path }}

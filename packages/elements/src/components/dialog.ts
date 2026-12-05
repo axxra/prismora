@@ -9,15 +9,21 @@ import sheetCss from '../styles/sheet';
 import { inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
 
+/** What made the user ask to close: the Escape key, a press outside, the close button, or a swipe down. */
+export type CloseReason = 'escape' | 'backdrop' | 'button' | 'swipe';
+
 export interface PmDialogEvents {
   'pm-open': void;
   'pm-close': { returnValue: string };
+  'pm-request-close': { reason: CloseReason };
 }
 
 /**
  * Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).
  *
- * Open with `el.show()`, the `open` attribute, or an invoker: `<button commandfor="id" command="--open">`.
+ * Open with `el.show()`, the `open` attribute, or an invoker: `<button commandfor="id" command="--open">`. Before
+ * the user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that
+ * to keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.
  * Responsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html
  * mobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant="center"` keeps it
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
@@ -30,6 +36,7 @@ export interface PmDialogEvents {
  * @slot footer - Actions.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
+ * @fires pm-request-close - The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.
  * @csspart dialog - The native `<dialog>` box (size, padding, background).
  * @csspart title - The heading.
  * @csspart close - The close button.
@@ -48,24 +55,33 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     dismiss: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     mobileVariant: { attribute: 'mobile-variant', reflect: true },
+    closeLabel: { attribute: 'close-label' },
     _compact: { state: true },
   };
+  /** Open. Setting it opens or closes it (without `pm-request-close`). */
   declare open: boolean;
+  /** Title in the header; it names the dialog. */
   declare heading?: string;
+  /** Text under the title; it describes the dialog. */
   declare description?: string;
+  /** Width: `sm`, `md` (default), `lg` or `full`. */
   declare size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   declare dismiss: 'any' | 'closerequest' | 'none';
-  /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
+  /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean;
+  /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
   declare mobileVariant?: 'sheet' | 'center' | 'fullscreen';
+  /** Accessible name of the close button (default "Close"). */
+  declare closeLabel: string;
   declare _compact: boolean;
   #mq?: MediaQueryList;
   #undrag?: () => void;
   #onMq = () => { this._compact = !!this.#mq?.matches && isMobile(this); };
   /** True when this dialog renders as a bottom sheet right now. */
   protected get sheet() { return this._compact && (this.mobileVariant ?? 'sheet') === 'sheet'; }
-  protected side?: string;
+  /** The edge it is anchored to, written to `data-side` (a drawer); none for a dialog. */
+  protected get edge(): string | undefined { return undefined; }
   protected cls = 'pm-dialog';
   #titleId = nextId('dlg-title');
   #descId = nextId('dlg-desc');
@@ -75,12 +91,14 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.open = false;
     this._compact = false;
     this.dismiss = 'closerequest';
+    this.closeLabel = 'Close';
     // Invoker commands: <button commandfor="my-dialog" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
       const cmd = (e as Event & { command?: string }).command;
       if (cmd === '--open' || cmd === 'show-modal') this.show();
-      else if (cmd === '--close' || cmd === 'close' || cmd === 'request-close') this.close();
-      else if (cmd === '--toggle') this.open ? this.close() : this.show();
+      else if (cmd === '--close' || cmd === 'close') void this.hide();
+      else if (cmd === 'request-close') void this.#request('button');
+      else if (cmd === '--toggle') this.toggle();
     });
   }
 
@@ -88,12 +106,24 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     return this.renderRoot?.querySelector('dialog') ?? null;
   }
 
+  /** Open it. */
   show() { this.#onMq(); this.open = true; }
-  async close(returnValue = '') {
+  /** Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`. */
+  async hide(returnValue = '') {
     const d = this.dialog;
     if (!d?.open) { this.open = false; return; }
     await closeTopLayer(d, () => d.close(returnValue));
   }
+  /** Open it when closed, close it when open. */
+  toggle() { if (this.open) void this.hide(); else this.show(); }
+  /** The same as `hide()`. */
+  close(returnValue = '') { return this.hide(returnValue); }
+
+  /** The user asked to close: ask the page with `pm-request-close`, and close unless it said no. */
+  #ask(reason: CloseReason): boolean {
+    return !!this.dialog?.open && this.emit('pm-request-close', { reason }, { cancelable: true });
+  }
+  async #request(reason: CloseReason) { if (this.#ask(reason)) await this.hide(); }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -121,13 +151,13 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     const d = this.dialog;
-    if (d && !this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.close(), { enabled: () => this.dismiss !== 'none' });
+    if (d && !this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.hide(), { enabled: () => this.dismiss !== 'none', canDismiss: () => this.#ask('swipe') });
     if (!d || !changed.has('open')) return;
     if (this.open && !d.open) {
       d.showModal();
       this.emit('pm-open');
     } else if (!this.open && d.open) {
-      void this.close();
+      void this.hide();
     }
   }
 
@@ -145,9 +175,9 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   };
 
   #onCancel = (e: Event) => {
-    if (this.dismiss === 'none') { e.preventDefault(); return; }
     e.preventDefault();
-    void this.close();
+    if (this.dismiss === 'none') return;
+    void this.#request('escape');
   };
 
   #onPointer = (() => {
@@ -157,8 +187,13 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     return {
+      // A press outside is handled here, not by the browser's light dismiss (`closedby="any"`), so it can be refused.
       down: (e: PointerEvent) => { downOutside = this.dismiss === 'any' && outside(e); },
-      up: (e: PointerEvent) => { if (downOutside && outside(e)) void this.close(); },
+      up: (e: PointerEvent) => {
+        if (!downOutside || !outside(e)) return;
+        downOutside = false;
+        void this.#request('backdrop');
+      },
     };
   })();
 
@@ -167,12 +202,12 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       part="dialog"
       class=${this.cls}
       data-size=${ifDefined(this.size)}
-      data-side=${ifDefined(this.side)}
+      data-side=${ifDefined(this.edge)}
       ?data-sheet=${this.sheet}
       ?data-fullscreen=${this._compact && this.mobileVariant === 'fullscreen'}
       aria-labelledby=${ifDefined(this.heading ? this.#titleId : undefined)}
       aria-describedby=${ifDefined(this.description ? this.#descId : undefined)}
-      closedby=${this.dismiss}
+      closedby=${this.dismiss === 'none' ? 'none' : 'closerequest'}
       @close=${this.#onClose}
       @cancel=${this.#onCancel}
       @pointerdown=${this.#onPointer.down}
@@ -187,8 +222,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       ${this.dismiss === 'none'
         ? nothing
         : html`<button type="button" part="close" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
-            aria-label="Close" style="position:absolute;inset-block-start:var(--pm-space-3);inset-inline-end:var(--pm-space-3)"
-            @click=${() => void this.close()}>✕</button>`}
+            aria-label=${this.closeLabel} style="position:absolute;inset-block-start:var(--pm-space-3);inset-inline-end:var(--pm-space-3)"
+            @click=${() => void this.#request('button')}>✕</button>`}
       <div class="pm-dialog-body" part="body"><slot></slot></div>
       <footer part="footer" ?hidden=${!this.#hasFooter}>
         <slot name="footer" @slotchange=${this.#onFooterSlot}></slot>

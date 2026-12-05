@@ -20,12 +20,14 @@ export const ToggleGroup = /* @__PURE__ */ defineComponent({
     variant: { type: String as PropType<'outline' | 'ghost' | 'soft'>, default: undefined },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
+    readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    values: { type: null as unknown as PropType<PmToggleGroup['values']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
   emits: ['pm-change', 'update:modelValue'] as unknown as {
@@ -35,7 +37,11 @@ export const ToggleGroup = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) {
+        if (v === undefined || k === 'modelValue') continue;
+        if (/^(?:values)$/.test(k)) p[`.${k}`] = v;
+        else p[k] = (v as unknown) === false ? undefined : v;
+      }
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-toggle-group', p, slots.default?.());

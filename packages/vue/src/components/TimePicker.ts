@@ -19,6 +19,7 @@ export const TimePicker = /* @__PURE__ */ defineComponent({
     locale: { type: String as PropType<string>, default: undefined },
     hourCycle: { type: String as PropType<'12' | '24'>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },
+    open: { type: Boolean as PropType<boolean>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
@@ -37,7 +38,9 @@ export const TimePicker = /* @__PURE__ */ defineComponent({
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
-  emits: ['pm-change', 'update:modelValue'] as unknown as {
+  emits: ['pm-open', 'pm-close', 'pm-change', 'update:modelValue'] as unknown as {
+    'pm-open': (event: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => true;
+    'pm-close': (event: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => true;
     'pm-change': (event: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => true;
     'update:modelValue': (value: string) => true;
   },
@@ -46,6 +49,8 @@ export const TimePicker = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
+      p['onPm-open'] = (ev: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => { emit('pm-open', ev); };
+      p['onPm-close'] = (ev: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-time-picker', p, slots.default?.());
     };

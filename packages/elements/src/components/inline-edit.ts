@@ -40,7 +40,8 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
     .err { color: var(--pm-color-danger-text); font-size: var(--pm-font-size-xs); }
   `];
   static override properties: PropertyDeclarations = {
-    value: {}, label: {}, placeholder: {}, required: { type: Boolean }, disabled: { type: Boolean, reflect: true }, maxlength: { type: Number },
+    value: {}, label: {}, placeholder: {}, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, maxlength: { type: Number },
+    saveLabel: { attribute: 'save-label' }, cancelLabel: { attribute: 'cancel-label' },
     _editing: { state: true }, _error: { state: true },
   };
   /** The current text. */
@@ -55,11 +56,15 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   declare disabled: boolean;
   /** Longest allowed value, in characters. */
   declare maxlength?: number;
+  /** Accessible name of the save (tick) button. */
+  declare saveLabel: string;
+  /** Accessible name of the cancel (cross) button. */
+  declare cancelLabel: string;
   declare _editing: boolean;
   declare _error: string;
   #draft = '';
 
-  constructor() { super(); this.value = ''; this.label = 'Text'; this.required = false; this.disabled = false; this._editing = false; this._error = ''; }
+  constructor() { super(); this.value = ''; this.label = 'Text'; this.required = false; this.disabled = false; this.saveLabel = 'Save'; this.cancelLabel = 'Cancel'; this._editing = false; this._error = ''; }
 
   /** True while the input is shown. */
   get editing() { return this._editing; }
@@ -114,8 +119,8 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
           maxlength=${this.maxlength ?? nothing} aria-invalid=${this._error ? 'true' : nothing} aria-describedby=${this._error ? 'err' : nothing}
           @input=${(e: Event) => { this.#draft = (e.target as HTMLInputElement).value; if (this._error) this._error = ''; }}
           @keydown=${this.#onKey} @blur=${this.#onBlur}>
-        <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label="Save" @click=${() => this.save()}>${icon('M5 12.5l4.5 4.5L19 7.5')}</button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Cancel" @click=${() => this.cancel()}>${icon('M6 6l12 12M18 6L6 18')}</button>
+        <button type="button" class="pm-button" data-variant="soft" data-size="sm" data-icon aria-label=${this.saveLabel} @click=${() => this.save()}>${icon('M5 12.5l4.5 4.5L19 7.5')}</button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${this.cancelLabel} @click=${() => this.cancel()}>${icon('M6 6l12 12M18 6L6 18')}</button>
         ${this._error ? html`<span class="err" id="err" role="alert">${this._error}</span>` : nothing}
       </span>`;
     }

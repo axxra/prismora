@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInlineEdit } from '@prismora/elements/inline-edit';
   import '@prismora/elements/inline-edit';
+  import { split } from './props';
 
   interface Props {
     value?: string;
@@ -12,6 +13,8 @@
     required?: boolean;
     disabled?: boolean;
     maxlength?: number;
+    saveLabel?: string;
+    cancelLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -26,9 +29,16 @@
   }
 
   let {  children, onPmChange, onPmCancel, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  const handlePmCancel = (e: Event) => { onPmCancel?.(e as CustomEvent); };
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { saveLabel: 'save-label', cancelLabel: 'cancel-label' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-inline-edit {...rest}
-  onpm-change={(e: Event) => { onPmChange?.(e as CustomEvent); }}
-  onpm-cancel={(e: Event) => { onPmCancel?.(e as CustomEvent); }}
+<pm-inline-edit bind:this={element} {...out.attrs}
+  onpm-change={handlePmChange}
+  onpm-cancel={handlePmCancel}
 >{@render children?.()}</pm-inline-edit>

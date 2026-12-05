@@ -151,6 +151,11 @@
     }
     & > :where(.pm-button:not(:first-child)) { margin-inline-start: calc(0px - var(--pm-border-width, 1px)); }
     & > :where(.pm-button:focus-visible) { z-index: 1; }
+    /* Joined: on neumorphic the group rises as one and its buttons sit flat in it, so no seam casts a shadow on the
+       next button (pressed, a button still goes in). Other surfaces keep each button's own shadow. */
+    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    box-shadow: var(--pm-sf-line-raise);
+    & > :where(.pm-button:not(:active)) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
   }
 
   @keyframes pm-spin { to { rotate: 1turn; } }

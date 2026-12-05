@@ -1,4 +1,5 @@
 import { definePattern } from '../types';
+import { displayCorner } from '../display-settings';
 import { setup } from './behavior';
 import { data } from './data';
 
@@ -47,7 +48,8 @@ const page = `<div class="pm-auth">
     </pm-result>
     <p class="pm-text-xs pm-muted">By signing in you accept the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a></p>
   </main>
-</div>`;
+</div>
+${displayCorner}`;
 
 export const signIn = definePattern({
   id: 'sign-in',

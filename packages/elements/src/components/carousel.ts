@@ -3,16 +3,35 @@ import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 
+const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
+const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
+const PLAY = 'M8 5.5v13l10.5-6.5z';
 const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
-export interface PmCarouselEvents { 'pm-change': { index: number } }
+export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle': { paused: boolean } }
+
+/** Whether the last input on the page was a key (not a pointer): keyboard focus, also where a browser does not
+ * count focus moved by script after a key press as :focus-visible (WebKit). One pair of listeners for every carousel. */
+let byKeyboard = false;
+let watching = false;
+const watchInput = () => {
+  if (watching) return;
+  watching = true;
+  document.addEventListener('keydown', () => { byKeyboard = true; }, true);
+  document.addEventListener('pointerdown', () => { byKeyboard = false; }, true);
+};
 
 /**
  * Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).
- * Optional autoplay pauses on hover/focus, offers a pause button (WCAG 2.2.2) and is off with reduced motion.
+ *
+ * Optional autoplay (`autoplay="5000"`) moves on every so many milliseconds. It waits while the pointer is over the
+ * carousel, while it is off screen and while the tab is hidden; it stops for good once keyboard focus moves into it
+ * (until Play is pressed); and it is off with reduced motion. The Play / Pause button (WCAG 2.2.2) shows whenever
+ * autoplay can run; `paused`, `play()` and `stop()` drive it from code.
  * @tag pm-carousel
  * @slot - Slides (any elements).
  * @fires pm-change - Active slide changed.
+ * @fires pm-toggle - Autoplay was paused or resumed (`paused`).
  * @example <pm-carousel label="Featured" per-view="1"><img src="a.jpg" alt="…"><img src="b.jpg" alt="…"></pm-carousel>
  */
 export class PmCarousel extends PmElement<PmCarouselEvents> {
@@ -22,32 +41,46 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
     .pm-carousel-track { position: relative; }
     .pm-carousel-track:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-    .pause { position: absolute; inset-block-start: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1; }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
     hideControls: { type: Boolean, attribute: 'hide-controls' }, hideDots: { type: Boolean, attribute: 'hide-dots' },
-    _index: { state: true }, _count: { state: true }, _paused: { state: true },
+    paused: { type: Boolean, reflect: true }, pauseLabel: { attribute: 'pause-label' }, playLabel: { attribute: 'play-label' },
+    _index: { state: true }, _count: { state: true }, _still: { state: true },
   };
   declare label: string;
+  /** Name of the previous button (default "Previous slide"), for another language. */
+  declare prevLabel?: string;
+  /** Name of the next button (default "Next slide"). */
+  declare nextLabel?: string;
   /** Slides visible at once. */
   declare perView: number;
   /** CSS gap between slides. */
   declare gap?: string;
   /** Wrap around at the ends. */
   declare loop: boolean;
-  /** Autoplay interval in ms (0 = off). */
+  /** Autoplay interval in ms (0 = off; at least 1500). */
   declare autoplay: number;
+  /** Autoplay is stopped (by the Play / Pause button, keyboard focus, or code). */
+  declare paused: boolean;
+  /** Name of the button while slides play (default "Pause slides"). */
+  declare pauseLabel?: string;
+  /** Name of the button while paused (default "Play slides"). */
+  declare playLabel?: string;
   /** Hide the previous/next buttons. */
   declare hideControls: boolean;
   /** Hide the slide position dots. */
   declare hideDots: boolean;
   declare _index: number;
   declare _count: number;
-  declare _paused: boolean;
+  /** Reduced motion: autoplay does not run, so there is nothing to pause. */
+  declare _still: boolean;
   #timer?: ReturnType<typeof setInterval>;
   #hovered = false;
+  #visible = true;
   #io?: IntersectionObserver;
+  #mo?: MutationObserver;
+  #mq?: MediaQueryList;
 
   constructor() {
     super();
@@ -59,8 +92,31 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.hideDots = false;
     this._index = 0;
     this._count = 0;
-    this._paused = false;
+    this.paused = false;
+    this._still = false;
+    this.addEventListener('pointerenter', () => { this.#hovered = true; });
+    this.addEventListener('pointerleave', () => { this.#hovered = false; });
   }
+
+  // Keyboard focus inside stops rotation until Play is pressed (APG carousel); a click does not. Listened for inside
+  // the shadow tree: a move between two of its own elements never reaches a listener on the host.
+  #onFocusIn = (e: FocusEvent) => {
+    this.requestUpdate();
+    const t = e.composedPath()[0] as Element;
+    if (this.#auto && !this.paused && (t?.matches?.(':focus-visible') || byKeyboard) && !t.classList.contains('pm-carousel-pause')) this.stop();
+  };
+
+  /** Resume autoplay. */
+  play() { this.#setPaused(false); }
+  /** Stop autoplay. */
+  stop() { this.#setPaused(true); }
+  #setPaused(v: boolean) {
+    if (v === this.paused) return;
+    this.paused = v;
+    this.emit('pm-toggle', { paused: v });
+  }
+  get #auto() { return this.autoplay > 0 && !this._still; }
+  #onMotion = () => { this._still = reducedMotion(this); this.#schedule(); };
 
   get #track() { return this.renderRoot.querySelector<HTMLElement>('.pm-carousel-track'); }
   #slides() { return [...this.children] as HTMLElement[]; }
@@ -68,10 +124,20 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.addEventListener('pointerenter', () => { this.#hovered = true; });
-    this.addEventListener('pointerleave', () => { this.#hovered = false; });
+    watchInput();
+    this.#io = new IntersectionObserver(([e]) => { this.#visible = !!e?.isIntersecting; });
+    this.#io.observe(this);
+    // Reduced motion can change while the page is open: the system setting, or data-motion on the page.
+    this.#mq = matchMedia('(prefers-reduced-motion: reduce)');
+    this.#mq.addEventListener('change', this.#onMotion);
+    this.#mo = new MutationObserver(this.#onMotion);
+    this.#mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    this._still = reducedMotion(this);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); clearInterval(this.#timer); this.#io?.disconnect(); }
+  override disconnectedCallback() {
+    super.disconnectedCallback(); clearInterval(this.#timer); clearTimeout(this.#release);
+    this.#io?.disconnect(); this.#mo?.disconnect(); this.#mq?.removeEventListener('change', this.#onMotion);
+  }
 
   override render() {
     const pages = this.#pages;
@@ -79,18 +145,22 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const canNext = this.loop || this._index < pages - 1;
     const style = `--pm-carousel-per-view: ${this.perView};${this.gap ? ` --pm-carousel-gap: ${this.gap};` : ''}`;
     return html`<section class="pm-carousel" part="base" aria-roledescription="carousel" aria-label=${this.label} style=${style}
-        @focusin=${() => this.requestUpdate()} @keydown=${this.#onKey}>
-      ${this.autoplay > 0 ? html`<button type="button" class="pm-carousel-nav pause" part="pause" aria-label=${this._paused ? 'Play slides' : 'Pause slides'}
-        @click=${() => { this._paused = !this._paused; this.#schedule(); }}>${this._paused ? '▶' : '❚❚'}</button>` : nothing}
+        @focusin=${this.#onFocusIn} @keydown=${this.#onKey}>
       ${this.hideControls ? nothing : html`
-        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label="Previous slide" ?disabled=${!canPrev} @click=${() => this.prev()}>${chevron()}</button>
-        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label="Next slide" ?disabled=${!canNext} @click=${() => this.next()}>${chevron(true)}</button>`}
-      <div class="pm-carousel-track" part="track" tabindex="0" aria-live=${this.autoplay > 0 && !this._paused ? 'off' : 'polite'} @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
+        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? 'Previous slide'} ?disabled=${!canPrev} @click=${() => this.prev()}>${chevron()}</button>
+        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? 'Next slide'} ?disabled=${!canNext} @click=${() => this.next()}>${chevron(true)}</button>`}
+      <div class="pm-carousel-track" part="track" tabindex="0" aria-live=${this.#auto && !this.paused ? 'off' : 'polite'} @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
         <slot @slotchange=${this.#setup}></slot>
       </div>
-      ${this.hideDots || pages < 2 ? nothing : html`<div class="pm-carousel-dots" part="dots" role="group" aria-label="Choose slide">
-        ${Array.from({ length: pages }, (_, i) => html`<button type="button" class="pm-carousel-dot" aria-label=${`Slide ${i + 1} of ${pages}`}
-          aria-current=${i === this._index ? 'true' : 'false'} @click=${() => this.goTo(i)}></button>`)}
+      ${(this.hideDots || pages < 2) && !this.#auto ? nothing : html`<div class="pm-carousel-bar" part="bar">
+        <!-- Below the slides, not over them: never under an arrow, and never covering what a slide shows. -->
+        ${this.#auto ? html`<button type="button" class="pm-carousel-pause" part="pause"
+          aria-label=${this.paused ? (this.playLabel ?? 'Play slides') : (this.pauseLabel ?? 'Pause slides')}
+          @click=${() => (this.paused ? this.play() : this.stop())}>${icon(this.paused ? PLAY : PAUSE)}</button>` : nothing}
+        ${this.hideDots || pages < 2 ? nothing : html`<div class="pm-carousel-dots" part="dots" role="group" aria-label="Choose slide">
+          ${Array.from({ length: pages }, (_, i) => html`<button type="button" class="pm-carousel-dot" aria-label=${`Slide ${i + 1} of ${pages}`}
+            aria-current=${i === this._index ? 'true' : 'false'} @click=${() => this.goTo(i)}></button>`)}
+        </div>`}
       </div>`}
     </section>`;
   }
@@ -108,16 +178,16 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   #schedule() {
     clearInterval(this.#timer);
-    if (this.autoplay > 0 && !this._paused && !reducedMotion(this)) {
+    if (this.#auto && !this.paused) {
       this.#timer = setInterval(() => {
-        if (this.#hovered || this.matches(':focus-within') || document.hidden) return;
+        if (this.#hovered || !this.#visible || this.matches(':focus-within') || document.hidden) return;
         this.next(true);
       }, Math.max(1500, this.autoplay));
     }
   }
 
   protected override updated(changed: Map<string, unknown>) {
-    if (changed.has('autoplay')) this.#schedule();
+    if (changed.has('autoplay') || changed.has('paused') || changed.has('_still')) this.#schedule();
   }
 
   /** Scroll to a page (0-based). */
@@ -129,6 +199,10 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     if (!slide || !track) return;
     const first = this.#slides()[0]!;
     // Track is the offset parent: offsets are scroll-independent and share the sign of scrollLeft in RTL.
+    // Until the scroll gets there, the slides it passes are not the current one (no flicker, one pm-change).
+    this.#target = i;
+    clearTimeout(this.#release);
+    this.#release = setTimeout(() => { this.#target = undefined; this.#onScroll(); }, 1200);
     track.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: reducedMotion(this) ? 'instant' : 'smooth' });
     this.#setIndex(i);
   }
@@ -141,6 +215,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.emit('pm-change', { index: i });
   }
 
+  #target?: number;
+  #release?: ReturnType<typeof setTimeout>;
   #scrollRaf = 0;
   #onScrollThrottled = () => {
     cancelAnimationFrame(this.#scrollRaf);
@@ -157,7 +233,13 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
       const d = Math.abs(s.offsetLeft - slides[0]!.offsetLeft - left);
       if (d < dist) { dist = d; best = i; }
     });
-    this.#setIndex(Math.min(best, this.#pages - 1));
+    const at = Math.min(best, this.#pages - 1);
+    if (this.#target !== undefined) {
+      if (at !== this.#target) return;
+      this.#target = undefined;
+      clearTimeout(this.#release);
+    }
+    this.#setIndex(at);
   };
 
   #onKey = (e: KeyboardEvent) => {
@@ -165,6 +247,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const rtl = getComputedStyle(this).direction === 'rtl';
     if (e.key === 'ArrowRight') { e.preventDefault(); rtl ? this.prev() : this.next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); rtl ? this.next() : this.prev(); }
+    else if (e.key === 'Home') { e.preventDefault(); this.goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); this.goTo(this.#pages - 1); }
   };
 }
 

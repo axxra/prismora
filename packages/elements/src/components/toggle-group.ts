@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
+import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
 
@@ -10,46 +11,55 @@ export interface PmToggleGroupEvents { 'pm-change': { value: string; values: str
  * Toggle button group (text formatting, filters, view options).
  *
  * Single selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'
- * values, comma-separated with `multiple`. Arrow keys move between toggles (roving tabindex), Space/Enter toggles.
+ * values, comma-separated with `multiple` (`values` is the same as a list). Arrow keys move between toggles (roving tabindex), Space/Enter toggles.
  * Form-associated.
  * @tag pm-toggle-group
  * @slot - `pm-toggle` elements.
  * @fires pm-change - Pressed toggles changed. `detail.value` is `detail.values` joined with commas.
  * @example <pm-toggle-group label="Text style" multiple value="bold"><pm-toggle value="bold">B</pm-toggle><pm-toggle value="italic">I</pm-toggle></pm-toggle-group>
  */
-export class PmToggleGroup extends PmElement<PmToggleGroupEvents> {
+export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   static override componentName = 'toggle-group';
-  static formAssociated = true;
-  static override styles = [...PmElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
   static override properties: PropertyDeclarations = { hint: {}, error: {},
-    value: { reflect: true }, name: { reflect: true }, label: {}, multiple: { type: Boolean }, required: { type: Boolean },
+    value: { reflect: true }, name: { reflect: true }, label: {}, multiple: { type: Boolean }, required: { type: Boolean, reflect: true },
     size: { reflect: true }, variant: { reflect: true }, orientation: { reflect: true }, disabled: { type: Boolean, reflect: true },
   };
   /** Pressed value(s); comma-separated with `multiple`. */
   declare value: string;
+  /** Form field name: the value is submitted under it (one entry per pressed toggle with `multiple`). */
   declare name?: string;
-  /** Accessible name of the group. */
+  /** Accessible name of the group (not shown on screen). */
   declare label?: string;
+  /** Allow several toggles to be pressed at once. */
   declare multiple: boolean;
-  /** Single mode: keep one toggle pressed (cannot clear). */
+  /**
+   * At least one toggle must be pressed: the form cannot be submitted while none is. In single mode the pressed
+   * toggle also cannot be clicked off (another one can still be chosen).
+   */
   declare required: boolean;
+  /** Toggle size. */
   declare size?: 'sm' | 'md' | 'lg';
+  /** Look of the toggles. */
   declare variant?: 'outline' | 'ghost' | 'soft';
+  /** Lay the toggles out in a row (default) or a column. */
   declare orientation?: 'horizontal' | 'vertical';
+  /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string;
   /** Custom error message. Setting it marks the field invalid. */
   declare error?: string;
-  #internals = this.attachInternals();
-  #field = new FieldValidity(this, this.#internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled,
+  protected override readonly field = new FieldValidity(this, this.internals, {
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   #default = '';
   constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
 
+  /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
   get values(): string[] { return this.value.split(',').map((v) => v.trim()).filter(Boolean); }
+  set values(v: string[]) { this.value = (v ?? []).join(','); }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -57,25 +67,25 @@ export class PmToggleGroup extends PmElement<PmToggleGroupEvents> {
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
   }
-  formResetCallback() { this.value = this.#default; this.#field.reset(); }
+  formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
   formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }
 
   override render() {
-    const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.label ?? nothing} data-size=${this.size ?? nothing}
-      aria-describedby=${this.#field.describedBy ?? nothing}
+    const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.label ?? nothing} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}
+      aria-describedby=${this.field.describedBy ?? nothing}
       data-variant=${this.variant ?? nothing} data-orientation=${this.orientation ?? nothing}><slot @slotchange=${this.#sync}></slot></div>`;
-    return this.hint || this.#field.message ? html`<div class="pm-field" part="field">${group}${this.#field.messages()}</div>` : group;
+    return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }
   protected override updated() {
     this.#sync();
     if (this.multiple && this.name) {
       const fd = new FormData();
       for (const v of this.values) fd.append(this.name, v);
-      this.#internals.setFormValue(fd);
-    } else this.#internals.setFormValue(this.value || null);
+      this.internals.setFormValue(fd, this.value);
+    } else this.internals.setFormValue(this.value || null);
   }
 
   #sync = () => {
@@ -90,7 +100,7 @@ export class PmToggleGroup extends PmElement<PmToggleGroupEvents> {
   };
 
   #toggle(t: PmToggle) {
-    if (t.disabled || this.disabled) return;
+    if (t.disabled || this.disabled || this.readonly) return;
     const vals = this.values;
     let next: string[];
     if (this.multiple) next = vals.includes(t.value) ? vals.filter((v) => v !== t.value) : [...vals, t.value];
@@ -100,7 +110,7 @@ export class PmToggleGroup extends PmElement<PmToggleGroupEvents> {
     const value = next.join(',');
     if (value === this.value) return;
     this.value = value;
-    this.#field.touch();
+    this.field.touch();
     this.emit('pm-change', { value, values: next });
   }
 
@@ -137,7 +147,7 @@ export interface PmToggleEvents { 'pm-change': { pressed: boolean } }
  */
 export class PmToggle extends PmElement<PmToggleEvents> {
   static override componentName = 'toggle';
-  static override styles = [...PmElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; }
+  static override styles = [...PmFieldElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; }
     :host(:focus-visible) .pm-toggle { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } .pm-toggle { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, label: {}, pressed: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },

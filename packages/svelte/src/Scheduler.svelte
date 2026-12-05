@@ -32,6 +32,9 @@
   }
 
   let {  children, onPmEventClick, onPmSlotClick, onPmNavigate, ...rest }: Props = $props();
+  const handlePmEventClick = (e: Event) => { onPmEventClick?.(e as CustomEvent); };
+  const handlePmSlotClick = (e: Event) => { onPmSlotClick?.(e as CustomEvent); };
+  const handlePmNavigate = (e: Event) => { onPmNavigate?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { startHour: 'start-hour', endHour: 'end-hour', weekStart: 'week-start', hideWeekends: 'hide-weekends' };
   let element: HTMLElement | undefined = $state();
@@ -40,7 +43,7 @@
 </script>
 
 <pm-scheduler bind:this={element} {...out.attrs}
-  onpm-event-click={(e: Event) => { onPmEventClick?.(e as CustomEvent); }}
-  onpm-slot-click={(e: Event) => { onPmSlotClick?.(e as CustomEvent); }}
-  onpm-navigate={(e: Event) => { onPmNavigate?.(e as CustomEvent); }}
+  onpm-event-click={handlePmEventClick}
+  onpm-slot-click={handlePmSlotClick}
+  onpm-navigate={handlePmNavigate}
 >{@render children?.()}</pm-scheduler>
