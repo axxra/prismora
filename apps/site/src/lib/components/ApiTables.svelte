@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { inlineMd, type ApiComponent } from '$lib/api';
+  import { inlineMd, type ApiComponent } from '#lib/api.ts';
   import ScrollRegion from './ScrollRegion.svelte';
   let { api, level = 2 }: { api: ApiComponent; level?: 2 | 3 } = $props();
   const own = $derived(api.attributes.filter((a) => !a.context));

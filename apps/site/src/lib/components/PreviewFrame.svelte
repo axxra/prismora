@@ -5,8 +5,8 @@
    * surface, radius, density and native/web phone layout. A component preview also gets the playground's props.
    * Fills its parent; the page decides the frame's size and chrome.
    */
-  import type { PreviewOptions, PropValues } from '$lib/preview';
-  import { useSiteSurface } from '$lib/site-surface.svelte';
+  import type { PreviewOptions, PropValues } from '#lib/preview.ts';
+  import { useSiteSurface } from '#lib/site-surface.svelte.ts';
 
   let { src, title, options, values }: { src: string; title: string; options: PreviewOptions; values?: PropValues } = $props();
 

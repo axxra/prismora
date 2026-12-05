@@ -6,7 +6,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { icon } from '@prismora/icons';
-  import { search } from '$lib/site-icons';
+  import { search } from '#lib/site-icons.ts';
 
   type Palette = HTMLElement & { items?: unknown[]; show(): void; hide(): void };
   let palette: Palette | undefined = $state();
@@ -54,7 +54,7 @@
   /* Narrow headers: icon only, a raised button like the ones beside it. */
   @media (width < 68rem) {
     .search-btn { padding-inline: .55rem; border-color: transparent; background: var(--pm-sf-neutral); box-shadow: var(--pm-sf-raise); font-size: 1.15rem; min-inline-size: var(--pm-control-height-md); justify-content: center; }
-    .search-btn:hover { border-color: transparent; background: var(--pm-sf-hover); }
+    .search-btn:hover { border-color: transparent; background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     .search-btn:active { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); }
     .search-btn kbd { display: none; }
     /* Still the button's name for screen readers. */

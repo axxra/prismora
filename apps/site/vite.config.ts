@@ -1,3 +1,6 @@
+import adapter from '@sveltejs/adapter-static';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { addHeadingIds } from './src/lib/headings.js';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -13,7 +16,7 @@ function elementLoaders(): Plugin {
   const manifest = createRequire(import.meta.url).resolve('@prismora/elements/components.json');
   return {
     name: 'element-loaders',
-    resolveId: (source) => (source === id ? `\0${id}` : undefined),
+    resolveId: (source) => source === id ? `\0${id}` : undefined,
     load(resolved) {
       if (resolved !== `\0${id}`) return undefined;
       this.addWatchFile(manifest);
@@ -23,8 +26,41 @@ function elementLoaders(): Plugin {
   };
 }
 
+/** Docs pages get an id on every h2/h3 at build time, so sections can be linked, listed and searched. */
+const docAnchors = {
+  name: 'doc-anchors',
+  markup: ({ content, filename }: { content: string; filename?: string }) =>
+    (/[\\/]routes[\\/]docs[\\/].*\+page\.svelte$/.test(filename ?? '') ? { code: addHeadingIds(content) } : undefined),
+};
+
 export default defineConfig({
-  plugins: [elementLoaders(), sveltekit()],
-  build: { target: 'esnext' },
+  plugins: [
+    elementLoaders(),
+    sveltekit({
+      preprocess: [docAnchors, vitePreprocess()],
+      compilerOptions: { customElement: false },
+      adapter: adapter({ fallback: '404.html' }),
+      prerender: {
+        handleHttpError: 'warn',
+        entries: [
+          '*',
+          '/llms.txt',
+          '/llms-full.txt',
+          '/search.json',
+          '/versions.json'
+        ],
+
+        // Component demos use in-page fragment links (#home, #ada) as sample hrefs; real docs anchors stay checked.
+        handleMissingId: ({ path, message }) => {
+          if (path.startsWith('/components/')) return;
+
+          throw new Error(message);
+        }
+      },
+      paths: { origin: 'https://prismora.design' }
+    })
+  ],
+  // Safari before 18 reads only -webkit-backdrop-filter: keep it (with no target the CSS minifier drops it).
+  build: { target: 'esnext', cssTarget: ['chrome120', 'firefox117', 'safari17.2'] },
   server: { fs: { allow: ['../..'] } },
 });

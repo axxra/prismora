@@ -1,6 +1,6 @@
 <script lang="ts">
   import { VERSION } from '@prismora/elements/version';
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
 
   const cdn = 'https://cdn.jsdelivr.net/npm';
   const page = `<!doctype html>

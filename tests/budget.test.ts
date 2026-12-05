@@ -48,7 +48,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.2 (0.2.1): neumorphic line-drawn pieces (outline button and badge, tag, key, toggle, step) read --pm-sf-line-raise
   // and --pm-sf-line-press; alerts, accordions, lists, splitters and field parts read the region and control shadows; the
   // data table's selects drop the native box (WebKit drew it without the surface shadow).
-  ['packages/css/dist/prismora.css', 39.0],
+  // +0.1 (0.2.1): neumorphic ghost buttons, badges, chat bubbles, calendar days, timeline markers, banners, code
+  // blocks and engraved separators (--pm-sf-line-raise, --pm-sf-line-press, --pm-sf-groove-lit).
+  // +0.2 (0.2.1): hover and selected states rise and press in on neumorphic (--pm-sf-hover-shadow, --pm-sf-line-press):
+  // menu items, options, list and tree rows, table rows, nav items, calendar days and every small hover button.
+  ['packages/css/dist/prismora.css', 39.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -58,7 +62,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.2 KB (0.2.0): every hairline border reads --pm-border-width (style controls)
   // -2.9 KB (0.2.0): minified, see prismora.css
   // +0.1 (0.2.1): the same surface rules as prismora.css above
-  ['packages/css/dist/core.css', 32.4],
+  // +0.1 (0.2.1): the same neumorphic pieces as prismora.css above
+  // +0.2 (0.2.1): the same hover and selected states as prismora.css above
+  ['packages/css/dist/core.css', 32.7],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -73,7 +79,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // -5.5 KB (0.2.0): the standalone file is built for production (Lit without its development checks), and helpers
   // that several elements had their own copy of (byte sizes, CSV fields, reduced motion, platform) are shared.
   // +0.1 KB (0.2.1): the data table's selects carry their own chevron (styles/chevron.ts, generated from select.css).
-  ['packages/elements/dist/prismora.standalone.js', 182.6],
+  // +0.4 KB (0.2.1): the elements' stylesheets carry the neumorphic pieces and hover states (see prismora.css).
+  ['packages/elements/dist/prismora.standalone.js', 183.0],
 ];
 
 describe('size budgets (gzip KB)', () => {

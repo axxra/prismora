@@ -157,8 +157,8 @@
       border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
       background: var(--pm-sf-image), var(--pm-sf-region-bg);
       box-shadow: var(--pm-sf-region-shadow);
-      backdrop-filter: var(--pm-sf-region-backdrop);
       -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
+      backdrop-filter: var(--pm-sf-region-backdrop);
       & > * { flex: 1 1 0; }
     }
   }

@@ -4,8 +4,8 @@
   :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-toast) {
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    backdrop-filter: var(--pm-sf-float-backdrop);
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
+    backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-float-shadow);
   }

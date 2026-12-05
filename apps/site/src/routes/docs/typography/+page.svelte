@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { FONT_PAIRINGS, typeScale } from '@prismora/tokens';
 
   const pairings = Object.entries(FONT_PAIRINGS);
@@ -86,7 +86,7 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
-  .pair { margin: 0; display: grid; gap: var(--pm-space-2); padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop); min-inline-size: 0; }
+  .pair { margin: 0; display: grid; gap: var(--pm-space-2); padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop); min-inline-size: 0; }
   .pair p { margin: 0; }
   .pair code { background: none; padding: 0; font-size: var(--pm-font-size-sm); overflow-wrap: anywhere; }
   .scale { display: grid; gap: var(--pm-space-2); }

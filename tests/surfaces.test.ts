@@ -96,7 +96,8 @@ function flatOnNeumorphic(): string[] {
     if (['style', 'script', 'template', 'svg'].includes(el.localName)) return;
     if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    // Not drawn at all (a native select laid invisibly over the button that shows it, as in pm-phone-input).
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
     const box = el.getBoundingClientRect();
     const lined = (['Top', 'Right', 'Bottom', 'Left'] as const).filter((side) =>
       parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none' && !/, 0\)$|transparent/.test(cs[`border${side}Color`])).length;
@@ -147,6 +148,34 @@ function lineOffSurface(): string[] {
   return [...found];
 }
 
+/**
+ * Runs in the page: filled, rounded pieces (a chip, a count, an avatar, a bubble, the current page) that draw no shadow
+ * on neumorphic, where every piece is raised or pressed in.
+ */
+function filledFlatOnNeumorphic(): string[] {
+  const out = new Set<string>();
+  const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
+  const up = (el: Element) => el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null);
+  const clear = (c: string) => /rgba\(0, 0, 0, 0\)|transparent/.test(c);
+  const under = (el: Element | null): string => { for (; el; el = up(el)) { const c = getComputedStyle(el).backgroundColor; if (!clear(c)) return c; } return ''; };
+  // A row highlight in a list, a label over a picture, and what cannot be used are flat by design.
+  const flatByDesign = '.pm-option, .pm-compare-tag, :disabled, [aria-disabled="true"]';
+  const walk = (el: Element, host: string) => {
+    if (['style', 'script', 'template', 'svg', 'canvas', 'img'].includes(el.localName)) return;
+    if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+    const r = el.getBoundingClientRect();
+    const filled = !clear(cs.backgroundColor) && cs.backgroundColor !== under(up(el));
+    if (filled && cs.boxShadow === 'none' && parseFloat(cs.borderTopLeftRadius) > 0 && r.width >= 16 && r.height >= 16 && r.width < 600
+      && ours(el) && !el.matches(flatByDesign)) out.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
+    for (const c of el.children) walk(c, host);
+    if (el.shadowRoot) for (const c of el.shadowRoot.children) walk(c, `${el.localName} >> `);
+  };
+  walk(document.querySelector('main') ?? document.body, '');
+  return [...out];
+}
+
 describe('surfaces', () => {
   test('found the components and the templates', () => {
     expect(COMPONENTS.length).toBeGreaterThan(90);
@@ -176,6 +205,7 @@ describe('surfaces', () => {
       await page.goto(`${base}/components/${name}/preview?mode=dark&surface=neumorphic`);
       await ready(page);
       for (const f of await page.evaluate(flatOnNeumorphic)) found.push(`${name}: ${f}`);
+      for (const f of await page.evaluate(filledFlatOnNeumorphic)) found.push(`${name}: ${f}`);
     }
     await ctx.close();
     expect(found).toEqual([]);
@@ -318,9 +348,10 @@ describe('surfaces', () => {
       expect(drawn.header.background, `${at}: header fill`).not.toBe('rgba(0, 0, 0, 0)');
       if (tokens['sf-well'] !== 'transparent') expect(drawn.code.background, `${at}: code block fill`).not.toBe('rgba(0, 0, 0, 0)');
     }
-    // Neumorphic presses code into the page and raises the bars; glass blurs what is under them.
+    // Neumorphic presses code into the page and raises the bars; glass (the site's default) blurs what is under them.
     expect(surfaceTokens.neumorphic['sf-well-shadow']).toContain('inset');
-    expect(SITE_SURFACE).toBe('neumorphic');
+    expect(surfaceTokens.glass['sf-region-backdrop']).toContain('blur');
+    expect(SITE_SURFACE).toBe('glass');
   }, 120_000);
 
   test('text keeps its contrast where the surface changes the colour under it', async () => {

@@ -3,19 +3,19 @@
   import { extractColors, toHex, type Harmony } from '@prismora/color';
   import { decodeTheme, encodeTheme, type ThemeConfig } from '@prismora/theme';
   import { FONT_PAIRINGS } from '@prismora/tokens';
-  import { EXAMPLES, type ExampleId } from '$lib/examples';
-  import ColorField from '$lib/generator/ColorField.svelte';
-  import OklchSliders from '$lib/generator/OklchSliders.svelte';
-  import CvdFilters from '$lib/generator/CvdFilters.svelte';
-  import PaletteView from '$lib/generator/PaletteView.svelte';
-  import ContrastReport from '$lib/generator/ContrastReport.svelte';
-  import ExportPanel from '$lib/generator/ExportPanel.svelte';
-  import StyleControls from '$lib/components/StyleControls.svelte';
+  import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts';
+  import ColorField from '#lib/generator/ColorField.svelte';
+  import OklchSliders from '#lib/generator/OklchSliders.svelte';
+  import CvdFilters from '#lib/generator/CvdFilters.svelte';
+  import PaletteView from '#lib/generator/PaletteView.svelte';
+  import ContrastReport from '#lib/generator/ContrastReport.svelte';
+  import ExportPanel from '#lib/generator/ExportPanel.svelte';
+  import StyleControls from '#lib/components/StyleControls.svelte';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
-  } from '$lib/generator/model';
+  } from '#lib/generator/model.ts';
 
   const STORE_KEY = 'pm-gen-config';
   const SAVED_KEY = 'pm-gen-saved';
@@ -518,7 +518,7 @@
       position: fixed; inset: auto 0 0 0; inline-size: 100%; max-inline-size: none; max-block-size: min(78dvh, 40rem); margin: 0;
       border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; border-block-end: 0; padding-block-end: env(safe-area-inset-bottom);
       background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); overscroll-behavior: contain;
-      backdrop-filter: var(--pm-sf-float-backdrop); -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
+      -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop);
     }
     .controls::backdrop { background: var(--pm-color-overlay); }
     .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);
@@ -530,7 +530,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
     /* A panel of the surface in use. */
     background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow);
-    backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop);
+    -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop);
     scrollbar-width: thin;
   }
   details { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
@@ -539,7 +539,7 @@
   summary::-webkit-details-marker { display: none; }
   summary::after { content: '+'; margin-inline-start: auto; color: var(--pm-color-fg-muted); font-weight: 400; }
   details[open] > summary::after { content: '−'; }
-  summary:hover { background: var(--pm-sf-hover); }
+  summary:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   .sec { display: grid; gap: var(--pm-space-3); padding: 0 1rem 1rem; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
   .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
@@ -560,7 +560,7 @@
   .chip.small { inline-size: .9rem; block-size: .9rem; border-width: 1px; cursor: default; flex: none; }
   .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .preset { display: grid; justify-items: start; gap: 2px; padding: .5rem .6rem; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; cursor: pointer; text-align: start; }
-  .preset:hover { border-color: var(--pm-color-accent-border-strong); background: var(--pm-sf-hover); }
+  .preset:hover { border-color: var(--pm-color-accent-border-strong); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   .preset:active { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); }
   .dots { display: flex; } .dots i { inline-size: .9rem; block-size: .9rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); margin-inline-end: -4px; }
 

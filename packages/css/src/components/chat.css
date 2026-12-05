@@ -7,7 +7,7 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-chat-latest) { position: sticky; inset-block-end: 0; align-self: center; margin-block-start: auto; box-shadow: var(--pm-sf-float-shadow); }
-  :where(.pm-chat-day) { align-self: center; padding: 2px var(--pm-space-3); border-radius: 999px; background: var(--pm-sf-neutral); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+  :where(.pm-chat-day) { align-self: center; padding: 2px var(--pm-space-3); border-radius: 999px; background: var(--pm-sf-neutral); color: var(--pm-color-fg-muted); box-shadow: var(--pm-sf-line-raise); font-size: var(--pm-font-size-xs); }
 
   :where(.pm-message) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--pm-space-2); align-items: end;
@@ -21,6 +21,7 @@
       padding: var(--pm-space-2) var(--pm-space-3);
       border-radius: var(--pm-radius-lg); border-end-start-radius: var(--pm-radius-xs, 4px);
       background: var(--pm-sf-neutral); color: var(--pm-color-fg);
+      box-shadow: var(--pm-sf-line-raise);
       line-height: var(--pm-line-height-normal); overflow-wrap: anywhere;
     }
     & :where(.pm-message-status) { grid-column: 2; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
@@ -36,7 +37,7 @@
   }
   /* Plain variant: no bubble, full width (AI answers, long text). */
   :where(.pm-message[data-variant="plain"]) { max-inline-size: 100%; }
-  :where(.pm-message[data-variant="plain"]) :where(.pm-message-bubble) { padding: 0; background: none; color: var(--pm-color-fg); border-radius: 0; }
+  :where(.pm-message[data-variant="plain"]) :where(.pm-message-bubble) { padding: 0; background: none; box-shadow: none; color: var(--pm-color-fg); border-radius: 0; }
   :where(.pm-message-caret) { display: inline-block; inline-size: 0.5em; block-size: 1em; margin-inline-start: 2px; vertical-align: text-bottom; background: currentColor; border-radius: 1px; @media (prefers-reduced-motion: no-preference) { animation: pm-caret 1s steps(2) infinite; } }
   :where(.pm-message-typing) { display: inline-flex; gap: 4px; padding-block: 0.35em; }
   :where(.pm-message-typing > span) { inline-size: 6px; block-size: 6px; border-radius: 50%; background: currentColor; opacity: 0.45; @media (prefers-reduced-motion: no-preference) { animation: pm-typing 1.2s ease-in-out infinite; } }

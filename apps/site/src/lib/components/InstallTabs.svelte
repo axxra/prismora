@@ -1,7 +1,7 @@
 <script lang="ts">
   /** The start command for each package manager; the choice is remembered for this browser. */
-  import Code from '$lib/components/Code.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
 
   const COMMANDS = {
     npm: 'npx @prismora/cli init',

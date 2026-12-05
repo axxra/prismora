@@ -179,7 +179,7 @@ export class PmNavGroup extends PmElement {
   override render() {
     const mode = (this.closest('pm-nav') as PmNav | null)?.mode;
     const collapsed = mode === 'icons' || mode === 'rail';
-    return html`<div class="pm-nav-group" part="base">
+    return html`<div class="pm-nav-group" part="base" ?data-labelled=${!!this.label && !collapsed}>
       ${this.label ? html`<div class="pm-nav-heading" part="heading" id=${this.#id} ?data-collapsed=${collapsed}>${this.label}</div>` : nothing}
       <div role="list" aria-labelledby=${this.label ? this.#id : nothing}><slot></slot></div>
     </div>`;

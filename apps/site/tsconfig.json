@@ -1,4 +1,14 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
-  "compilerOptions": { "strict": true, "moduleResolution": "bundler", "skipLibCheck": true, "allowJs": true, "checkJs": false }
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "checkJs": false
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "src/service-worker"
+  ]
 }

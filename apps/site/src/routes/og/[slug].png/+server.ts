@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { indexablePages, ogSlug } from '$lib/seo';
-import { renderOg } from '$lib/server/og';
+import { indexablePages, ogSlug } from '#lib/seo.ts';
+import { renderOg } from '#lib/server/og.ts';
 import type { EntryGenerator, RequestHandler } from './$types';
 
 export const prerender = true;

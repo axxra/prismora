@@ -21,8 +21,8 @@
     & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
     &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
-    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); }
-    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); }
+    &:where([data-hover]) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); box-shadow: var(--pm-sf-line-press); }
     & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
   }
 
@@ -59,7 +59,7 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
+    &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
     & :where(svg) { opacity: 0.35; }
     &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }

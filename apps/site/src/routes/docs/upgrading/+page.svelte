@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
 </script>
 
 <h1>Upgrade guide</h1>

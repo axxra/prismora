@@ -5,8 +5,8 @@
    */
   import type { Snippet } from 'svelte';
   import Segmented from './Segmented.svelte';
-  import { DEVICES, type Device, type PreviewOptions } from '$lib/preview';
-  import { THEME_NAMES } from '$lib/themes';
+  import { DEVICES, type Device, type PreviewOptions } from '#lib/preview.ts';
+  import { THEME_NAMES } from '#lib/themes.ts';
   import { SURFACES } from '@prismora/theme';
   import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/tokens';
 

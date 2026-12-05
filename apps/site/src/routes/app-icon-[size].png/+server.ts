@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { renderIcon } from '$lib/server/og';
+import { renderIcon } from '#lib/server/og.ts';
 import type { EntryGenerator, RequestHandler } from './$types';
 
 export const prerender = true;

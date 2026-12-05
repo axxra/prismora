@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { SITE_THEMES_CSS, SITE_THEMES_FILE } from '$lib/server/site-themes';
+import { SITE_THEMES_CSS, SITE_THEMES_FILE } from '#lib/server/site-themes.ts';
 import type { EntryGenerator, RequestHandler } from './$types';
 
 export const prerender = true;

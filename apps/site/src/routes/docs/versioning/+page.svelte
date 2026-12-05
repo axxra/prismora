@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { VERSION } from '@prismora/elements/version';
-  import { versionList } from '$lib/versions';
+  import { versionList } from '#lib/versions.ts';
 
   const versions = versionList(VERSION).versions;
 </script>

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { TOP_LEVEL, catalogEntry, component } from '$lib/api';
+import { TOP_LEVEL, catalogEntry, component } from '#lib/api.ts';
 import { CATALOG } from '@prismora/elements/catalog';
 import type { EntryGenerator, PageLoad } from './$types';
 

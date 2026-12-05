@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import ComponentNav from '$lib/components/ComponentNav.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import ComponentNav from '#lib/components/ComponentNav.svelte';
   import '@prismora/css/utilities.css';
   import { UTILITY_GROUPS } from '../../../../../../tools/utilities-css';
 

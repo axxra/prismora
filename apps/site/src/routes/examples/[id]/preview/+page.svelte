@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { PATTERN_ROUTES } from '@prismora/elements/patterns';
-  import { type IncomingOptions, applyPreviewOptions, optionsFromQuery } from '$lib/preview';
+  import { type IncomingOptions, applyPreviewOptions, optionsFromQuery } from '#lib/preview.ts';
 
   let { data } = $props();
 
@@ -23,7 +23,14 @@
     stop = root && data.pattern.behavior ? data.pattern.behavior(root, data.pattern.data as never) : undefined;
   }
   // A prototype link swaps the template markup (fresh `mobile` on its shell): start the new page and apply the options.
-  afterNavigate(() => { void tick().then(() => { start(); applyOptions(); }); });
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
+    void tick().then(() => {
+      start();
+      applyOptions();
+    });
+  });
 
   onMount(() => {
     // Opened directly (not in the gallery frame): ?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web&state=loading|empty|error

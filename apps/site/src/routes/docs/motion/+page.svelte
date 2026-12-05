@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { PRESETS, easings, durations } from '@prismora/motion';
   let key = $state(0);
   // Presets that only animate() plays: the stylesheet has no data-animate rule for them (packages/mcp/test/drift.test.ts checks this list against the CSS).

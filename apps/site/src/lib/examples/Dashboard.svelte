@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ScrollRegion from '$lib/components/ScrollRegion.svelte';
+  import ScrollRegion from '#lib/components/ScrollRegion.svelte';
   // Accepts `uid` for API parity with examples that need unique ids.
   let {}: { uid?: string } = $props();
   const stats = [

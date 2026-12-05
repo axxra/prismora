@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { generatePalette, toHex, ROLES } from '@prismora/color';
   const light = generatePalette({ seed: '#7c5cff', mode: 'light' });
   const dark = generatePalette({ seed: '#7c5cff', mode: 'dark' });

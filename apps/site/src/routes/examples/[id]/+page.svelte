@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import PreviewFrame from '$lib/components/PreviewFrame.svelte';
-  import PreviewToolbar from '$lib/components/PreviewToolbar.svelte';
-  import DeviceFrame from '$lib/components/DeviceFrame.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
-  import type { Device, PreviewOptions } from '$lib/preview';
-  import { useSiteSurface } from '$lib/site-surface.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import PreviewFrame from '#lib/components/PreviewFrame.svelte';
+  import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
+  import DeviceFrame from '#lib/components/DeviceFrame.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
+  import type { Device, PreviewOptions } from '#lib/preview.ts';
+  import { useSiteSurface } from '#lib/site-surface.svelte.ts';
   import { FRAMEWORKS, snippet, pascalName, catalogEntry, type Framework } from '@prismora/elements/catalog';
 
   let { data } = $props();

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { inlineMd } from '$lib/md';
-  import GalleryEmpty from '$lib/components/GalleryEmpty.svelte';
-  import GalleryFilter, { hasWords, wordsOf } from '$lib/components/GalleryFilter.svelte';
+  import { inlineMd } from '#lib/md.ts';
+  import GalleryEmpty from '#lib/components/GalleryEmpty.svelte';
+  import GalleryFilter, { hasWords, wordsOf } from '#lib/components/GalleryFilter.svelte';
   import type { PageData } from './$types';
 
   // The list comes from the server load: the page shows one line of each component, not its whole API.

@@ -1,5 +1,5 @@
-import { DOC_NAV } from '$lib/docs';
-import { pageHeadings } from '$lib/headings.js';
+import { DOC_NAV } from '#lib/docs.ts';
+import { pageHeadings } from '#lib/headings.js';
 
 // On the server (the pages are prerendered): the source of every docs page is read here for its headings, and the
 // browser gets the list for one page, not the text of all of them.

@@ -83,8 +83,9 @@
     --_bg-hover: var(--pm-tone-soft);
     --_fg: var(--pm-tone-text);
     --_image: none;
-    --_shadow: none;
-    --_shadow-active: none;
+    /* Flat on every surface but neumorphic, where every button is a piece you press. */
+    --_shadow: var(--pm-sf-line-raise);
+    --_shadow-active: var(--pm-sf-line-press);
   }
   :where(.pm-button[data-variant="link"]) {
     --_bg: transparent;

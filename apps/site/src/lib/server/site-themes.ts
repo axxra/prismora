@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { DEFAULT_THEME, buildThemeCss, surfaceDeclarations } from '@prismora/theme';
 import stock from '@prismora/css/theme.css?raw';
-import { SITE_SURFACE, SITE_THEME } from '$lib/themes';
+import { SITE_SURFACE, SITE_THEME } from '#lib/themes.ts';
 
 const squeeze = (text: string) => text.replace(/\s+/g, '');
 

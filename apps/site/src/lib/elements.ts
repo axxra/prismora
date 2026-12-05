@@ -13,7 +13,7 @@ const defineAll = () => (everything ??= import('@prismora/elements/define'));
 let icons: Promise<void> | undefined;
 /**
  * Demos and templates name any icon (`icon-start="mail"`, `<pm-icon name="zap">`), so a page that shows components
- * gets the whole set. The site's own header draws its icons itself (`$lib/site-icons`) and needs none of it.
+ * gets the whole set. The site's own header draws its icons itself (`#lib/site-icons.ts`) and needs none of it.
  */
 const registerAllIcons = () =>
   (icons ??= Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]).then(([{ registerIcons }, { ICONS }]) => registerIcons(ICONS)));

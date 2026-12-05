@@ -1,7 +1,7 @@
-import '$lib/server/icon-copies';
-import { metaFor } from '$lib/seo';
-import { SITE_THEMES_PATH } from '$lib/server/site-themes';
-import { isArchiveBuild } from '$lib/versions';
+import '#lib/server/icon-copies.ts';
+import { metaFor } from '#lib/seo.ts';
+import { SITE_THEMES_PATH } from '#lib/server/site-themes.ts';
+import { isArchiveBuild } from '#lib/versions.ts';
 
 export const prerender = true;
 

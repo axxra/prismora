@@ -1,4 +1,4 @@
-/** Text helpers that import nothing, so a page that only writes text does not load the component manifest with `$lib/api`. */
+/** Text helpers that import nothing, so a page that only writes text does not load the component manifest with `#lib/api.ts`. */
 
 /** Escape text and render inline Markdown used in JSDoc: `code`, **bold**, *emphasis*. Code spans are left untouched. */
 export function inlineMd(text = ''): string {

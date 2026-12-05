@@ -12,6 +12,8 @@
       display: grid; gap: var(--pm-space-2); padding: var(--pm-space-2);
       border: var(--pm-border-width, 1px) solid transparent; border-radius: var(--pm-radius-lg);
       background: var(--pm-sf-subtle);
+      /* A lane the cards sit in: pressed into the board on neumorphic. */
+      box-shadow: var(--pm-sf-line-press);
       scroll-snap-align: start;
       transition: border-color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
     }
@@ -20,6 +22,7 @@
     & :where(.pm-kanban-dot) { flex: none; inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--pm-radius-full); background: var(--pm-tone-solid); }
     & :where(.pm-kanban-heading) { margin: 0; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-kanban-count) {
+    box-shadow: var(--pm-sf-line-raise);
       margin-inline-end: auto; padding: 0 var(--pm-space-1-5);
       border-radius: var(--pm-radius-full); background: var(--pm-sf-neutral);
       color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums;
@@ -28,7 +31,7 @@
     & :where(.pm-kanban-add) {
       display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0;
       border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); cursor: pointer;
-      &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
+      &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
     & :where(.pm-kanban-add svg) { inline-size: 1rem; block-size: 1rem; }
@@ -63,6 +66,7 @@
     & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); min-inline-size: 0; }
     & :where(.pm-kanban-meta) { margin-inline-end: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
     & :where(.pm-kanban-avatar) {
+    box-shadow: var(--pm-sf-line-raise);
       flex: none; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
       border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text-strong);
       font-size: 0.625rem; font-weight: var(--pm-font-weight-semibold);

@@ -6,8 +6,8 @@
    *   /components/button/preview?mode=dark&theme=forest&mobile=native&p.variant=soft&p.loading=1
    */
   import { onMount } from 'svelte';
-  import { applyAttrs, pascalName } from '$lib/api';
-  import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery } from '$lib/preview';
+  import { applyAttrs, pascalName } from '#lib/api.ts';
+  import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery } from '#lib/preview.ts';
 
   let { data } = $props();
   const controls = $derived(playgroundControls(data.entry, data.api));

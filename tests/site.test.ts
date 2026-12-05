@@ -154,8 +154,10 @@ describe('site', () => {
       // A surface set further down the page (the demos of this guide) follows the control set on the root.
       expect(await shadow()).not.toBe(usual);
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
-      // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
-      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (neumorphic)');
+      // The surface's own controls follow the surface in use: the site's default (glass, which has none), then the chosen one.
+      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (glass)');
+      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
+      await panel.locator('#set-surface').selectOption('neumorphic');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
       await panel.locator('#set-surface').selectOption('flat');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);

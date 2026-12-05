@@ -1,14 +1,14 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import ApiTables from '$lib/components/ApiTables.svelte';
-  import { applyAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '$lib/api';
-  import ComponentNav from '$lib/components/ComponentNav.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import ApiTables from '#lib/components/ApiTables.svelte';
+  import { applyAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts';
+  import ComponentNav from '#lib/components/ComponentNav.svelte';
   import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
-  import PreviewToolbar from '$lib/components/PreviewToolbar.svelte';
-  import PreviewFrame from '$lib/components/PreviewFrame.svelte';
-  import DeviceFrame from '$lib/components/DeviceFrame.svelte';
-  import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '$lib/preview';
-  import { useSiteSurface } from '$lib/site-surface.svelte';
+  import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
+  import PreviewFrame from '#lib/components/PreviewFrame.svelte';
+  import DeviceFrame from '#lib/components/DeviceFrame.svelte';
+  import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '#lib/preview.ts';
+  import { useSiteSurface } from '#lib/site-surface.svelte.ts';
 
   // The preview has its own theme, independent of the site header controls; its surface and mode are the site's
   // until one is picked in the toolbar. On Desktop the demo is part of this page; the Tablet and Phone previews show

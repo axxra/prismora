@@ -19,12 +19,13 @@
     border: var(--pm-border-width, 1px) solid transparent;
     border-radius: var(--pm-radius-md);
     background: transparent;
+    box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-color-fg);
     font: inherit;
     text-decoration: none;
     cursor: pointer;
-    &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-sf-hover); }
-    &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); cursor: default; }
+    &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); cursor: default; }
     &:disabled { opacity: 0.45; cursor: not-allowed; }
   }
   :where(.pm-pagination[data-size="sm"]) { font-size: var(--pm-font-size-xs); & :where(.pm-page) { min-inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-1); } }

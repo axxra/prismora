@@ -1,5 +1,5 @@
 import { VERSION } from '@prismora/elements/version';
-import { versionList } from '$lib/versions';
+import { versionList } from '#lib/versions.ts';
 
 export const prerender = true;
 

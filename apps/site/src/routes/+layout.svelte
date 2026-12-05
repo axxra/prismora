@@ -7,19 +7,19 @@
   import { page } from '$app/state';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { SITE_SURFACE, THEME_NAMES } from '$lib/themes';
-  import Seo from '$lib/components/Seo.svelte';
-  import SiteSearch from '$lib/components/SiteSearch.svelte';
-  import VersionMenu from '$lib/components/VersionMenu.svelte';
-  import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '$lib/versions';
+  import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts';
+  import Seo from '#lib/components/Seo.svelte';
+  import SiteSearch from '#lib/components/SiteSearch.svelte';
+  import VersionMenu from '#lib/components/VersionMenu.svelte';
+  import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts';
   import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
   import { MOTION_LEVELS, SURFACES, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
-  import StyleControls from '$lib/components/StyleControls.svelte';
+  import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
-  import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '$lib/site-icons';
+  import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '#lib/site-icons.ts';
   import { VERSION } from '@prismora/elements/version';
-  import { registerAll, registerElements } from '$lib/elements';
-  import { loadOtherFonts } from '$lib/other-fonts';
+  import { registerAll, registerElements } from '#lib/elements.ts';
+  import { loadOtherFonts } from '#lib/other-fonts.ts';
 
   let { data, children } = $props();
   /** Previews (/examples/<id>/preview, /components/<tag>/preview) render alone, without the site chrome, inside an iframe or full screen. */
@@ -37,10 +37,11 @@
   const outdated = $derived(data.archive && (!versions.latest || lineOf(versions.latest) !== lineOf(VERSION)));
   onMount(() => {
     if (!data.archive) return;
-    fetch(`${LATEST_SITE}/versions.json`)
-      .then((answer) => (answer.ok ? answer.json() : null))
-      .then((list) => { if (isVersionList(list)) versions = mergeLatest(own, list, location.origin); })
-      .catch(() => { /* offline or blocked: the menu keeps the link to the latest site */ });
+    fetch(`${LATEST_SITE}/versions.json`).then((answer) => answer.ok ? answer.json() : null).then((list) => {
+      if (isVersionList(list)) versions = mergeLatest(own, list, location.origin);
+    }).catch(() => {
+      /* offline or blocked: the menu keeps the link to the latest site */
+    });
   });
 
   let controller: ThemeController | undefined;
@@ -58,7 +59,11 @@
     const native = prefs.mobile === 'native';
     const phone = matchMedia('(width < 40rem)');
     const narrow = matchMedia('(width < 52rem)');
-    const fit = () => { settingsSheet = phone.matches || (narrow.matches && native); };
+
+    const fit = () => {
+      settingsSheet = phone.matches || narrow.matches && native;
+    };
+
     fit();
     phone.addEventListener('change', fit);
     narrow.addEventListener('change', fit);
@@ -89,11 +94,19 @@
 
   // The first page loads only the elements it shows. Moving on within the site, the rest is fetched, so the pages
   // that follow have their elements at once, as when every page registered all of them.
-  beforeNavigate((navigation) => { if (!navigation.willUnload && navigation.to && navigation.to.url.pathname !== navigation.from?.url.pathname) registerAll(); });
+  beforeNavigate((navigation) => {
+    if (navigation.shallow && navigation.type === 'goto') return;
+    if (!navigation.willUnload && navigation.to && navigation.to.url.pathname !== navigation.from?.url.pathname) registerAll();
+  });
 
   // Cross-fade between pages where the browser supports view transitions and motion is welcome.
   onNavigate((navigation) => {
-    const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
+    if (navigation.shallow && navigation.type === 'goto') return;
+
+    const doc = document as 
+      Document &
+      { startViewTransition?: (cb: () => Promise<void>) => unknown };
+
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || ['none', 'reduced'].includes(document.documentElement.dataset.motion ?? '');
     if (!doc.startViewTransition || still || bare || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
     return new Promise<void>((resolve) => {
@@ -140,7 +153,11 @@
   });
 
   /** Native-style phone layout is on (the `mobile` attribute, unless set to false/off/web). */
-  const nativeMobile = () => { const m = document.documentElement.getAttribute('mobile'); return m !== null && !['false', 'off', 'web'].includes(m); };
+  const nativeMobile = () => {
+    const m = document.documentElement.getAttribute('mobile');
+
+    return m !== null && !['false', 'off', 'web'].includes(m);
+  };
 
   // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.
   $effect(() => {
@@ -157,7 +174,9 @@
   });
 
   // Close the phone menus after following a link.
-  afterNavigate(() => {
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
     bindSide?.();
     for (const id of ['site-menu', 'doc-menu']) {
       const el = document.getElementById(id);
@@ -204,10 +223,21 @@
 {#snippet modeSwitch(name: string)}
   <div class="pm-segmented mode-seg" role="radiogroup" aria-label="Colour mode">
     {#each MODES as m}
-      <label class="pm-segment mode-opt" data-checked={prefs.mode === m.v ? '' : undefined} title={m.label}>
-        <input type="radio" {name} value={m.v} checked={prefs.mode === m.v} aria-label={m.label}
-          onpointerdown={(e) => (lastPointer = { x: e.clientX, y: e.clientY })}
-          onchange={() => setMode(m.v)} />
+      <label
+        class="pm-segment mode-opt"
+        data-checked={prefs.mode === m.v ? '' : undefined}
+        title={m.label}
+      >
+        <input
+          type="radio"
+          name={name}
+          value={m.v}
+          checked={prefs.mode === m.v}
+          aria-label={m.label}
+          onpointerdown={(e) => lastPointer = { x: e.clientX, y: e.clientY }}
+          onchange={() => setMode(m.v)}
+        />
+
         {@html m.icon}
       </label>
     {/each}
@@ -217,121 +247,128 @@
 {#if bare}
   {@render children()}
 {:else}
-<a class="skip pm-button" href="#main">Skip to content</a>
-{#if outdated}
-  <aside class="old-version" aria-label="Version notice">
-    <div class="pm-container">
+  <a class="skip pm-button" href="#main">Skip to content</a>
+  {#if outdated}
+    <aside class="old-version" aria-label="Version notice">
+      <div class="pm-container">
       <p>This is the documentation of <strong>Prismora {lineOf(VERSION)}</strong> (v{VERSION}), an earlier version.</p>
       <a href="{LATEST_SITE}{page.url.pathname}">{versions.latest ? `See this page for v${versions.latest}` : 'See this page for the latest version'}</a>
-    </div>
-  </aside>
-{/if}
-<header class="site-header" data-site-chrome>
-  <div class="pm-container bar">
+      </div>
+    </aside>
+  {/if}
+  <header class="site-header" data-site-chrome>
+    <div class="pm-container bar">
     <button type="button" class="pm-button icon-btn menu-btn" data-variant="soft" data-tone="neutral" data-icon popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
-    <div class="brand-group">
-      <a class="brand" href="/" aria-label="Prismora home">
-        <img src="/mark.svg" alt="" width="30" height="30" />
-        <span>prismora</span>
-      </a>
+      <div class="brand-group">
+        <a class="brand" href="/" aria-label="Prismora home">
+          <img src="/mark.svg" alt="" width="30" height="30" />
+          <span>prismora</span>
+        </a>
       <span class="wide-only"><VersionMenu list={versions} current={VERSION} archive={data.archive} /></span>
-    </div>
-    <!-- One nav: a row on wide screens, a slide-in panel (native popover: Esc and outside tap close it) on narrow ones. -->
+      </div>
+      <!-- One nav: a row on wide screens, a slide-in panel (native popover: Esc and outside tap close it) on narrow ones. -->
     <nav id="site-menu" class="site-nav" popover="auto" aria-label="Main">
-      <div class="panel-head">
+        <div class="panel-head">
         <span class="brand"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></span>
         <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
-      </div>
-      {#each nav as item}
+        </div>
+        {#each nav as item}
         <a href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}>
-          <span class="nav-ico" aria-hidden="true">{@html item.icon}</span><span class="nav-long">{item.label}</span><span class="nav-short">{item.short}</span>
-        </a>
-      {/each}
-      <!-- Narrow screens have no room for the version menu in the bar: the panel links to the list of versions. -->
+            <span class="nav-ico" aria-hidden="true">{@html item.icon}</span><span class="nav-long">{item.label}</span><span class="nav-short">{item.short}</span>
+          </a>
+        {/each}
+        <!-- Narrow screens have no room for the version menu in the bar: the panel links to the list of versions. -->
       <a class="nav-version" href="/docs/versioning#docs">v{VERSION}<span class="pm-muted">Other versions</span></a>
-    </nav>
-    <span class="pm-spacer"></span>
-    <div class="site-controls">
-      <SiteSearch />
+      </nav>
+      <span class="pm-spacer"></span>
+      <div class="site-controls">
+        <SiteSearch />
       <a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
-      <span class="wide-only">{@render modeSwitch('site-mode')}</span>
-      <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
+        <span class="wide-only">{@render modeSwitch('site-mode')}</span>
+        <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
       <div class="pm-segmented mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
         <label class="pm-segment mode-opt" data-checked={prefs.mobile === 'native' ? '' : undefined} title="Native style: bottom sheets, swipe, tab bar">
           <input type="radio" name="site-mobile" value="native" checked={prefs.mobile === 'native'} aria-label="Native phone layout" onchange={() => setOpt('mobile', 'native')} />
-          {@html icon(phone)}<span class="seg-text">Native</span>
-        </label>
+            {@html icon(phone)}<span class="seg-text">Native</span>
+          </label>
         <label class="pm-segment mode-opt" data-checked={prefs.mobile !== 'native' ? '' : undefined} title="Web: responsive only">
           <input type="radio" name="site-mobile" value="web" checked={prefs.mobile !== 'native'} aria-label="Web phone layout" onchange={() => setOpt('mobile', 'web')} />
-          {@html icon(globe)}<span class="seg-text">Web</span>
-        </label>
-      </div>
-      <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
+            {@html icon(globe)}<span class="seg-text">Web</span>
+          </label>
+        </div>
+        <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
       <button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
         aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onclick={() => settingsPanel?.show?.()}>
         {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
-      </button>
+        </button>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
-<!-- Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. -->
+  <!-- Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. -->
 <pm-drawer id="site-settings" class="settings" data-site-chrome bind:this={settingsPanel} heading="Display settings"
   description="Changes apply instantly and are saved in this browser." side={settingsSheet ? 'bottom' : 'end'}>
-  <div class="settings-fields">
-    <div class="pm-field">
-      <span class="pm-label" id="set-mode-l">Colour mode</span>
-      <div aria-labelledby="set-mode-l">{@render modeSwitch('settings-mode')}</div>
-    </div>
-    <div class="pm-field">
-      <label class="pm-label" for="set-theme">Theme</label>
+    <div class="settings-fields">
+      <div class="pm-field">
+        <span class="pm-label" id="set-mode-l">Colour mode</span>
+        <div aria-labelledby="set-mode-l">{@render modeSwitch('settings-mode')}</div>
+      </div>
+      <div class="pm-field">
+        <label class="pm-label" for="set-theme">Theme</label>
       <select id="set-theme" class="pm-select" data-size="sm" value={prefs.theme ?? 'default'} onchange={(e) => setTheme(e.currentTarget.value)}>
         {#each THEME_NAMES as t}<option value={t}>{t}</option>{/each}
-      </select>
-    </div>
-    {#each OPTIONS as o}
-      <div class="pm-field">
-        <label class="pm-label" for="set-{o.key}">{o.label}</label>
-        <select id="set-{o.key}" class="pm-select" data-size="sm" value={prefs[o.key] ?? ''} onchange={(e) => setOpt(o.key, e.currentTarget.value)}>
-          <option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
-          {#each o.values as v}<option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option>{/each}
         </select>
       </div>
-    {/each}
-    <details class="fine" open={!!prefs.tune}>
-      <summary>Fine-tune <span class="pm-muted">light, shadows, borders{['flat', 'outline'].includes(surface) ? '' : `, ${surface}`}</span></summary>
-      <StyleControls id="tune" {surface} get={tuned} set={tune} />
-    </details>
-    <div class="pm-field">
-      <label class="pm-label" for="set-dir">Direction</label>
+      {#each OPTIONS as o}
+        <div class="pm-field">
+          <label class="pm-label" for="set-{o.key}">{o.label}</label>
+        <select id="set-{o.key}" class="pm-select" data-size="sm" value={prefs[o.key] ?? ''} onchange={(e) => setOpt(o.key, e.currentTarget.value)}>
+            <option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
+          {#each o.values as v}<option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option>{/each}
+          </select>
+        </div>
+      {/each}
+      <details class="fine" open={!!prefs.tune}>
+        <summary>
+          Fine-tune
+
+          <span class="pm-muted">
+            light, shadows, borders{['flat', 'outline'].includes(surface) ? '' : `, ${surface}`}
+          </span>
+        </summary>
+
+        <StyleControls id="tune" surface={surface} get={tuned} set={tune} />
+      </details>
+      <div class="pm-field">
+        <label class="pm-label" for="set-dir">Direction</label>
       <select id="set-dir" class="pm-select" data-size="sm" value={dir} onchange={(e) => setDir(e.currentTarget.value)}>
-        <option value="">Left to right</option>
-        <option value="rtl">Right to left (Arabic, Hebrew…)</option>
-      </select>
+          <option value="">Left to right</option>
+          <option value="rtl">Right to left (Arabic, Hebrew…)</option>
+        </select>
+      </div>
     </div>
-  </div>
   <button slot="footer" type="button" class="pm-button reset" data-variant="soft" data-size="sm" disabled={!changed} onclick={() => { setDir(''); void controller?.reset(); }}>
     {@html icon(rotateCcw)} Reset to defaults
   </button>
-</pm-drawer>
+  </pm-drawer>
 
 <main id="main">
   {@render children()}
 </main>
 
-<footer class="site-footer">
-  <div class="pm-container foot">
-    <div class="foot-brand">
+  <footer class="site-footer">
+    <div class="pm-container foot">
+      <div class="foot-brand">
       <a class="brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></a>
       <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
       <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">·</span> <a href="/docs/versioning#docs">Other versions</a> <span class="pm-muted">· MIT licence</span></p>
-    </div>
-    {#each FOOTER as col}
-      <nav aria-label={col.title}>
-        <h2>{col.title}</h2>
+      </div>
+      {#each FOOTER as col}
+        <nav aria-label={col.title}>
+          <h2>{col.title}</h2>
         {#each col.links as l}<a href={l.href} rel={l.href.startsWith('http') ? 'noopener' : undefined}>{l.label}</a>{/each}
-      </nav>
-    {/each}
-  </div>
-</footer>
+        </nav>
+      {/each}
+    </div>
+  </footer>
 {/if}

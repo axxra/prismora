@@ -1,4 +1,4 @@
-import { renderIcon } from '$lib/server/og';
+import { renderIcon } from '#lib/server/og.ts';
 
 export const prerender = true;
 

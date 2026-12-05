@@ -1,6 +1,6 @@
 <script lang="ts">
-  import GalleryEmpty from '$lib/components/GalleryEmpty.svelte';
-  import GalleryFilter, { hasWords, wordsOf } from '$lib/components/GalleryFilter.svelte';
+  import GalleryEmpty from '#lib/components/GalleryEmpty.svelte';
+  import GalleryFilter, { hasWords, wordsOf } from '#lib/components/GalleryFilter.svelte';
   import type { PageData } from './$types';
 
   // The list comes from the server load: the page shows a title and a line of each template, not the templates.

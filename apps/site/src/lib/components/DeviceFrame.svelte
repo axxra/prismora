@@ -4,7 +4,7 @@
    * The content is usually a `PreviewFrame`.
    */
   import type { Snippet } from 'svelte';
-  import { DEVICES, type Device } from '$lib/preview';
+  import { DEVICES, type Device } from '#lib/preview.ts';
 
   let { device, mode, theme, children }: { device: Exclude<Device, 'desktop'>; mode: string; theme: string; children: Snippet } = $props();
   const size = $derived(DEVICES.find((d) => d.value === device)!);

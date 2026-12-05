@@ -70,7 +70,7 @@
       text-align: start;
       text-decoration: none;
       cursor: pointer;
-      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); outline: none; }
+      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; }
       &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
       &[data-tone="danger"] { color: var(--pm-color-danger-text); }
       &:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: not-allowed; }
@@ -88,7 +88,7 @@
       border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.7;
     }
     & :where([role="menuitem"][popovertarget]):dir(rtl)::after { rotate: -135deg; }
-    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); }
+    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     & :where([role="group"]) { display: grid; }
 
   /* ---------- Menubar: a row of buttons that each open a menu ---------- */
@@ -99,7 +99,7 @@
     & > :where(button) {
       min-block-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm);
       background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); cursor: pointer;
-      &:is(:hover, [aria-expanded="true"]) { background: var(--pm-sf-hover); }
+      &:is(:hover, [aria-expanded="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
   }
@@ -111,7 +111,7 @@
     & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
     & :where(.pm-mega-group a) {
       display: grid; gap: 2px; padding: var(--pm-space-2); border-radius: var(--pm-radius-md); color: inherit; text-decoration: none; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
-      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); outline: none; }
+      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; }
       &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
       & > :where(small) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
     }

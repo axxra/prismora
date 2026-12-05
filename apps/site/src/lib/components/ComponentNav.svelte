@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Components sidebar: grouped by category with a filter; a slide-in panel on narrow screens. Shared by every /components page. */
-  import { CATEGORIES, TOP_LEVEL, pascalName } from '$lib/api';
+  import { CATEGORIES, TOP_LEVEL, pascalName } from '#lib/api.ts';
   import { tick } from 'svelte';
 
   /** The current page: a tag (`pm-button`) or a foundations page id (`typography`, `utilities`). */
@@ -31,7 +31,7 @@
     <div class="panel-head doc-close"><strong>Components</strong>
       <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="doc-menu" popovertargetaction="hide" aria-label="Close menu"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <a href="/components" class="all">All components <span class="count">{TOP_LEVEL.length}</span></a>
+    <a href="/components" class="pm-nav-link all">All components <span class="count">{TOP_LEVEL.length}</span></a>
     <label class="pm-visually-hidden" for="comp-filter">Filter components</label>
     <input id="comp-filter" class="pm-input" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" bind:value={filter} />
     </div>
@@ -42,7 +42,7 @@
           <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           Foundations<span class="count">{foundations.length}</span>
         </summary>
-        <ul role="list">{#each foundations as f (f.id)}<li><a href="/components/{f.id}" aria-current={current === f.id ? 'page' : undefined}>{f.label}</a></li>{/each}</ul>
+        <ul role="list">{#each foundations as f (f.id)}<li><a class="pm-nav-link" href="/components/{f.id}" aria-current={current === f.id ? 'page' : undefined}>{f.label}</a></li>{/each}</ul>
       </details>
     {/if}
     {#each groups as g (g.cat)}
@@ -53,7 +53,7 @@
         </summary>
         <ul role="list">
           {#each g.items as e (e.tag)}
-            <li><a href="/components/{slug(e.tag)}" aria-current={e.tag === current ? 'page' : undefined}>{pascalName(e.tag)}</a></li>
+            <li><a class="pm-nav-link" href="/components/{slug(e.tag)}" aria-current={e.tag === current ? 'page' : undefined}>{pascalName(e.tag)}</a></li>
           {/each}
         </ul>
       </details>
@@ -75,16 +75,16 @@
   .comp-nav input { margin-block: var(--pm-space-1) var(--pm-space-2); }
   .count { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: 500; font-variant-numeric: tabular-nums; margin-inline-start: auto; }
   .group summary { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem; border-radius: var(--pm-radius-sm); list-style: none; cursor: pointer;
-    font-size: var(--pm-font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pm-color-fg-muted); }
+    font-size: var(--pm-font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pm-color-fg); }
   .group summary::-webkit-details-marker { display: none; }
-  .group summary:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
+  .group summary:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   .group summary:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   .chev { flex: none; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
   .group[open] .chev { rotate: 90deg; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-  .group ul { list-style: none; margin: 2px 0 var(--pm-space-2); padding: 0; display: grid; gap: 1px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); margin-inline-start: 1rem; }
-  .group li a { display: block; position: relative; padding: .3rem .6rem; margin-inline-start: -1px; border-inline-start: 2px solid transparent; border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0; }
-  .group li a[aria-current='page'] { border-inline-start-color: var(--pm-color-accent-solid); }
+  /* The links are Prismora's nav (pm-nav-link): the same items and current marker as the app sidebar. */
+  .group ul { list-style: none; margin: 2px 0 var(--pm-space-2) var(--pm-space-4); padding: 0 0 0 var(--pm-space-1); display: grid; gap: 2px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  .group .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
   .empty { padding: .4rem .6rem; }
   @media (width < 52rem) { .comp-nav { max-block-size: none; } }
 </style>

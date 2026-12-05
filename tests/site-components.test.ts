@@ -49,10 +49,16 @@ describe('every component page', () => {
   for (const entry of CATALOG.filter((e) => !e.childOf)) {
     const tag = entry.tag;
     test(tag, async () => {
-      errors.length = 0;
-      await page.goto(`http://localhost:${server.port}/components/${tag.slice(3)}`);
-      await page.waitForFunction((t) => !!document.querySelector(`.demo-content ${t}`) && customElements.get(t), tag, { timeout: 5000 });
-      await page.waitForTimeout(250);
+      const open = async () => {
+        errors.length = 0;
+        await page.goto(`http://localhost:${server.port}/components/${tag.slice(3)}`);
+        await page.waitForFunction((t) => !!document.querySelector(`.demo-content ${t}`) && customElements.get(t), tag, { timeout: 5000 });
+        await page.waitForTimeout(250);
+      };
+      await open();
+      // A busy CI machine can drop one fetch of a script chunk that exists: open such a page once more (a chunk that is
+      // really missing or broken fails again). The same rule as tests/site-crawl.test.ts.
+      if (errors.length && errors.every((e) => e.includes('Failed to fetch dynamically imported module'))) await open();
 
       const first = await measure(tag);
       expect(first.stage.h, `${tag}: stage is empty`).toBeGreaterThan(8);

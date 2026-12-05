@@ -1,7 +1,7 @@
 /**
  * The icons of the site's own header, footer and menus, copied from @prismora/icons. A bundler keeps a module whole,
  * and the icons page needs every icon: importing these few from the package made each page download all of them.
- * `$lib/server/icon-copies` stops the build when a copy no longer matches the package, so copy it again then.
+ * `#lib/server/icon-copies.ts` stops the build when a copy no longer matches the package, so copy it again then.
  */
 import type { IconData } from '@prismora/icons';
 

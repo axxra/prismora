@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { DOC_NAV } from '$lib/docs';
+  import { DOC_NAV } from '#lib/docs.ts';
   let { data, children } = $props();
 
   // On this page: highlight the section being read.
@@ -38,11 +38,15 @@
     </div>
     </div>
     <div class="sheet-body">
-    {#each DOC_NAV as g}
-      <h2>{g.group}</h2>
-      {#each g.items as it}
-        <a href={it.href} aria-current={page.url.pathname === it.href ? 'page' : undefined}>{it.label}</a>
-      {/each}
+    {#each DOC_NAV as g, i}
+      <div class="pm-nav-group" data-labelled>
+        <h2 class="pm-nav-heading" id="doc-group-{i}">{g.group}</h2>
+        <div role="list" aria-labelledby="doc-group-{i}">
+          {#each g.items as it}
+            <a role="listitem" class="pm-nav-link" href={it.href} aria-current={page.url.pathname === it.href ? 'page' : undefined}><span class="pm-nav-label">{it.label}</span></a>
+          {/each}
+        </div>
+      </div>
     {/each}
     </div>
     <div class="sheet-foot doc-close">

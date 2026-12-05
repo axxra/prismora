@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { afterNavigate } from '$app/navigation';
   import { icon, type IconData } from '@prismora/icons';
   import { ICONS, ICON_NAMES } from '@prismora/icons/all';
@@ -17,7 +17,19 @@
   /** '' = overview of every category, a group id, or 'brands'. */
   let group = $state('');
   // /docs/icons?q=arrow (site search links here) pre-fills the filter.
-  afterNavigate(() => { const p = new URLSearchParams(location.search); const q = p.get('q'); if (q) query = q; const g = p.get('group'); if (g) group = g; });
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
+    const p = new URLSearchParams(location.search);
+    const q = p.get('q');
+
+    if (q) query = q;
+
+    const g = p.get('group');
+
+    if (g) group = g;
+  });
+
   let size = $state(24);
   let stroke = $state(2);
   let copied = $state('');
@@ -28,9 +40,15 @@
   const found = $derived.by(() => {
     if (!q) return [] as string[];
     const words = q.split(/[\s-]+/).filter(Boolean);
-    const pool = group === 'brands' ? BRAND_NAMES : group ? (ICON_GROUPS.find((g) => g.id === group)?.icons ?? []) : [...ICON_NAMES, ...BRAND_NAMES];
+
+    const pool = group === 'brands'
+      ? BRAND_NAMES
+      : group
+        ? ICON_GROUPS.find((g) => g.id === group)?.icons ?? []
+        : [...ICON_NAMES, ...BRAND_NAMES];
+
     // Names that start with the query first, then names that contain it, then matches by search word.
-    const rank = (n: string) => (n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3);
+    const rank = (n: string) => n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3;
     return pool.filter((n) => matches(n, words)).sort((a, b) => rank(a) - rank(b));
   });
   /** What the grid shows: search results, one category, or the overview. */
@@ -65,11 +83,23 @@
   }
 </script>
 
-
-
 <h1>Icons</h1>
-<p class="lead"><code>@prismora/icons</code> has {ICON_NAMES.length.toLocaleString('en')} stroke icons on a 24×24 grid, in {ICON_GROUPS.length} categories from navigation and files to finance, health, travel and food, plus {BRAND_NAMES.length} brand marks. They inherit <code>currentColor</code>, are <code>1em</code> by default, and every icon is its own export, so your bundle contains only the icons you import.</p>
-<p class="pm-muted pm-text-sm">The stroke icons are drawn by <a href="https://lucide.dev" rel="noopener">Lucide</a> (ISC licence) and the brand marks come from <a href="https://simpleicons.org" rel="noopener">Simple Icons</a> (CC0). Both licences are in the package.</p>
+
+<p class="lead">
+  <code>@prismora/icons</code>
+  has {ICON_NAMES.length.toLocaleString('en')} stroke icons on a 24×24 grid, in {ICON_GROUPS.length} categories from navigation and files to finance, health, travel and food, plus {BRAND_NAMES.length} brand marks. They inherit
+  <code>currentColor</code>, are
+  <code>1em</code>
+  by default, and every icon is its own export, so your bundle contains only the icons you import.
+</p>
+
+<p class="pm-muted pm-text-sm">
+  The stroke icons are drawn by
+  <a href="https://lucide.dev" rel="noopener">Lucide</a>
+  (ISC licence) and the brand marks come from
+  <a href="https://simpleicons.org" rel="noopener">Simple Icons</a>
+  (CC0). Both licences are in the package.
+</p>
 
 <h2>Use them</h2>
 <p>Import icons by name. Bundlers keep only those icons (each is about 100–300 bytes):</p>
@@ -89,9 +119,16 @@ registerIcons([bell, check, star]);
 <pm-icon name="bell" label="Notifications"></pm-icon> <!-- meaningful: role="img" -->
 <pm-icon name="star" size="lg" stroke-width="1.5"></pm-icon>`} />
 
-<p>Need lookup by a runtime string, such as icon names stored in a CMS? <code>@prismora/icons/all</code> has the whole set. It ships every icon, so use it only when you need it:</p>
-<Code code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';
-icon(iconByName(item.iconName));`} />
+<p>
+  Need lookup by a runtime string, such as icon names stored in a CMS?
+  <code>@prismora/icons/all</code>
+  has the whole set. It ships every icon, so use it only when you need it:
+</p>
+
+<Code
+  code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';
+icon(iconByName(item.iconName));`}
+/>
 
 <h2>Brand marks</h2>
 <p>Logos such as GitHub, Stripe or Visa are filled shapes in their own entry. They work everywhere a stroke icon does. A brand mark is its owner's trademark: use it only to refer to that brand, and follow the brand's guidelines.</p>
@@ -110,7 +147,17 @@ registerIcons([github, stripe, visa]);
   </div>
   <div class="pm-field">
     <label for="icon-size">Size: {size}px</label>
-    <input id="icon-size" class="pm-slider" type="range" min="16" max="40" step="2" bind:value={size} style="--pm-value: {((size - 16) / 24) * 100}%" />
+
+    <input
+      id="icon-size"
+      class="pm-slider"
+      type="range"
+      min="16"
+      max="40"
+      step="2"
+      bind:value={size}
+      style="--pm-value: {(size - 16) / 24 * 100}%"
+    />
   </div>
   <div class="pm-field">
     <label for="icon-stroke">Stroke: {stroke}</label>
@@ -118,11 +165,28 @@ registerIcons([github, stripe, visa]);
   </div>
 </div>
 <div class="cats" role="group" aria-label="Category">
-  <button type="button" class="cat" aria-pressed={group === ''} onclick={() => (group = '')}>All</button>
+  <button
+    type="button"
+    class="cat"
+    aria-pressed={group === ''}
+    onclick={() => group = ''}
+  >All</button>
+
   {#each ICON_GROUPS as g (g.id)}
-    <button type="button" class="cat" aria-pressed={group === g.id} onclick={() => (group = g.id)}>{g.label} <span class="n">{g.icons.length}</span></button>
+    <button
+      type="button"
+      class="cat"
+      aria-pressed={group === g.id}
+      onclick={() => group = g.id}
+    >{g.label} <span class="n">{g.icons.length}</span></button>
   {/each}
-  <button type="button" class="cat" aria-pressed={group === 'brands'} onclick={() => (group = 'brands')}>Brands <span class="n">{BRAND_NAMES.length}</span></button>
+
+  <button
+    type="button"
+    class="cat"
+    aria-pressed={group === 'brands'}
+    onclick={() => group = 'brands'}
+  >Brands <span class="n">{BRAND_NAMES.length}</span></button>
 </div>
 <p class="pm-muted pm-text-sm" role="status">{#if q}{found.length} found for “{query.trim()}”{#if group} in this category{/if}.{:else}{shownCount} shown.{/if} Choose an icon for its sizes and code to copy.</p>
 <div style="--pm-icon-stroke: {stroke}">
@@ -176,7 +240,7 @@ registerIcons([github, stripe, visa]);
 <style>
   .detail { box-sizing: border-box; inline-size: min(32rem, 100% - 2rem); max-inline-size: calc(100% - 2rem); padding: var(--pm-space-5); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl);
     background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-float-shadow); margin: auto;
-    backdrop-filter: var(--pm-sf-float-backdrop); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); }
+    -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); }
   .detail::backdrop { background: var(--pm-color-overlay); }
   .detail h2 { margin: 0; }
   .detail h2 code { background: none; padding: 0; }

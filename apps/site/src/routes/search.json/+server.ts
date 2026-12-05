@@ -1,9 +1,9 @@
 import { CATALOG } from '@prismora/elements/catalog';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { ICON_NAMES } from '@prismora/icons/all';
-import { COMPONENTS, pascalName } from '$lib/api';
-import { DOC_NAV } from '$lib/docs';
-import { pageHeadings } from '$lib/headings.js';
+import { COMPONENTS, pascalName } from '#lib/api.ts';
+import { DOC_NAV } from '#lib/docs.ts';
+import { pageHeadings } from '#lib/headings.js';
 
 export const prerender = true;
 

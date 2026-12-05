@@ -6,7 +6,7 @@ import { CATALOG, FRAMEWORKS, snippet, type Framework } from '@prismora/elements
 import { PATTERNS } from '@prismora/elements/patterns';
 import { icon } from '@prismora/icons';
 import { ICON_NAMES, iconByName } from '@prismora/icons/all';
-import { CATEGORIES } from '$lib/api';
+import { CATEGORIES } from '#lib/api.ts';
 
 // One example, shown in each framework exactly as the converter writes it.
 const SAMPLE = `<pm-card heading="Invite a teammate">

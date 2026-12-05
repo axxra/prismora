@@ -50,7 +50,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
     .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
-    :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); } .nav button:disabled { opacity: .35; cursor: not-allowed; }
+    :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } .nav button:disabled { opacity: .35; cursor: not-allowed; }
     :is(.nav button, .pm-calendar-title):focus-visible { outline: 2px solid var(--pm-color-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }

@@ -2,6 +2,7 @@
 @layer pm.components {
   /* ---------- Avatar ---------- */
   :where(.pm-avatar) {
+    box-shadow: var(--pm-sf-line-raise);
     --_size: 2.5rem;
     position: relative;
     display: inline-grid;

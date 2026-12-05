@@ -1,7 +1,7 @@
+import type { Handle } from '@sveltejs/kit/hooks';
 import { FONT_PAIRINGS, pairingFonts, type FontPairingId } from '@prismora/fonts';
 import { DEFAULT_THEME, noFlashScript } from '@prismora/theme';
-import type { Handle } from '@sveltejs/kit';
-import { OTHER_FONTS } from '$lib/other-fonts';
+import { OTHER_FONTS } from '#lib/other-fonts.ts';
 
 /** Pairings drawn with what the page's own stylesheet has: the default pairing's fonts, or none (system). */
 const inPage = pairingFonts('inter');
@@ -34,10 +34,7 @@ const PREVIEW_ROOT = `${PAGE_ROOT} data-surface="${DEFAULT_THEME.surface}"`;
  * the other pairings' fonts, and ask for the text font in the page itself, so the browser does not have to read
  * the stylesheet first to find it.
  */
-export const handle: Handle = ({ event, resolve }) =>
-  resolve(event, {
-    transformPageChunk: ({ html }) =>
-      (event.route.id?.endsWith('/preview') ? html.replace(PAGE_ROOT, PREVIEW_ROOT) : html)
-        .replace('%pm.noflash%', noFlashScript).replace('%pm.fonts%', () => (SHOWS_OTHER.test(html) ? otherFonts : savedFonts)),
-    preload: ({ type, path }) => type === 'js' || type === 'css' || (type === 'font' && TEXT_FONT.test(path)),
-  });
+export const handle: Handle = ({ event, resolve }) => resolve(event, {
+  transformPageChunk: ({ html }) => (event.route.id?.endsWith('/preview') ? html.replace(PAGE_ROOT, PREVIEW_ROOT) : html).replace('%pm.noflash%', noFlashScript).replace('%pm.fonts%', () => SHOWS_OTHER.test(html) ? otherFonts : savedFonts),
+  preload: ({ type, path }) => type === 'js' || type === 'css' || type === 'font' && TEXT_FONT.test(path)
+});

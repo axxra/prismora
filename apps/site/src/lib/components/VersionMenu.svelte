@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
    * The version of the site, and the way to the documentation of every other version. Each release line has its
-   * own copy of the site (see `$lib/versions`); this menu links to them.
+   * own copy of the site (see `#lib/versions.ts`); this menu links to them.
    */
   import { icon } from '@prismora/icons';
-  import { check, chevronDown } from '$lib/site-icons';
-  import { LATEST_SITE, lineOf, type VersionList } from '$lib/versions';
+  import { check, chevronDown } from '#lib/site-icons.ts';
+  import { LATEST_SITE, lineOf, type VersionList } from '#lib/versions.ts';
 
   let { list, current, archive = false, id = 'site-versions' }: { list: VersionList; current: string; archive?: boolean; id?: string } = $props();
   const line = $derived(lineOf(current));

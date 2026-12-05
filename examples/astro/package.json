@@ -14,7 +14,7 @@
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
     "@prismora/theme": "workspace:*",
-    "astro": "^5"
+    "astro": "^7"
   },
   "devDependencies": { "@prismora/cli": "workspace:*" }
 }

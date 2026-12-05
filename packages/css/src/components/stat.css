@@ -8,6 +8,7 @@
     & :where(.pm-stat-value) { font-family: var(--pm-font-display); font-size: var(--pm-font-size-3xl); font-weight: var(--pm-font-weight-bold); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     & :where(.pm-stat-footer) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
     & :where(.pm-stat-delta) {
+    box-shadow: var(--pm-sf-line-raise);
       display: inline-flex;
       align-items: center;
       gap: 0.2em;

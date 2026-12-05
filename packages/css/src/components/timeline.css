@@ -28,7 +28,9 @@
       background: var(--pm-tone-soft);
       color: var(--pm-tone-text);
       border: 2px solid var(--pm-sf-opaque);
-      box-shadow: 0 0 0 1px var(--pm-tone-border);
+      /* The ring is an outline so the shadow stays one layer (it is `none` off neumorphic). */
+      outline: 1px solid var(--pm-tone-border);
+      box-shadow: var(--pm-sf-line-raise);
       font-size: 0.85rem;
     }
     & :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after { content: ""; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--pm-tone-solid); }

@@ -6,8 +6,10 @@
     --_fg: light-dark(var(--pm-neutral-1), var(--pm-neutral-12));
     --_dim: light-dark(var(--pm-neutral-7), var(--pm-neutral-11));
     position: relative; display: grid; min-inline-size: 0;
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-lg); overflow: hidden;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); overflow: hidden;
     background: var(--_bg); color: var(--_fg);
+    /* Dark ink on every surface, but it sits in the page like any panel: raised on neumorphic. */
+    box-shadow: var(--pm-sf-region-shadow);
     & :where(.pm-code-bar) {
       display: flex; align-items: center; gap: var(--pm-space-1); min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--_fg) 14%, transparent);

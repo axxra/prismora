@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import ComponentNav from '$lib/components/ComponentNav.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import ComponentNav from '#lib/components/ComponentNav.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
   import { FONT_PAIRINGS } from '@prismora/tokens';
 
   // Specimen playground: every control maps to one attribute or class.
@@ -132,7 +132,7 @@
   .spec-text { margin: 0; overflow-wrap: anywhere; }
   .spec-controls { display: grid; gap: var(--pm-space-3); align-content: start; }
   .spec-controls :global(.pm-segmented) { flex-wrap: wrap; }
-  .rows { display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); overflow: hidden; background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); backdrop-filter: var(--pm-sf-backdrop); -webkit-backdrop-filter: var(--pm-sf-backdrop); }
+  .rows { display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); overflow: hidden; background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop); }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--pm-space-4); align-items: center; padding: var(--pm-space-4) var(--pm-space-5); }
   .row + .row { border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .row-demo { min-inline-size: 0; }

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import StyleControls from '$lib/components/StyleControls.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import StyleControls from '#lib/components/StyleControls.svelte';
   import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/theme';
-  import { inlineMd } from '$lib/md';
+  import { inlineMd } from '#lib/md.ts';
 
   // The playground: one surface, and the controls it has. What is set goes on the box as custom properties.
   let surface = $state('neumorphic');
@@ -152,7 +152,7 @@ theme.tune({ '--pm-shadow-depth': null });                          // back to t
   backdrop-filter: var(--pm-sf-backdrop);
 }
 .my-toolbar { background: var(--pm-sf-region-bg); backdrop-filter: var(--pm-sf-region-backdrop); }
-.my-row:hover { background: var(--pm-sf-hover); }`} />
+.my-row:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }`} />
 <p>To create your own surface, define every token of the table under a selector such as <code>[data-surface="paper"]</code>. In TypeScript, <code>Record&lt;SurfaceToken, string&gt;</code> from <code>@prismora/theme</code> tells you when one is missing.</p>
 
 <style>

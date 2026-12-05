@@ -86,7 +86,7 @@
     color: var(--pm-color-fg-muted);
     font: inherit;
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
   }
   :where(.pm-input-counter) {
     justify-self: end;

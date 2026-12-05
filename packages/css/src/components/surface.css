@@ -6,8 +6,8 @@
     border-radius: var(--pm-radius-xl);
     background: var(--pm-sf-image), var(--pm-sf-bg);
     box-shadow: var(--pm-sf-shadow);
-    backdrop-filter: var(--pm-sf-backdrop);
     -webkit-backdrop-filter: var(--pm-sf-backdrop);
+    backdrop-filter: var(--pm-sf-backdrop);
     color: var(--pm-color-fg);
     corner-shape: squircle;
   }

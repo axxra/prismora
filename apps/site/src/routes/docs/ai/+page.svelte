@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
+  import Code from '#lib/components/Code.svelte';
   import { ROLES } from '@prismora/color';
   import { FRAMEWORKS } from '@prismora/elements/catalog';
   import { SURFACES } from '@prismora/theme';

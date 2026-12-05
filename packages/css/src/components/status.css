@@ -29,6 +29,7 @@
     max-inline-size: 34rem; margin-inline: auto; padding: var(--pm-space-10) var(--pm-space-4);
     text-align: center;
     & :where(.pm-result-icon) {
+    box-shadow: var(--pm-sf-line-raise);
       display: grid; place-items: center;
       inline-size: 4rem; block-size: 4rem; margin-block-end: var(--pm-space-2);
       border-radius: var(--pm-radius-full);

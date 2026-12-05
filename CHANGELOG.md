@@ -5,9 +5,28 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ## Unreleased
 
+### Dependencies
+- The site and the SvelteKit example run on SvelteKit 3, Vite 8, `@sveltejs/vite-plugin-svelte` 7 and
+  `@sveltejs/adapter-static` 4; TypeScript 6 across the repo; Astro 7 in its example; `@vitejs/plugin-react` 6;
+  `@sveltejs/package` 3 for `@prismora/svelte`; `zod` 4 for `@prismora/mcp`; GitHub Actions checkout and setup-node v7.
+  Their configuration moved from `svelte.config.js` into `vite.config.ts` and `$lib` became `#lib`, as SvelteKit 3 asks.
+
 ### Surfaces
 
 #### Fixed
+- Wherever the standard and the `-webkit-` `backdrop-filter` are both written, the standard one comes last. Vite 8's
+  CSS minifier keeps only the last of the two when their value is a `var()`, so built apps lost the glass blur in
+  Chrome and Firefox. A contract test keeps the order.
+- On neumorphic, the pieces that were still flat are raised or pressed in like the rest: ghost buttons (copy and share
+  buttons too), every badge, avatars, counts on tabs, nav items and kanban columns, stat deltas, chat bubbles and the
+  day chip, timeline markers, today and the chosen day in calendars, pagination pages (the current one pressed in),
+  scheduler events, kanban lanes (pressed in), the icons of results, empty states and the upload zone, the current nav
+  item (pressed in), banners and code blocks. Separators are engraved. Flat, outline, gradient and glass look as
+  before, except that banners and code blocks take the light lift of a bar on gradient and glass.
+- On neumorphic, whatever is under the pointer or the keyboard rises: menu and dropdown items, list box, select,
+  cascader and time options, list, tree and table rows, nav items, calendar days, tab close, input and stepper buttons
+  and every small hover button. Selected options, list and tree rows and table rows press in. A contract test makes
+  every hover fill carry the hover shadow.
 - On the neumorphic surface, everything drawn with a line now follows the surface too: outline buttons (and with
   them button groups, the command button, share and copy buttons), tags, outline badges, keys, toggles (pressed in
   when on), step markers, the tree's checkboxes, the editor and phone-number fields, the upload drop zone, bordered
@@ -28,6 +47,10 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 #### Added
 - Surface tokens `--pm-sf-line-raise` and `--pm-sf-line-press`: the shadow of a small piece drawn by its line, and of
   the same piece when pressed. `none` on every surface except neumorphic.
+- Surface token `--pm-sf-hover-shadow`: the shadow of a row, option or item under the pointer. It rises on neumorphic
+  and is `none` elsewhere.
+- Surface token `--pm-sf-groove-lit`: the lit edge under a separator, which engraves it on neumorphic (`transparent`
+  elsewhere).
 
 ### Examples
 - The reference apps in `examples/` (React, Vue, Solid, Angular, SvelteKit, plain HTML) carry the current no-flash
@@ -35,6 +58,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   had it.
 
 ### Site
+- The site is drawn on glass by default, in a brighter violet with pink beside it. Display settings still offer
+  every surface.
+- The docs and components sidebars use Prismora's own nav (`pm-nav-link`, `pm-nav-heading`), so they look and behave
+  like the sidebar of the app templates.
+- Nav groups with a label read as sections: the heading is in full text colour with a rule to the edge, and the
+  group's items hang from a guide line under it (sidebars, docs and app templates).
 - The AI responses page no longer stops the dev server's dependency scan (`@prismora/vue` in a code sample was read
   as an import).
 

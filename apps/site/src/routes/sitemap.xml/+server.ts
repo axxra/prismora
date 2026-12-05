@@ -1,4 +1,4 @@
-import { absolute, indexablePages, ogImage } from '$lib/seo';
+import { absolute, indexablePages, ogImage } from '#lib/seo.ts';
 
 export const prerender = true;
 

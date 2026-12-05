@@ -11,8 +11,8 @@
     border-radius: var(--pm-radius-md);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
-    &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); }
-    &[data-selected] { background: var(--pm-color-accent-soft); }
+    &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &[data-selected] { background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-line-press); }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
     &[data-disabled] { opacity: 0.55; }
   }

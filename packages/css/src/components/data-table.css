@@ -44,7 +44,7 @@
     background: none;
     color: var(--pm-color-fg-muted);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-colmenu) { margin-inline-start: auto; opacity: 0; }
@@ -153,7 +153,7 @@
     cursor: pointer;
     & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
-    &:hover { background: var(--pm-sf-hover); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-group-label) { color: var(--pm-color-fg-muted); }
@@ -201,7 +201,7 @@
     font: inherit;
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-control-shadow); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &[data-variant="link"] { min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   }
@@ -262,7 +262,7 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
-    &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); outline: none; }
+    &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; }
     &:disabled { opacity: 0.45; cursor: default; }
     &[aria-current="true"] { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
   }
@@ -275,7 +275,7 @@
     padding: 0 var(--pm-space-2);
     border-radius: var(--pm-radius-sm);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   }
 
   @media (forced-colors: active) {

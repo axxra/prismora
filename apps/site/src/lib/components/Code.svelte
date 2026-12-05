@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LANG_LABEL, detectLang, highlight, type Lang } from '$lib/highlight';
+  import { LANG_LABEL, detectLang, highlight, type Lang } from '#lib/highlight.ts';
 
   /** `label` names the block for assistive tech; `lang` overrides the guess; `file` shows a file name in the bar. */
   let { code, label = 'Code', lang, file }: { code: string; label?: string; lang?: Lang; file?: string } = $props();
@@ -55,7 +55,7 @@
   .code-btn:hover, .code-btn[aria-pressed='true'] { color: var(--pm-color-fg); }
   .code-btn[aria-pressed='true'] { background: var(--pm-sf-active); }
   .code-more { display: block; inline-size: 100%; min-block-size: 2.25rem; border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: 0; background: var(--pm-sf-subtle); color: var(--pm-color-fg-muted); font: inherit; font-size: var(--pm-font-size-xs); font-weight: 600; cursor: pointer; }
-  .code-more:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); }
+  .code-more:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
   .code-more:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   /* The block is the well: the code inside it adds nothing of its own. */
   .code-wrap pre { border-radius: 0; background: none; box-shadow: none; color: inherit; }

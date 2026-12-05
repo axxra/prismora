@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Code from '$lib/components/Code.svelte';
-  import HeroScene from '$lib/hero/HeroScene.svelte';
-  import InstallTabs from '$lib/components/InstallTabs.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
+  import Code from '#lib/components/Code.svelte';
+  import HeroScene from '#lib/hero/HeroScene.svelte';
+  import InstallTabs from '#lib/components/InstallTabs.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
   import type { Framework } from '@prismora/elements/catalog';
   import { SURFACES } from '@prismora/theme';
   import type { PageData } from './$types';

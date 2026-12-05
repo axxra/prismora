@@ -14,8 +14,8 @@
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-app-bar-bg, var(--pm-sf-region-bg));
     box-shadow: var(--pm-sf-region-shadow);
-    backdrop-filter: var(--pm-sf-region-backdrop);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
+    backdrop-filter: var(--pm-sf-region-backdrop);
   }
   /* Round icon buttons the bar draws itself: menu and back. */
   :where(.pm-app-bar-btn) {
@@ -34,7 +34,7 @@
     font-size: 1.25rem;
     text-decoration: none;
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & + & { margin-inline-start: 0; }
     @media (pointer: coarse) { inline-size: 2.75rem; block-size: 2.75rem; }

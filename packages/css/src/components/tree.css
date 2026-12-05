@@ -11,8 +11,8 @@
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
-    &:hover { background: var(--pm-sf-hover); }
-    &[aria-selected="true"], &[data-selected] { background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &[aria-selected="true"], &[data-selected] { box-shadow: var(--pm-sf-line-press); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
   }
   :where(.pm-tree-toggle) {
     display: inline-grid;

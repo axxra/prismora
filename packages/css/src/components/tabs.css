@@ -96,6 +96,7 @@
   :where(.pm-tab[aria-disabled="true"], [role="tab"][aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
   /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */
   :where(.pm-tab-count) {
+    box-shadow: var(--pm-sf-line-raise);
     display: inline-grid;
     place-items: center;
     min-inline-size: 1.25rem;
@@ -118,7 +119,7 @@
     margin-inline-end: calc(var(--pm-space-1) * -1);
     border-radius: var(--pm-radius-sm);
     color: var(--pm-color-fg-muted);
-    &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); }
+    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
     @media (pointer: coarse) { inline-size: 1.75rem; block-size: 1.75rem; }
   }
 }

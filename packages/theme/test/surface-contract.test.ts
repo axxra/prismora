@@ -177,6 +177,33 @@ describe('surface contract', () => {
     expect(found).toEqual([]);
   });
 
+  test('the prefixed backdrop-filter is written before the standard one', () => {
+    // Vite 8's CSS minifier (LightningCSS) keeps only the last of the two when their value is a var(): the standard
+    // property must be that last one, or Chrome and Firefox lose every blur of the glass surface.
+    const found: string[] = [];
+    for (const { file, text } of [...sources, ...site]) {
+      for (const rule of ownRules(text)) {
+        const std = rule.search(/(?<!-webkit-)backdrop-filter\s*:/);
+        const pre = rule.search(/-webkit-backdrop-filter\s*:/);
+        if (std >= 0 && pre > std) found.push(`${file}: ${rule.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  test('what is under the pointer rises on neumorphic', () => {
+    // A hovered or highlighted row, option or button is drawn with the hover fill and --pm-sf-hover-shadow, so on
+    // neumorphic it rises like a piece (and nothing changes on the other surfaces, where the token is `none`).
+    // A rule whose element already has a shadow of its own (a field-like button, a choice card) keeps that one.
+    const found: string[] = [];
+    for (const { file, text } of [...sources, ...site]) {
+      for (const rule of ownRules(text)) {
+        if (/background(?:-color)?:\s*var\(--pm-sf-hover\)/.test(rule) && !/box-shadow:/.test(rule)) found.push(`${file}: ${rule.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   test('a shadow that can be `none` is never one of several', () => {
     // `box-shadow: none, 0 0 0 1px red` is not valid CSS: the whole declaration would be dropped on that surface.
     const maybeNone = TOKENS.filter((t) => SURFACES.some((s) => surfaceTokens[s][t] === 'none'));

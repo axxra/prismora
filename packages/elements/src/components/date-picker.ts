@@ -35,7 +35,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     .body { display: flex; gap: var(--pm-space-3); }
     .presets { display: grid; align-content: start; gap: 2px; padding-inline-end: var(--pm-space-3); border-inline-end: 1px solid var(--pm-color-border); min-inline-size: 9rem; }
     .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
-    .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); }
+    .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
     .presets button:focus-visible, .foot button:focus-visible { outline: 2px solid var(--pm-color-ring); }
     .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: 1px solid var(--pm-color-border); }

@@ -58,7 +58,7 @@
       padding: var(--pm-space-2) var(--pm-space-3);
       border-radius: var(--pm-radius-sm);
       cursor: pointer;
-      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); outline: none; }
+      &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; }
       &:checked { font-weight: var(--pm-font-weight-semibold); }
       &::checkmark { color: var(--pm-color-accent-text); }
     }

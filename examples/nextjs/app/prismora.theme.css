@@ -130,6 +130,8 @@
     --pm-sf-press: none;
     --pm-sf-line-raise: none;
     --pm-sf-line-press: none;
+    --pm-sf-groove-lit: transparent;
+    --pm-sf-hover-shadow: none;
     --pm-sf-solid-image: none;
     --pm-sf-soft-mix: 100%;
     --pm-accent-1: light-dark(oklch(99.09% 0.0043 255.9), oklch(16.5% 0.0276 276.97));
@@ -364,6 +366,8 @@
     --pm-sf-press: none;
     --pm-sf-line-raise: none;
     --pm-sf-line-press: none;
+    --pm-sf-groove-lit: transparent;
+    --pm-sf-hover-shadow: none;
     --pm-sf-solid-image: none;
     --pm-sf-soft-mix: 100%;
   }
@@ -402,6 +406,8 @@
     --pm-sf-press: none;
     --pm-sf-line-raise: none;
     --pm-sf-line-press: none;
+    --pm-sf-groove-lit: transparent;
+    --pm-sf-hover-shadow: none;
     --pm-sf-solid-image: none;
     --pm-sf-soft-mix: 100%;
   }
@@ -440,6 +446,8 @@
     --pm-sf-press: var(--pm-elevation-1);
     --pm-sf-line-raise: none;
     --pm-sf-line-press: none;
+    --pm-sf-groove-lit: transparent;
+    --pm-sf-hover-shadow: none;
     --pm-sf-solid-image: linear-gradient(calc(var(--pm-light-angle, 340deg) + 180deg) in oklab, oklch(100% 0 0 / calc(0.22*var(--pm-gradient-sheen, 1))), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / calc(0.12*var(--pm-gradient-sheen, 1))));
     --pm-sf-soft-mix: 100%;
   }
@@ -478,6 +486,8 @@
     --pm-sf-press: none;
     --pm-sf-line-raise: none;
     --pm-sf-line-press: none;
+    --pm-sf-groove-lit: transparent;
+    --pm-sf-hover-shadow: none;
     --pm-sf-solid-image: linear-gradient(calc(var(--pm-light-angle, 0deg) + 180deg), oklch(100% 0 0 / calc(0.2*var(--pm-glass-sheen, 1))), oklch(100% 0 0 / 0) 60%);
     --pm-sf-soft-mix: calc(var(--pm-glass-opacity, 58%) + 14%);
   }
@@ -520,6 +530,8 @@
     --pm-sf-press: inset calc(var(--pm-neu-x)*2.83px) calc(var(--pm-neu-y)*2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-shade), inset calc(var(--pm-neu-x)*-2.83px) calc(var(--pm-neu-y)*-2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-lit);
     --pm-sf-line-raise: calc(var(--pm-neu-x)*-4.24px) calc(var(--pm-neu-y)*-4.24px) calc(var(--pm-shadow-blur)*8px) var(--pm-neu-lit), calc(var(--pm-neu-x)*4.24px) calc(var(--pm-neu-y)*4.24px) calc(var(--pm-shadow-blur)*8px) var(--pm-neu-shade);
     --pm-sf-line-press: inset calc(var(--pm-neu-x)*2.83px) calc(var(--pm-neu-y)*2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-shade), inset calc(var(--pm-neu-x)*-2.83px) calc(var(--pm-neu-y)*-2.83px) calc(var(--pm-shadow-blur)*5px) var(--pm-neu-lit);
+    --pm-sf-groove-lit: var(--pm-neu-lit);
+    --pm-sf-hover-shadow: calc(var(--pm-neu-x)*-2.83px) calc(var(--pm-neu-y)*-2.83px) calc(var(--pm-shadow-blur)*6px) var(--pm-neu-lit), calc(var(--pm-neu-x)*2.83px) calc(var(--pm-neu-y)*2.83px) calc(var(--pm-shadow-blur)*6px) var(--pm-neu-shade);
     --pm-sf-solid-image: none;
     --pm-sf-soft-mix: 100%;
   }

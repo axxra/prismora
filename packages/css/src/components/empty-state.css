@@ -8,6 +8,7 @@
     text-align: center;
     color: var(--pm-color-fg);
     & :where(.pm-empty-state-icon) {
+    box-shadow: var(--pm-sf-line-raise);
       display: grid;
       place-items: center;
       inline-size: 3rem;
