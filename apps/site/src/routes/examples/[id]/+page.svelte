@@ -2,6 +2,7 @@
   import Code from '#lib/components/Code.svelte';
   import PreviewFrame from '#lib/components/PreviewFrame.svelte';
   import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
+  import { chrome } from '#lib/chrome.svelte.ts';
   import DeviceFrame from '#lib/components/DeviceFrame.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import type { Device, PreviewOptions } from '#lib/preview.ts';
@@ -58,11 +59,12 @@
     <PreviewToolbar bind:device bind:options defaults={DEFAULTS} fullScreen="/examples/{p.id}/preview?{query}">
       {#snippet extras()}
         {#if p.states?.length}
+          {#if !chrome.sidebar}<span class="pm-label" aria-hidden="true">State</span>{/if}
           <Segmented name="state" label="State" value={options.state ?? 'ready'} onchange={(value: string) => (options.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} />
         {/if}
       {/snippet}
     </PreviewToolbar>
-    <div class="stage" data-device={device}>
+    <div class="stage" data-peek-target data-device={device}>
       {#key p.id}
         {#if device === 'desktop'}
           <div class="browser"><PreviewFrame src="/examples/{p.id}/preview" title="{p.title} preview" {options} /></div>

@@ -22,7 +22,7 @@
       box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
-    &:hover:not(:disabled, :focus-visible) { --_border: var(--pm-color-accent-border-strong); }
+    @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { --_border: var(--pm-color-accent-border-strong); } }
     &:focus-visible {
       outline: 2px solid var(--pm-color-ring);
       outline-offset: 0;
@@ -89,7 +89,7 @@
     color: var(--pm-color-fg-muted);
     font: inherit;
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
   }
   :where(.pm-input-counter) {
     justify-self: end;

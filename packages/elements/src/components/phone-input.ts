@@ -4,6 +4,9 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
+import listboxCss from '../styles/listbox';
+import sheetCss from '../styles/sheet';
+import { ListPicker } from '../list-picker';
 import phoneCss from '../styles/phone-input';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
@@ -52,19 +55,20 @@ export interface PmPhoneInputEvents extends PmFormControlEvents {
  *
  * `value` is the number in international form (`+14155550123`), which is what the form submits; the reader types
  * the national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`
- * sets the country. Country names come from the browser in the page's language. It checks the length (8 to 15
+ * sets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15
  * digits with the country code); it does not know each country's numbering plan, so verify the number on your
  * server or by sending a code.
  * @tag pm-phone-input
  * @fires pm-input - While typing. `detail.value` (international), `detail.country` and `detail.national`.
  * @fires pm-change - The number or the country was committed. Same detail.
  * @csspart control - The native telephone input.
- * @csspart country - The country picker.
+ * @csspart country - The country button.
+ * @csspart popup - The list of countries.
  * @example <pm-phone-input label="Mobile number" name="phone" country="GB" required></pm-phone-input>
  */
 export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   static override componentName = 'phone-input';
-  static override styles = [...PmFormControl.styles, inputCss, phoneCss];
+  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, phoneCss];
   static override properties: PropertyDeclarations = {
     country: { reflect: true }, countries: {}, placeholder: {}, countryLabel: { attribute: 'country-label' }, autocomplete: {},
     _national: { state: true },
@@ -81,6 +85,14 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   declare _national: string;
 
   #written = '';
+  #picker = new ListPicker(this, {
+    options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })),
+    value: () => this.#iso(),
+    choose: (c) => this.#setCountry(c),
+    label: () => this.countryLabel ?? 'Country',
+    searchable: () => this.#list().length > 8,
+    empty: () => 'No country matches',
+  });
 
   constructor() {
     super();
@@ -145,13 +157,13 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     this.#written = this.value = this.#compose();
     this.#emit('pm-input');
   };
-  #onCountry = (e: Event) => {
-    this.country = (e.target as HTMLSelectElement).value;
+  #setCountry(c: string) {
+    this.country = c;
     this.#written = this.value = this.#compose();
     this.#emit('pm-input');
     this.#emit('pm-change');
     this.onBlur();
-  };
+  }
   #onCommit = () => { this.onBlur(); this.#emit('pm-change'); };
 
   #cache?: { key: string; options: [string, string][] };
@@ -163,17 +175,10 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     let names: Intl.DisplayNames | undefined;
     try { names = new Intl.DisplayNames([lang, 'en'], { type: 'region' }); } catch { try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { /* codes only */ } }
     const name = (c: string) => { try { return names?.of(c) ?? c; } catch { return c; } };
-    const options = this.#list().map((c): [string, string] => [c, `${name(c)} (+${DIAL[c]})`]);
+    const options = this.#list().map((c): [string, string] => [c, name(c)]);
     if (!this.countries) options.sort((a, b) => a[1].localeCompare(b[1], lang));
     this.#cache = { key, options };
     return options;
-  }
-
-  protected override updated(changed: PropertyValues<this>) {
-    super.updated(changed);
-    // A select keeps what the reader last chose; follow the country when it is set from outside.
-    const select = this.renderRoot.querySelector<HTMLSelectElement>('.pm-phone-select');
-    if (select && select.value !== this.#iso()) select.value = this.#iso();
   }
 
   protected override syncValidity() {
@@ -189,16 +194,19 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   override render() {
     const iso = this.#iso();
     const list = this.#list();
-    const options = this.#options();
     const off = this.disabled || this.readonly;
+    const name = this.#options().find(([c]) => c === iso)?.[1] ?? iso;
+    const a = this.#picker.triggerAttrs();
     return this.field(html`<div class="pm-phone" data-size=${this.size ?? nothing}>
-      <span class="pm-phone-country" part="country">
+      <button type="button" class="pm-phone-country" part="country" role="combobox" aria-haspopup="listbox"
+        aria-label="${this.countryLabel ?? 'Country'}: ${name} +${DIAL[iso]}" aria-expanded=${a.expanded} aria-controls=${a.controls}
+        aria-activedescendant=${a.active ?? nothing} ?disabled=${this.disabled || list.length < 2} aria-readonly=${this.readonly ? 'true' : nothing}
+        @click=${(e: Event) => { if (!off) this.#picker.toggle(e.currentTarget as HTMLElement); }}
+        @keydown=${(e: KeyboardEvent) => { if (!off) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}>
         <span class="pm-phone-flag" aria-hidden="true">${flag(iso)}</span><span aria-hidden="true">+${DIAL[iso]}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        <select class="pm-phone-select" aria-label=${this.countryLabel ?? 'Country'} autocomplete="country" ?disabled=${off || list.length < 2} @change=${this.#onCountry}>
-          ${options.map(([c, label]) => html`<option value=${c} ?selected=${c === iso}>${label}</option>`)}
-        </select>
-      </span>
+      </button>
+      ${this.#picker.render()}
       <input data-control part="control" class="pm-input" id=${this.controlId} type="tel" inputmode="tel" autocomplete=${this.autocomplete ?? 'tel-national'}
         .value=${live(this._national)} placeholder=${ifDefined(this.placeholder)} data-size=${ifDefined(this.size)}
         ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}

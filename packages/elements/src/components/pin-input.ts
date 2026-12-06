@@ -17,7 +17,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   static override componentName = 'pin-input';
   static override styles = [...PmFormControl.styles, inputCss, pinCss, css``];
   static override properties: PropertyDeclarations = {
-    length: { type: Number }, type: {}, mask: { type: Boolean }, separator: { type: Number },
+    length: { type: Number }, type: {}, mask: { type: Boolean }, separator: { type: Number }, separatorText: { attribute: 'separator-text' },
   };
   /** Number of characters. */
   declare length: number;
@@ -25,9 +25,12 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   declare type: 'numeric' | 'alphanumeric';
   /** Hide characters like a password. */
   declare mask: boolean;
-  /** Visual separator after this many boxes (e.g. 3 → "123-456"). */
+  /** Visual separator between groups of this many boxes (e.g. 3 → "123-456"). Only where it splits the boxes into
+   * equal groups: 3 on a four-box code would leave one box alone, so it draws none. */
   declare separator?: number;
-  constructor() { super(); this.length = 6; this.type = 'numeric'; this.mask = false; }
+  /** What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark. */
+  declare separatorText: string;
+  constructor() { super(); this.length = 6; this.type = 'numeric'; this.mask = false; this.separatorText = '–'; }
 
   #cells(): HTMLInputElement[] { return [...this.renderRoot.querySelectorAll<HTMLInputElement>('.pm-pin-cell')]; }
   #allowed(ch: string) { return this.type === 'numeric' ? /^\d$/.test(ch) : /^[a-z0-9]$/i.test(ch); }
@@ -97,8 +100,9 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
 
   override render() {
     const chars = [...this.value];
+    const group = this.separator && this.separator > 0 && this.separator < this.length && this.length % this.separator === 0 ? this.separator : 0;
     const cells = Array.from({ length: this.length }, (_, i) => html`
-      ${this.separator && i > 0 && i % this.separator === 0 ? html`<span class="pm-pin-sep" aria-hidden="true">–</span>` : nothing}
+      ${group && i > 0 && i % group === 0 ? html`<span class="pm-pin-sep" part="separator" aria-hidden="true">${this.separatorText}</span>` : nothing}
       <input class="pm-input pm-pin-cell" part="cell" id=${i === 0 ? this.controlId : `${this.controlId}-${i}`}
         ?data-control=${i === 0} type=${this.mask ? 'password' : 'text'} inputmode=${this.type === 'numeric' ? 'numeric' : 'text'}
         autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} .value=${chars[i] ?? ''}

@@ -11,6 +11,7 @@
     type?: 'numeric' | 'alphanumeric';
     mask?: boolean;
     separator?: number;
+    separatorText?: string;
     name?: string;
     value?: string;
     label?: string;
@@ -41,7 +42,7 @@
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+  const ATTR: Record<string, string> = { separatorText: 'separator-text', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });

@@ -49,7 +49,7 @@
         scale var(--pm-duration-normal) var(--pm-ease-spring);
     }
 
-    &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); }
+    @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); } }
     &:active:not(:disabled, [aria-disabled="true"]) {
       --_shadow: var(--_shadow-active);
       @media (prefers-reduced-motion: no-preference) { scale: 0.97; }
@@ -68,6 +68,8 @@
     --_bg-hover: color-mix(in oklab, var(--pm-tone-soft-hover) var(--pm-sf-soft-mix), transparent);
     --_fg: var(--pm-tone-text);
     --_image: none;
+    /* Drawn by its line on outline, where fills are not how a piece is seen. */
+    --_border: color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent);
   }
   :where(.pm-button[data-variant="outline"]) {
     --_bg: transparent;

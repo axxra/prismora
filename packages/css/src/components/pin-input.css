@@ -15,4 +15,6 @@
   }
   :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell) { flex-basis: var(--pm-control-height-md); block-size: var(--pm-control-height-md); font-size: var(--pm-font-size-md); }
   :where(.pm-pin-sep) { align-self: center; color: var(--pm-color-fg-muted); }
+  /* No mark (separator-text=""): the groups are set apart by a wider gap. */
+  :where(.pm-pin-sep:empty) { inline-size: var(--pm-space-2); }
 }

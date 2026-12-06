@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ScrollRegion from '#lib/components/ScrollRegion.svelte';
   import { resolveThemes, type ThemeConfig } from '@prismora/theme';
   import { toHex } from '@prismora/color';
   import type { AuditSummary } from './model';
@@ -42,7 +43,9 @@
     {/if}
   </div>
   {#if rows.length}
-    <div class="scroll">
+    <!-- Prismora's table frame: the header stays put while the rows scroll. -->
+    <div class="pm-table-wrap" style="--pm-table-max-height: 22rem">
+      <ScrollRegion class="pm-table-scroll" label="Contrast checks">
       <table class="pm-table">
         <thead><tr><th>Sample</th><th>Foreground / background</th><th>Ratio</th><th>APCA</th><th>Result</th></tr></thead>
         <tbody>
@@ -57,6 +60,7 @@
           {/each}
         </tbody>
       </table>
+      </ScrollRegion>
     </div>
   {:else}
     <p class="pm-text-sm pm-muted">No failures. Pins you add are checked here too.</p>
@@ -65,9 +69,5 @@
 
 <style>
   .report { display: grid; gap: var(--pm-space-3); }
-  .scroll { max-block-size: 22rem; overflow: auto; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
-  table { inline-size: 100%; border-collapse: collapse; font-size: var(--pm-font-size-sm); }
-  th { position: sticky; inset-block-start: 0; background: var(--pm-sf-opaque); text-align: start; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-  :is(th, td) { padding: .4rem .6rem; border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .sample { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 1.6rem; border-radius: var(--pm-radius-xs); font-weight: 700; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 </style>

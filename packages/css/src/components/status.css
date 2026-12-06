@@ -35,6 +35,7 @@
       inline-size: 4rem; block-size: 4rem; margin-block-end: var(--pm-space-2);
       border-radius: var(--pm-radius-full);
       background: var(--pm-tone-soft); color: var(--pm-tone-text);
+      outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
       font-size: 2rem; /* the size of an icon put in the slot (it is 1em) */
     }
     & :where(.pm-result-icon svg) { inline-size: 2rem; block-size: 2rem; }

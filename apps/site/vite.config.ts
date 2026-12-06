@@ -60,7 +60,10 @@ export default defineConfig({
       paths: { origin: 'https://prismora.design' }
     })
   ],
-  // Safari before 18 reads only -webkit-backdrop-filter: keep it (with no target the CSS minifier drops it).
-  build: { target: 'esnext', cssTarget: ['chrome120', 'firefox117', 'safari17.2'] },
+  // The browsers Prismora supports (README): light-dark() is kept as it is. Older targets made the CSS minifier rewrite
+  // it into variables that only this stylesheet's color-scheme rules switch, so a theme fixed to one scheme (set in
+  // the theme's own CSS) still drew the other's colours. Safari before 18 reads only -webkit-backdrop-filter: the
+  // target keeps it.
+  build: { target: 'esnext', cssTarget: ['chrome123', 'firefox128', 'safari17.5'] },
   server: { fs: { allow: ['../..'] } },
 });

@@ -9,7 +9,7 @@
 </script>
 
 {#if own.length}
-  <svelte:element this={`h${level}`}>Attributes</svelte:element>
+  <svelte:element this={`h${level}`} id={level === 2 ? 'attributes' : undefined}>Attributes</svelte:element>
   <ScrollRegion label="{api.tag} attributes"><table class="pm-table">
     <thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
     <tbody>
@@ -28,27 +28,27 @@
   <p class="pm-text-sm pm-muted">Also accepts the contextual attributes {#each ctx as a, i}<code>{a.name}</code>{i < ctx.length - 1 ? ', ' : ''}{/each}. They are inherited from ancestors' <code>data-*</code> attributes.</p>
 {/if}
 {#if api.events.length}
-  <svelte:element this={`h${level}`}>Events</svelte:element>
+  <svelte:element this={`h${level}`} id={level === 2 ? 'events' : undefined}>Events</svelte:element>
   <ScrollRegion label="{api.tag} events"><table class="pm-table">
     <thead><tr><th>Event</th><th>React / Svelte prop</th><th>Description</th></tr></thead>
     <tbody>{#each api.events as e}<tr><td><code>{e.name}</code></td><td><code>on{e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}</code></td><td>{@html inlineMd(e.description)}</td></tr>{/each}</tbody>
   </table></ScrollRegion>
 {/if}
 {#if api.slots.length}
-  <svelte:element this={`h${level}`}>Slots</svelte:element>
+  <svelte:element this={`h${level}`} id={level === 2 ? 'slots' : undefined}>Slots</svelte:element>
   <ScrollRegion label="{api.tag} slots"><table class="pm-table">
     <thead><tr><th>Slot</th><th>Description</th></tr></thead>
     <tbody>{#each api.slots as s}<tr><td><code>{s.name || '(default)'}</code></td><td>{@html inlineMd(s.description)}</td></tr>{/each}</tbody>
   </table></ScrollRegion>
 {/if}
 {#if api.parts.length}
-  <svelte:element this={`h${level}`}>CSS parts</svelte:element>
+  <svelte:element this={`h${level}`} id={level === 2 ? 'css-parts' : undefined}>CSS parts</svelte:element>
   <ScrollRegion label="{api.tag} CSS parts"><table class="pm-table">
     <thead><tr><th>Part</th><th>Description</th></tr></thead>
     <tbody>{#each api.parts as p}<tr><td><code>::part({p.name})</code></td><td>{@html inlineMd(p.description)}</td></tr>{/each}</tbody>
   </table></ScrollRegion>
 {/if}
 {#if api.methods.length}
-  <svelte:element this={`h${level}`}>Methods</svelte:element>
+  <svelte:element this={`h${level}`} id={level === 2 ? 'methods' : undefined}>Methods</svelte:element>
   <p>{#each api.methods as m, i}<code>{m}()</code>{i < api.methods.length - 1 ? ', ' : ''}{/each}</p>
 {/if}

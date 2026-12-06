@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sidebarPanel } from '#lib/chrome.svelte.ts';
+  import { shownPath, sidebarPanel } from '#lib/chrome.svelte.ts';
   const panel = $derived(sidebarPanel());
   /** Components sidebar: grouped by category with a filter; a slide-in panel on narrow screens. Shared by every /components page. */
   import { CATEGORIES, TOP_LEVEL, pascalName } from '#lib/api.ts';
@@ -8,6 +8,8 @@
   /** The current page: a tag (`pm-button`) or a foundations page id (`typography`, `utilities`). */
   let { current }: { current: string } = $props();
   const slug = (tag: string) => tag.replace(/^pm-/, '');
+  /** Marked as soon as a link is chosen, not when its page has loaded. */
+  const path = $derived(shownPath());
   let filter = $state('');
   const groups = $derived(CATEGORIES.map((cat) => ({
     cat,
@@ -58,10 +60,10 @@
     {/snippet}
     <div class="pm-nav-list" role="list">
       {#if foundations.length}
-        {@render group('foundations', 'Foundations', foundations.map((f) => ({ href: `/components/${f.id}`, label: f.label, current: current === f.id })))}
+        {@render group('foundations', 'Foundations', foundations.map((f) => ({ href: `/components/${f.id}`, label: f.label, current: path === `/components/${f.id}` })))}
       {/if}
       {#each groups as g (g.cat)}
-        {@render group(g.cat, g.cat, g.items.map((e) => ({ href: `/components/${slug(e.tag)}`, label: pascalName(e.tag), current: e.tag === current })))}
+        {@render group(g.cat, g.cat, g.items.map((e) => ({ href: `/components/${slug(e.tag)}`, label: pascalName(e.tag), current: path === `/components/${slug(e.tag)}` })))}
       {/each}
     </div>
     {#if !groups.length && !foundations.length}<p class="pm-text-sm pm-muted empty">No matches.</p>{/if}

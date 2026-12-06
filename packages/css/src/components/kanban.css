@@ -10,7 +10,8 @@
       /* Never wider than most of the board, so on a narrow board the next column shows at the edge. */
       flex: 1 0 min(var(--pm-kanban-column, 17rem), 85%); max-inline-size: var(--pm-kanban-column-max, 24rem); min-inline-size: 0;
       display: grid; gap: var(--pm-space-2); padding: var(--pm-space-2);
-      border: var(--pm-border-width, 1px) solid transparent; border-radius: var(--pm-radius-lg);
+      /* Its fill is the lane; on outline, which has no fills, a lighter line than the cards' draws it. */
+      border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) calc(var(--pm-sf-soft-line) * 0.5), transparent); border-radius: var(--pm-radius-lg);
       background: var(--pm-sf-subtle);
       /* A lane the cards sit in: pressed into the board on neumorphic. */
       box-shadow: var(--pm-sf-line-press);
@@ -24,14 +25,14 @@
     & :where(.pm-kanban-count) {
     box-shadow: var(--pm-sf-line-raise);
       margin-inline-end: auto; padding: 0 var(--pm-space-1-5);
-      border-radius: var(--pm-radius-full); background: var(--pm-sf-neutral);
+      border-radius: var(--pm-radius-full); background: var(--pm-sf-neutral); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
       color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums;
     }
-    & :where(.pm-kanban-count[data-over]) { background: var(--pm-color-danger-soft); color: var(--pm-color-danger-text); }
+    & :where(.pm-kanban-count[data-over]) { background: var(--pm-color-danger-soft); outline-color: color-mix(in oklab, var(--pm-color-danger-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-danger-text); }
     & :where(.pm-kanban-add) {
       display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0;
       border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); cursor: pointer;
-      &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+      @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
     & :where(.pm-kanban-add svg) { inline-size: 1rem; block-size: 1rem; }
@@ -50,7 +51,7 @@
     box-shadow: var(--pm-sf-raise);
     font-size: var(--pm-font-size-sm); list-style: none;
     cursor: grab; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-    &:hover { border-color: var(--pm-color-border-strong); }
+    @media (hover: hover) { &:hover { border-color: var(--pm-color-border-strong); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &:where([data-tone]) { box-shadow: inset 3px 0 0 var(--pm-tone-solid), var(--pm-sf-raise); }
     &:where([data-tone]:dir(rtl)) { box-shadow: inset -3px 0 0 var(--pm-tone-solid), var(--pm-sf-raise); }
@@ -68,7 +69,7 @@
     & :where(.pm-kanban-avatar) {
     box-shadow: var(--pm-sf-line-raise);
       flex: none; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
-      border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text-strong);
+      border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text-strong);
       font-size: 0.625rem; font-weight: var(--pm-font-weight-semibold);
     }
   }

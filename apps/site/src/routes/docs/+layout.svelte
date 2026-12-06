@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { chrome, sidebarPanel } from '#lib/chrome.svelte.ts';
+  import { chrome, shownPath, sidebarPanel } from '#lib/chrome.svelte.ts';
   import { changelogView } from '#lib/changelog-view.svelte.ts';
   const panel = $derived(sidebarPanel());
   import { page } from '$app/state';
   import { DOC_NAV } from '#lib/docs.ts';
   import PrismField from '#lib/hero/PrismField.svelte';
+  import PageToc from '#lib/components/PageToc.svelte';
+  /** The section being read, from PageToc. */
+  let active = $state('');
   let { data, children } = $props();
 
   /** The docs menu's search: pages whose title (or a section of the current one) has the words typed. */
@@ -28,29 +31,9 @@
     if (top < 0 || top > nav.clientHeight - item.offsetHeight) nav.scrollTop += top - nav.clientHeight / 3;
   });
 
-  // On this page: highlight the section being read.
-  let active = $state('');
-  $effect(() => {
-    const ids = headings.map((h) => h.id);
-    active = ids[0] ?? '';
-    if (!ids.length) return;
-    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
-    const pick = () => {
-      // The last heading above the reading line (a third down the viewport); the first one before any is reached.
-      const line = innerHeight / 3;
-      let current = els[0]?.id ?? '';
-      for (const el of els) { if (el.getBoundingClientRect().top <= line) current = el.id; else break; }
-      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = els.at(-1)?.id ?? current;
-      active = current;
-    };
-    pick();
-    addEventListener('scroll', pick, { passive: true });
-    addEventListener('resize', pick);
-    return () => { removeEventListener('scroll', pick); removeEventListener('resize', pick); };
-  });
 </script>
 
-<!-- On this page, nested under the page in the docs menu where there is no column for it (under 80rem). -->
+<!-- The areas of the changelog's release, nested under it in the docs menu where there is no column for them. -->
 <!-- Points right when the item has more inside, down when that is shown. -->
 {#snippet chevron()}<svg class="pm-nav-chevron" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{/snippet}
 {#snippet sections(list: { id: string; text: string; level: number }[])}
@@ -85,10 +68,11 @@
         <h2 class="pm-nav-heading" id="doc-group-{i}">{g.group}</h2>
         <div role="list" aria-labelledby="doc-group-{i}">
           {#each g.items as it}
-            {@const here = page.url.pathname.replace(/\/$/, '') === it.href}
-            {@const nests = it.href === '/docs/changelog' || (here && !chrome.toc && headings.length > 1)}
-            <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={it.href} aria-current={here ? 'page' : undefined} aria-expanded={nests ? here : undefined}><span class="pm-nav-label">{it.label}</span>{#if nests}{@render chevron()}{/if}</a>
-              {#if here && it.href === '/docs/changelog'}
+            {@const here = shownPath() === it.href}
+            {@const open = /* its sections unfold once its page is loaded */ here && page.url.pathname.replace(/(.)\/$/, '$1') === it.href}
+            {@const nests = it.href === '/docs/changelog'}
+            <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={it.href} aria-current={here ? 'page' : undefined} aria-expanded={nests ? open : undefined}><span class="pm-nav-label">{it.label}</span>{#if nests}{@render chevron()}{/if}</a>
+              {#if open && it.href === '/docs/changelog'}
                 <!-- The changelog nests its releases, and under the one shown its areas. -->
                 <div class="pm-nav-children" data-guide role="list" aria-label="Releases">
                   {#each data.releases as r}
@@ -99,8 +83,6 @@
                     </div>
                   {/each}
                 </div>
-              {:else if here && !chrome.toc && headings.length > 1}
-                {@render sections(headings)}
               {/if}
             </div>
           {/each}
@@ -123,15 +105,5 @@
       </nav>
     {/if}
   </div>
-  {#if headings.length > 1}
-    <!-- Prismora's nav: the sections of this page, the one being read marked. -->
-    <nav class="pm-nav doc-toc" aria-label="On this page">
-      <h2 class="pm-nav-heading">{release ? release.version : 'On this page'}</h2>
-      <div class="pm-nav-list" role="list">
-        {#each headings as h}
-          <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" style="--_depth: {h.level - 2}" href="#{h.id}" aria-current={active === h.id ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a></div>
-        {/each}
-      </div>
-    </nav>
-  {/if}
+  <PageToc {headings} title={release ? release.version : 'On this page'} bind:active />
 </div>

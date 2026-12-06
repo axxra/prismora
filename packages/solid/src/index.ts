@@ -11,6 +11,7 @@ import type { PmAvatarGroup } from '@prismora/elements/avatar-group';
 import type { PmBackToTop } from '@prismora/elements/back-to-top';
 import type { PmBadge } from '@prismora/elements/badge';
 import type { PmBanner } from '@prismora/elements/banner';
+import type { PmBlockEditor } from '@prismora/elements/block-editor';
 import type { PmBreadcrumb, PmBreadcrumbItem } from '@prismora/elements/breadcrumb';
 import type { PmButton } from '@prismora/elements/button';
 import type { PmButtonGroup } from '@prismora/elements/button-group';
@@ -111,7 +112,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -401,6 +402,49 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
         'on:pm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
+      };
+      'pm-block-editor': HTMLAttributes<PmBlockEditor> & {
+        'label'?: string;
+        'name'?: string;
+        'value'?: string;
+        'placeholder'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'readonly'?: boolean;
+        'stats'?: boolean;
+        'toolbar'?: 'full' | 'minimal';
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:label'?: string;
+        'prop:name'?: string;
+        'prop:value'?: string;
+        'prop:placeholder'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:readonly'?: boolean;
+        'prop:stats'?: boolean;
+        'prop:toolbar'?: 'full' | 'minimal';
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:blocks'?: PmBlockEditor['blocks'];
+        'onPm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
+        'on:pm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
+        'onPm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
+        'on:pm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
+        'onPm-change'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
+        'on:pm-change'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
       };
       'pm-breadcrumb': HTMLAttributes<PmBreadcrumb> & {
         'label'?: string;
@@ -2427,6 +2471,7 @@ declare module 'solid-js' {
         'type'?: 'numeric' | 'alphanumeric';
         'mask'?: boolean;
         'separator'?: number | string;
+        'separator-text'?: string;
         'name'?: string;
         'value'?: string;
         'label'?: string;
@@ -2447,6 +2492,7 @@ declare module 'solid-js' {
         'prop:type'?: 'numeric' | 'alphanumeric';
         'prop:mask'?: boolean;
         'prop:separator'?: number;
+        'prop:separatorText'?: string;
         'prop:name'?: string;
         'prop:value'?: string;
         'prop:label'?: string;
@@ -4288,6 +4334,49 @@ declare module '@solidjs/web/jsx-runtime' {
         'onPm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
         'on:pm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
       };
+      'pm-block-editor': HTMLAttributes<PmBlockEditor> & {
+        'label'?: string;
+        'name'?: string;
+        'value'?: string;
+        'placeholder'?: string;
+        'hint'?: string;
+        'error'?: string;
+        'required'?: boolean;
+        'disabled'?: boolean;
+        'readonly'?: boolean;
+        'stats'?: boolean;
+        'toolbar'?: 'full' | 'minimal';
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:label'?: string;
+        'prop:name'?: string;
+        'prop:value'?: string;
+        'prop:placeholder'?: string;
+        'prop:hint'?: string;
+        'prop:error'?: string;
+        'prop:required'?: boolean;
+        'prop:disabled'?: boolean;
+        'prop:readonly'?: boolean;
+        'prop:stats'?: boolean;
+        'prop:toolbar'?: 'full' | 'minimal';
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:blocks'?: PmBlockEditor['blocks'];
+        'onPm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
+        'on:pm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
+        'onPm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
+        'on:pm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
+        'onPm-change'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
+        'on:pm-change'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
+      };
       'pm-breadcrumb': HTMLAttributes<PmBreadcrumb> & {
         'label'?: string;
         'max'?: number | string;
@@ -6313,6 +6402,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'type'?: 'numeric' | 'alphanumeric';
         'mask'?: boolean;
         'separator'?: number | string;
+        'separator-text'?: string;
         'name'?: string;
         'value'?: string;
         'label'?: string;
@@ -6333,6 +6423,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:type'?: 'numeric' | 'alphanumeric';
         'prop:mask'?: boolean;
         'prop:separator'?: number;
+        'prop:separatorText'?: string;
         'prop:name'?: string;
         'prop:value'?: string;
         'prop:label'?: string;

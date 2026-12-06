@@ -30,7 +30,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
       min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-sm); cursor: text;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .text:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { .text:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     .text[data-empty] { color: var(--pm-color-fg-muted); font-style: italic; }
     .pencil { opacity: 0; }
     .view:hover .pencil, .pencil:focus-visible { opacity: 1; }

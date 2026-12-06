@@ -44,7 +44,7 @@ export class PmForm extends SafeHTMLElement {
   #busy = false;
   #server = new Set<Field>();
 
-  get form() { return this.#form ?? (this.#form = this.querySelector('form')); }
+  get form(): HTMLFormElement | null { return this.#form ?? (this.#form = this.querySelector('form')); }
   /** True while a `waitUntil` promise is pending. */
   get busy() { return this.#busy; }
 

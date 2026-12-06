@@ -28,7 +28,7 @@
   :where(button.pm-tag) {
     cursor: pointer;
     transition: background-color var(--pm-duration-fast) var(--pm-ease-standard);
-    &:hover { background: var(--pm-tone-soft-hover); }
+    @media (hover: hover) { &:hover { background: var(--pm-tone-soft-hover); } }
     &[aria-pressed="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-color: transparent; }
     &[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -47,11 +47,10 @@
     font: inherit;
     line-height: 1;
     cursor: pointer;
-    opacity: 0.75;
     /* 24px minimum target (WCAG 2.5.8) without growing the chip. */
     position: relative;
     &::after { content: ""; position: absolute; inset: -0.3rem; }
-    &:hover { opacity: 1; background: color-mix(in oklab, currentColor 14%, transparent); }
+    @media (hover: hover) { &:hover { background: color-mix(in oklab, currentColor 14%, transparent); } }
   }
   @media (forced-colors: active) { :where(button.pm-tag[aria-pressed="true"]) { border-color: Highlight; } }
 }

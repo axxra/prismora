@@ -8,6 +8,11 @@
     display: flex;
     overflow: hidden;
     max-inline-size: 100%;
+    /* Room for the items' shadows inside the clip (raised pieces on neumorphic), without moving the items: the
+       padding is given back with a negative margin. Across the run only; along it the items scroll off anyway. */
+    --_room: var(--pm-marquee-room, var(--pm-space-4));
+    padding-block: var(--_room);
+    margin-block: calc(-1 * var(--_room));
     & :where(.pm-marquee-inner) { display: flex; flex: none; gap: var(--_gap); min-inline-size: 100%; }
     & :where(.pm-marquee-track) { display: flex; flex: none; align-items: center; gap: var(--_gap); }
     /* Shown on keyboard focus only: a way to stop the movement without a pointer (WCAG 2.2.2). */
@@ -24,6 +29,8 @@
   :where(.pm-marquee-view[data-vertical]) {
     flex-direction: column;
     block-size: var(--pm-marquee-size, 16rem);
+    padding-block: 0; margin-block: 0;
+    padding-inline: var(--_room); margin-inline: calc(-1 * var(--_room));
     & :where(.pm-marquee-inner) { flex-direction: column; min-inline-size: 0; min-block-size: 100%; }
     & :where(.pm-marquee-track) { flex-direction: column; align-items: stretch; }
   }

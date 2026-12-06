@@ -1,0 +1,235 @@
+import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
+import { attachBelow, hidePopup, showPopup } from './floating';
+import { nextId } from './id';
+
+/** One choice of a {@link ListPicker}. */
+export interface PickerOption {
+  value: string;
+  label: string;
+  /** Shown before the label (a flag, an icon character); not read out. */
+  lead?: string;
+  /** Shown after the label, muted (a calling code, a count). */
+  hint?: string;
+  /** More words the search matches (codes, other names). */
+  keywords?: string;
+  disabled?: boolean;
+}
+
+export interface ListPickerConfig {
+  options(): PickerOption[];
+  value(): string;
+  choose(value: string): void;
+  /** Accessible name of the list. */
+  label(): string;
+  /** A search field at the top of the list (long lists: countries, time zones). */
+  searchable?(): boolean;
+  /** "No matches" text. */
+  empty?(): string;
+  /** The list closed: `chosen` when an option was picked (an inline editor cancels otherwise). */
+  closed?(chosen: boolean): void;
+}
+
+type Host = ReactiveControllerHost & HTMLElement & { renderRoot: HTMLElement | DocumentFragment };
+
+const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * The themed list a select-like control opens: Prismora's listbox popup (a bottom sheet on phones) instead of the
+ * platform's own menu, which no theme reaches. The control renders its trigger button and `picker.render()`, and
+ * hands the trigger's keys to `picker.onKey`.
+ *
+ * - The trigger is a `role="combobox"` button (`picker.triggerAttrs()` gives what it needs); focus stays on it, or
+ *   moves to the search field when there is one and a fine pointer (a phone keeps its keyboard down until asked).
+ * - Keys: ArrowDown / ArrowUp / Enter / Space / Alt+ArrowDown open; in the list ArrowUp / ArrowDown, Home / End,
+ *   PageUp / PageDown move, letters jump to the next match (as a native select does), Enter or Space chooses,
+ *   Escape closes and keeps the value, Tab closes.
+ * - A click outside closes it (focus leaving the control).
+ */
+export class ListPicker implements ReactiveController {
+  open = false;
+  query = '';
+  /** Index of the active row among {@link rows}. */
+  active = -1;
+  readonly id = nextId('pick');
+  #host: Host;
+  #cfg: ListPickerConfig;
+  #anchor?: HTMLElement;
+  #detach?: () => void;
+  #chosen = false;
+  #typed = '';
+  #typedAt = 0;
+
+  constructor(host: Host, cfg: ListPickerConfig) {
+    this.#host = host;
+    this.#cfg = cfg;
+    host.addController(this);
+  }
+
+  hostConnected() { this.#host.addEventListener('focusout', this.#onFocusOut); }
+  hostDisconnected() {
+    this.#host.removeEventListener('focusout', this.#onFocusOut);
+    this.#detach?.();
+    this.#detach = undefined;
+    this.open = false;
+  }
+
+  #onFocusOut = () => { queueMicrotask(() => { if (!this.#host.matches(':focus-within')) this.close(); }); };
+
+  get #searchable() { return this.#cfg.searchable?.() ?? false; }
+
+  /** The rows on show: every option, or those matching the search. */
+  rows(): PickerOption[] {
+    const all = this.#cfg.options();
+    const words = fold(this.query).split(/\s+/).filter(Boolean);
+    if (!words.length) return all;
+    return all.filter((o) => { const text = fold(`${o.label} ${o.hint ?? ''} ${o.keywords ?? ''}`); return words.every((w) => text.includes(w)); });
+  }
+
+  /** What the trigger button carries: its role and its link to the list. */
+  triggerAttrs() {
+    const rows = this.rows();
+    return {
+      expanded: String(this.open),
+      controls: `${this.id}-list`,
+      active: this.open && !this.#searchable && rows[this.active] ? `${this.id}-${this.active}` : undefined,
+    };
+  }
+
+  show(anchor: HTMLElement) {
+    if (this.open) return;
+    this.#anchor = anchor;
+    this.open = true;
+    this.query = '';
+    const rows = this.rows();
+    const at = rows.findIndex((o) => o.value === this.#cfg.value());
+    this.active = at >= 0 ? at : rows.findIndex((o) => !o.disabled);
+    this.#host.requestUpdate();
+    if (this.#searchable && matchMedia('(pointer: fine)').matches) {
+      void this.#host.updateComplete.then(() => this.#search()?.focus());
+    }
+  }
+
+  close(focus = false) {
+    if (!this.open) return;
+    this.open = false;
+    this.query = '';
+    this.#host.requestUpdate();
+    if (focus) this.#anchor?.focus();
+    const chosen = this.#chosen;
+    this.#chosen = false;
+    this.#cfg.closed?.(chosen);
+  }
+
+  toggle(anchor: HTMLElement) { if (this.open) this.close(); else this.show(anchor); }
+
+  #search() { return this.#host.renderRoot.querySelector<HTMLInputElement>(`#${this.id}-search`); }
+
+  #pick(o: PickerOption | undefined) {
+    if (!o || o.disabled) return;
+    const changed = o.value !== this.#cfg.value();
+    if (changed) this.#cfg.choose(o.value);
+    this.#chosen = true;
+    this.close(true);
+  }
+
+  #move(to: number) {
+    const rows = this.rows();
+    if (!rows.length) return;
+    const dir = to >= this.active ? 1 : -1;
+    let i = Math.min(Math.max(to, 0), rows.length - 1);
+    while (rows[i]?.disabled && i >= 0 && i < rows.length) i += dir;
+    if (rows[i] && !rows[i]!.disabled) { this.active = i; this.#host.requestUpdate(); }
+  }
+
+  /** Letters typed in quick succession jump to the next option that starts with them. */
+  #typeahead(key: string): boolean {
+    const now = Date.now();
+    this.#typed = now - this.#typedAt > 700 ? key : this.#typed + key;
+    this.#typedAt = now;
+    const rows = this.rows();
+    const q = fold(this.#typed);
+    const same = this.#typed.length > 1 && [...this.#typed].every((c) => c === this.#typed[0]);
+    const start = this.#typed.length === 1 || same ? this.active + 1 : this.active;
+    for (let n = 0; n < rows.length; n++) {
+      const i = (start + n) % rows.length;
+      const o = rows[i]!;
+      if (!o.disabled && fold(o.label).startsWith(same ? q[0]! : q)) { this.active = i; this.#host.requestUpdate(); return true; }
+    }
+    return false;
+  }
+
+  /** Keys of the trigger (and of the search field). */
+  onKey = (e: KeyboardEvent, anchor?: HTMLElement) => {
+    const inSearch = (e.target as HTMLElement).localName === 'input';
+    if (!this.open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (anchor) this.show(anchor); return; }
+      // Letters on a closed picker choose the next match at once, as a native select does.
+      if (anchor && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const before = this.active;
+        const rows = this.rows();
+        this.active = rows.findIndex((o) => o.value === this.#cfg.value());
+        if (this.#typeahead(e.key)) { e.preventDefault(); const o = rows[this.active]; if (o && o.value !== this.#cfg.value()) this.#cfg.choose(o.value); }
+        else this.active = before;
+      }
+      return;
+    }
+    const rows = this.rows();
+    const page = 8;
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); if (e.altKey) return; this.#move(this.active + 1); break;
+      case 'ArrowUp': e.preventDefault(); if (e.altKey) { this.#pick(rows[this.active]); return; } this.#move(this.active - 1); break;
+      case 'PageDown': e.preventDefault(); this.#move(this.active + page); break;
+      case 'PageUp': e.preventDefault(); this.#move(this.active - page); break;
+      case 'Home': if (inSearch) return; e.preventDefault(); this.active = -1; this.#move(0); break;
+      case 'End': if (inSearch) return; e.preventDefault(); this.active = rows.length; this.#move(rows.length - 1); break;
+      case 'Enter': e.preventDefault(); this.#pick(rows[this.active]); break;
+      case ' ': if (inSearch) return; e.preventDefault(); this.#pick(rows[this.active]); break;
+      case 'Escape': e.preventDefault(); e.stopPropagation(); this.close(true); break;
+      case 'Tab': this.close(); break;
+      default:
+        if (!inSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && this.#typeahead(e.key)) e.preventDefault();
+    }
+  };
+
+  hostUpdated() {
+    const popup = this.#host.renderRoot.querySelector<HTMLElement>(`#${this.id}`);
+    if (!popup) return;
+    if (this.open && this.#anchor) {
+      showPopup(popup);
+      this.#detach ??= attachBelow(popup, this.#anchor, { sheet: true });
+      popup.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+    } else {
+      this.#detach?.();
+      this.#detach = undefined;
+      hidePopup(popup);
+    }
+  }
+
+  /** The popup: search field (when searchable) and the list. */
+  render(): TemplateResult {
+    const rows = this.open ? this.rows() : [];
+    const value = this.#cfg.value();
+    const searchable = this.#searchable;
+    return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.id} popover="manual" part="popup"
+      @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
+      ${searchable ? html`<div class="pm-listbox-search"><input class="pm-input" data-size="sm" type="search" id="${this.id}-search"
+        placeholder="Search…" aria-label="Search ${this.#cfg.label()}" role="combobox" aria-expanded="true" aria-autocomplete="list"
+        aria-controls="${this.id}-list" aria-activedescendant=${rows[this.active] ? `${this.id}-${this.active}` : nothing}
+        autocomplete="off" spellcheck="false" .value=${this.query}
+        @input=${(e: Event) => { this.query = (e.target as HTMLInputElement).value; this.active = this.rows().findIndex((o) => !o.disabled); this.#host.requestUpdate(); }}
+        @keydown=${(e: KeyboardEvent) => this.onKey(e)} /></div>` : nothing}
+      <ul class="pm-listbox" role="listbox" id="${this.id}-list" aria-label=${this.#cfg.label()}>
+        ${rows.map((o, i) => html`<li class="pm-option" role="option" id="${this.id}-${i}" aria-selected=${String(o.value === value)}
+          aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this.active}
+          @pointermove=${() => { if (this.active !== i && !o.disabled) { this.active = i; this.#host.requestUpdate(); } }}
+          @click=${() => this.#pick(o)}>
+          <span class="pm-option-check">${CHECK}</span>
+          ${o.lead ? html`<span class="pm-option-lead" aria-hidden="true">${o.lead}</span>` : nothing}
+          <span class="pm-option-label">${o.label}</span>
+          ${o.hint ? html`<span class="pm-option-hint">${o.hint}</span>` : nothing}</li>`)}
+      </ul>
+      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${this.#cfg.empty?.() ?? 'No matches'}</div>` : nothing}
+    </div>`;
+  }
+}

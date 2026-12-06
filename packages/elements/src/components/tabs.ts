@@ -38,7 +38,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
       .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
-      .pm-tab-scroll:hover { color: var(--pm-color-fg); }
+      @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }

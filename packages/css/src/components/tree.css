@@ -11,8 +11,9 @@
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &[aria-selected="true"], &[data-selected] { box-shadow: var(--pm-sf-line-press); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
+    &:is([aria-selected="true"], [data-selected]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
   }
   :where(.pm-tree-toggle) {
     display: inline-grid;

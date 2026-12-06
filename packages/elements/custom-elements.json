@@ -5046,6 +5046,1562 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/block-editor.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Block editor for long content: articles, blog posts, documentation and notes, written in blocks you can format,\nalign and drag into a new order.\n\nBlocks: text, four heading levels, bulleted, numbered and check lists, quotes, callouts, code, images, videos,\ntables and dividers.\n\n- Type `/` for the block menu, or start a line with Markdown: `#`, `-`, `1.`, `[]` or `>` then a space; three\n  backticks or `---` then Enter.\n- Select text for its formatting bar: bold, italic, underline, strikethrough, inline code, highlight, link.\n- Each block has a handle: drag it to move the block, or press it for the block menu (turn into, align, width,\n  tone, move, duplicate, delete). From the keyboard: Alt+Shift+↑/↓ moves the block.\n- Paste or drop pictures to upload them (`upload`), and paste a YouTube or Vimeo link on an empty line to embed it.\n- Its own undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting and moves.\n\nForm-associated: submits clean HTML (only the blocks and marks above; scripts and unknown markup never get in).\nAlso as JSON blocks (`blocks`) and Markdown (`markdown`). Sanitise again on the server before storing or showing.\nFor a comment or a short description, `<pm-editor>` is lighter.",
+          "name": "PmBlockEditor",
+          "members": [
+            {
+              "kind": "field",
+              "name": "formAssociated",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true"
+            },
+            {
+              "kind": "field",
+              "name": "upload",
+              "type": {
+                "text": "(file: File) => Promise<string>"
+              },
+              "description": "Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for\na demo and small pictures; give your own to store pictures on your server."
+            },
+            {
+              "kind": "field",
+              "name": "#internals",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#id",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#doc",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#shell",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#bar",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#bubble",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#menu",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#ask",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#handle",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLButtonElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#drop",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#caret",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#foot",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#label",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#hint",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#error",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#file",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLInputElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#built",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#initial",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''"
+            },
+            {
+              "kind": "field",
+              "name": "#lastChange",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''"
+            },
+            {
+              "kind": "field",
+              "name": "#touched",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#saved",
+              "privacy": "private",
+              "type": {
+                "text": "Saved | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#history",
+              "privacy": "private",
+              "type": {
+                "text": "Snapshot[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#future",
+              "privacy": "private",
+              "type": {
+                "text": "Snapshot[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#typing",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#hover",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#menuItems",
+              "privacy": "private",
+              "type": {
+                "text": "MenuItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#menuActive",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#menuPick",
+              "privacy": "private",
+              "type": {
+                "text": "((id: string) => void) | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#menuDetach",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#slash",
+              "privacy": "private",
+              "type": {
+                "text": "{ block: HTMLElement; node: Text; start: number } | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#askDone",
+              "privacy": "private",
+              "type": {
+                "text": "((v: string) => void) | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#askDetach",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#cell",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLTableCellElement | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#executing",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "The document as sanitised HTML (empty string when there is nothing in it)."
+            },
+            {
+              "kind": "field",
+              "name": "blocks",
+              "type": {
+                "text": "DocBlock[]"
+              },
+              "description": "The document as blocks (JSON): for storing, or for a renderer of your own."
+            },
+            {
+              "kind": "field",
+              "name": "markdown",
+              "type": {
+                "text": "string"
+              },
+              "description": "The document as Markdown (GitHub flavoured).",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "text",
+              "type": {
+                "text": "string"
+              },
+              "description": "The document as plain text.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "form",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "validity",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "checkValidity"
+            },
+            {
+              "kind": "method",
+              "name": "reportValidity"
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "undo",
+              "description": "Undo the last change."
+            },
+            {
+              "kind": "method",
+              "name": "redo",
+              "description": "Redo what was undone."
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback"
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "d",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "formStateRestoreCallback",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string | File | FormData | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#locked",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#render",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#renderBar",
+              "privacy": "private",
+              "description": "The top toolbar: block type, marks, alignment, lists, inserts, undo and redo. One tab stop; arrows move."
+            },
+            {
+              "kind": "method",
+              "name": "#wire",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#load",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "html",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#clean",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "description": "The editing DOM made into clean HTML: the editor's own attributes off."
+            },
+            {
+              "kind": "method",
+              "name": "#isEmpty",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#normalize",
+              "privacy": "private",
+              "description": "Keep the document a list of blocks: loose text and wrappers become paragraphs, spans a browser adds when\nblocks merge are unwrapped, pictures and videos are islands with an editable caption, and there is always a\nline to type on after the last block. The caret stays where it was."
+            },
+            {
+              "kind": "method",
+              "name": "#blockOf",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | null"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "node",
+                  "type": {
+                    "text": "Node | null | undefined"
+                  }
+                }
+              ],
+              "description": "The block (a child of the document) a node is in."
+            },
+            {
+              "kind": "method",
+              "name": "#blockAtCaret",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#kindOf",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "b",
+                  "type": {
+                    "text": "Element | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#selection",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Saved | null"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#restore",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "s",
+                  "type": {
+                    "text": "Saved"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#caretTo",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "node",
+                  "type": {
+                    "text": "Node"
+                  }
+                },
+                {
+                  "name": "offset",
+                  "default": "0"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#caretToEnd",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "Node"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#path",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number[][] | null"
+                }
+              },
+              "description": "A selection as paths of child indexes from the document: it survives the document being rebuilt (undo)."
+            },
+            {
+              "kind": "method",
+              "name": "#fromPath",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "p",
+                  "type": {
+                    "text": "number[][] | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#textBefore",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#remember",
+              "privacy": "private",
+              "description": "A snapshot of the document for undo, taken before each change (typing is grouped)."
+            },
+            {
+              "kind": "method",
+              "name": "#step",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "back",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#flushTyping",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#change",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "fn",
+                  "type": {
+                    "text": "() => void"
+                  }
+                }
+              ],
+              "description": "Wrap a change: snapshot after it, so one undo takes it back."
+            },
+            {
+              "kind": "method",
+              "name": "#notify",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "'pm-input' | 'pm-change'"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onInput",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBeforeInput",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#insertCode",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pre",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Text into a code block at the caret, as plain characters (a browser's own insert turns newlines into <br>).\nA newline at the very end gets a second one after the caret: a browser shows no line for a final newline."
+            },
+            {
+              "kind": "method",
+              "name": "#select",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onDocPointer",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#fixChecked",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "li",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#toggleCheck",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onSelection",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#inside",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | null"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#mark",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "m",
+                  "type": {
+                    "text": "Mark"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#toggleWrap",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "'CODE' | 'MARK'"
+                  }
+                }
+              ],
+              "description": "Inline code and highlight: wrap the selection, or take the wrapper off when the selection is in one."
+            },
+            {
+              "kind": "method",
+              "name": "#editLink",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#stripStart",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "chars",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#turnInto",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#turnIntoNow",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLElement"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Change a block's kind, keeping its text (a list's items become lines, lines become items)."
+            },
+            {
+              "kind": "method",
+              "name": "#align",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "a",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#moveBlock",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                },
+                {
+                  "name": "dir",
+                  "type": {
+                    "text": "-1 | 1"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#indent",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "out",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#tableTab",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "back",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#tableRow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "table",
+                  "type": {
+                    "text": "HTMLTableElement"
+                  }
+                },
+                {
+                  "name": "row",
+                  "type": {
+                    "text": "HTMLTableRowElement"
+                  }
+                },
+                {
+                  "name": "dir",
+                  "type": {
+                    "text": "1 | 0 | -1"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#tableCol",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "table",
+                  "type": {
+                    "text": "HTMLTableElement"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "dir",
+                  "type": {
+                    "text": "1 | 0"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#insert",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "near",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ],
+              "description": "Put a block that is not text (picture, video, table, divider) after a block, replacing it when it is an empty line."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "near",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                },
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "lineAfter",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#imageChoice",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "near",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#figure",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "src",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "alt",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#insertImages",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "files",
+                  "type": {
+                    "text": "File[]"
+                  }
+                },
+                {
+                  "name": "near",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onPaste",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onDrop",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#caretAtPoint",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#dragging",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#pointerIn",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#moved",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#onHover",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#showHandle",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onHandleDown",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#openBlockMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#blockAction",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#openMenu",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "items",
+                  "type": {
+                    "text": "MenuItem[]"
+                  }
+                },
+                {
+                  "name": "at",
+                  "type": {
+                    "text": "DOMRect"
+                  }
+                },
+                {
+                  "name": "pick",
+                  "type": {
+                    "text": "(id: string) => void"
+                  }
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "closed",
+                  "optional": true,
+                  "type": {
+                    "text": "() => void"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#menuClosed",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "method",
+              "name": "#closeMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#renderMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#paintActive",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#menuChoose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#menuKey",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ],
+              "description": "Keys while a menu is open. True when the key was the menu's."
+            },
+            {
+              "kind": "method",
+              "name": "#openSlash",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#slashItems",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "MenuItem[]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "q",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#filterSlash",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#askFor",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "o",
+                  "type": {
+                    "text": "{ label: string; placeholder: string; value: string; remove?: boolean; anchor: DOMRect; check?: (v: string) => string }"
+                  }
+                },
+                {
+                  "name": "done",
+                  "type": {
+                    "text": "(v: string) => void"
+                  }
+                }
+              ],
+              "description": "A small question next to something: a link's address, a video's address, a picture's text."
+            },
+            {
+              "kind": "method",
+              "name": "#closeAsk",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#selectionRect",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "DOMRect"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#showBubble",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#states",
+              "privacy": "private",
+              "description": "Pressed states of the marks and the block type, from where the caret is."
+            },
+            {
+              "kind": "method",
+              "name": "#command",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "cmd",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "button",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#restoreCaret",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onBarKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#sync",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#stats",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#validate",
+              "privacy": "private"
+            }
+          ],
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              }
+            },
+            {
+              "name": "pm-upload-error",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "description": "A picture could not be uploaded. `detail.file`, `detail.error`."
+            },
+            {
+              "description": "The content changed.",
+              "name": "pm-input"
+            },
+            {
+              "description": "The content changed and the editor lost focus.",
+              "name": "pm-change"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Visible label (required for accessibility)."
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form field name."
+            },
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "Initial HTML."
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "description": "Shown in an empty document (default: \"Write, or press / for blocks\")."
+            },
+            {
+              "name": "hint",
+              "type": {
+                "text": "string"
+              },
+              "description": "Help text under the editor."
+            },
+            {
+              "name": "error",
+              "type": {
+                "text": "string"
+              },
+              "description": "Error message; marks the editor invalid."
+            },
+            {
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Must have content."
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Not editable, not submitted."
+            },
+            {
+              "name": "readonly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Not editable, still submitted."
+            },
+            {
+              "name": "stats",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Show the number of words and the reading time."
+            },
+            {
+              "name": "toolbar",
+              "type": {
+                "text": "'full' | 'minimal'"
+              },
+              "description": "`full` (default), `minimal` (formatting bar and slash menu only)."
+            }
+          ],
+          "superclass": {
+            "name": "SafeHTMLElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-block-editor",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "embedUrl",
+          "declaration": {
+            "name": "embedUrl",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "fromBlocks",
+          "declaration": {
+            "name": "fromBlocks",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "sanitizeBlocks",
+          "declaration": {
+            "name": "sanitizeBlocks",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "toBlocks",
+          "declaration": {
+            "name": "toBlocks",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "toMarkdown",
+          "declaration": {
+            "name": "toMarkdown",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DocBlock",
+          "declaration": {
+            "name": "DocBlock",
+            "module": "../block-editor/content"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmBlockEditor",
+          "declaration": {
+            "name": "PmBlockEditor",
+            "module": "src/components/block-editor.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/breadcrumb.ts",
       "declarations": [
         {
@@ -23074,6 +24630,16 @@
             },
             {
               "kind": "method",
+              "name": "#editOptions",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#editValue",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "#startEdit",
               "privacy": "private",
               "parameters": [
@@ -23173,6 +24739,106 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "field",
+              "name": "#toolsOpen",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Cards only: whether the sort and filter controls are shown (a button in the toolbar opens them)."
+            },
+            {
+              "kind": "field",
+              "name": "#pickers",
+              "privacy": "private",
+              "default": "new Map<string, ListPicker>()",
+              "description": "Prismora's own lists for the table's choices (filters, rows per page, the cell editor), one per control."
+            },
+            {
+              "kind": "method",
+              "name": "#listFor",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ListPicker"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "cfg",
+                  "type": {
+                    "text": "ListPickerConfig"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#choice",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "p",
+                  "type": {
+                    "text": "ListPicker"
+                  }
+                },
+                {
+                  "name": "cls",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A select-like button that opens its picker."
+            },
+            {
+              "kind": "method",
+              "name": "#optionsOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "(string | { value: string; label: string })[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#filterOptions",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The choices of a select filter: the column's options, or the values in the rows (at most 200), after \"All\"."
             },
             {
               "kind": "method",
@@ -31560,6 +33226,9 @@
             {
               "kind": "field",
               "name": "form",
+              "type": {
+                "text": "HTMLFormElement | null"
+              },
               "readonly": true
             },
             {
@@ -42312,7 +43981,7 @@
         },
         {
           "kind": "class",
-          "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
+          "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
           "name": "PmPhoneInput",
           "cssParts": [
             {
@@ -42320,8 +43989,12 @@
               "name": "control"
             },
             {
-              "description": "The country picker.",
+              "description": "The country button.",
               "name": "country"
+            },
+            {
+              "description": "The list of countries.",
+              "name": "popup"
             }
           ],
           "members": [
@@ -42409,6 +44082,12 @@
               "default": "''"
             },
             {
+              "kind": "field",
+              "name": "#picker",
+              "privacy": "private",
+              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? 'Country', searchable: () => this.#list().length > 8, empty: () => 'No country matches', })"
+            },
+            {
               "kind": "method",
               "name": "#default",
               "privacy": "private",
@@ -42492,9 +44171,17 @@
               "privacy": "private"
             },
             {
-              "kind": "field",
-              "name": "#onCountry",
-              "privacy": "private"
+              "kind": "method",
+              "name": "#setCountry",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "c",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -43508,8 +45195,19 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Visual separator after this many boxes (e.g. 3 → \"123-456\").",
+              "description": "Visual separator between groups of this many boxes (e.g. 3 → \"123-456\"). Only where it splits the boxes into\nequal groups: 3 on a four-box code would leave one box alone, so it draws none.",
               "attribute": "separator"
+            },
+            {
+              "kind": "field",
+              "name": "separatorText",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "description": "What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark.",
+              "default": "'–'",
+              "attribute": "separator-text"
             },
             {
               "kind": "method",
@@ -44320,8 +46018,17 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Visual separator after this many boxes (e.g. 3 → \"123-456\").",
+              "description": "Visual separator between groups of this many boxes (e.g. 3 → \"123-456\"). Only where it splits the boxes into\nequal groups: 3 on a four-box code would leave one box alone, so it draws none.",
               "fieldName": "separator"
+            },
+            {
+              "name": "separator-text",
+              "type": {
+                "text": "string"
+              },
+              "description": "What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark.",
+              "default": "'–'",
+              "fieldName": "separatorText"
             },
             {
               "name": "name",

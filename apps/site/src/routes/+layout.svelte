@@ -11,6 +11,7 @@
   import Seo from '#lib/components/Seo.svelte';
   import SiteSearch from '#lib/components/SiteSearch.svelte';
   import VersionMenu from '#lib/components/VersionMenu.svelte';
+  import NavLoading from '#lib/components/NavLoading.svelte';
   import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts';
   import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
   import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
@@ -18,7 +19,7 @@
   import { icon } from '@prismora/icons';
   import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '#lib/site-icons.ts';
   import { VERSION } from '@prismora/elements/version';
-  import { chrome } from '#lib/chrome.svelte.ts';
+  import { chrome, shownPath } from '#lib/chrome.svelte.ts';
   import { registerAll, registerElements } from '#lib/elements.ts';
   import { loadOtherFonts } from '#lib/other-fonts.ts';
 
@@ -235,8 +236,8 @@
   });
   $effect(() => { chrome.native = prefs.mobile === 'native'; });
   const navMode = $derived(chrome.wide ? 'top' : chrome.native ? 'bar' : 'list');
-  /** Most specific nav link containing the current path. */
-  const activeNav = $derived(nav.map((n) => n.href).filter((h) => page.url.pathname === h || page.url.pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]);
+  /** Most specific nav link containing the page shown (or being opened). */
+  const activeNav = $derived.by(() => { const path = shownPath(); return nav.map((n) => n.href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]; });
 </script>
 
 <svelte:head>
@@ -359,10 +360,9 @@
       {/each}
       <details class="pm-details fine" open={!!prefs.tune}>
         <summary>
-          Fine-tune
-
-          <span class="pm-muted">
-            light, shadows, borders{['flat', 'outline'].includes(surface) ? '' : `, ${surface}`}
+          <span class="fine-title">
+            <span>Fine-tune</span>
+            <small class="pm-muted">Light, shadows, borders{['flat', 'outline'].includes(surface) ? '' : `, ${surface}`}</small>
           </span>
         </summary>
 
@@ -384,6 +384,7 @@
 <main id="main">
   {@render children()}
 </main>
+{#if !bare}<NavLoading />{/if}
 
   <footer class="site-footer">
     <div class="pm-container foot">

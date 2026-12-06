@@ -13,7 +13,7 @@
   import ExportPanel from '#lib/generator/ExportPanel.svelte';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
-  import { bookmarkPlus, chevronDown, history as historyIcon, palette, shuffle, undo2, x } from '#lib/site-icons.ts';
+  import { bookmarkPlus, chevronDown, history as historyIcon, link as linkIcon, palette, share2, shuffle, sparkles, undo2, upload, x } from '#lib/site-icons.ts';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
@@ -281,7 +281,7 @@
       </div>
       <button type="button" class="pm-button hist-btn" data-variant="soft" data-tone="neutral" popovertarget="gen-history"
         aria-label={past.length ? `History: ${past.length} earlier themes` : 'History: no earlier themes yet'}>
-        {@html icon(historyIcon)} History{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
+        {@html icon(historyIcon)}<span class="wide-label">History</span>{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
       </button>
       <div id="gen-history" popover class="pm-menu gen-pop history">
         <div class="hist-head">
@@ -303,8 +303,15 @@
           <p class="pm-text-sm pm-muted hist-empty">The last {HISTORY_MAX} themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p>
         {/each}
       </div>
-      <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" onclick={copyLink}>Copy link</button>
-      <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" onclick={copyPrompt}>Copy AI prompt</button>
+      <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onclick={copyLink}>Copy link</button>
+      <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onclick={copyPrompt}>Copy AI prompt</button>
+      <!-- A phone: both copies behind one Share button, so the actions fit one row. -->
+      <button type="button" class="pm-button narrow-only" data-variant="soft" data-tone="neutral" data-icon popovertarget="share-menu" aria-label="Share: copy the link or an AI prompt">{@html icon(share2)}</button>
+      <div id="share-menu" popover class="pm-menu gen-pop share-menu">
+        <button type="button" class="pm-menu-item" onclick={() => { document.getElementById('share-menu')?.hidePopover(); copyLink(); }}>{@html icon(linkIcon)} Copy link</button>
+        <button type="button" class="pm-menu-item" onclick={() => { document.getElementById('share-menu')?.hidePopover(); copyPrompt(); }}>{@html icon(sparkles)} Copy AI prompt</button>
+      </div>
+      <span class="pm-spacer narrow-only"></span>
       <pm-button commandfor="export-dlg" command="--open">Export</pm-button>
     </div>
   </header>
@@ -345,13 +352,15 @@
       <details class="pm-accordion-item">
         <summary>From an image</summary>
         <div class="sec">
-          <label class="drop" class:dragging
+          <!-- Prismora's drop zone (file-upload's class form), with the picker it opens. -->
+          <label class="pm-dropzone drop" data-dragging={dragging ? '' : undefined}
             ondragover={(e) => { e.preventDefault(); dragging = true; }}
             ondragleave={() => (dragging = false)}
             ondrop={(e) => { e.preventDefault(); dragging = false; void fromImage(e.dataTransfer?.files[0]); }}>
             <input type="file" accept="image/*" class="pm-visually-hidden" onchange={(e) => fromImage(e.currentTarget.files?.[0])} />
-            <span>Drop a logo or photo, or <u>browse</u></span>
-            <span class="pm-text-xs pm-muted">Processed locally; never uploaded.</span>
+            <span class="pm-dropzone-icon" aria-hidden="true">{@html icon(upload)}</span>
+            <span>Drop a logo or photo, or <strong>browse</strong></span>
+            <span class="pm-text-xs">Processed locally; never uploaded.</span>
           </label>
           {#if extracted.length}
             <div class="pm-cluster pm-text-sm">
@@ -392,7 +401,7 @@
         <div class="sec">
           <p class="pm-text-xs pm-muted">Extra themes switched with <code>data-theme="name"</code>. They inherit everything you don't override.</p>
           {#each Object.entries(config.themes ?? {}) as [name, t] (name)}
-            <div class="named">
+            <div class="pm-card named">
               <div class="pm-cluster"><b>{name}</b><span class="pm-spacer"></span>
                 <button type="button" class="pm-button" data-size="xs" data-variant="ghost" onclick={() => (previewTheme = name)}>Preview</button>
                 <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="danger" onclick={() => removeTheme(name)}>Remove</button>
@@ -584,12 +593,28 @@
 <p class="pm-visually-hidden" aria-live="polite">{status}</p>
 
 <style>
-  .gen { padding: var(--pm-space-6) clamp(1rem, 2.5vw, 2rem) var(--pm-space-10); display: grid; gap: var(--pm-space-5); }
+  /* One column that never grows past the screen: what is too wide wraps or shrinks inside it. */
+  .gen { padding: var(--pm-space-6) clamp(1rem, 2.5vw, 2rem) var(--pm-space-10); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-5); }
+  .gen-head > div:first-child { min-inline-size: 0; }
   .gen-head { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
   .gen-head h1 { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
   /* Shown only while open: a display set here would draw a closed popover too. */
   .gen-pop:popover-open { display: grid; gap: var(--pm-space-1); }
   .rand-menu { min-inline-size: 13rem; }
+  .share-menu { min-inline-size: 13rem; }
+  .narrow-only { display: none; }
+  /* A phone: one row of actions (History and Share as icons) above the preview. */
+  @media (width < 40rem) {
+    /* Randomize takes the room left and shortens its label; History and Share are icons; Export keeps its size.
+       A grid, so a count on History or a theme with bigger buttons cannot push the row past the screen. */
+    .gen-head > .pm-cluster { inline-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
+    .gen-head > .pm-cluster > .pm-spacer { display: none; }
+    .rand { min-inline-size: 0; }
+    .rand > .pm-button:first-child { min-inline-size: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wide-only { display: none; }
+    .narrow-only:not([popover]) { display: inline-flex; }
+    .hist-btn .wide-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   .history { inline-size: min(24rem, 100vw - 1rem); }
   .hist-head { display: flex; align-items: center; padding-block-end: var(--pm-space-1); }
   .hist-row { display: flex; align-items: center; gap: var(--pm-space-1); }
@@ -601,30 +626,48 @@
   .hist-text { display: grid; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); }
   .hist-empty { max-inline-size: 20rem; margin: 0; padding: var(--pm-space-2); }
   .hist-btn .pm-badge { margin-inline-start: 2px; }
-  .gen-body { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: var(--pm-space-6); align-items: start; }
+  /* Wide: the settings are a column from the top of the page, beside the title and the preview, so the whole
+     column fits the window from the start and while it sticks (below the title it would end under the bottom edge). */
+  @media (width >= 62rem) {
+    .gen { grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--pm-space-6); align-items: start; }
+    .gen-head { grid-column: 2; }
+    .gen-body { display: contents; }
+    .controls { grid-column: 1; grid-row: 1 / span 2; }
+    .main { grid-column: 2; grid-row: 2; }
+  }
   /* The settings panel carries `popover` for the phone sheet; on wide screens it is simply part of the page. */
   .sheet-head { display: none; }
   @media (width >= 62rem) { .gen-open { display: none; } }
   @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
   @media (width < 62rem) {
-    .gen-body { grid-template-columns: minmax(0, 1fr); }
     .gen { padding-block-end: 4.5rem; }
     /* Prismora's bottom sheet (data-sheet) places it; the fill is a floating panel of the surface. */
     /* Open and closing alike, so the fill holds while it slides away. */
     .controls[popover] { inset: auto 0 0 0; max-block-size: min(78dvh, 40rem); background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); }
-    .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);
+    /* Pinned to the very top of the sheet, over the grab handle's band (--pm-sheet-top), so the settings scroll away
+       under it and never show above it. It draws the handle itself: the sheet's own handle scrolls with the content. */
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; z-index: 1;
+      inset-block-start: calc(-1 * var(--pm-sheet-top, 1.75rem)); margin-block-start: calc(-1 * var(--pm-sheet-top, 1.75rem));
+      padding: calc(var(--pm-sheet-top, 1.75rem) + var(--pm-space-1)) var(--pm-space-4) var(--pm-space-2);
       background: var(--pm-sf-opaque); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+    .sheet-head::before { content: ""; position: absolute; inset-block-start: 0.625rem; inset-inline-start: 50%; translate: -50% 0; inline-size: 2.5rem; block-size: 0.3125rem; border-radius: 999px; background: var(--pm-sf-control-border); }
+    .controls[popover]::before { display: none; }
   }
 
   /* Beside the preview it stays in view and scrolls on its own. */
-  @media (width >= 62rem) { .controls { position: sticky; inset-block-start: 4.5rem; max-block-size: calc(100dvh - 5.5rem); overflow: auto; scrollbar-width: thin; } }
+  /* It sticks where it starts (under the site header, after the page's top padding) and ends that far above the bottom.
+     `inset: auto` and `margin: 0`: the browser gives a [popover] `inset: 0` and `margin: auto`, which in a grid would
+     push it down or centre it in its rows. */
+  @media (width >= 62rem) { .controls { position: sticky; inset: auto; margin: 0; inset-block-start: calc(3.75rem + 1px + var(--pm-space-6)); max-block-size: calc(100dvh - 3.75rem - 1px - 2 * var(--pm-space-6)); overflow: auto; scrollbar-width: thin; } }
+  /* A choice of five in a narrow column: a grid of equal buttons, not a pill that wraps one word to a second line. */
+  .controls :global(.pm-segmented) { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); border-radius: var(--pm-radius-lg); }
+  .controls :global(.pm-segment) { justify-content: center; border-radius: var(--pm-radius-md); }
   .sec { display: grid; gap: var(--pm-space-3); padding: 0 1rem 1rem; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
-  .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
+  .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); }
 
 
-  .drop { display: grid; gap: .25rem; place-items: center; text-align: center; padding: 1.25rem; border: 2px dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-md); cursor: pointer; font-size: var(--pm-font-size-sm); }
-  .drop.dragging, .drop:hover { border-color: var(--pm-color-accent-solid); background: var(--pm-color-accent-soft); }
+  .drop { padding: var(--pm-space-5) var(--pm-space-4); }
   .drop:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; }

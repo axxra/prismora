@@ -1,5 +1,6 @@
-/* Phone input: a country picker joined to a telephone field. The native <select> lies unseen over the flag
-   and dial code, so the picker is the platform's own (a wheel or sheet on phones). */
+/* Phone input: a country button joined to a telephone field. The button opens Prismora's own list of countries
+   (listbox.css, a sheet on phones). Class-only markup may still lay a native <select class="pm-phone-select">
+   unseen over the flag and code instead. */
 @layer pm.components {
   :where(.pm-phone) {
     display: flex; inline-size: 100%;
@@ -10,7 +11,13 @@
       border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-inline-end: 0;
       border-start-start-radius: var(--pm-radius-control, var(--pm-radius-md)); border-end-start-radius: var(--pm-radius-control, var(--pm-radius-md));
       background: var(--pm-sf-subtle); color: var(--pm-color-fg); box-shadow: var(--pm-sf-control-shadow);
-      font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap;
+      font: inherit; font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap;
+      cursor: pointer;
+      &:where(button) { margin: 0; -webkit-tap-highlight-color: transparent; }
+      @media (hover: hover) { &:where(button:hover:not(:disabled)) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+      &:where(button:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 0; z-index: 1; }
+      &:where(button[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
+      &:where(button:disabled) { opacity: 0.6; cursor: not-allowed; }
     }
     & :where(.pm-phone-country svg) { inline-size: 0.875rem; block-size: 0.875rem; color: var(--pm-color-fg-muted); }
     & :where(.pm-phone-flag) { font-size: 1.125em; line-height: 1; }
@@ -21,7 +28,7 @@
     }
     & :where(.pm-phone-country:has(.pm-phone-select:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 0; z-index: 1; }
     & :where(.pm-phone-country:has(.pm-phone-select:disabled)) { opacity: 0.6; }
-    & :where(.pm-input) { flex: 1; min-inline-size: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+    & > :where(.pm-input) { flex: 1; min-inline-size: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
     &:where([data-size="sm"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-sm); }
     &:where([data-size="lg"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-lg); }
     &:where([data-size="xs"]) :where(.pm-phone-country) { min-block-size: var(--pm-control-height-xs); font-size: var(--pm-font-size-xs); }

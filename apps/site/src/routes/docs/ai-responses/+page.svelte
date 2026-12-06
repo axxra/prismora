@@ -243,8 +243,9 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
     </section>
     <section aria-label="What the reader sees">
       <h2 class="ai-label">What the reader sees</h2>
-      <div class="ai-answer">
-        <p class="ai-question">{question}</p>
+      <!-- A card holding the conversation: the question is Prismora's chat message (sent), the answer pm-ai-response. -->
+      <div class="pm-card ai-answer">
+        <div class="pm-message ai-question" data-from="me"><p class="pm-message-bubble">{question}</p></div>
         <pm-ai-response bind:this={answer} heading-level="3"></pm-ai-response>
       </div>
     </section>
@@ -410,8 +411,9 @@ defineEmits<{ ask: [text: string] }>();
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); line-height: 1.6;
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); border-radius: var(--pm-radius-md);
   }
-  .ai-answer { min-block-size: 30rem; padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop); display: grid; gap: var(--pm-space-4); align-content: start; }
-  .ai-question { margin: 0; justify-self: end; padding: var(--pm-space-2) var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-neutral); font-size: var(--pm-font-size-sm); }
+  .ai-answer { min-block-size: 30rem; --_pad: var(--pm-space-4); }
+  .ai-question { justify-self: end; align-self: end; }
+  .ai-question p { margin: 0; }
   .ai-event { margin: 0; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); overflow-wrap: anywhere; }
   .ai-props code { white-space: nowrap; }
   @media (max-width: 40rem) { .ai-source { block-size: 14rem; } }

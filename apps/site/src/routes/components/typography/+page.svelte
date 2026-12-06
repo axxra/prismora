@@ -82,7 +82,7 @@
 
     <h2 id="styles">Text styles</h2>
     <p class="pm-muted">Ready-made looks. The element gives the structure, the class gives the look.</p>
-    <div class="rows">
+    <div class="pm-card rows">
       {#each STYLES as s}
         <div class="row">
           <div class="row-demo">{@html live(s)}</div>
@@ -94,7 +94,7 @@
 
     <h2 id="scale">Size scale</h2>
     <p class="pm-muted">Nine steps, <code>pm-text-xs</code> to <code>pm-text-5xl</code>. Larger steps are fluid: they shrink a little on small screens. The whole scale follows the user's Text size setting.</p>
-    <div class="rows">
+    <div class="pm-card rows">
       {#each [...SIZES].reverse() as s}
         <div class="row scale"><code>pm-text-{s}</code><span class="pm-text-{s} pm-truncate">Design with one seed</span></div>
       {/each}
@@ -132,7 +132,8 @@
   .spec-text { margin: 0; overflow-wrap: anywhere; }
   .spec-controls { display: grid; gap: var(--pm-space-3); align-content: start; }
   .spec-controls :global(.pm-segmented) { flex-wrap: wrap; }
-  .rows { display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); overflow: hidden; background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop); }
+  /* A card of rows: Prismora's card, edge to edge, with a line between rows. */
+  .rows { --_pad: 0; gap: 0; overflow: hidden; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--pm-space-4); align-items: center; padding: var(--pm-space-4) var(--pm-space-5); }
   .row + .row { border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .row-demo { min-inline-size: 0; }

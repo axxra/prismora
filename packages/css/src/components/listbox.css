@@ -40,6 +40,14 @@
     &[aria-selected="true"] :where(.pm-option-check) { visibility: visible; }
     &[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
   }
+  /* The list a select-like control opens (pm-phone-input's countries, pm-data-table's choices): as wide as its
+     rows, never narrower than the control, a search row on top when the list is long. On a phone a sheet. */
+  :where(.pm-picker-panel) {
+    &:where(:not([data-sheet])) { inline-size: max-content; max-inline-size: min(24rem, 100vw - 1rem); }
+    & :where(.pm-listbox) { --pm-listbox-max: 20rem; }
+  }
+  :where(.pm-listbox-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  :where(.pm-option) :where(.pm-option-lead) { flex: none; font-size: 1.125em; line-height: 1; }
   :where(.pm-listbox-group) { padding: var(--pm-space-2) var(--pm-space-2-5, 0.625rem) var(--pm-space-1); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
   :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; }
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
@@ -47,7 +55,7 @@
     margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg);
     font: inherit; cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   }
   @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: -2px; } }

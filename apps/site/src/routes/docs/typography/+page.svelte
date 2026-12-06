@@ -28,7 +28,7 @@ import '@prismora/fonts/jetbrains-mono';`} />
 <p>A pairing sets four families at once: <code>--pm-font-sans</code> (UI), <code>--pm-font-display</code> (headings), <code>--pm-font-serif</code> and <code>--pm-font-mono</code>, plus <code>--pm-font-body</code> for long-form reading text. Apply it with <code>data-font</code> on any element (the whole page, one section or one card), set <code>typography.font</code> in your theme, or let people pick one: <code>ThemeController.set(&#123; font &#125;)</code> saves it and restores it before first paint. Try <em>Font</em> in the display settings (gear icon, top right).</p>
 <div class="pairs">
   {#each pairings as [id, p]}
-    <figure class="pair" data-font={id}>
+    <figure class="pm-card pair" data-font={id}>
       <span class="pm-eyebrow">{id}</span>
       <p class="pm-heading pm-text-2xl">{p.label}: Quick brown fox</p>
       <p class="pm-font-body">{p.description} The five boxing wizards jump quickly — 0123456789.</p>
@@ -86,7 +86,7 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
-  .pair { margin: 0; display: grid; gap: var(--pm-space-2); padding: var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow); -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop); min-inline-size: 0; }
+  .pair { --_pad: var(--pm-space-4); gap: var(--pm-space-2); margin: 0; }
   .pair p { margin: 0; }
   .pair code { background: none; padding: 0; font-size: var(--pm-font-size-sm); overflow-wrap: anywhere; }
   .scale { display: grid; gap: var(--pm-space-2); }

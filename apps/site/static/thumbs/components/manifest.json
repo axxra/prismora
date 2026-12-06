@@ -33,14 +33,14 @@
   "menu": "8283028d9532d677",
   "menubar": "8b590c3225faa371",
   "toaster": "d11c371d6c40b4fe",
-  "context-menu": "1fedc5c86b1f0dd5",
+  "context-menu": "c09e8fe504ce27d6",
   "tooltip": "db45e09059d75ebd",
   "tabs": "1ce594269064ec75",
   "accordion": "f61641533c0fd660",
   "copy-button": "c2d057c61eed557d",
   "command": "6ccf1de287444055",
   "toolbar": "ce6695cdc9cf82a2",
-  "phone-input": "47b0f6fce71ec999",
+  "phone-input": "ebb95768ecfb5a36",
   "number-input": "7fe5c21d92f0dc9f",
   "combobox": "78df68ef2f044235",
   "date-picker": "c3a62e978a235d84",
@@ -102,5 +102,6 @@
   "fab": "cdb884fa6ce0f257",
   "back-to-top": "22f76d3e60dff2ba",
   "typography": "f7201cbd0d1ab81e",
-  "utilities": "a1c6fa062731dc06"
+  "utilities": "a1c6fa062731dc06",
+  "block-editor": "9c97c360156aa428"
 }

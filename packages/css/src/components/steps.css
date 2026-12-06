@@ -42,7 +42,7 @@
     & :where(.pm-step-label) { color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
     & :where(.pm-step-description) { font-size: var(--pm-font-size-xs); }
     & :where(button.pm-step-hit) { all: unset; position: absolute; inset: -0.25rem; cursor: pointer; border-radius: var(--pm-radius-md); }
-    & :where(button.pm-step-hit:hover) ~ :where(.pm-step-text) :where(.pm-step-label) { text-decoration: underline; }
+    @media (hover: hover) { & :where(button.pm-step-hit:hover) ~ :where(.pm-step-text) :where(.pm-step-label) { text-decoration: underline; } }
     & :where(button.pm-step-hit:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
   :where(.pm-step[data-status="complete"]) {

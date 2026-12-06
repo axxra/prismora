@@ -39,8 +39,8 @@
     cursor: pointer;
     @media (prefers-reduced-motion: no-preference) {
       transition: translate var(--pm-duration-moderate) var(--pm-ease-spring), box-shadow var(--pm-duration-moderate);
-      &:hover { translate: 0 -2px; }
+      @media (hover: hover) { &:hover { translate: 0 -2px; } }
     }
-    &:hover { box-shadow: var(--pm-sf-lift-3); }
+    @media (hover: hover) { &:hover { box-shadow: var(--pm-sf-lift-3); } }
   }
 }

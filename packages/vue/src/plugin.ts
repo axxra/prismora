@@ -12,6 +12,7 @@ import { AvatarGroup } from './components/AvatarGroup';
 import { BackToTop } from './components/BackToTop';
 import { Badge } from './components/Badge';
 import { Banner } from './components/Banner';
+import { BlockEditor } from './components/BlockEditor';
 import { Breadcrumb } from './components/Breadcrumb';
 import { BreadcrumbItem } from './components/BreadcrumbItem';
 import { Button } from './components/Button';
@@ -136,6 +137,7 @@ export const Prismora = {
     app.component('PmBackToTop', BackToTop);
     app.component('PmBadge', Badge);
     app.component('PmBanner', Banner);
+    app.component('PmBlockEditor', BlockEditor);
     app.component('PmBreadcrumb', Breadcrumb);
     app.component('PmBreadcrumbItem', BreadcrumbItem);
     app.component('PmButton', Button);
@@ -262,6 +264,7 @@ declare module 'vue' {
     PmBackToTop: typeof BackToTop;
     PmBadge: typeof Badge;
     PmBanner: typeof Banner;
+    PmBlockEditor: typeof BlockEditor;
     PmBreadcrumb: typeof Breadcrumb;
     PmBreadcrumbItem: typeof BreadcrumbItem;
     PmButton: typeof Button;

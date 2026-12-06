@@ -342,7 +342,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-button variant="outline" tone="neutral" data-toast='{"title":"Message archived","tone":"info","duration":6000}'>Info</pm-button>` },
   { tag: 'pm-context-menu', category: 'Overlays',
     demo: `<pm-context-menu menu="demo-ctx">
-  <div tabindex="0" style="display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-lg);color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
+  <div tabindex="0" style="box-sizing:border-box;display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-lg);padding:var(--pm-space-4);text-align:center;color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
 </pm-context-menu>
 <pm-menu id="demo-ctx">
   <button role="menuitem">Open</button>
@@ -412,7 +412,7 @@ export const CATALOG: CatalogEntry[] = [
   // ---- Forms ----
   { tag: 'pm-phone-input', category: 'Forms', playground: ['size', 'disabled', 'required'],
     demo: `<pm-phone-input label="Mobile number" name="phone" country="GB" hint="We only use it to confirm deliveries." style="inline-size: min(100%, 22rem)"></pm-phone-input>
-<pm-phone-input label="Office line" value="+14155550123" countries="US,CA,MX" style="inline-size: min(100%, 22rem)"></pm-phone-input>` },
+<pm-phone-input label="Office line" value="+14155550123" countries="US,CA,MX" hint="Only the US, Canada and Mexico." style="inline-size: min(100%, 22rem)"></pm-phone-input>` },
   { tag: 'pm-number-input', category: 'Forms', playground: ['size', 'hide-buttons', 'disabled'],
     demo: `<pm-number-input label="Seats" value="3" min="1" max="50" hint="Up to 50 per team."></pm-number-input>` },
   { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled'],
@@ -438,7 +438,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-date-picker label="Report period" range months="2" presets='[{"label":"Today","value":"today/today"},{"label":"Last 7 days","value":"-6d/today"},{"label":"Last 30 days","value":"-29d/today"},{"label":"This month","value":"month-start/month-end"},{"label":"Year to date","value":"year-start/today"}]'></pm-date-picker>` },
   { tag: 'pm-calendar', category: 'Forms', playground: ['range', 'months', 'view'],
     demo: `<pm-calendar></pm-calendar>` },
-  { tag: 'pm-pin-input', category: 'Forms', playground: ['length', 'mask', 'size', 'disabled'],
+  { tag: 'pm-pin-input', category: 'Forms', playground: ['length', 'separator', 'separator-text', 'mask', 'size', 'disabled'],
     demo: `<pm-pin-input label="Verification code" length="6" separator="3" hint="We sent it to your phone."></pm-pin-input>` },
   { tag: 'pm-rating', category: 'Forms', playground: ['size', 'max', 'readonly', 'disabled'],
     demo: `<pm-rating label="Rate your stay" value="4"></pm-rating>` },
@@ -591,6 +591,9 @@ export default defineTheme({
     demo: `<pm-transfer label="Table columns" name="columns" source-label="Hidden" target-label="Shown" value='["name","email"]' style="inline-size: min(100%, 34rem)" options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"},{"value":"role","label":"Role"},{"value":"team","label":"Team"},{"value":"status","label":"Status"},{"value":"created","label":"Created"},{"value":"last","label":"Last active"}]'></pm-transfer>` },
   { tag: 'pm-editor', category: 'Forms', playground: ['required', 'disabled', 'readonly'],
     demo: `<pm-editor label="Description" name="description" placeholder="Describe the change…" hint="Select text to format it. Ctrl+K adds a link." value="<p>Ship the <strong>new charts</strong> on Monday.</p><ul><li>Update the docs</li><li>Tell support</li></ul>" style="inline-size: min(100%, 34rem)"></pm-editor>` },
+  { tag: 'pm-block-editor', category: 'Forms', playground: ['stats', 'toolbar', 'required', 'disabled', 'readonly'],
+    choices: { toolbar: ['full', 'minimal'] },
+    demo: `<pm-block-editor label="Article" name="body" stats hint="Type / for blocks, select text to format it, drag the handle to move a block." value="<h2>Release notes</h2><p>This week we shipped <strong>faster search</strong> and a <mark>new dashboard</mark>.</p><ul data-checklist><li data-checked='true'>Update the docs</li><li>Tell support</li></ul><aside data-tone='info'>Tip: press / on an empty line for every kind of block.</aside><pre data-lang='ts'><code>const results = await search(query);</code></pre>" style="inline-size: min(100%, 46rem)"></pm-block-editor>` },
   { tag: 'pm-signature', category: 'Forms', playground: ['required', 'disabled', 'readonly', 'hide-label'],
     demo: `<pm-signature label="Signature" name="signature" hint="Use your finger, a pen or the mouse." style="inline-size: min(100%, 26rem)"></pm-signature>` },
   { tag: 'pm-tour', category: 'Overlays',

@@ -35,7 +35,7 @@
     flex: none;
     cursor: pointer;
     transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
-    &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); } }
     &:is([aria-checked="true"], [data-checked]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
     &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
   }

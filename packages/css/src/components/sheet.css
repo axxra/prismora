@@ -7,7 +7,9 @@
     max-inline-size: none;
     max-block-size: min(88dvh, 100dvh - var(--pm-safe-top, 0px) - 1rem);
     margin: 0;
-    padding-block-start: 1.75rem;
+    /* The band for the grab handle. A header that sticks inside a sheet sticks at minus this, so it covers the band
+       and nothing scrolls past above it. */
+    padding-block-start: var(--pm-sheet-top, 1.75rem);
     padding-block-end: max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
     border-radius: var(--pm-radius-2xl) var(--pm-radius-2xl) 0 0;
     border-block-end: 0;
@@ -32,6 +34,9 @@
       @starting-style { translate: 0 100%; }
     }
   }
+  /* A closed sheet is hidden whatever it is: a component's own display (an accordion's grid) would otherwise beat the
+     browser's rule for a closed popover and leave it drawn over the page. */
+  :where([popover][data-sheet]:not(:popover-open)) { display: none; }
   /* Anchored popovers (menus) drop their anchor placement when shown as a sheet. */
   :where([popover][data-sheet]) { position-area: none; position-try-fallbacks: none; }
   :where(.pm-menu[data-sheet]) {

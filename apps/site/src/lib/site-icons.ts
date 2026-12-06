@@ -33,3 +33,14 @@ export const shuffle: IconData = { name: 'shuffle', body: '<path d="m18 14 4 4-4
 export const history: IconData = { name: 'history', body: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>' };
 export const bookmarkPlus: IconData = { name: 'bookmark-plus', body: '<path d="M12 7v6"/><path d="M15 10H9"/><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>' };
 export const undo2: IconData = { name: 'undo-2', body: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>' };
+export const sliders: IconData = { name: 'sliders', body: '<path d="M10 8h4"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M17 16h4"/><path d="M19 12V3"/><path d="M19 21v-5"/><path d="M3 14h4"/><path d="M5 10V3"/><path d="M5 21v-7"/>' };
+export const listFilter: IconData = { name: 'list-filter', body: '<path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/>' };
+export const maximize2: IconData = { name: 'maximize-2', body: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>' };
+export const tableOfContents: IconData = { name: 'table-of-contents', body: '<path d="M16 5H3"/><path d="M16 12H3"/><path d="M16 19H3"/><path d="M21 5h.01"/><path d="M21 12h.01"/><path d="M21 19h.01"/>' };
+export const arrowLeft: IconData = { name: 'arrow-left', body: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' };
+export const share2: IconData = { name: 'share-2', body: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51L15.42 17.49"/><path d="M15.41 6.51L8.59 10.49"/>' };
+export const link: IconData = { name: 'link', body: '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>' };
+export const sparkles: IconData = { name: 'sparkles', body: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>' };
+export const upload: IconData = { name: 'upload', body: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' };
+export const smartphone: IconData = { name: 'smartphone', body: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>' };
+export const tablet: IconData = { name: 'tablet', body: '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M12 18L12.01 18"/>' };

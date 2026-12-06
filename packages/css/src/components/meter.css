@@ -21,7 +21,8 @@
       background: none; box-shadow: none; border-radius: 0;
       mask: repeating-linear-gradient(to right, #000 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n)), transparent 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n) + 3px));
     }
-    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: var(--pm-sf-neutral); }
+    /* The steps still to go. On outline, which has no fills, they are drawn in the line colour (a ring is cut by the mask). */
+    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--pm-sf-border) calc(var(--pm-sf-soft-line) * 0.45), var(--pm-sf-neutral)); }
     &:where([data-segments]) :where(.pm-meter-fill) { position: relative; border-radius: 0; }
     @media (forced-colors: active) {
       & :where(.pm-meter-track) { border: var(--pm-border-width, 1px) solid CanvasText; }

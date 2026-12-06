@@ -19,6 +19,7 @@ import { PmKanban } from './components/kanban';
 import { PmShareButton } from './components/share-button';
 import { PmInlineEdit } from './components/inline-edit';
 import { PmEditor } from './components/editor';
+import { PmBlockEditor } from './components/block-editor';
 import { PmScheduler } from './components/scheduler';
 import { PmTreeSelect } from './components/tree-select';
 import { PmCascader } from './components/cascader';
@@ -131,6 +132,7 @@ export const TAGS = {
   'pm-share-button': PmShareButton,
   'pm-inline-edit': PmInlineEdit,
   'pm-editor': PmEditor,
+  'pm-block-editor': PmBlockEditor,
   'pm-scheduler': PmScheduler,
   'pm-tree-select': PmTreeSelect,
   'pm-cascader': PmCascader,

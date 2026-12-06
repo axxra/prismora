@@ -6,6 +6,8 @@
    * The owner decides where a value goes: a theme config (generator), saved preferences (site settings) or a
    * `style` attribute (docs playground).
    */
+  import { icon } from '@prismora/icons';
+  import { rotateCcw } from '#lib/site-icons.ts';
   import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/theme';
 
   let { surface, get, set, getColor, setColor, id = 'sc', groups }: {
@@ -49,24 +51,27 @@
     <legend>{s.title}</legend>
     {#each s.controls as c (c.id)}
       {@const isSet = get(c) !== undefined}
-      <div class="pm-field">
-        <label for="{id}-{c.group}-{c.key}" title={c.about}>{c.label} <output class="pm-muted" for="{id}-{c.group}-{c.key}">{text(c)}</output></label>
-        <div class="row">
-          <input id="{id}-{c.group}-{c.key}" type="range" class="pm-slider" min={c.min} max={c.max} step={c.step} value={shown(c)} data-control={c.id} style="--pm-value: {((shown(c) - c.min) / (c.max - c.min)) * 100}%"
-            oninput={(e) => set(c, +e.currentTarget.value)} />
-          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon disabled={!isSet} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => set(c, null)}>↺</button>
+      <!-- Label, value and reset on one line, the slider under them at full width. The reset shows once the value is
+           changed. -->
+      <div class="pm-field tune">
+        <div class="tune-head">
+          <label for="{id}-{c.group}-{c.key}" title={c.about}>{c.label}</label>
+          <output class="pm-muted pm-tabular" for="{id}-{c.group}-{c.key}">{text(c)}</output>
+          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={!isSet} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => set(c, null)}>{@html icon(rotateCcw)}</button>
         </div>
+        <input id="{id}-{c.group}-{c.key}" type="range" class="pm-slider" min={c.min} max={c.max} step={c.step} value={shown(c)} data-control={c.id} style="--pm-value: {((shown(c) - c.min) / (c.max - c.min)) * 100}%"
+          oninput={(e) => set(c, +e.currentTarget.value)} />
       </div>
     {/each}
     {#each s.colors as c (c.id)}
       {@const value = getColor!(c)}
       <div class="pm-field">
-        <div class="row">
+        <div class="row color-row">
           <!-- Prismora's colour picker; empty until chosen (the theme's own colour applies). -->
-          <pm-color-picker id="{id}-{c.group}-{c.key}" class="swatch" label={c.label} title={c.about} placeholder="From the theme: {c.default}" value={value ?? ''} data-control={c.id}
+          <pm-color-picker id="{id}-{c.group}-{c.key}" class="color-field" label={c.label} title={c.about} placeholder="From the theme: {c.default}" value={value ?? ''} data-control={c.id}
             onpm-input={(e: CustomEvent<{ value: string }>) => e.detail.value && setColor!(c, e.detail.value)}
             onpm-change={(e: CustomEvent<{ value: string }>) => setColor!(c, e.detail.value || null)}></pm-color-picker>
-          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon disabled={value === undefined} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => setColor!(c, null)}>↺</button>
+          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={value === undefined} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => setColor!(c, null)}>{@html icon(rotateCcw)}</button>
         </div>
       </div>
     {/each}
@@ -76,10 +81,18 @@
 <style>
   .style-controls { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
   .style-controls legend { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-wide, .04em); text-transform: uppercase; color: var(--pm-color-fg-muted); }
-  .style-controls label { display: flex; justify-content: space-between; gap: var(--pm-space-2); }
+  .tune { gap: var(--pm-space-1-5, .375rem); }
+  /* Label | value | reset, the value flush right until a change brings its reset in beside it. */
+  .tune-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: 1.5rem; }
+  .tune-head label { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  .tune-head output { font-size: var(--pm-font-size-sm); }
+  .tune .pm-slider { inline-size: 100%; }
   .row { display: flex; align-items: center; gap: var(--pm-space-2); }
-  .row .pm-slider { flex: 1; min-inline-size: 0; }
-  .swatch { flex: 1; min-inline-size: 0; }
+  .color-row .back[hidden] { display: inline-flex; visibility: hidden; }
+  .color-field { flex: 1; min-inline-size: 0; }
+  /* The picker's label is inside it: the reset button lines up with the field, not the label. */
+  .color-row { align-items: end; }
+  .color-row .back { margin-block-end: var(--pm-space-2); }
   .style-controls + :global(.style-controls) { margin-block-start: var(--pm-space-2); }
   .back { flex: none; }
 </style>

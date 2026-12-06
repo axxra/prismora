@@ -1,3 +1,5 @@
+import { navigating, page } from '$app/state';
+
 /**
  * How the site chrome is laid out now, shared by the root layout and the sidebars. The root layout keeps it up to
  * date; until it has run (and on the server) it describes a wide screen in web mode.
@@ -21,4 +23,12 @@ export const chrome = $state({
 export function sidebarPanel(): { side: boolean; sheet: boolean } {
   if (chrome.sidebar) return { side: false, sheet: false };
   return { side: !chrome.native, sheet: chrome.native };
+}
+
+/**
+ * The page the navs mark as current: the one being opened while the next page loads, so a tab or link lights up
+ * the moment it is chosen (and the one left is let go at once) instead of when the new page arrives.
+ */
+export function shownPath(): string {
+  return (navigating.to?.url.pathname ?? page.url.pathname).replace(/(.)\/$/, '$1');
 }

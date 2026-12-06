@@ -26,7 +26,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // --pm-sf-bezel), and the crisp neumorphic hover rim.
   // +0.1 (0.2.1): the modal shadow token (--pm-sf-modal-shadow) and the recolour rules a theme switch uses (no
   // transitions and no named view-transition groups while the page is captured).
-  ['packages/css/dist/foundation.css', 12.3], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
+  // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
+  // number-input press.
+  ['packages/css/dist/foundation.css', 12.4], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
@@ -67,7 +70,14 @@ const BUDGETS: [file: string, kb: number][] = [
   // dividers drawn inside the fill, pinned rows sticky as whole rows, short-overflow fit.
   // +0.4 (0.2.1): the floating tab bar (icon fills, press, current), current-within-a-page nav items, nested nav with
   // a guide line and only the deepest current item filled, the FAB above the tab bar, and modal shadows.
-  ['packages/css/dist/prismora.css', 40.6],
+  // +0.2 (0.2.1): hover only where a pointer hovers (@media (hover: hover) around every hover rule, so taps leave
+  // nothing lit on a phone) and the list picker's panel, search row and leading column (phone input, data table).
+  // +0.3 (0.2.1): outline draws soft pieces by their line (--pm-sf-soft-line on soft buttons, badges, avatars,
+  // chat bubbles, counts, icons, current and selected items, kanban lanes) and the top nav's underline.
+  // +0.4 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
+  // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
+  // number-input press.
+  ['packages/css/dist/prismora.css', 41.5],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -82,7 +92,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (0.2.1): the same joined groups, charts, tracks, carousel bar, code block and engraved rows as prismora.css above
   // +0.4 (0.2.1): the same heights, cursors, charts and table scrolling as prismora.css above
   // +0.4 (0.2.1): the same tab bar, nested nav and modal rules as prismora.css above
-  ['packages/css/dist/core.css', 33.8],
+  // +0.2 (0.2.1): the same hover media and list picker as prismora.css above
+  // +0.3 (0.2.1): the same outline lines as prismora.css above
+  // +0.3 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
+  // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
+  // number-input press.
+  ['packages/css/dist/core.css', 34.6],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -105,7 +120,16 @@ const BUDGETS: [file: string, kb: number][] = [
   // every element, and the data table's scroll work (hover pause, short-overflow fit, whole-pixel sticky rows).
   // +0.4 KB (0.2.1): the nav's tab bar and nested items, display settings' own default labels (defaultLabels), and
   // the stylesheets above as the elements carry them.
-  ['packages/elements/dist/prismora.standalone.js', 189.4],
+  // +2.6 KB (0.2.1): Prismora's own list picker in place of native <select> popups (phone input's countries, the data
+  // table's filters, page size and cell choices) and the hover media in the elements' stylesheets.
+  // +20.7 KB (0.2.1): <pm-block-editor> (blocks, slash menu, formatting bubble, drag handle, its own undo, tables,
+  // pictures and videos, paste cleaning, JSON and Markdown output) with its stylesheet and icons. A page that
+  // imports single elements pays for it only when it uses it (treeshake.test.ts).
+  // +0.4 (0.2.1): the same outline lines in the elements' stylesheets.
+  // +0.7 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
+  // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
+  // number-input press.
+  ['packages/elements/dist/prismora.standalone.js', 214.1],
 ];
 
 describe('size budgets (gzip KB)', () => {

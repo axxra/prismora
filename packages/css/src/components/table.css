@@ -24,9 +24,9 @@
     & :where(tbody td) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
     &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
-    /* Not while the rows scroll: a browser moves :hover only when the scroll pauses, so the hovered row would ride
+    @media (hover: hover) { /* Not while the rows scroll: a browser moves :hover only when the scroll pauses, so the hovered row would ride
        along with the content and then jump (most visible where the hover rises, on neumorphic). */
-    &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); box-shadow: var(--pm-sf-line-press); }
     & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
   }
@@ -80,7 +80,7 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
     & :where(svg) { opacity: 0.35; }
     &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }

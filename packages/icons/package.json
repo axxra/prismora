@@ -12,7 +12,7 @@
     "./meta": "./src/meta.ts"
   },
   "devDependencies": {
-    "lucide-static": "^1.87.0",
-    "simple-icons": "^16.39.0"
+    "lucide-static": "^1.88.0",
+    "simple-icons": "^16.40.0"
   }
 }

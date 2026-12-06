@@ -58,8 +58,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 31.2 }, // +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.8 }, // month/year views, presets, footer, mobile bottom sheet + swipe
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 35.2 }, // +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 20.9 }, // +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 15.4 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
@@ -84,7 +84,8 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.1 (0.2.0) for phone cards: the one-line sort header and the column option `stack`.
     // +0.2 (0.2.1): the shared scroll helper (row hover paused while the rows or the page scroll, a sliver of
     // overflow shown whole) and GPU scrolling with sticky dividers inside the fill.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.2);
+    // +0.1 (0.2.1): the outline surface's line on soft pieces (badges and counts in cells) in the shared styles.
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.3);
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {

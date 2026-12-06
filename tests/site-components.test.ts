@@ -71,6 +71,11 @@ describe('every component page', () => {
       for (const name of entry.playground ?? []) {
         const ctl = page.locator(`#pg-${name}`);
         if (!(await ctl.count())) continue; // free-text attributes have no control
+        // The props dropdown: open again if the demo closed it (an overlay it opened takes its place).
+        if (!(await page.evaluate(() => document.getElementById('pg-props')?.matches(':popover-open')))) {
+          await page.click('#pg-props-btn');
+          await page.waitForFunction(() => document.getElementById('pg-props')!.matches(':popover-open'));
+        }
         const kind = await ctl.evaluate((e) => (e as HTMLInputElement).type);
         if (kind === 'checkbox') {
           expect(await ctl.isChecked(), `${tag}: "${name}" checkbox should match the demo`).toBe(attrs.has(name) && attrs.get(name) !== 'false');

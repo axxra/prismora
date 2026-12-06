@@ -44,7 +44,7 @@
     background: none;
     color: var(--pm-color-fg-muted);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-colmenu) { margin-inline-start: auto; opacity: 0; }
@@ -139,9 +139,16 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -1px; border-color: var(--pm-color-ring); }
     @media (pointer: coarse) { font-size: max(1rem, var(--pm-font-size-sm)); }
   }
-  /* A native select draws its own box and drops box-shadow in WebKit: the same reset and chevron as .pm-select. */
-  :where(select.pm-dt-input) {
+  /* The choices (filters, rows per page, the cell editor) are buttons that open Prismora's list (listbox.css): the
+     same box and chevron as .pm-select. */
+  :where(select.pm-dt-input, .pm-dt-select) {
     appearance: none;
+    display: flex;
+    align-items: center;
+    text-align: start;
+    -webkit-tap-highlight-color: transparent;
+    & > :where(.pm-dt-select-text) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &:where([aria-expanded="true"]) { border-color: var(--pm-color-ring); }
     padding-inline-end: calc(var(--pm-space-2) + 1.25em);
     background-image: var(--pm-chevron);
     background-repeat: no-repeat;
@@ -152,7 +159,7 @@
   }
   :where(.pm-dt-editor) { margin-block: calc(var(--pm-space-1) * -1); }
   :where(td[data-editable]) { cursor: text; }
-  :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 1px var(--pm-color-border-strong); } /* paused while rows scroll, like row hover */
+  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 1px var(--pm-color-border-strong); } } /* paused while rows scroll, like row hover */
 
   /* Group and detail rows */
   :where(.pm-dt-group) > :where(td) { padding-block: var(--pm-space-1-5, 0.375rem); background: var(--pm-sf-neutral); }
@@ -170,7 +177,7 @@
     cursor: pointer;
     & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-group-label) { color: var(--pm-color-fg-muted); }
@@ -204,6 +211,12 @@
     & > :where(.pm-dt-input) { padding-inline-start: 1.85rem; block-size: var(--pm-control-height-sm); }
   }
   :where(.pm-dt-pagesize) { inline-size: auto; }
+  /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. */
+  :where(.pm-dt-tools) { display: none; }
+  :where(.pm-dt-count) {
+    min-inline-size: 1.25rem; padding-inline: 0.3rem; border-radius: var(--pm-radius-full);
+    background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); font-size: var(--pm-font-size-xs); line-height: 1.25rem; text-align: center;
+  }
   :where(.pm-dt-btn) {
     display: inline-flex;
     align-items: center;
@@ -218,7 +231,7 @@
     font: inherit;
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-control-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-control-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &[data-variant="link"] { min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   }
@@ -292,7 +305,7 @@
     padding: 0 var(--pm-space-2);
     border-radius: var(--pm-radius-sm);
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
   }
 
   @media (forced-colors: active) {
@@ -307,20 +320,49 @@
     :where(.pm-data-table) :where(.pm-table) {
       & :where(.pm-dt-group-head) { display: none; }
       & :where([data-pin], tbody.pm-dt-pinned td, tfoot td) { position: static; box-shadow: none; background: none; }
-      & :where(tbody.pm-dt-pinned tr) { position: static; }
+      /* A pinned row is a card like the others: it scrolls with them, holds its own checkbox, and has one line under it. */
+      & :where(tbody.pm-dt-pinned tr) { position: relative; inset-block-start: auto; border-block-end: 2px solid var(--pm-color-border-strong); }
+      & :where(tbody.pm-dt-pinned td) { border-block-end: 0; }
       & :where(thead th) { box-shadow: none; }
-      & :where(.pm-dt-filters) { padding-block: 0; }
-      & :where(.pm-dt-filters) { display: grid; grid-template-columns: 1fr; }
+      /* The rows come first: one toolbar line (search, then icon buttons); the toolbar's own actions under it. */
+      & :where(thead) { display: none; }
+      /* The sort buttons of every header row (a column group makes two) flow as one list; the filters go under it. */
+      & :where(thead) { flex-wrap: wrap; align-items: center; gap: var(--pm-space-2) var(--pm-space-4); padding: var(--pm-space-2) var(--pm-space-3); }
+      & :where(thead tr:not(.pm-dt-filters)) { display: contents; }
+      /* Filters: a grid of labelled fields (a box reading "All" or "…" says nothing without its column). */
+      & :where(.pm-dt-filters) {
+        flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+        gap: var(--pm-space-2) var(--pm-space-3); padding: var(--pm-space-1) 0 var(--pm-space-1); overflow: visible;
+      }
+      & :where(.pm-dt-filters td) { display: grid; gap: var(--pm-space-1); padding: 0; background: none; inline-size: auto !important; }
       & :where(.pm-dt-filters td:empty) { display: none; }
       /* Column actions (pin, move, group) belong to the column layout, which cards do not have. */
       & :where(.pm-dt-resizer, .pm-dt-pinmark, .pm-dt-colmenu) { display: none; }
       & :where(td[data-merged]) { display: grid; }
+      /* A spanning cell is one row's again in a card: no fill of its own over the card. */
+      & :where(td[rowspan]) { background: none; }
       & :where(tbody td.pm-select-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: var(--pm-space-3); display: block; inline-size: auto; }
       & :where(tbody td.pm-dt-expand-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: calc(var(--pm-space-3) + 2.25rem); display: block; inline-size: auto; }
       & :where(tbody tr:has(> .pm-select-cell, > .pm-dt-expand-cell)) { padding-inline-end: 5.5rem; }
       & :where(.pm-dt-group, .pm-dt-detail) { display: block; padding: 0; }
       & :where(.pm-dt-group > td, .pm-dt-detail > td) { display: block; position: static; padding: var(--pm-space-2) var(--pm-space-3); }
       & :where(tfoot td:empty) { display: none; }
+    }
+    /* Sort and filter open from the toolbar button. */
+    :where(.pm-data-table[data-tools-open]) :where(.pm-table) :where(thead) { display: flex; }
+    :where(.pm-data-table) {
+      & :where(.pm-data-table-bar), & :where(.pm-dt-bar-start, .pm-dt-bar-end) { flex-wrap: wrap; }
+      & :where(.pm-dt-bar-start, .pm-dt-bar-end) { display: contents; }
+      & :where(.pm-dt-search) { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; }
+      & :where(.pm-dt-tools) { display: inline-flex; }
+      & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { flex: none; justify-content: center; min-inline-size: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
+      & :where(.pm-dt-btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      & :where(.pm-dt-tools[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-accent-text); }
+      /* Your own toolbar content and the selection line go under the search line, at full width. */
+      & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { order: 1; }
+      & :where(.pm-data-table-bar[data-actions])::after { content: ""; flex-basis: 100%; order: 2; }
+      & :where(.pm-dt-bar-end > .count, .pm-dt-bar-end > [data-variant="link"]) { order: 3; }
+      & ::slotted(*) { order: 3; }
     }
   }
 }

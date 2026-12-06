@@ -19,7 +19,7 @@
     color: var(--pm-color-fg);
     font: inherit;
     cursor: pointer;
-    &:hover:not([aria-disabled="true"], [aria-selected="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover:not([aria-disabled="true"], [aria-selected="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &[data-outside] { color: var(--pm-color-fg-muted); }
     &[data-today] { box-shadow: var(--pm-sf-line-raise); }
     &[data-today]::after { content: ""; position: absolute; inset-block-end: 4px; inline-size: 4px; block-size: 4px; border-radius: 50%; background: currentColor; }
@@ -47,7 +47,7 @@
     cursor: pointer;
     text-transform: capitalize;
     font-variant-numeric: tabular-nums;
-    &:hover:not([aria-disabled="true"], [aria-selected="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover:not([aria-disabled="true"], [aria-selected="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &[data-today] { outline: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); outline-offset: calc(0px - var(--pm-border-width, 1px)); box-shadow: var(--pm-sf-line-raise); }
     &[aria-selected="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); }
     &[aria-disabled="true"] { color: var(--pm-color-fg-muted); text-decoration: line-through; cursor: not-allowed; }

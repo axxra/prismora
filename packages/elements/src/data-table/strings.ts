@@ -10,6 +10,7 @@ export const DATA_TABLE_STRINGS = {
   columns: 'Columns',
   resetColumns: 'Reset columns',
   exportCsv: 'Export CSV',
+  sortFilter: 'Sort and filter',
   sortAsc: 'Sort ascending',
   sortDesc: 'Sort descending',
   clearSort: 'Clear sort',

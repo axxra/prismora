@@ -22,7 +22,10 @@
     cursor: pointer;
     &[data-dir="down"] { inset-inline-start: 1px; border-start-start-radius: inherit; border-end-start-radius: inherit; border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     &[data-dir="up"] { inset-inline-end: 1px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: none; color: var(--pm-color-fg); } }
+    /* The steps are part of a field, which is pressed in on neumorphic: hover only lights them (no rise), and a press
+       sinks them further (an inner shadow). Rising out of a sunken field on hover read the wrong way round. */
+    &:active:not(:disabled) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-fg); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
   :where(.pm-number[data-size="sm"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-sm); }

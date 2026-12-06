@@ -59,13 +59,14 @@ export const SURFACE_TOKENS = {
   'sf-hover-shadow': 'The shadow of a row, option or item under the pointer or the keyboard (menu, list box, table row, nav item): it rises on neumorphic, or `none` where the hover fill is enough.',
   'sf-groove': 'The colour of a dividing line: the border colour, or on neumorphic the shaded edge, so with `sf-groove-lit` under it the line is cut into the surface.',
   'sf-groove-lit': 'The lit edge under a dividing line, which engraves it into the surface (neumorphic), or `transparent`.',
-  'sf-mark-filter': 'A filter on drawn marks (chart bars, lines and slices, sparklines): `none`, or on neumorphic a soft lit and shaded edge that lifts them off the page.',
+  'sf-mark-filter': 'A filter on drawn marks (chart bars, lines and slices, sparklines) and on shapes that rise as one outline (an avatar stack): `none`, or on neumorphic a soft lit and shaded edge that lifts them off the page.',
   'sf-mark-track': 'Whether a chart draws the slot each bar rises in: `1` on neumorphic (pressed into the surface), `0` elsewhere.',
   'sf-bezel': 'The shadow of a small round indicator (a status dot): `none`, or on neumorphic a raised ring of the surface around it.',
   'sf-track-min': 'The least height of a thin track (progress, meter, slider), so its groove reads on neumorphic; `0px` elsewhere.',
   'sf-joined-shadow': "The shadow of a piece inside a joined group (button group): `initial` keeps the piece's own shadow (read as `var(--pm-sf-joined-shadow, <own>)`); on neumorphic the group rises as one, so its pieces have none and their seams stay flat.",
   'sf-solid-image': 'A layer over solid colour fills (gloss), or `none`.',
   'sf-soft-mix': 'How much of a soft tone fill is its own colour (less on glass).',
+  'sf-soft-line': "How much of its tone's line a soft piece draws (soft button, badge, avatar, chat bubble, the current nav item): `100%` on outline, where every piece is drawn by its line, `0%` elsewhere. Read as `color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent)`.",
 } as const;
 export type SurfaceToken = keyof typeof SURFACE_TOKENS;
 
@@ -113,9 +114,11 @@ const glass = (more: number) => `color-mix(in oklab, ${GLASS} ${more ? `min(100%
 const glow = (at: string, colour: string, light: number, dark: number) =>
   `radial-gradient(ellipse at ${at}, ${part(colour, light, dark, '--pm-glass-backdrop')}, transparent 62%)`;
 const GLASS_PAGE = [
-  glow('8% -6%', 'var(--pm-color-accent-solid)', 34, 40),
-  glow('104% 12%', 'var(--pm-color-secondary-solid)', 28, 34),
-  glow('46% 112%', 'var(--pm-color-accent-solid)', 22, 28),
+  // Light mode stays pale: muted and tone text (lightness 50%) must keep 4.5:1 over the brightest spot, measured on
+  // every component. Its depth comes from the white panes, their rim and shadow. Dark mode has room for more colour.
+  glow('8% -6%', 'var(--pm-color-accent-solid)', 23, 40),
+  glow('104% 12%', 'var(--pm-color-secondary-solid)', 19, 34),
+  glow('46% 112%', 'var(--pm-color-accent-solid)', 15, 28),
 ].join(', ');
 /**
  * Neumorphic: everything is made of the page, so the page needs a tone that both a highlight and a shade show on.
@@ -154,6 +157,12 @@ const surfaceLocals: Partial<Record<Surface, Record<string, string>>> = {
     'neu-y': NEU_VECTOR.y,
     'neu-lit': part('var(--pm-neu-light, white)', 90, 9, '--pm-neu-highlight'),
     'neu-shade': part('var(--pm-shadow-ink)', 34, 65, '--pm-shadow-strength'),
+  },
+  glass: {
+    // Muted text is set for a plain background; glass is never one (the page's colour shows through every pane), so
+    // here it is mixed from the theme's own text and canvas colours, a step darker in light mode: it keeps 4.5:1
+    // over the tinted glass (in dark mode too, where the glass lets the page's light through).
+    'color-fg-muted': 'light-dark(color-mix(in oklab, var(--pm-color-fg) 78%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)))',
   },
 };
 
@@ -199,6 +208,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-hover-shadow': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
+    'sf-soft-line': '0%',
   },
   outline: {
     'sf-page': 'var(--pm-color-bg-canvas)',
@@ -244,6 +254,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-hover-shadow': 'none',
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
+    'sf-soft-line': '100%',
   },
   gradient: {
     'sf-page': 'var(--pm-color-bg-canvas)',
@@ -284,21 +295,26 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-mark-track': '0',
     'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
-    'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.22, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
+    'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.12, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
     'sf-soft-mix': '100%',
+    'sf-soft-line': '0%',
   },
   glass: {
     'sf-page': 'var(--pm-color-bg-canvas)',
     'sf-page-image': GLASS_PAGE,
     'sf-bg': glass(0),
-    'sf-image': `linear-gradient(${awayFromLight('340deg')} in oklab, ${white(0.5, 0.08, '--pm-glass-sheen')}, oklch(100% 0 0 / 0) 40%)`,
-    'sf-border': white(0.6, 0.14, EDGE),
+    'sf-image': `linear-gradient(${awayFromLight('340deg')} in oklab, ${white(0.34, 0.08, '--pm-glass-sheen')}, oklch(100% 0 0 / 0) 40%)`,
+    // The rim. In dark mode a light rim on a dark pane; in light mode a white rim on a white pane over a pale page is
+    // invisible, so it is a fine dark hairline there (the white highlight stays, along the top in sf-shadow).
+    'sf-border': `light-dark(color-mix(in oklab, var(--pm-color-fg) calc(16%*var(${EDGE}, 1)), transparent), oklch(100% 0 0 / ${times(0.14, EDGE)}))`,
     'sf-shadow': `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-3)`,
     'sf-backdrop': GLASS_BLUR,
     // What must hide the rows scrolling under it cannot be see-through.
     'sf-opaque': GLASS,
-    'sf-subtle': veil('var(--pm-color-fg)', 4, 6),
-    'sf-well': veil('var(--pm-color-fg)', 8, 12),
+    // Quiet fills and wells are frost: lighter than what they sit on in both modes (white over a dark pane in dark
+    // mode, whiter over a white pane in light mode). A veil of the text colour turned them a muddy grey in light mode.
+    'sf-subtle': veil('oklch(100% 0 0)', 38, 6),
+    'sf-well': veil('oklch(100% 0 0)', 50, 12),
     'sf-well-shadow': 'none',
     'sf-neutral': veil('var(--pm-color-fg)', 8, 12),
     ...lifts((n) => `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-${n})`),
@@ -329,8 +345,9 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-mark-track': '0',
     'sf-bezel': 'none',
     'sf-hover-shadow': 'none',
-    'sf-solid-image': `linear-gradient(${awayFromLight('0deg')}, oklch(100% 0 0 / ${times(0.2, '--pm-glass-sheen')}), oklch(100% 0 0 / 0) 60%)`,
+    'sf-solid-image': `linear-gradient(${awayFromLight('0deg')}, oklch(100% 0 0 / ${times(0.1, '--pm-glass-sheen')}), oklch(100% 0 0 / 0) 35%)`,
     'sf-soft-mix': 'calc(var(--pm-glass-opacity, 58%) + 14%)',
+    'sf-soft-line': '0%',
   },
   neumorphic: {
     'sf-page': NEU_PAGE,
@@ -342,7 +359,8 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-shadow': `${shadowLayer(-8.49, 14, LIT, neu)}, ${shadowLayer(8.49, 16, SHADE, neu)}`,
     'sf-backdrop': 'none',
     'sf-opaque': NEU_PAGE,
-    'sf-subtle': veil('var(--pm-color-fg)', 3, 5),
+    // Under text (a table head, a drop zone): towards the light like every fill under text here, so tone text keeps 4.5:1.
+    'sf-subtle': lit(18, 3),
     // A track is pressed into the page.
     'sf-well': NEU_PAGE,
     'sf-well-shadow': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
@@ -381,6 +399,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-hover-shadow': neuSmallRaise(neu),
     'sf-solid-image': 'none',
     'sf-soft-mix': '100%',
+    'sf-soft-line': '0%',
   },
 };
 

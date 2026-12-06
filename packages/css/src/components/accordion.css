@@ -32,7 +32,7 @@
         color: var(--pm-color-fg-muted);
         @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-moderate) var(--pm-ease-standard); }
       }
-      &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+      @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &:focus-visible { outline-offset: -2px; }
     }
     &[open] > summary::after { rotate: 180deg; }

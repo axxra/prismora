@@ -1711,6 +1711,205 @@
       "examples": []
     },
     {
+      "tag": "pm-block-editor",
+      "className": "PmBlockEditor",
+      "module": "@prismora/elements/block-editor",
+      "description": "Block editor for long content: articles, blog posts, documentation and notes, written in blocks you can format,\nalign and drag into a new order.\n\nBlocks: text, four heading levels, bulleted, numbered and check lists, quotes, callouts, code, images, videos,\ntables and dividers.\n\n- Type `/` for the block menu, or start a line with Markdown: `#`, `-`, `1.`, `[]` or `>` then a space; three\n  backticks or `---` then Enter.\n- Select text for its formatting bar: bold, italic, underline, strikethrough, inline code, highlight, link.\n- Each block has a handle: drag it to move the block, or press it for the block menu (turn into, align, width,\n  tone, move, duplicate, delete). From the keyboard: Alt+Shift+↑/↓ moves the block.\n- Paste or drop pictures to upload them (`upload`), and paste a YouTube or Vimeo link on an empty line to embed it.\n- Its own undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting and moves.\n\nForm-associated: submits clean HTML (only the blocks and marks above; scripts and unknown markup never get in).\nAlso as JSON blocks (`blocks`) and Markdown (`markdown`). Sanitise again on the server before storing or showing.\nFor a comment or a short description, `<pm-editor>` is lighter.",
+      "formAssociated": true,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Visible label (required for accessibility)."
+        },
+        {
+          "name": "name",
+          "property": "name",
+          "type": "string",
+          "description": "Form field name."
+        },
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "description": "Initial HTML."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Shown in an empty document (default: \"Write, or press / for blocks\")."
+        },
+        {
+          "name": "hint",
+          "property": "hint",
+          "type": "string",
+          "description": "Help text under the editor."
+        },
+        {
+          "name": "error",
+          "property": "error",
+          "type": "string",
+          "description": "Error message; marks the editor invalid."
+        },
+        {
+          "name": "required",
+          "property": "required",
+          "type": "boolean",
+          "description": "Must have content."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "description": "Not editable, not submitted."
+        },
+        {
+          "name": "readonly",
+          "property": "readonly",
+          "type": "boolean",
+          "description": "Not editable, still submitted."
+        },
+        {
+          "name": "stats",
+          "property": "stats",
+          "type": "boolean",
+          "description": "Show the number of words and the reading time."
+        },
+        {
+          "name": "toolbar",
+          "property": "toolbar",
+          "type": "enum",
+          "values": [
+            "full",
+            "minimal"
+          ],
+          "description": "`full` (default), `minimal` (formatting bar and slash menu only)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "blocks",
+          "description": "The document as blocks (JSON): for storing, or for a renderer of your own."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-upload-error",
+          "description": "A picture could not be uploaded. `detail.file`, `detail.error`.",
+          "detail": "{ file: File; error: unknown }"
+        },
+        {
+          "name": "pm-input",
+          "description": "The content changed.",
+          "detail": "{ value: string; text: string }"
+        },
+        {
+          "name": "pm-change",
+          "description": "The content changed and the editor lost focus.",
+          "detail": "{ value: string; text: string }"
+        }
+      ],
+      "slots": [],
+      "parts": [],
+      "methods": [
+        "checkValidity",
+        "reportValidity",
+        "focus",
+        "undo",
+        "redo"
+      ],
+      "types": [
+        "PmBlockEditorEvents",
+        "DocBlock"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-breadcrumb",
       "className": "PmBreadcrumb",
       "module": "@prismora/elements/breadcrumb",
@@ -11850,7 +12049,7 @@
       "tag": "pm-phone-input",
       "className": "PmPhoneInput",
       "module": "@prismora/elements/phone-input",
-      "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
+      "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
       "formAssociated": true,
       "attributes": [
         {
@@ -12060,7 +12259,11 @@
         },
         {
           "name": "country",
-          "description": "The country picker."
+          "description": "The country button."
+        },
+        {
+          "name": "popup",
+          "description": "The list of countries."
         }
       ],
       "methods": [
@@ -12110,7 +12313,14 @@
           "name": "separator",
           "property": "separator",
           "type": "number",
-          "description": "Visual separator after this many boxes (e.g. 3 → \"123-456\")."
+          "description": "Visual separator between groups of this many boxes (e.g. 3 → \"123-456\"). Only where it splits the boxes into\nequal groups: 3 on a four-box code would leave one box alone, so it draws none."
+        },
+        {
+          "name": "separator-text",
+          "property": "separatorText",
+          "type": "string",
+          "default": "–",
+          "description": "What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark."
         },
         {
           "name": "name",

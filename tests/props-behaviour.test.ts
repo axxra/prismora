@@ -325,6 +325,18 @@ const CHECKS: Record<string, Check> = {
     // Left out, the first letter already searches.
     expect((await combobox(page, undefined, '', 'g')).calls.at(-1)).toBe('/probe-api/search?q=g');
   },
+  'pm-phone-input.countries': async (page) => {
+    const offered = async (extra: string) => {
+      await mount(page, `<pm-phone-input label="Phone" country="DE" ${extra}></pm-phone-input>`);
+      await page.locator('#probe pm-phone-input .pm-phone-country').click();
+      await page.waitForFunction(() => document.querySelector('#probe pm-phone-input')!.shadowRoot!.querySelector('[popover]:popover-open'));
+      const n = await page.evaluate(() => document.querySelector('#probe pm-phone-input')!.shadowRoot!.querySelectorAll('[role="option"]').length);
+      await page.keyboard.press('Escape');
+      return n;
+    };
+    expect(await offered('countries="DE,FR,JP"')).toBe(3);
+    expect(await offered('')).toBeGreaterThan(100);
+  },
   'pm-combobox.filter': async (page) => {
     expect((await localCombobox(page, '', 'an')).labels).toEqual(['Anna', 'Joanna']);
     expect((await localCombobox(page, 'filter="starts-with"', 'an')).labels).toEqual(['Anna']);

@@ -193,6 +193,36 @@ describe('surface contract', () => {
     expect(found).toEqual([]);
   });
 
+  test('hover styles only where a pointer really hovers', () => {
+    // On a touch screen :hover sticks to whatever was tapped last (a tab stays lit after the next one is chosen).
+    // So a hover-only style sits in @media (hover: hover). A selector that pairs :hover with focus, an open menu or a
+    // drag shows a control that a tap should reveal too, and stays as it is.
+    const both = /focus-visible|focus-within|data-dragging|aria-expanded|data-paused|data-pause/;
+    const found: string[] = [];
+    for (const { file, text } of sources) {
+      if (file.endsWith('.ts')) {
+        for (const line of text.split('\n')) {
+          if (/:hover/.test(line) && !/matches\(/.test(line) && !/@media \(hover: hover\)/.test(line) && !both.test(line)) found.push(`${file}: ${line.trim().slice(0, 100)}`);
+        }
+        continue;
+      }
+      // The blocks a :hover is inside: one of them is the guard, or its own selector names another state.
+      const open: string[] = [];
+      let from = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === '{') { open.push(text.slice(from, i).trim()); from = i + 1; }
+        else if (c === '}') { open.pop(); from = i + 1; }
+        else if (c === ';') from = i + 1;
+        else if (text.startsWith(':hover', i)) {
+          const selector = text.slice(from, text.indexOf('{', i));
+          if (!open.some((b) => b.startsWith('@media (hover: hover)')) && !both.test(selector)) found.push(`${file}: ${selector.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
+        }
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   test('what is under the pointer rises on neumorphic', () => {
     // A hovered or highlighted row, option or button is drawn with the hover fill and --pm-sf-hover-shadow, so on
     // neumorphic it rises like a piece (and nothing changes on the other surfaces, where the token is `none`).

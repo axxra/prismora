@@ -75,7 +75,7 @@
       display: flex; inline-size: max-content; gap: var(--pm-marquee-gap, var(--pm-space-8)); padding-inline-end: var(--pm-marquee-gap, var(--pm-space-8));
       @media (prefers-reduced-motion: no-preference) { animation: pm-marquee var(--pm-marquee-duration, 30s) linear infinite; }
     }
-    &:where(:hover, :focus-within) > :where(.pm-marquee-track) { animation-play-state: paused; }
+    @media (hover: hover) { &:where(:hover, :focus-within) > :where(.pm-marquee-track) { animation-play-state: paused; } }
     /* Reduced motion: a row the user scrolls themselves. */
     @media (prefers-reduced-motion: reduce) { overflow-x: auto; mask-image: none; }
   }
@@ -106,7 +106,7 @@
     display: flex; align-items: flex-start; gap: var(--pm-space-3); padding: var(--pm-space-3) var(--pm-space-4);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
     transition: border-color var(--pm-duration-fast), background-color var(--pm-duration-fast);
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-region-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-region-shadow); } }
     &:has(:checked) { border-color: var(--pm-tone-solid); background: var(--pm-tone-soft); box-shadow: inset 0 0 0 1px var(--pm-tone-solid); }
     &:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &:has(:disabled) { opacity: 0.6; }

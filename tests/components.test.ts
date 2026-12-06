@@ -105,6 +105,16 @@ describe('components', () => {
     expect(await prop('pin', 'value')).toBe('1987');
     expect(await got('pm-complete')).toEqual({ value: '1987' });
     expect((await formData()).code).toEqual(['1987']);
+    // A separator only where it splits the boxes into equal groups: none for 3 on four boxes, one for 2.
+    const seps = (n: number) => page.evaluate(async (s) => {
+      const el = document.getElementById('pin') as HTMLElement & { separator?: number; updateComplete: Promise<unknown> };
+      el.separator = s; await el.updateComplete;
+      return el.shadowRoot!.querySelectorAll('.pm-pin-sep').length;
+    }, n);
+    expect(await seps(3)).toBe(0);
+    expect(await seps(2)).toBe(1);
+    expect(await seps(4)).toBe(0);
+    await page.evaluate(() => { (document.getElementById('pin') as HTMLElement & { separator?: number }).separator = undefined; });
   });
 
   test('rating: click and arrow keys; form value', async () => {
@@ -415,9 +425,19 @@ describe('components', () => {
       await dt2().locator('.pm-dt-search input').fill('init');
       expect(await ids()).toEqual(['INV-3']);
       await dt2().locator('.pm-dt-search input').fill('');
-      await dt2().locator('.pm-dt-filters select').selectOption('EMEA');
+      // The select filter opens Prismora's list (not the platform's menu): by pointer, then by keyboard.
+      const choice = dt2().locator('.pm-dt-filters .pm-dt-select');
+      await choice.click();
+      expect(await choice.getAttribute('aria-expanded')).toBe('true');
+      expect(await dt2().locator('[role="listbox"] [role="option"]').first().textContent()).toContain('All');
+      await dt2().locator('[role="option"]', { hasText: 'EMEA' }).click();
       expect(await ids()).toEqual(['INV-1', 'INV-2']);
-      await dt2().locator('.pm-dt-filters select').selectOption('');
+      expect(await choice.textContent()).toContain('EMEA');
+      expect(await choice.getAttribute('aria-expanded')).toBe('false');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Enter');
+      expect(await choice.textContent()).toContain('All');
       await dt2().locator('.pm-dt-filters input[aria-label="Filter Amount"]').fill('80..300');
       expect(await ids()).toEqual(['INV-1', 'INV-2']);
       await dt2().locator('.pm-dt-filters input[aria-label="Filter Amount"]').fill('>=250');
@@ -472,6 +492,31 @@ describe('components', () => {
       expect(await got('pm-cell-edit')).toMatchObject({ key: 'customer', value: 'Globex Ltd', previous: 'Globex' });
       expect(await dt2().locator('tr[data-key="INV-2"] td[data-col="customer"]').textContent()).toBe('Globex Ltd');
       expect(await page.evaluate(() => (document.getElementById('dt2')!.shadowRoot!.activeElement as HTMLElement)?.dataset.col)).toBe('customer');
+    });
+
+    test('a cell with options edits in Prismora\'s list: it opens with the editor, a choice saves, Escape cancels', async () => {
+      await page.keyboard.press('ArrowRight');
+      const active = () => page.evaluate(() => (document.getElementById('dt2')!.shadowRoot!.activeElement as HTMLElement)?.dataset.col);
+      expect(await active()).toBe('owner');
+      await listen('dt2', 'pm-cell-edit');
+      await page.keyboard.press('Enter');
+      const editor = dt2().locator('.pm-dt-editor');
+      expect(await editor.getAttribute('role')).toBe('combobox');
+      expect(await editor.getAttribute('aria-expanded')).toBe('true');
+      expect(await dt2().locator('[role="option"][aria-selected="true"]').textContent()).toContain('Bo');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      expect(await got('pm-cell-edit')).toMatchObject({ key: 'owner', value: 'Cy', previous: 'Bo' });
+      expect(await dt2().locator('tr[data-key="INV-2"] td[data-col="owner"]').textContent()).toBe('Cy');
+      expect(await active()).toBe('owner');
+      // Escape leaves it as it was.
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Escape');
+      expect(await dt2().locator('.pm-dt-editor').count()).toBe(0);
+      expect(await dt2().locator('tr[data-key="INV-2"] td[data-col="owner"]').textContent()).toBe('Cy');
+      // Back where the next test expects the focus.
+      await page.keyboard.press('ArrowLeft');
     });
 
     test('Space selects, Shift+click selects a range; group-by and expandable rows', async () => {
@@ -1928,6 +1973,123 @@ describe('components', () => {
     await page.waitForTimeout(150);
   });
 
+  test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
+    const value = () => prop<string>('be', 'value');
+    const doc = page.locator('#be .pm-be-doc');
+    // Script, handlers, javascript: links and an iframe that is not a video player are gone.
+    expect(await value()).toBe('<h2>Title</h2><p>Hello <strong>world</strong></p><p>Safe bad <a href="https://example.com" rel="noopener noreferrer">good</a></p>');
+    expect(await page.evaluate(() => new FormData(document.getElementById('be-form') as HTMLFormElement).get('body'))).toBe(await value());
+    expect(await page.locator('#be .pm-be-foot').textContent()).toMatch(/^6 words · 1 min read$/);
+    // Start fresh and type with Markdown shortcuts.
+    await page.evaluate(() => { (document.getElementById('be') as unknown as { value: string }).value = ''; });
+    expect(await page.evaluate(() => document.querySelector('#be .pm-be-doc')!.hasAttribute('data-empty'))).toBe(true);
+    await doc.click();
+    await listen('be', 'pm-input');
+    await page.keyboard.type('# Big title');
+    expect(await got('pm-input')).toBeTruthy();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- one');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('two');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('[] task');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('> wise words');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('```ts');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('const a = 1;');
+    expect(await value()).toBe('<h1>Big title</h1><ul><li>one</li><li>two</li></ul><ul data-checklist=""><li>task</li></ul><blockquote>wise words</blockquote><pre data-lang="ts"><code>const a = 1;</code></pre>');
+    // Enter twice at the end of code leaves it; "---" Enter is a divider.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('---');
+    await page.keyboard.press('Enter');
+    expect(await value()).toMatch(/<\/pre><hr>$/);
+    // The slash menu: filter, choose with Enter; "/" is taken out of the text.
+    await page.keyboard.type('/call');
+    await page.waitForFunction(() => document.querySelector('#be .pm-be-menu')!.matches(':popover-open'));
+    expect(await page.locator('#be .pm-be-menu [role="option"]').allTextContents()).toEqual(['Callout']);
+    expect(await doc.getAttribute('aria-activedescendant')).toBeTruthy();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Heads up');
+    expect(await value()).toMatch(/<hr><aside data-tone="info">Heads up<\/aside>$/);
+    // Select a word: the bubble shows; marks from it and from the keyboard.
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Control+Shift+ArrowLeft');
+    await page.waitForFunction(() => document.querySelector('#be .pm-be-bubble')!.matches(':popover-open'));
+    await page.locator('#be .pm-be-bubble [data-cmd="mark:mark"]').click();
+    expect(await value()).toContain('<aside data-tone="info"><mark>Heads up</mark></aside>');
+    expect(await page.locator('#be .pm-be-bubble [data-cmd="mark:mark"]').getAttribute('aria-pressed')).toBe('true');
+    await page.keyboard.press('Control+b');
+    expect(await value()).toMatch(/<strong><mark>Heads up<\/mark><\/strong>|<mark><strong>Heads up<\/strong><\/mark>/);
+    // Alignment with the shortcut, then undo and redo it.
+    await page.keyboard.press('Control+Shift+e');
+    expect(await value()).toContain('<aside data-tone="info" style="text-align: center">');
+    await page.keyboard.press('Control+z');
+    expect(await value()).not.toContain('text-align');
+    await page.keyboard.press('Control+Shift+z');
+    expect(await value()).toContain('text-align: center');
+    // Move the callout above the divider from the keyboard.
+    await page.keyboard.press('Alt+Shift+ArrowUp');
+    expect(await value()).toMatch(/<aside[^>]*>.*<\/aside><hr>$/);
+    // The block menu from the handle: turn the callout into a heading.
+    await page.locator('#be .pm-be-handle').click();
+    await page.waitForFunction(() => document.querySelector('#be .pm-be-menu')!.matches(':popover-open'));
+    await page.locator('#be .pm-be-menu [role="option"]', { hasText: 'Heading 2' }).click();
+    expect(await value()).toMatch(/<h2 style="text-align: center">/);
+    // Drag the first block (the title) below the list with the handle; the drop line shows while dragging.
+    await page.evaluate(() => document.getElementById('be')!.scrollIntoView({ block: 'start' }));
+    const first = page.locator('#be .pm-be-doc > h1');
+    await first.hover();
+    // The handle slides to the block: hover() waits until it stands still.
+    await page.locator('#be .pm-be-handle').hover();
+    expect(await page.locator('#be .pm-be-handle').getAttribute('aria-label')).toBe('Heading 1: drag to move, or press for options');
+    const handle = await page.locator('#be .pm-be-handle').boundingBox();
+    const list = await page.locator('#be .pm-be-doc > ul').first().boundingBox();
+    await page.mouse.move(handle!.x + handle!.width / 2, handle!.y + handle!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle!.x + 6, handle!.y + 30, { steps: 4 });
+    expect(await page.evaluate(() => [!!document.querySelector('#be .pm-be-doc > [data-dragging]'), !document.querySelector('#be .pm-be-drop')!.hasAttribute('hidden')])).toEqual([true, true]);
+    await page.mouse.move(handle!.x + 6, list!.y + list!.height - 4, { steps: 6 });
+    await page.mouse.up();
+    expect(await value()).toMatch(/^<ul><li>one<\/li><li>two<\/li><\/ul><h1>Big title<\/h1><ul data-checklist/);
+    expect(await page.locator('#be [data-dragging]').count()).toBe(0);
+    // JSON and Markdown.
+    const blocks = await prop<{ type: string }[]>('be', 'blocks');
+    expect(blocks.map((b) => b.type)).toEqual(['list', 'heading', 'checklist', 'quote', 'code', 'heading', 'divider']);
+    expect(blocks.map((b) => b.type)).toContain('code');
+    const md = await prop<string>('be', 'markdown');
+    expect(md).toContain('- one\n- two');
+    expect(md).toContain('- [ ] task');
+    expect(md).toContain('```ts\nconst a = 1;\n```');
+    expect(md).toContain('# Big title');
+    // Blocks in, the same HTML out.
+    await page.evaluate(() => { (document.getElementById('be') as unknown as { blocks: unknown }).blocks = [{ type: 'heading', level: 3, html: 'From <em>JSON</em>' }, { type: 'image', src: '/apps/site/static/mark.svg', alt: 'A', caption: 'Cap', width: 'wide' }, { type: 'embed', src: 'https://youtu.be/dQw4w9WgXcQ' }]; });
+    expect(await value()).toBe('<h3>From <em>JSON</em></h3><figure data-width="wide"><img src="/apps/site/static/mark.svg" alt="A"><figcaption>Cap</figcaption></figure><figure data-embed=""><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Video" loading="lazy" allowfullscreen="" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"></iframe></figure>');
+    // Pasted markup is cleaned; a video link on an empty line becomes the video.
+    await page.locator('#be .pm-be-doc > p:last-child').click();
+    await page.evaluate(() => {
+      const data: Record<string, string> = { 'text/html': '<div style="color:red">Pasted <img src=x onerror=alert(1)><span class="x">text</span><script>bad()</script></div>', 'text/plain': 'Pasted text' };
+      const paste = Object.defineProperty(new Event('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: { getData: (type: string) => data[type] ?? '', files: [] } });
+      document.querySelector('#be .pm-be-doc')!.dispatchEvent(paste);
+    });
+    const after = await value();
+    expect(after).toContain('Pasted text');
+    expect(after).not.toMatch(/style=|onerror|<script|<span|class=/);
+    // Toolbar: one tab stop, arrows move.
+    expect(await page.evaluate(() => [...document.querySelectorAll('#be .pm-be-toolbar button')].filter((b) => (b as HTMLElement).tabIndex === 0).length)).toBe(1);
+    await page.locator('#be .pm-be-type').focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.cmd)).toBe('mark:bold');
+    // Required and reset.
+    await page.evaluate(() => { const e = document.getElementById('be')!; e.setAttribute('required', ''); (e as unknown as { value: string }).value = ''; });
+    expect(await page.evaluate(() => (document.getElementById('be-form') as HTMLFormElement).checkValidity())).toBe(false);
+    await page.evaluate(() => { const e = document.getElementById('be')!; e.removeAttribute('required'); (document.getElementById('be-form') as HTMLFormElement).reset(); });
+    expect(await value()).toContain('<h2>Title</h2>');
+  });
+
   test('editor: sanitises its value, formats with toolbar and shortcuts, links safely, submits HTML, required', async () => {
     const value = () => prop<string>('ed', 'value');
     // Script, event handler, javascript: link and target attribute are gone; text and the safe link stay.
@@ -2064,7 +2226,9 @@ describe('components', () => {
     const x = () => page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement).getBoundingClientRect().x);
     const x1 = await x();
     await page.waitForTimeout(150);
-    expect(await x()).toBeLessThan(x1);
+    // Moved left, or wrapped back to the start of the next run (the loop can end between the two readings).
+    const moved = await x();
+    expect(moved < x1 || moved - x1 > 100).toBe(true);
     // The pause button is reachable by keyboard and stops the movement.
     await page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-toggle') as HTMLElement).click());
     expect(await prop('mq', 'paused')).toBe(true);
@@ -2123,7 +2287,8 @@ describe('components', () => {
     const shown = (id: string) => page.evaluate((i) => document.getElementById(i)!.shadowRoot!.querySelector('[aria-hidden="true"]')!.textContent, id);
     expect(await page.evaluate(() => document.getElementById('tw')!.shadowRoot!.querySelector('.sr')!.textContent)).toBe('fast, fair, yours');
     const seen = new Set<string>();
-    await page.locator('#tw').scrollIntoViewIfNeeded();
+    // Not Playwright's scroll: it waits for the box to hold still, and a typewriter changes its width as it types.
+    await page.evaluate(() => document.getElementById('tw')!.scrollIntoView({ block: 'center' }));
     for (let i = 0; i < 60 && !(seen.has('fair') && seen.has('yours')); i++) { seen.add((await shown('tw')) ?? ''); await page.waitForTimeout(15); }
     expect(seen.has('fair')).toBe(true);
     expect(seen.has('yours')).toBe(true);
@@ -2220,13 +2385,24 @@ describe('components', () => {
     const form = () => page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('ph-form') as HTMLFormElement)) as Record<string, string>);
     expect((await form()).office).toBe('+14155550123');
     expect(await prop('ph-us', 'country')).toBe('US');
-    expect(await page.locator('#ph-us input').inputValue()).toBe('4155550123');
-    expect(await page.locator('#ph-us select option').count()).toBe(3);
-    expect(await page.locator('#ph select option').count()).toBeGreaterThan(200);
-    expect(await page.locator('#ph select').getAttribute('aria-label')).toBe('Country');
+    expect(await page.locator('#ph-us input[type="tel"]').inputValue()).toBe('4155550123');
+    // The country list is Prismora's own: themed, searchable, keyboard driven.
+    const country = page.locator('#ph .pm-phone-country');
+    await page.locator('#ph-us .pm-phone-country').click();
+    expect(await page.locator('#ph-us [role="option"]').count()).toBe(3);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#ph-us .pm-phone-country').getAttribute('aria-expanded')).toBe('false');
+    expect(await country.getAttribute('aria-label')).toMatch(/^Country: /);
+    expect(await country.getAttribute('role')).toBe('combobox');
+    await country.click();
+    expect(await page.locator('#ph [role="option"]').count()).toBeGreaterThan(200);
+    expect(await page.locator('#ph [role="option"][aria-selected="true"]').count()).toBe(1);
+    await page.locator('#ph input[type="search"]').fill('+49');
+    expect(await page.locator('#ph [role="option"]').evaluateAll((os) => os.map((o) => o.textContent!.replace(/\s+/g, ' ').trim()))).toEqual(['🇩🇪 Germany +49']);
+    await page.keyboard.press('Escape');
     // Required and empty: invalid.
     expect(await page.evaluate(() => (document.getElementById('ph') as unknown as HTMLInputElement).checkValidity())).toBe(false);
-    const input = page.locator('#ph input');
+    const input = page.locator('#ph input[type="tel"]');
     await listen('ph', 'pm-input');
     await input.fill('07911 123456');
     expect(await prop('ph', 'value')).toBe('+447911123456');
@@ -2241,11 +2417,15 @@ describe('components', () => {
     expect(await prop('ph', 'country')).toBe('DE');
     expect(await prop('ph', 'value')).toBe('+4930901820');
     expect(await input.inputValue()).toBe('30901820');
-    expect(await page.locator('#ph select').inputValue()).toBe('DE');
+    expect(await country.getAttribute('aria-label')).toBe('Country: Germany +49');
     expect(await page.locator('#ph .pm-phone-country').textContent()).toContain('+49');
     // Choosing a country keeps the number.
+    // (Leaving the number field for the button commits the number first: listen from here.)
+    await country.click();
     await listen('ph', 'pm-change');
-    await page.locator('#ph select').selectOption('FR');
+    await page.locator('#ph input[type="search"]').fill('france');
+    await page.keyboard.press('Enter');
+    expect(await country.getAttribute('aria-expanded')).toBe('false');
     expect(await prop('ph', 'value')).toBe('+3330901820');
     expect(await got('pm-change')).toMatchObject({ country: 'FR' });
     // Italy keeps the leading zero; a value set from outside is split.

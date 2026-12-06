@@ -13,7 +13,7 @@
       display: inline-grid; place-items: center; min-inline-size: 2rem; min-block-size: 2rem; padding: 0 var(--pm-space-1-5, 0.375rem);
       border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
       &::before { content: attr(data-glyph); }
-      &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+      @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &:where([aria-pressed="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
       &:disabled { opacity: 0.45; cursor: not-allowed; }

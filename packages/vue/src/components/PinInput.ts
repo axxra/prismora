@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmPinInput } from '@prismora/elements/pin-input';
 import '@prismora/elements/pin-input';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+const ATTR: Record<string, string> = { separatorText: 'separator-text', hideLabel: 'hide-label' };
 
 /** PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete="one-time-code"`). — `<pm-pin-input>` */
 export const PinInput = /* @__PURE__ */ defineComponent({
@@ -16,6 +16,7 @@ export const PinInput = /* @__PURE__ */ defineComponent({
     type: { type: String as PropType<'numeric' | 'alphanumeric'>, default: undefined },
     mask: { type: Boolean as PropType<boolean>, default: undefined },
     separator: { type: Number as PropType<number>, default: undefined },
+    separatorText: { type: String as PropType<string>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },

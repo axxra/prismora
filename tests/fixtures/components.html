@@ -78,6 +78,7 @@
   </section>
   <section id="new-f">
     <pm-scheduler id="sch" label="Team calendar" date="2026-12-14" start-hour="8" end-hour="18" style="inline-size: 60rem" events='[{"id":"1","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"2","title":"Design review","start":"2026-12-14T10:00","end":"2026-12-14T11:30","tone":"secondary"},{"id":"3","title":"Customer call","start":"2026-12-14T10:30","end":"2026-12-14T11:00","tone":"success"},{"id":"4","title":"Lunch","start":"2026-12-15T12:00","end":"2026-12-15T13:00","tone":"neutral"},{"id":"5","title":"Sprint planning","start":"2026-12-16T14:00","end":"2026-12-16T16:00"},{"id":"6","title":"Release","start":"2026-12-17T00:00","end":"2026-12-17T23:59","allDay":true,"tone":"warning"},{"id":"7","title":"1:1 with Grace","start":"2026-12-18T15:00","end":"2026-12-18T15:45","tone":"info"}]'></pm-scheduler>
+    <form id="be-form"><pm-block-editor id="be" label="Article" name="body" stats value="<h2>Title</h2><p>Hello <b>world</b></p><script>alert(1)</script><p onclick='x()'>Safe <a href='javascript:alert(1)'>bad</a> <a href='https://example.com'>good</a></p><iframe src='https://evil.example/x'></iframe>" style="inline-size: 40rem"></pm-block-editor></form>
     <form id="ed-form"><pm-editor id="ed" label="Notes" name="notes" required placeholder="Write here" value="<p>Hello <b>world</b></p><script>alert(1)</script><p onclick='x()'>Safe <a href='javascript:alert(1)'>bad link</a> <a href='https://example.com' target='_blank'>good link</a></p>" style="inline-size: 30rem"></pm-editor></form>
   </section>
   <section id="new-a">
@@ -194,7 +195,7 @@
       { key: 'id', label: 'Invoice', sortable: true, pin: 'start' },
       { key: 'region', label: 'Region', sortable: true, filter: 'select', merge: true },
       { key: 'customer', label: 'Customer', sortable: true, filter: 'text', group: 'Account', editable: true },
-      { key: 'owner', label: 'Owner', sortable: true, group: 'Account' },
+      { key: 'owner', label: 'Owner', sortable: true, group: 'Account', editable: true, options: ['Ada', 'Bo', 'Cy'] },
       { key: 'note', label: 'Note', colSpan: (r) => (r.wide ? 2 : 1) },
       { key: 'extra', label: 'Extra' },
       { key: 'amount', label: 'Amount', sortable: true, type: 'number', filter: 'number', aggregate: 'sum', pin: 'end', editable: true },

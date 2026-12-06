@@ -48,6 +48,9 @@ describe('site', () => {
   test('component page: playground changes markup and code', async () => {
     const { page, errors, close } = await open('/components/button');
     try {
+      // Props open from the toolbar, a dropdown that keeps the preview its whole width.
+      await page.click('#pg-props-btn');
+      await page.waitForFunction(() => document.getElementById('pg-props')!.matches(':popover-open'));
       await page.selectOption('#pg-variant', 'outline');
       await page.waitForTimeout(200);
       expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"');
@@ -191,7 +194,8 @@ describe('site', () => {
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       expect(errors).toEqual([]);
     } finally { await close(); }
-  });
+  // Seven theme changes, each played out: WebKit on a CI machine takes over a second just to start one.
+  }, 90_000);
 
   test('backdrop: light through a prism behind the hero and page headers; the pause button stops it on every page', async () => {
     const { page, errors, close } = await open('/');
@@ -431,12 +435,17 @@ describe('site', () => {
     try {
       // Desktop: the demo is part of the page, no frame.
       expect(await page.locator('.device-stage').count()).toBe(0);
-      expect(await page.locator('.layout-mode').isVisible()).toBe(false);
+      expect(await page.locator('.layout-mode').count()).toBe(0);
+      await page.click('#pg-props-btn');
       await page.selectOption('#pg-size', 'lg');
+      await page.keyboard.press('Escape');
       await page.locator('input[name=device][value=phone]').click();
       const frame = page.frameLocator('.device-stage iframe');
       await frame.locator('pm-dialog[size="lg"]').waitFor({ state: 'attached', timeout: 8000 });
-      expect(await page.locator('.layout-mode').isVisible()).toBe(true);
+      // A Tablet or Phone preview: its layout is a choice in Appearance.
+      await page.click('#appearance-btn');
+      expect(await page.locator('#appearance .layout-mode').isVisible()).toBe(true);
+      await page.keyboard.press('Escape');
       // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
       await page.locator('.toolbar input[name=mode][value=dark]').click();
       await page.waitForTimeout(300);
@@ -453,7 +462,9 @@ describe('site', () => {
       });
       expect(await sheet()).toEqual({ full: true, atBottom: true });
       // Responsive web: the same dialog is a centred box.
+      await page.click('#appearance-btn');
       await page.locator('input[name=mobile][value=web]').click();
+      await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
       expect(await frame.locator('html').getAttribute('mobile')).toBe('false');
       expect(await sheet()).toEqual({ full: false, atBottom: false });
@@ -533,7 +544,7 @@ describe('site', () => {
             groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
             heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .lead')!.textContent!.match(/\d+/)![0]),
             status: document.querySelector('search.gallery-filter + [role="status"]')!.textContent!.trim(),
-            empty: document.querySelector('main .none')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+            empty: document.querySelector('main .gallery-empty')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
           };
         });
         const start = await state();
@@ -560,7 +571,7 @@ describe('site', () => {
         const nothing = await state();
         expect(nothing.cards).toBe(0);
         expect(nothing.empty).toContain(`${none} matches “zzqx” in ${name}.`);
-        await page.locator('main .none button').click();
+        await page.locator('main .gallery-empty button').click();
         expect((await state()).cards).toBe(start.cards);
         expect(errors).toEqual([]);
         return { shape: start.shape, field: start.field, chip: start.chip };
@@ -570,6 +581,173 @@ describe('site', () => {
     const templates = await read('/examples', 'table', 'No template');
     expect(components).toEqual(templates);
     expect(components.shape).toEqual(['label.find', 'div.pm-cluster cats']);
+  }, 60000);
+
+  test('generator: the settings column fits the window at every scroll, and its colour fields are field-high', async () => {
+    const { page, errors, close } = await open('/generator');
+    try {
+      const box = () => page.evaluate(() => { const r = document.getElementById('gen-controls')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, header: document.querySelector('.site-header')!.getBoundingClientRect().bottom }; });
+      for (const y of [0, 300, 900]) {
+        await page.evaluate((y) => scrollTo(0, y), y);
+        await page.waitForTimeout(150);
+        const b = await box();
+        // Under the header and above the bottom edge: nothing of it is out of reach.
+        expect(b.top).toBeGreaterThanOrEqual(b.header);
+        expect(b.bottom).toBeLessThanOrEqual(1000);
+      }
+      await page.evaluate(() => { for (const d of document.querySelectorAll('#gen-controls details')) (d as HTMLDetailsElement).open = true; });
+      // A colour picker in the style controls is as high as its field (a page-wide class once made it a tall box).
+      const heights = await page.evaluate(() => [...document.querySelectorAll('#gen-controls pm-color-picker.color-field')].map((p) => Math.round(p.getBoundingClientRect().height - p.shadowRoot!.querySelector('.pm-field')!.getBoundingClientRect().height)));
+      expect(heights.length).toBeGreaterThan(0);
+      expect(heights.every((h) => Math.abs(h) <= 1)).toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('phone: a template\'s preview controls are one row, the rest in one Preview sheet', async () => {
+    const { page, errors, close } = await open('/examples/dashboard', true);
+    try {
+      // Nothing stacked above the preview: one button for the options, one for full screen.
+      expect(await page.locator('.toolbar.narrow').count()).toBe(1);
+      expect(await page.locator('.toolbar.narrow > .pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
+      const row = await page.locator('.toolbar.narrow').boundingBox();
+      expect(row!.height).toBeLessThan(56);
+      await page.locator('#appearance-btn').tap();
+      await page.waitForFunction(() => document.getElementById('appearance')!.matches(':popover-open'));
+      const sheet = page.locator('#appearance');
+      for (const name of ['Layout', 'State', 'Colour mode']) expect(await sheet.getByRole('radiogroup', { name }).isVisible()).toBe(true);
+      await sheet.getByRole('radiogroup', { name: 'Colour mode' }).getByText('Dark').tap();
+      await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.documentElement.dataset.mode === 'dark');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('component pages: On this page (a column when wide, a button and sheet on a phone); full screen keeps its controls', async () => {
+    const wide = await open('/components/button');
+    try {
+      const links = await wide.page.locator('.doc-toc .pm-nav-link').allInnerTexts();
+      expect(links).toContain('Variants');
+      expect(links).toContain('Attributes');
+      // Only the page's own sections, never the title of a sheet or a popover.
+      expect(links).not.toContain('Props');
+    } finally { await wide.close(); }
+    const phone = await open('/components/button', true);
+    try {
+      await phone.page.locator('pm-fab.doc-toc-btn').tap();
+      await phone.page.waitForFunction(() => document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      await phone.page.locator('#doc-toc-sheet .pm-nav-link', { hasText: 'Attributes' }).tap();
+      await phone.page.waitForFunction(() => !document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      expect(new URL(phone.page.url()).hash).toBe('#attributes');
+      expect(phone.errors).toEqual([]);
+    } finally { await phone.close(); }
+    // Full screen on its own: back to the docs, light or dark, and the props beside the demo.
+    const full = await open('/components/button/preview?full=1&p.variant=soft');
+    try {
+      expect(await full.page.locator('.fs-bar a', { hasText: 'Button' }).getAttribute('href')).toBe('/components/button?variant=soft');
+      expect(await full.page.locator('#fs-variant').inputValue()).toBe('soft');
+      await full.page.locator('#fs-variant').selectOption('outline');
+      await full.page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'outline');
+      expect(new URL(full.page.url()).searchParams.get('p.variant')).toBe('outline');
+      await full.page.locator('.fs-bar').getByText('Dark').click();
+      expect(await full.page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+      expect(full.errors).toEqual([]);
+    } finally { await full.close(); }
+    const fullPhone = await open('/components/button/preview?full=1', true);
+    try {
+      await fullPhone.page.locator('#fs-props-btn').tap();
+      await fullPhone.page.waitForFunction(() => document.getElementById('fs-props')!.matches(':popover-open'));
+      expect(await fullPhone.page.locator('#fs-props #fs-variant').isVisible()).toBe(true);
+    } finally { await fullPhone.close(); }
+  });
+
+  test('phone: the generator\'s settings sheet is closed until asked for, and nothing is drawn over the page', async () => {
+    const { page, errors, close } = await open('/generator', true);
+    try {
+      await page.waitForFunction(() => document.getElementById('gen-controls')?.hasAttribute('data-sheet'));
+      // Closed: hidden, though the panel is an accordion with a display of its own.
+      expect(await page.evaluate(() => { const c = document.getElementById('gen-controls')!; return [c.matches(':popover-open'), getComputedStyle(c).display]; })).toEqual([false, 'none']);
+      await page.locator('pm-fab.gen-open').tap();
+      await page.waitForFunction(() => document.getElementById('gen-controls')!.matches(':popover-open'));
+      await page.getByRole('button', { name: 'Done' }).tap();
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('gen-controls')!).display === 'none');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('phone: the generator never gets wider than the screen, whatever theme Randomize makes', async () => {
+    const { page, errors, close } = await open('/generator', true);
+    try {
+      const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(await wide()).toBe(0);
+      // History gets a count and each theme brings its own sizes: the action row stays one row inside the screen.
+      for (let i = 0; i < 6; i++) {
+        await page.getByRole('button', { name: /^Randomize$/ }).tap();
+        await page.waitForTimeout(400);
+        expect(await wide()).toBe(0);
+        const row = await page.locator('.gen-head > .pm-cluster').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right <= innerWidth, r.height < 80]; });
+        expect(row).toEqual([true, true]);
+      }
+      // The settings are behind the button at the bottom, not laid out over the preview.
+      expect(await page.locator('pm-fab.gen-open').isVisible()).toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('phone: search beside a filter sheet; playground props and appearance in sheets that leave the preview in sight; On this page', async () => {
+    const { page, errors, close } = await open('/components', true);
+    try {
+      // The categories are behind a filter button beside the search, not a wall of chips.
+      expect(await page.locator('search.gallery-filter .cats').count()).toBe(0);
+      await page.locator('.filter-btn').tap();
+      const sheet = page.locator('#gallery-cats');
+      await page.waitForFunction(() => document.getElementById('gallery-cats')!.matches(':popover-open'));
+      expect(await sheet.locator('[aria-current="true"]').innerText()).toContain('All');
+      await sheet.getByRole('button', { name: /^Forms/ }).tap();
+      await page.waitForFunction(() => !document.getElementById('gallery-cats')!.matches(':popover-open'));
+      expect(await page.locator('.chosen').innerText()).toContain('Forms');
+      expect(await page.locator('main section h2').first().innerText()).toContain('Forms');
+      await page.getByRole('button', { name: 'Show all components' }).tap();
+      expect(await page.locator('.chosen').count()).toBe(0);
+
+      // The playground: icon buttons; Props opens a sheet that leaves the preview above it in sight.
+      await page.goto(base + '/components/button');
+      await hydrated(page);
+      expect(await page.locator('.playground form.controls').isVisible()).toBe(false);
+      await page.locator('#pg-props-btn').tap();
+      await page.waitForFunction(() => document.getElementById('pg-props')!.matches(':popover-open'));
+      await page.waitForTimeout(600);
+      const seen = await page.evaluate(() => {
+        const stage = document.querySelector('[data-peek-target]')!.getBoundingClientRect();
+        const sheet = document.getElementById('pg-props')!.getBoundingClientRect();
+        const header = document.querySelector('.site-header')!.getBoundingClientRect();
+        return { stageTop: stage.top >= header.bottom - 1, visible: sheet.top - Math.max(stage.top, header.bottom) };
+      });
+      expect(seen.stageTop).toBe(true);
+      expect(seen.visible).toBeGreaterThan(120);
+      await page.locator('#pg-variant').selectOption('outline');
+      expect(await page.locator('#pg-props-btn .pm-badge').innerText()).toBe('1');
+      await page.keyboard.press('Escape');
+      await page.locator('#appearance-btn').tap();
+      await page.waitForFunction(() => document.getElementById('appearance')!.matches(':popover-open'));
+      expect(await page.locator('#appearance #tp-surface').isVisible()).toBe(true);
+      await page.keyboard.press('Escape');
+
+      // Docs: "On this page" has a button of its own, beside the docs menu, and a link closes its sheet.
+      await page.goto(base + '/docs/theming');
+      await hydrated(page);
+      const toc = page.getByRole('button', { name: 'On this page' });
+      const menu = page.getByRole('button', { name: 'Docs menu' });
+      const [a, b] = [await toc.boundingBox(), await menu.boundingBox()];
+      expect(a!.x + a!.width).toBeLessThan(b!.x);
+      await toc.tap();
+      await page.waitForFunction(() => document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      const link = page.locator('#doc-toc-sheet a').nth(1);
+      const hash = await link.getAttribute('href');
+      await link.tap();
+      await page.waitForFunction(() => !document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      expect(new URL(page.url()).hash).toBe(hash!);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
   }, 60000);
 
   test('light / dark / system switch sets the colour mode', async () => {
@@ -651,8 +829,9 @@ describe('theme generator', () => {
 
   test('randomize: icons, not emoji; one part at a time; history of the last 10 to restore or save, kept on reload', async () => {
     const { page, errors, close } = await open('/generator');
-    // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result.
-    const until = async <T,>(get: () => Promise<T>, ok: (v: T) => boolean) => { let v = await get(); for (let i = 0; i < 60 && !ok(v); i++) { await page.waitForTimeout(50); v = await get(); } return v; };
+    // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result
+    // (up to 10 s: a busy CI machine runs twelve transitions back to back below).
+    const until = async <T,>(get: () => Promise<T>, ok: (v: T) => boolean) => { let v = await get(); for (let i = 0; i < 200 && !ok(v); i++) { await page.waitForTimeout(50); v = await get(); } return v; };
     try {
       const rand = page.getByRole('button', { name: 'Randomize', exact: true });
       const histBtn = page.locator('.hist-btn');
@@ -682,7 +861,7 @@ describe('theme generator', () => {
       // Save one from the history into Saved in this browser.
       await histBtn.click();
       await page.locator('#gen-history').getByRole('button', { name: /^Save / }).first().click();
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-gen-saved') ?? '[]').length)).toBe(1);
+      expect(await until(() => page.evaluate(() => JSON.parse(localStorage.getItem('pm-gen-saved') ?? '[]').length as number), (v) => v === 1)).toBe(1);
       // At most 10, and kept after a reload.
       await page.keyboard.press('Escape');
       for (let i = 0; i < 12; i++) await rand.click();

@@ -9,7 +9,7 @@
     &:where([aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
-  :where(.pm-picker-count) { box-shadow: var(--pm-sf-line-raise); flex: none; padding: 0 var(--pm-space-1-5, 0.375rem); border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-picker-count) { box-shadow: var(--pm-sf-line-raise); flex: none; padding: 0 var(--pm-space-1-5, 0.375rem); border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
 
   /* ---------- Cascader: one column per level ---------- */
   :where(.pm-cascader-panel) {

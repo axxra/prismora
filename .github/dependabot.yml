@@ -23,6 +23,15 @@ updates:
     cooldown:
       default-days: 1
     open-pull-requests-limit: 10
+    # Majors held back until the tools that compile with them support them. Remove a rule when its blocker moves.
+    ignore:
+      # TypeScript 7: Angular 22's compiler requires typescript >=6.0 <6.1, and svelte-check and @sveltejs/package
+      # accept ^5 || ^6 only.
+      - dependency-name: typescript
+        versions: ['>=7']
+      # Solid 2: the stable vite-plugin-solid supports solid-js ^1.7.2 only (its Solid 2 support is still a beta).
+      - dependency-name: solid-js
+        versions: ['>=2']
     groups:
       # The frameworks, their build tools and TypeScript: majors of one often need majors of the others.
       frameworks:

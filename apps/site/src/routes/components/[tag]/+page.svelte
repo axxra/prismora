@@ -8,6 +8,12 @@
   import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
   import PreviewFrame from '#lib/components/PreviewFrame.svelte';
   import DeviceFrame from '#lib/components/DeviceFrame.svelte';
+  import PanelSheet from '#lib/components/PanelSheet.svelte';
+  import PageToc from '#lib/components/PageToc.svelte';
+  import PropControls from '#lib/components/PropControls.svelte';
+  import { chrome } from '#lib/chrome.svelte.ts';
+  import { icon } from '@prismora/icons';
+  import { sliders } from '#lib/site-icons.ts';
   import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '#lib/preview.ts';
   import { useSiteSurface } from '#lib/site-surface.svelte.ts';
 
@@ -71,7 +77,7 @@
   const changedValues = $derived(Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k])));
   const markup = $derived(applyAttrs(entry.demo, api.tag, changedValues));
   const slug = $derived(api.tag.replace(/^pm-/, ''));
-  const fullScreen = $derived(`/components/${slug}/preview?${new URLSearchParams([...(Object.entries({ ...options, surface: options.surface || site.current }).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues)])}`);
+  const fullScreen = $derived(`/components/${slug}/preview?${new URLSearchParams([...(Object.entries({ ...options, surface: options.surface || site.current }).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues), ['full', '1']])}`);
   /** Short summary as the intro; the details get their own section below the demo. */
   const doc = $derived(splitDoc(api.description));
   let fw = $state<Framework>('html');
@@ -80,6 +86,7 @@
   const examples = $derived(autoExamples(entry.demo, api));
   /** The templates that use the component (+page.server.ts: looking here meant loading every template). */
   const usedIn = $derived(data.usedIn ?? []);
+  const changedCount = $derived(Object.keys({ ...start, ...values }).filter((k) => values[k] !== start[k]).length);
   const changedProps = $derived(Object.keys(values).some((k) => values[k] !== start[k]) || Object.keys(start).some((k) => !(k in values)));
   const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
 </script>
@@ -87,7 +94,7 @@
 
 <div class="pm-container doc-shell">
   <ComponentNav current={currentTag} />
-  <article class="prose" style="max-inline-size: 60rem">
+  <article class="prose component-doc" style="max-inline-size: 60rem">
     <div class="pm-cluster">
       <span class="eyebrow">{entry.category}</span>
       {#if api.formAssociated}<span class="pm-badge" data-tone="info" data-size="md">Form-associated</span>{/if}
@@ -95,17 +102,25 @@
     <h1>{pascalName(api.tag)} <code class="pm-text-lg pm-muted">&lt;{api.tag}&gt;</code></h1>
     <p class="lead">{@html inlineMd(doc.summary)}</p>
 
-    <PreviewToolbar bind:device bind:options bind:picked={modePicked} defaults={DEFAULTS} {fullScreen} layoutOnNarrow={false} />
+    <PreviewToolbar bind:device bind:options bind:picked={modePicked} defaults={DEFAULTS} {fullScreen} layoutOnNarrow={false}>
+      {#snippet actions()}
+        {#if controls.length}
+          <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="pg-props" id="pg-props-btn">
+            {@html icon(sliders)}<span class="btn-label">Props</span>{#if changedCount}<span class="pm-badge" data-variant="solid" data-size="md">{changedCount}</span>{/if}
+          </button>
+        {/if}
+      {/snippet}
+    </PreviewToolbar>
     <section class="playground" aria-label="Live playground">
       {#if device === 'desktop'}
-        <div class="demo-box stage" data-theme={options.theme} data-surface={options.surface || undefined}
+        <div class="demo-box stage" data-peek-target data-theme={options.theme} data-surface={options.surface || undefined}
           data-radius={options.radius || undefined} data-density={options.density || undefined} data-mode={stageMode}>
           {#key markup}
             <div class="pm-cluster demo-content">{@html markup}</div>
           {/key}
         </div>
       {:else}
-        <div class="device-stage">
+        <div class="device-stage" data-peek-target>
           {#key api.tag}
             <DeviceFrame {device} mode={options.mode} theme={options.theme}>
               <PreviewFrame src="/components/{slug}/preview" title="{pascalName(api.tag)} on a {device}" {options} values={changedValues} />
@@ -113,37 +128,23 @@
           {/key}
         </div>
       {/if}
-      <form class="controls" onsubmit={(e) => e.preventDefault()}>
-          {#if controls.length}<p class="pm-text-xs pm-muted props-h">Props
-            <button type="button" id="pg-reset" class="pm-button" data-variant="ghost" data-size="sm" disabled={!changedProps} onclick={() => (values = initial())}>Reset</button></p>{/if}
-          {#each controls as a}
-            {#if a.type === 'enum' || entry.choices?.[a.name]}
-              <div class="pm-field">
-                <label for="pg-{a.name}">{a.name}</label>
-                <select id="pg-{a.name}" class="pm-select" data-size="sm"
-                  value={(values[a.name] as string) ?? ''}
-                  onchange={(e) => (values = { ...values, [a.name]: e.currentTarget.value })}>
-                  <option value="">{a.type === 'enum' ? 'default' : 'none'}</option>
-                  {#each optionsOf(a) as v}<option value={v}>{v}</option>{/each}
-                </select>
-              </div>
-            {:else if a.type === 'number'}
-              <div class="pm-field">
-                <label for="pg-{a.name}">{a.name}</label>
-                <input id="pg-{a.name}" class="pm-input" data-size="sm" type="number" min="0" placeholder={a.default ?? 'default'}
-                  value={(values[a.name] as string) ?? ''}
-                  oninput={(e) => (values = { ...values, [a.name]: e.currentTarget.value })} />
-              </div>
-            {:else}
-              <label class="pm-check-label">
-                <input id="pg-{a.name}" type="checkbox" class="pm-checkbox" checked={!!values[a.name]}
-                  onchange={(e) => (values = { ...values, [a.name]: e.currentTarget.checked })} />
-                {a.name}
-              </label>
-            {/if}
-          {/each}
-          {#if !controls.length}<p class="pm-text-xs pm-muted props-h">This component has no props to try here.</p>{/if}
-      </form>
+      {#snippet resetProps()}
+        <button type="button" id="pg-reset" class="pm-button" data-variant="ghost" data-size="sm" disabled={!changedProps} onclick={() => (values = initial())}>Reset</button>
+      {/snippet}
+      <!-- The preview keeps the whole width (a data table, a scheduler need it). Props open from the toolbar: a
+           dropdown under the button on a wide screen, a sheet that leaves the preview in sight on a phone. -->
+      {#if controls.length && chrome.sidebar}
+        <pm-popover id="pg-props" class="props-pop" aria-label="Props">
+          <header><div class="pm-cluster"><strong>Props</strong><span class="pm-spacer"></span>{@render resetProps()}</div></header>
+          <form class="controls pm-popover-body" onsubmit={(e) => e.preventDefault()}>
+            <PropControls {controls} {entry} bind:values />
+          </form>
+        </pm-popover>
+      {:else if controls.length}
+        <PanelSheet id="pg-props" title="Props" sheet peek actions={resetProps}>
+          <form class="controls" onsubmit={(e) => e.preventDefault()}><PropControls {controls} {entry} bind:values /></form>
+        </PanelSheet>
+      {/if}
     </section>
     {#if device !== 'desktop'}
       <p class="pm-text-xs pm-muted device-hint">
@@ -181,6 +182,7 @@
       </p>
     {/if}
   </article>
+  <PageToc scan=".component-doc" key={api.tag} />
 </div>
 
 <style>
@@ -188,13 +190,13 @@
   .ex { display: grid; gap: var(--pm-space-2); margin: 0; min-inline-size: 0; justify-items: start; }
   .ex-demo { inline-size: 100%; min-inline-size: 0; }
   .ex figcaption { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-  .props-h { display: flex; align-items: center; justify-content: space-between; }
   .used-in a { text-decoration: none; }
   .desc { display: grid; gap: var(--pm-space-3); }
   .desc :global(p) { margin: 0; }
   .desc :global(ul) { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--pm-space-2); }
 
-  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: var(--pm-space-4); margin-block-start: var(--pm-space-3); }
+  .playground { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); margin-block-start: var(--pm-space-3); }
+  .props-pop { inline-size: 18rem; }
   /* The Tablet and Phone previews: a quiet dotted backdrop with the device in the middle. */
   .device-stage {
     display: grid; place-items: center; overflow: hidden; block-size: clamp(26rem, 100dvh - 22rem, 48rem);
@@ -203,9 +205,7 @@
     background-size: 20px 20px;
   }
   .device-hint { margin: 0; }
-  @media (width < 50rem) { .playground { grid-template-columns: minmax(0, 1fr); } }
   .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
   /* The stage paints the page of the surface chosen for it (what shows through glass, the tone neumorphic is made of). */
-  .props-h { margin: 0; }
   .controls { display: grid; gap: var(--pm-space-3); align-content: start; }
 </style>

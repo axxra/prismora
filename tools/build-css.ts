@@ -46,7 +46,7 @@ export const ORDER = [
   'command', 'data-table',
   'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'range-slider', 'sortable',
   'sheet', 'indicator', 'pull-refresh',
-  'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor',
+  'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor', 'block-editor',
   'chat', 'helpers', 'app', 'app-bar',
   'marquee', 'compare', 'typewriter', 'status', 'collapsible', 'fab',
   'phone-input', 'cookie-consent', 'kanban', 'site', 'ai-response',
@@ -60,7 +60,7 @@ const componentFiles = ORDER.map((n) => `${n}.css`);
  * dist/components/<name>.css and as the element's stylesheet module, and left out of prismora.css and core.css:
  * a page that loads the element gets them from it, and a page that does not has no use for them.
  */
-export const ELEMENT_ONLY = new Set(['marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response']);
+export const ELEMENT_ONLY = new Set(['marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor']);
 const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n)).map((n) => read(`components/${n}.css`));
 for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'components', f));
 for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${read(`components/${f}`)}`);

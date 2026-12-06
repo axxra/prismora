@@ -18,6 +18,9 @@ import { RemoteRequest, buildUrl, fetchJson, pick, type Loader } from '../remote
 import { DATA_TABLE_STRINGS, fillString, type DataTableStrings } from '../data-table/strings';
 import type { DataTableColumn, DataTableItem as Item, DataTableQuery, DataTableResult, DataTableState } from '../data-table/types';
 import './pagination';
+import { ListPicker, type ListPickerConfig } from '../list-picker';
+import listboxCss from '../styles/listbox';
+import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
 
 export type { Row, SortState, SortDirection } from '../table-core';
@@ -94,7 +97,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   #outerScroll = new OuterScrollController(this);
   static override componentName = 'data-table';
-  static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
+  static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = {
@@ -658,13 +661,24 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!c || !r || !c.editable) return false;
     return typeof c.editable === 'function' ? c.editable(r) : true;
   }
+  #editOptions() {
+    const c = this.columns.find((x) => x.key === this.#editing?.col);
+    return c ? this.#optionsOf((c.options ?? ['true', 'false']) as (string | { value: string; label: string })[]) : [];
+  }
+  #editValue() {
+    const ed = this.#editing;
+    const c = this.columns.find((x) => x.key === ed?.col);
+    const r = ed && this.rows.find((x) => this.#key(x) === ed.key);
+    return c && r ? String(r[c.key] ?? '') : '';
+  }
   async #startEdit(key: string, col: string) {
     this.#editing = { key, col };
     this.requestUpdate();
     await this.updateComplete;
-    const ed = this.renderRoot.querySelector<HTMLInputElement | HTMLSelectElement>('.pm-dt-editor');
+    const ed = this.renderRoot.querySelector<HTMLInputElement | HTMLButtonElement>('.pm-dt-editor');
     ed?.focus();
     if (ed instanceof HTMLInputElement) ed.select();
+    else if (ed) this.#pickers.get('edit')?.show(ed);
   }
   /** Saves (or with `null` cancels) the cell being edited. `refocus`: Enter and Escape put focus back on the cell; a
    * blur does not (the person went somewhere else, and pulling focus and scroll back would undo that). */
@@ -799,15 +813,47 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     return { style: '', edge: false };
   }
 
+  /** Cards only: whether the sort and filter controls are shown (a button in the toolbar opens them). */
+  #toolsOpen = false;
+
+  /** Prismora's own lists for the table's choices (filters, rows per page, the cell editor), one per control. */
+  #pickers = new Map<string, ListPicker>();
+  #listFor(id: string, cfg: ListPickerConfig): ListPicker {
+    let p = this.#pickers.get(id);
+    if (!p) { p = new ListPicker(this, { ...cfg }); this.#pickers.set(id, p); }
+    return p;
+  }
+  /** A select-like button that opens its picker. */
+  #choice(p: ListPicker, cls: string, label: string, text: string) {
+    const a = p.triggerAttrs();
+    return html`<button type="button" class="pm-dt-input pm-dt-select ${cls}" role="combobox" aria-haspopup="listbox" aria-label=${label}
+      aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
+      @click=${(e: Event) => p.toggle(e.currentTarget as HTMLElement)}
+      @keydown=${(e: KeyboardEvent) => { e.stopPropagation(); p.onKey(e, e.currentTarget as HTMLElement); }}><span class="pm-dt-select-text">${text}</span></button>${p.render()}`;
+  }
+  #optionsOf(list: (string | { value: string; label: string })[]) {
+    return list.map((o) => (typeof o === 'string' ? { value: o, label: o } : { value: o.value, label: o.label }));
+  }
+
+  /** The choices of a select filter: the column's options, or the values in the rows (at most 200), after "All". */
+  #filterOptions(key: string) {
+    const c = this.columns.find((x) => x.key === key);
+    if (!c) return [];
+    const opts = c.options ?? [...new Set(this.rows.map((r) => r[key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.locale)).slice(0, 200);
+    return [{ value: '', label: this.#t('all') }, ...this.#optionsOf(opts as (string | { value: string; label: string })[])];
+  }
+
   #filterControl(c: DataTableColumn<R>) {
     const label = this.#t('filter', { label: c.label });
     const v = this.filters[c.key] ?? '';
     if (c.filter === 'select') {
-      const opts = c.options ?? [...new Set(this.rows.map((r) => r[c.key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.locale)).slice(0, 200);
-      return html`<select class="pm-dt-input" aria-label=${label} .value=${v} @change=${(e: Event) => this.#setFilter(c.key, (e.target as HTMLSelectElement).value)}>
-        <option value="">${this.#t('all')}</option>
-        ${opts.map((o) => { const [val, text] = typeof o === 'string' ? [o, o] : [o.value, o.label]; return html`<option value=${val} ?selected=${val === v}>${text}</option>`; })}
-      </select>`;
+      const key = c.key;
+      const p = this.#listFor(`filter:${key}`, {
+        options: () => this.#filterOptions(key), value: () => this.filters[key] ?? '', choose: (x) => this.#setFilter(key, x),
+        label: () => this.#t('filter', { label: this.columns.find((x) => x.key === key)?.label ?? key }),
+        searchable: () => this.#filterOptions(key).length > 12,
+      });
+      return this.#choice(p, '', label, this.#filterOptions(key).find((o) => o.value === v)?.label ?? v);
     }
     return html`<input class="pm-dt-input" type="search" aria-label=${label} placeholder=${c.filter === 'number' || isNumeric(c) ? '>, <, a..b' : '…'}
       inputmode=${c.filter === 'number' || isNumeric(c) ? 'text' : nothing} .value=${v} @input=${(e: Event) => this.#setFilter(c.key, (e.target as HTMLInputElement).value)} />`;
@@ -956,9 +1002,16 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     };
     const blur = (e: FocusEvent) => this.#commit((e.target as HTMLInputElement).value, false);
     if (c.options || c.type === 'boolean') {
-      const opts = c.options ?? ['true', 'false'];
-      return html`<select class="pm-dt-input pm-dt-editor" aria-label=${c.label} @keydown=${keydown} @blur=${blur}>
-        ${opts.map((o) => { const [val, text] = typeof o === 'string' ? [o, o] : [o.value, o.label]; return html`<option value=${val} ?selected=${String(v) === val}>${text}</option>`; })}</select>`;
+      // A list that opens with the editor: a choice saves it, Escape or leaving cancels.
+      const p = this.#listFor('edit', {
+        options: () => this.#editOptions(),
+        value: () => this.#editValue(),
+        choose: (x) => this.#commit(x),
+        label: () => this.columns.find((x) => x.key === this.#editing?.col)?.label ?? '',
+        closed: (chosen) => { if (!chosen) this.#commit(null); },
+      });
+      const text = this.#editOptions().find((o) => o.value === String(v ?? ''))?.label ?? String(v ?? '');
+      return this.#choice(p, 'pm-dt-editor', c.label, text);
     }
     const type = isNumeric(c) ? 'number' : c.type === 'date' ? 'date' : 'text';
     const val = c.type === 'date' && v ? new Date(v as string).toISOString().slice(0, 10) : String(v ?? '');
@@ -1032,12 +1085,15 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     };
     const leafRow = () => html`<tr>${grouped ? nothing : util.map((k) => utilHead(k, 1))}${cols.filter((c) => !grouped || c.group).map((c) => this.#headerCell(c, 1))}</tr>`;
 
-    const toolbar = this.searchable || this.columnPicker || this.exportable || this.querySelector('[slot="toolbar"]') || this.selected.size > 0;
+    // A narrow table (cards) keeps its sort and filters behind one button, so the rows come first.
+    const tools = hasFilters || cols.some((c) => c.sortable);
+    const active = Object.values(this.filters).filter((v) => v !== '' && v != null).length + this.sorts.length;
+    const toolbar = this.searchable || this.columnPicker || this.exportable || tools || this.querySelector('[slot="toolbar"]') || this.selected.size > 0;
     let aria = headRows + (hasFilters ? 1 : 0) + 1 + start;
     let rowIdx = 0;
 
-    return html`<div class="pm-data-table pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'}>
-      ${toolbar ? html`<div class="pm-data-table-bar" part="toolbar">
+    return html`<div class="pm-data-table pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'} ?data-tools-open=${this.#toolsOpen}>
+      ${toolbar ? html`<div class="pm-data-table-bar" part="toolbar" ?data-actions=${!!this.querySelector('[slot="toolbar"]')}>
         <div class="pm-dt-bar-start">
           ${this.searchable ? html`<label class="pm-dt-search">${ICON.search}<input class="pm-dt-input" type="search" placeholder=${this.#t('search')} aria-label=${this.#t('search')}
             .value=${this.filter ?? ''} @input=${(e: Event) => this.#setFilter(null, (e.target as HTMLInputElement).value)} /></label>` : nothing}
@@ -1047,8 +1103,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           ${this.selected.size ? html`<span class="count" aria-live="polite">${this.#t('selected', { n: this.selected.size })}</span>
             ${this.selection !== 'single' && allOn && !this.manual && matching > this.selected.size ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
             <button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.clearSelection()}>${this.#t('clearSelection')}</button>` : nothing}
-          ${this.columnPicker ? html`<button type="button" class="pm-dt-btn" popovertarget="col-picker">${ICON.columns}<span>${this.#t('columns')}</span></button>` : nothing}
-          ${this.exportable ? html`<button type="button" class="pm-dt-btn" @click=${() => this.exportCsv(undefined, { selectedOnly: this.selected.size > 0 })}>${ICON.download}<span>${this.#t('exportCsv')}</span></button>` : nothing}
+          ${tools ? html`<button type="button" class="pm-dt-btn pm-dt-tools" aria-expanded=${this.#toolsOpen ? 'true' : 'false'} aria-controls="pm-dt-head"
+            title=${this.#t('sortFilter')} @click=${() => { this.#toolsOpen = !this.#toolsOpen; this.requestUpdate(); }}>${ICON.filter}<span class="pm-dt-btn-label">${this.#t('sortFilter')}</span>${active ? html`<span class="pm-dt-count">${active}</span>` : nothing}</button>` : nothing}
+          ${this.columnPicker ? html`<button type="button" class="pm-dt-btn" popovertarget="col-picker" title=${this.#t('columns')}>${ICON.columns}<span class="pm-dt-btn-label">${this.#t('columns')}</span></button>` : nothing}
+          ${this.exportable ? html`<button type="button" class="pm-dt-btn" title=${this.#t('exportCsv')} @click=${() => this.exportCsv(undefined, { selectedOnly: this.selected.size > 0 })}>${ICON.download}<span class="pm-dt-btn-label">${this.#t('exportCsv')}</span></button>` : nothing}
         </div>
       </div>` : nothing}
       ${this.#busy && pageRows.length ? html`<div class="pm-dt-progress" role="progressbar" aria-label="Loading"></div>` : nothing}
@@ -1062,11 +1120,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           style=${tableStyle || nothing} @keydown=${this.#onGridKey}>
           ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
           ${fixed ? html`<colgroup>${[...util, ...cols.map((c) => c.key)].map((k) => html`<col style=${`inline-size:${widthOf(k)}px`} />`)}</colgroup>` : nothing}
-          <thead>
+          <thead id="pm-dt-head">
             ${grouped ? groupRow() : nothing}
             ${leafRow()}
             ${hasFilters ? html`<tr class="pm-dt-filters">${util.map((k) => { const p = this.#pinAttrs(k); return html`<td data-pin=${p.pin ?? nothing} style=${p.style || nothing}></td>`; })}
-              ${cols.map((c) => { const p = this.#pinAttrs(c.key); return html`<td data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing}>${c.filter ? this.#filterControl(c) : nothing}</td>`; })}</tr>` : nothing}
+              ${cols.map((c) => { const p = this.#pinAttrs(c.key); return html`<td data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} data-label=${c.filter ? c.label : nothing}>${c.filter ? this.#filterControl(c) : nothing}</td>`; })}</tr>` : nothing}
           </thead>
           ${pinned.length ? html`<tbody class="pm-dt-pinned">${pinned.map((r) => this.#row(r, -1, -1, cols, new Map(), keys, { pinned: true, aria: aria++ }))}</tbody>` : nothing}
           <tbody>
@@ -1097,8 +1155,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       ${this.pageSize && (totalItems > this.pageSize || this.pageSizes?.length) ? html`<div class="pm-data-table-bar" part="footer">
         <span class="count" aria-live="polite">${this.#t('range', { from: totalItems ? start + 1 : 0, to: Math.min(start + this.pageSize, totalItems), total: totalItems })}</span>
         <div class="pm-dt-bar-end">
-          ${this.pageSizes?.length ? html`<select class="pm-dt-input pm-dt-pagesize" aria-label="Rows per page" @change=${(e: Event) => { this.pageSize = Number((e.target as HTMLSelectElement).value); this.page = 1; this.emit('pm-page', { page: 1, pageSize: this.pageSize }); this.#changed(); }}>
-            ${this.pageSizes.map((n) => html`<option value=${n} ?selected=${n === this.pageSize}>${n} / page</option>`)}</select>` : nothing}
+          ${this.pageSizes?.length ? this.#choice(this.#listFor('page-size', {
+            options: () => (this.pageSizes ?? []).map((n) => ({ value: String(n), label: `${n} / page` })),
+            value: () => String(this.pageSize ?? ''),
+            choose: (x) => { this.pageSize = Number(x); this.page = 1; this.emit('pm-page', { page: 1, pageSize: this.pageSize }); this.#changed(); },
+            label: () => 'Rows per page',
+          }), 'pm-dt-pagesize', 'Rows per page', `${this.pageSize} / page`) : nothing}
           ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${this.#pageCount} label=${this.#t('pages', { label: this.label ?? 'Table' })}
             @pm-change=${(e: CustomEvent<{ page: number }>) => { e.stopPropagation(); this.#goTo(e.detail.page); }}></pm-pagination>` : nothing}
         </div>

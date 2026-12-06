@@ -24,7 +24,6 @@
     padding-inline-start: var(--pm-space-1);
     border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
   }
-  :where(.pm-nav-group[data-labelled]) :where(.pm-nav-link[aria-current="page"])::before { inset-inline-start: calc(0px - var(--pm-space-1) - var(--pm-border-width, 1px) - 1px); }
   /* One column that never grows past the nav: a long label shortens (or wraps, nested) instead of widening it. */
   :where(.pm-nav-item) { display: grid; grid-template-columns: minmax(0, 1fr); }
   :where(.pm-nav-link) {
@@ -46,12 +45,14 @@
     text-decoration: none;
     cursor: pointer;
     position: relative;
-    &:hover:not([aria-disabled="true"], :disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
     &[aria-current="page"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); }
     /* The current place inside a page (a section, a release, a step) is marked the same way. */
     &[aria-current]:not([aria-current="false"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); }
-    &[aria-current]:not([aria-current="false"])::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
-    &[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
+    &[aria-current]:not([aria-current="false"]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
+    /* The marker beside the current item. No weight of its own (:where), so a layout below (labelled group, top bar)
+       places it by source order: a heavier selector here once kept its size in the top bar, a 3 px dot in the corner. */
+    &:where([aria-current]:not([aria-current="false"]))::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
     &[data-has-current] { color: var(--pm-color-fg); }
     &:is([aria-disabled="true"], :disabled) { opacity: 0.5; cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
@@ -94,9 +95,11 @@
     & :where(.pm-nav-label) { white-space: normal; overflow-wrap: anywhere; }
     & :where(.pm-nav-link[aria-current]:not([aria-current="false"]))::before { inset-inline-start: calc(0px - var(--pm-space-1) - var(--pm-border-width, 1px) - 1px); }
   }
+  :where(.pm-nav-group[data-labelled]) :where(.pm-nav-link[aria-current]:not([aria-current="false"]))::before { inset-inline-start: calc(0px - var(--pm-space-1) - var(--pm-border-width, 1px) - 1px); }
   /* Only the deepest current item is filled: a parent that holds it keeps the accent text, without the fill. */
   :where(.pm-nav-item:has(> .pm-nav-children :is([aria-current]:not([aria-current="false"])))) > .pm-nav-link[aria-current]:not([aria-current="false"]) {
     background: none; box-shadow: none;
+    &:not(:focus-visible) { outline-color: transparent; }
     &::before { display: none; }
   }
   :where(.pm-nav-children[hidden]) { display: none; }
@@ -144,10 +147,17 @@
     font-weight: var(--pm-font-weight-medium);
     text-align: center;
     &::before { display: none; }
+    /* The tab answers with its own press (below), not the browser's grey flash. */
+    -webkit-tap-highlight-color: transparent;
     /* The current tab is marked by its tinted icon alone: no pressed cell around it. */
     &[aria-current] { background: none; box-shadow: none; color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    &:hover:not([aria-disabled="true"], :disabled) { background: none; box-shadow: none; }
-    &:hover:not([aria-current], [aria-disabled="true"], :disabled) :where(.pm-nav-icon) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    /* Here the icon is what is marked, so the link draws no line of its own. */
+    &[aria-current]:not([aria-current="false"]):not(:focus-visible) { outline-color: transparent; }
+    @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: none; box-shadow: none; } }
+    /* Only where a pointer really hovers: on a touch screen the last tab tapped would keep the fill. */
+    @media (hover: hover) {
+      @media (hover: hover) { &:hover:not([aria-current], [aria-disabled="true"], :disabled) :where(.pm-nav-icon) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+    }
     &:focus-visible { outline-offset: -1px; border-radius: var(--pm-radius-xl); }
     & :where(.pm-nav-icon) {
       position: relative;
@@ -159,7 +169,8 @@
     }
     /* A press sinks the icon a little, as a native tab does. */
     &:active :where(.pm-nav-icon) { @media (prefers-reduced-motion: no-preference) { scale: 0.92; } }
-    &[aria-current] :where(.pm-nav-icon) { background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-line-press); }
+    /* Current is a highlight (the accent tint), not a pressed key: a press is what a tap looks like. */
+    &[aria-current] :where(.pm-nav-icon) { background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text); }
     @media (forced-colors: active) { &[aria-current] :where(.pm-nav-icon) { outline: 2px solid Highlight; } }
     & :where(.pm-nav-label) { flex: none; inline-size: 100%; }
     & :where(.pm-nav-end) { position: absolute; inset-block-start: 0.125rem; inset-inline-start: calc(50% + 0.5rem); font-size: 0.625rem; }
@@ -171,7 +182,7 @@
     inline-size: auto;
     padding-inline: var(--pm-space-3);
     white-space: nowrap;
-    &[aria-current]::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: 2px; }
+    &:where([aria-current]:not([aria-current="false"]))::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: 2px; }
     & :where(.pm-nav-label) { flex: none; }
     & :where(.pm-nav-chevron) { rotate: 90deg; }
   }

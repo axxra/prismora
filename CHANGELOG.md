@@ -12,6 +12,10 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   Their configuration moved from `svelte.config.js` into `vite.config.ts` and `$lib` became `#lib`, as SvelteKit 3 asks.
 - Dependabot proposes every update daily, majors included, grouped so that a framework and its build tools arrive
   together; Lit is no longer left out.
+- Vue 3.5.47, Svelte 5.60.2, `lucide-static` 1.88.0 and `simple-icons` 16.40.0. TypeScript 7 and Solid 2 are held
+  back in `.github/dependabot.yml`, each with the reason: Angular 22's compiler requires TypeScript `>=6.0 <6.1`,
+  `svelte-check` and `@sveltejs/package` accept TypeScript 5 and 6 only, and the stable `vite-plugin-solid` supports
+  Solid 1 only.
 
 ### Framework versions
 - Supported versions are listed in `frameworks.json` and on [/docs/frameworks](https://prismora.design/docs/frameworks#supported-versions):
@@ -31,6 +35,47 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - `@prismora/angular` is compiled with Angular 22; Angular 20.0 and 21 apps link it (tested daily).
 
 ### Surfaces
+
+- **Outline draws every soft piece by its line.** On the outline surface fills are not how a piece is seen, yet a
+  soft button, a badge, an avatar, a chat bubble, a count, a stat's change, an empty state's or a result's icon, the
+  current nav item, a selected list or tree row and a kanban lane kept only their tint. A new surface token,
+  `--pm-sf-soft-line` (`100%` on outline, `0%` elsewhere), draws each in its own tone's border colour; nothing changes
+  on the other surfaces.
+- **Glass in light mode reads like glass in dark mode.** Measured against the pixels behind every text run in every
+  component, light glass failed WCAG AA in 52 places. Wells, table heads and quiet fills were a veil of the text
+  colour, which lifts as frost in dark mode but turned a muddy grey in light mode; they are now white frost, lighter
+  than what they sit on in both modes. Muted text on glass is mixed from the theme's text and canvas colours, a step
+  darker, so it keeps 4.5:1 over the tint. The page behind light glass stays pale enough for every tone's text (its
+  glows were measured down to 23/19/15%); the panes keep their white, rim and shadow. Dark mode keeps its colour.
+- **Solid buttons keep 4.5:1 on glass and gradient.** The sheen across a solid fill lightened the accent under white
+  text to 4.2:1; it is half as strong.
+- **Pin input: `separator-text`.** The mark between the groups `separator` makes was always `–`; it is now yours to
+  set (`/`, `·`, a space), and empty leaves a gap with no mark. Its part is `separator`.
+- **Number input steps press in.** Inside a field (pressed in on neumorphic) a step rose on hover, the wrong way round;
+  hover now only lights it and a press sinks it.
+- **Avatar stack on neumorphic** rises along the circles' outline (a drop-shadow filter), not as a pill behind them
+  that showed straight edges between the avatars.
+- **Data table on a narrow screen: the rows come first.** The toolbar is one line: the search, then icon buttons
+  (sort and filter, columns, export; each named for screen readers and in a tooltip), with your own toolbar content
+  under it. Sort and filters open from their button (a badge counts those in use) as a grid of fields labelled with
+  their column. A pinned row is a card like the others, with its checkbox in it; a merged cell paints no fill over
+  its card. New string: `sortFilter`.
+- **Light glass has an edge.** Its rim was white, invisible on a white pane over a pale page, so nothing had a crisp
+  boundary. In light mode it is now a fine hairline of the text colour (16%, times `glass.edge`); the white highlight
+  along the top stays. Dark mode keeps its light rim.
+- **Neumorphic quiet fills go towards the light.** `sf-subtle` (a table head, a drop zone) darkened an already darker
+  page and took green and blue accent text under 4.5:1; like every fill under text on neumorphic, it is now lighter.
+- **Avatar initials** take a step towards the text colour, so they stay readable on a fill inside another fill (an
+  avatar in a tag or a button).
+- **A theme fixed to one scheme keeps it.** `scheme: 'dark'` (or `'light'`) now wins over a `data-mode` on the same
+  element whatever order the stylesheets load in; a dark-only theme opened in light mode drew light-mode fills under
+  its light text.
+- **A tag's remove button is drawn at full strength** (it was faded to 75%, under 3.5:1 on soft tags).
+- **Segmented meter on outline.** The steps still to go (password strength) were near invisible on outline; they now
+  take a light line-colour fill, as the plain meter's track has its ring.
+- **Marquee keeps its items' shadows.** The marquee clips what scrolls past, which cut the raised shadow of pieces on
+  neumorphic at the top and bottom. It now has room across the run (`--pm-marquee-room`, default `--pm-space-4`)
+  that is given back with a negative margin, so the items do not move.
 
 #### Fixed
 - Neumorphic is easier to read. Light mode had shadows too faint to show a raised piece: the shade is stronger
@@ -208,6 +253,44 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   had it.
 
 ### Site
+
+- **Theme generator on a phone.** After Randomize the action row (with History's count and the new theme's sizes) grew
+  past the screen and pulled the whole page sideways. On a phone it is now a grid: Randomize takes the room left,
+  History and Share are icons, Export keeps its size, and the page's column can never grow past the screen. The
+  settings sheet's header is pinned over the grab handle's band (`--pm-sheet-top`, new on sheets), so the settings
+  scroll under it, not above it.
+- **The site's CSS keeps `light-dark()`.** Its build targeted browsers older than Prismora supports, so the minifier
+  rewrote `light-dark()` into variables only the site's own stylesheet switched; the theme's scheme (set in the
+  theme's CSS) did not reach them. The target is now the supported browsers (Chrome 123, Firefox 128, Safari 17.5).
+- **Component pages: Props in the toolbar.** The props open from a button beside Appearance, a dropdown on a wide
+  screen (a sheet on a phone), so the preview keeps the column's whole width. The toolbar is one row: the device and
+  colour-mode switches are icons (named for screen readers and in a tooltip), a Tablet or Phone preview's layout
+  (native app or responsive web) is chosen in Appearance, and Full screen goes to its icon when room runs out.
+- **Display settings, Fine-tune.** The title no longer breaks into "Fine-/tune" beside its description; each control is
+  label, value and reset on one line with the slider under it, and the reset is an icon button shown once a value
+  is changed.
+
+- The site uses Prismora's own pieces where it had drawn its own: the galleries' "nothing matches" is the empty state,
+  the generator's image drop is the file-upload drop zone and its named themes are cards, the AI responses demo is a
+  card with a chat message, the contrast report and the dashboard preview use the table and its frame, and the
+  typography pages use cards. Demo labels on docs pages are their own size again (a page-wide heading rule outweighed
+  them).
+- While the next page loads, the tab bar and the sidebars mark the page being opened at once, instead of keeping the
+  old one until it arrives. Past 120 ms a progress bar runs along the top; past 450 ms a veil settles over the content
+  with the Prismora prism, light passing through its faces in turn (the prism stays still with reduced motion).
+- Component pages have "On this page" like the docs: a column beside the page on a wide screen, a button and a sheet
+  narrower. Full screen keeps the controls: back to the docs, light or dark, and the props beside the demo (a sheet on
+  a phone); its address follows them, to share.
+- On a phone, a template's or a component's preview controls are one row (Preview, Props, Full screen): layout,
+  state, colour mode and appearance are together in one sheet that keeps the preview in sight.
+- Theme generator: the settings column starts beside the title and fits the window at every scroll position (its end
+  was below the bottom edge); on a phone the settings sheet is closed until "Customise theme" opens it (it was drawn
+  over the page), and the actions fit one row (History and Share as icons). Surface and corner choices are a grid of
+  equal buttons, and the shadow colour field is field-high (it took the size of a palette swatch).
+- On a phone, the components, templates and icons pages have a search field with a filter button that opens a
+  sheet, instead of every category stacked above the results. The component playground's props and appearance
+  open as sheets from icon buttons, and keep the preview in view above them; docs pages have an "On this page"
+  button for their contents.
 - The version menu lists only the latest version: the 0.1 site is no longer offered.
 - The site is drawn in a brighter violet with pink beside it, on the neumorphic surface. Display settings still
   offer every surface.
@@ -253,6 +336,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   one rises in, with its elements ready, so text no longer doubles up.
 
 ### Navigation and tab bar
+
+- **The current link in a top nav is underlined, not marked by a dot.** The sidebar marker's rule outweighed the
+  top-bar one, so the bar kept the sidebar's 3 px width and only took its 2 px height: a dot in the link's top
+  corner. The marker now has no weight of its own, so each layout places it.
+- The current tab is marked only by its icon's pill and bold label, not by the pressed look as well, and a tap leaves
+  no grey flash on iOS.
 - The tab bar (`.pm-nav[data-bar]`) floats above the bottom edge as a rounded panel, inset from the sides and clear
   of the home indicator, no wider than 36rem. Its fill is at least 80% opaque on every surface, glass included, so
   labels stay readable over any page. The current tab is marked by its icon's pill and bold label. Pressing a tab
@@ -462,6 +551,23 @@ release.
 ### Components
 
 #### Added
+- **`<pm-block-editor>`: a block editor for articles, blog posts, documentation and notes.** Write in blocks: text,
+  four heading levels, bulleted, numbered and check lists (nested with Tab), quotes, callouts in five tones, code with
+  its language, pictures with a caption and three widths, YouTube and Vimeo videos, tables and dividers. Type `/` for
+  the block menu, or Markdown at the start of a line (`#`, `-`, `1.`, `[]`, `>`, three backticks, `---`). Select
+  text for a formatting bubble (bold, italic, underline, strikethrough, inline code, highlight, link); align any
+  block start, centre, end or justified. Every block has a handle: drag it to move the block, or press it for turn
+  into, align, width, tone, table rows and columns, move, duplicate and delete; Alt+Shift+↑/↓ moves a block from
+  the keyboard. Its own undo and redo cover typing, formatting and moves. Pasted and dropped content is reduced to
+  the blocks and marks above; pasted or dropped pictures go through your `upload(file)`, and a video link pasted on
+  an empty line becomes the video. Form-associated: it submits clean HTML, and gives the same document as JSON
+  blocks (`blocks`, settable) and GitHub-flavoured Markdown (`markdown`); `sanitizeBlocks`, `toBlocks`,
+  `fromBlocks` and `toMarkdown` are exported for a server or a page that only shows content. `stats` shows words
+  and reading time.
+- **Prismora's own list in place of native `<select>` popups.** The phone input's country list and the data
+  table's column filters, page size and cell choices open Prismora's listbox (a sheet on a phone): searchable when
+  long, typeahead, arrows, Home/End, PageUp/PageDown, and the right roles for screen readers. Before, they opened the
+  browser's own list, which ignored the theme.
 - **AI answers as components: `<pm-ai-response>` and `@prismora/elements/ai`.** The model in your product can
   answer with stats, tables, charts, steps, buttons and forms instead of plain text. `uiPrompt()` is the text for your
   system prompt; the model writes Markdown with JSON in fenced `ui` blocks; the element draws it with Prismora
@@ -505,6 +611,13 @@ release.
   not set (as the ancestors say). `el.mobile = false` writes `mobile="false"`.
 
 #### Fixed
+- **A closed bottom sheet stays hidden whatever it is.** A `[popover][data-sheet]` panel that is also a component
+  with a display of its own (an accordion) was drawn over the page while closed: the component's `display` beat the
+  browser's rule for a closed popover. `sheet.css` hides a closed sheet itself.
+- **`pm-pin-input`'s `separator` is only drawn when it splits the code into equal groups** (6 as 3+3, 8 as 4+4).
+  A 4-digit code with `separator="3"` showed a 3+1 split.
+- **Hover styles only where a pointer really hovers.** Every hover rule sits in `@media (hover: hover)`, so a tap on a
+  phone no longer leaves a button, a tab or a row lit until the next tap. A test keeps it that way.
 - **Removing an attribute no longer leaves `null` in the property.** Frameworks remove an attribute to say "not
   set" (`value={undefined}` in React, `:value="undefined"` in Vue); Lit then put `null` in the property and several
   components stopped drawing (`pm-textarea`, `pm-input`, date and number fields). The property now goes back to

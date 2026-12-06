@@ -33,6 +33,8 @@ export const UNSEEN: [reason: string, attributes: string][] = [
      cookie-consent.customize-label pull-refresh.label`],
   ['The value an element stands for (what is submitted, copied, or reported in an event), not something it draws.',
     'button.value checkbox.value switch.value copy-button.value command-item.value segment.value toggle.value tag.value tree-item.value list-item.value'],
+  ['Which countries the list offers: it shows in the list, which opens on a click.',
+    'phone-input.countries'],
   ['The app shell at one width, or with a detail pane: tests/app.test.ts lays it out at phone, tablet and desktop widths.',
     'app.tablet-nav app.detail-open'],
 ];

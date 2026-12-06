@@ -17,7 +17,7 @@
     color: var(--pm-color-fg-muted);
     text-decoration: none;
     border-radius: var(--pm-radius-xs);
-    &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; }
+    @media (hover: hover) { &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; } }
     &[aria-current="page"] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
   }
   :where(.pm-breadcrumb-more) {
@@ -29,6 +29,6 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
   }
 }

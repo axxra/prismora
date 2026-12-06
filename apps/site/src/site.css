@@ -68,8 +68,14 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .settings .pm-select { inline-size: 100%; }
 /* One Reset for every choice: the drawer's footer button. */
 .settings pm-theme-settings::part(reset) { display: none; }
-.settings .fine > summary span { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); margin-inline-start: var(--pm-space-1); }
+/* The title on one line and what it covers under it: side by side, a long list squeezed the title into "Fine-/tune". */
+.settings .fine-title { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.settings .fine-title > span { white-space: nowrap; }
+.settings .fine-title > small { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); }
 .settings .fine[open] { display: grid; gap: var(--pm-space-4); }
+/* The controls inside the box get the box's padding (each group otherwise clears its own fieldset padding). */
+.settings .fine > .style-controls { padding: 0 var(--pm-space-4); }
+.settings .fine > .style-controls:last-of-type { padding-block-end: var(--pm-space-4); }
 .settings .reset { margin-inline-end: auto; }
 
 /* The footer is the bar at the other edge of the page: a region too. */
@@ -84,13 +90,16 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .foot nav { display: grid; gap: var(--pm-space-2); align-content: start; font-size: var(--pm-font-size-sm); }
 .foot nav h2 { margin: 0 0 var(--pm-space-1); font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
 .foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
-.foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; }
+@media (hover: hover) { .foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; } }
 @media (width < 48rem) { .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-brand { grid-column: 1 / -1; } }
 
 /* Docs */
 .doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
 .doc-main { min-inline-size: 0; }
 .doc-toc { display: none; }
+/* In its sheet (under 80rem): the list, with room for a finger. */
+.panel-sheet .doc-toc { display: grid; }
+.panel-sheet .doc-toc .pm-nav-link { min-block-size: 2.75rem; }
 .doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); max-inline-size: 48rem; margin-block-start: var(--pm-space-12); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 .doc-pager a { display: grid; gap: 2px; text-decoration: none; font-weight: var(--pm-font-weight-semibold); }
 .doc-pager .next { text-align: end; }
@@ -166,11 +175,12 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 }
 
 .prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
-.prose h1:not(.pm-prose *) { font-size: var(--pm-font-size-4xl); }
-.prose h2:not(.pm-prose *) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
-.prose h3:not(.pm-prose *) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
+/* The page's own headings and lists. Weightless past `.prose`, so a page's class on one (a demo label) wins. */
+.prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
+.prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
+.prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
 .prose .lead:not(.pm-prose *) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
-.prose ul:not(.pm-prose *) { padding-inline-start: 1.25rem; display: grid; gap: .35rem; }
+.prose :where(ul:not(.pm-prose *)) { padding-inline-start: 1.25rem; display: grid; gap: .35rem; }
 .table-scroll { overflow-x: auto; max-inline-size: 100%; }
 .table-scroll:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 :not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }

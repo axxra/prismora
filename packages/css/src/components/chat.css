@@ -7,7 +7,7 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-chat-latest) { position: sticky; inset-block-end: 0; align-self: center; margin-block-start: auto; box-shadow: var(--pm-sf-float-shadow); }
-  :where(.pm-chat-day) { align-self: center; padding: 2px var(--pm-space-3); border-radius: 999px; background: var(--pm-sf-neutral); color: var(--pm-color-fg-muted); box-shadow: var(--pm-sf-line-raise); font-size: var(--pm-font-size-xs); }
+  :where(.pm-chat-day) { align-self: center; padding: 2px var(--pm-space-3); border-radius: 999px; background: var(--pm-sf-neutral); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-fg-muted); box-shadow: var(--pm-sf-line-raise); font-size: var(--pm-font-size-xs); }
 
   :where(.pm-message) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--pm-space-2); align-items: end;
@@ -21,6 +21,7 @@
       padding: var(--pm-space-2) var(--pm-space-3);
       border-radius: var(--pm-radius-lg); border-end-start-radius: var(--pm-radius-xs, 4px);
       background: var(--pm-sf-neutral); color: var(--pm-color-fg);
+      outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
       box-shadow: var(--pm-sf-line-raise);
       line-height: var(--pm-line-height-normal); overflow-wrap: anywhere;
     }

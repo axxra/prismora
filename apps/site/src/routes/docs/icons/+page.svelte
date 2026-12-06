@@ -1,7 +1,9 @@
 <script lang="ts">
   import Code from '#lib/components/Code.svelte';
   import { afterNavigate } from '$app/navigation';
-  import { icon, type IconData } from '@prismora/icons';
+  import { icon, check, listFilter, x, type IconData } from '@prismora/icons';
+  import PanelSheet from '#lib/components/PanelSheet.svelte';
+  import { chrome } from '#lib/chrome.svelte.ts';
   import { ICONS, ICON_NAMES } from '@prismora/icons/all';
   import * as BRAND_EXPORTS from '@prismora/icons/brands';
   import { BRAND_ICONS, ICON_GROUPS, ICON_WORDS, iconExportName } from '@prismora/icons/meta';
@@ -50,6 +52,8 @@
     const rank = (n: string) => n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3;
     return pool.filter((n) => matches(n, words)).sort((a, b) => rank(a) - rank(b));
   });
+  /** The categories to choose from: all of them, each group, and the brand marks. */
+  const CATS = [{ id: '', label: 'All', n: 0 }, ...ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, n: g.icons.length })), { id: 'brands', label: 'Brands', n: BRAND_NAMES.length }];
   /** What the grid shows: search results, one category, or the overview. */
   const sections = $derived.by(() => {
     if (q) return [{ id: 'results', label: '', icons: found, total: found.length }];
@@ -132,54 +136,58 @@ registerIcons([github, stripe, visa]);
 <pm-icon name="visa" label="Visa"></pm-icon>`} />
 
 <h2 id="browse">Browse</h2>
-<div class="controls">
-  <div class="pm-field">
-    <label for="icon-q">Search {(ICON_NAMES.length + BRAND_NAMES.length).toLocaleString('en')} icons</label>
-    <input id="icon-q" class="pm-input" type="search" bind:value={query} placeholder="e.g. delete, money, calendar, github" />
+{#snippet searchField(label: boolean)}
+  <div class="pm-field find">
+    <label for="icon-q" class={label ? undefined : 'pm-visually-hidden'}>Search {(ICON_NAMES.length + BRAND_NAMES.length).toLocaleString('en')} icons</label>
+    <input id="icon-q" class="pm-input" type="search" bind:value={query} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} />
   </div>
+{/snippet}
+{#snippet sliders()}
   <div class="pm-field">
     <label for="icon-size">Size: {size}px</label>
-
-    <input
-      id="icon-size"
-      class="pm-slider"
-      type="range"
-      min="16"
-      max="40"
-      step="2"
-      bind:value={size}
-      style="--pm-value: {(size - 16) / 24 * 100}%"
-    />
+    <input id="icon-size" class="pm-slider" type="range" min="16" max="40" step="2" bind:value={size} style="--pm-value: {(size - 16) / 24 * 100}%" />
   </div>
   <div class="pm-field">
     <label for="icon-stroke">Stroke: {stroke}</label>
     <input id="icon-stroke" class="pm-slider" type="range" min="1" max="3" step="0.25" bind:value={stroke} />
   </div>
-</div>
-<div class="pm-toggle-group cats" role="group" aria-label="Category">
-  <button
-    type="button"
-    class="pm-toggle"
-    aria-pressed={group === ''}
-    onclick={() => group = ''}
-  >All</button>
-
-  {#each ICON_GROUPS as g (g.id)}
-    <button
-      type="button"
-      class="pm-toggle"
-      aria-pressed={group === g.id}
-      onclick={() => group = g.id}
-    >{g.label} <span class="n">{g.icons.length}</span></button>
-  {/each}
-
-  <button
-    type="button"
-    class="pm-toggle"
-    aria-pressed={group === 'brands'}
-    onclick={() => group = 'brands'}
-  >Brands <span class="n">{BRAND_NAMES.length}</span></button>
-</div>
+{/snippet}
+{#if chrome.sidebar}
+  <div class="controls">
+    {@render searchField(true)}
+    {@render sliders()}
+  </div>
+  <div class="pm-toggle-group cats" role="group" aria-label="Category">
+    {#each CATS as c (c.id)}
+      <button type="button" class="pm-toggle" aria-pressed={group === c.id} onclick={() => (group = c.id)}>{c.label}{#if c.n} <span class="n">{c.n}</span>{/if}</button>
+    {/each}
+  </div>
+{:else}
+  <!-- A phone: the search, and a button for the category, size and stroke (a sheet). -->
+  <search class="narrow-find">
+    <div class="row">
+      {@render searchField(false)}
+      <button type="button" class="pm-button filter-btn" data-icon data-variant={group ? 'solid' : 'soft'} data-tone={group ? 'accent' : 'neutral'}
+        popovertarget="icon-filters" aria-label="Category, size and stroke">{@html icon(listFilter)}</button>
+    </div>
+    {#if group}
+      {@const c = CATS.find((x) => x.id === group)}
+      <span class="pm-tag chosen" data-size="sm">{c?.label} <span class="n">{c?.n}</span>
+        <button type="button" class="pm-tag-remove" aria-label="Show every category" onclick={() => (group = '')}>{@html icon(x)}</button></span>
+    {/if}
+  </search>
+  <PanelSheet id="icon-filters" title="Icons" sheet>
+    {@render sliders()}
+    <div class="pm-nav cat-list" role="group" aria-label="Category">
+      {#each CATS as c (c.id)}
+        <button type="button" class="pm-nav-link" aria-pressed={group === c.id} aria-current={group === c.id ? 'true' : undefined}
+          onclick={(e) => { group = c.id; (e.currentTarget.closest('[popover]') as HTMLElement | null)?.hidePopover(); }}>
+          <span class="pm-nav-label">{c.label}</span>{#if c.n}<span class="pm-nav-end n">{c.n}</span>{/if}{#if group === c.id}<span class="tick" aria-hidden="true">{@html icon(check)}</span>{/if}
+        </button>
+      {/each}
+    </div>
+  </PanelSheet>
+{/if}
 <p class="pm-muted pm-text-sm" role="status">{#if q}{found.length} found for “{query.trim()}”{#if group} in this category{/if}.{:else}{shownCount} shown.{/if} Choose an icon for its sizes and code to copy.</p>
 <div style="--pm-icon-stroke: {stroke}">
   {#each sections as sec (sec.id)}
@@ -242,6 +250,14 @@ registerIcons([github, stripe, visa]);
   .controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
   @media (width < 40rem) { .controls { grid-template-columns: 1fr; } }
   .cats { gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
+  .narrow-find { display: grid; gap: var(--pm-space-2); margin-block: var(--pm-space-3); }
+  .narrow-find .row { display: flex; gap: var(--pm-space-2); align-items: end; }
+  .narrow-find .find { flex: 1; }
+  .filter-btn { flex: none; block-size: var(--pm-control-height-md); inline-size: var(--pm-control-height-md); }
+  .chosen { justify-self: start; }
+  .cat-list { display: grid; gap: 2px; }
+  .cat-list .pm-nav-link { min-block-size: 2.75rem; }
+  .tick { display: inline-flex; color: var(--pm-color-accent-text); }
   .cats .n { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
   .group { margin-block-end: var(--pm-space-6); }
   .group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); margin-block-end: var(--pm-space-2); }

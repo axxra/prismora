@@ -7,7 +7,7 @@
     align-items: center;
     gap: 0.35em;
     padding: 0.2em 0.6em;
-    border: var(--pm-border-width, 1px) solid transparent;
+    border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent);
     border-radius: var(--pm-radius-full);
     background: var(--pm-tone-soft);
     color: var(--pm-tone-text);
@@ -17,7 +17,7 @@
     white-space: nowrap;
     & > :where(.pm-badge-dot) { inline-size: 0.5em; block-size: 0.5em; border-radius: 50%; background: currentColor; }
   }
-  :where(.pm-badge[data-variant="solid"]) { background: var(--pm-sf-solid-image), var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
+  :where(.pm-badge[data-variant="solid"]) { border-color: transparent; background: var(--pm-sf-solid-image), var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
   :where(.pm-badge[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); box-shadow: var(--pm-sf-line-raise); }
   :where(.pm-badge[data-size="lg"]) { font-size: var(--pm-font-size-sm); }
 }

@@ -34,7 +34,7 @@
     font-size: 1.25rem;
     text-decoration: none;
     cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & + & { margin-inline-start: 0; }
     @media (pointer: coarse) { inline-size: 2.75rem; block-size: 2.75rem; }

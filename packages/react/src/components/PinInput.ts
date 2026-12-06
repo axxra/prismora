@@ -14,8 +14,11 @@ export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   type?: 'numeric' | 'alphanumeric';
   /** Hide characters like a password. */
   mask?: boolean;
-  /** Visual separator after this many boxes (e.g. 3 → "123-456"). */
+  /** Visual separator between groups of this many boxes (e.g. 3 → "123-456"). Only where it splits the boxes into
+equal groups: 3 on a four-box code would leave one box alone, so it draws none. */
   separator?: number;
+  /** What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark. */
+  separatorText?: string;
   /** Form field name: the value is submitted under it. */
   name?: string;
   /** Current value (submitted with the form). */
@@ -53,4 +56,4 @@ export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'), 'hideLabel');
+export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'), 'separatorText hideLabel');

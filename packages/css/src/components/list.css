@@ -11,8 +11,10 @@
     border-radius: var(--pm-radius-md);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
-    &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &[data-selected] { background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-line-press); }
+    /* On outline the selection is drawn by its line too (the focus ring takes its place while focused). */
+    &[data-selected]:not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
     &[data-disabled] { opacity: 0.55; }
   }

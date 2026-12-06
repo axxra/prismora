@@ -186,6 +186,9 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
 
   for (const t of named) {
     const scheme = t.scheme === 'both' ? '' : `color-scheme: ${t.scheme};\n  `;
+    // A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
+    // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]).
+    if (t.scheme !== 'both') blocks.push(`:root[data-theme="${t.name}"][data-theme], [data-theme="${t.name}"][data-theme] { color-scheme: ${t.scheme}; }`);
     const own = input.themes?.[t.name] ?? {};
     const style = styleDeclarations(own);
     // Surface tokens are worked out where they are declared, from the colours and style options there: every theme
