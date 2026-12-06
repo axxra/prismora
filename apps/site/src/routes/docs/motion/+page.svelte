@@ -26,11 +26,11 @@
 </div>
 
 <h2>Tokens</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Duration</th><th>ms</th></tr></thead>
   <tbody>{#each Object.entries(durations) as [k, v]}<tr><td><code>--pm-duration-{k}</code></td><td>{v}</td></tr>{/each}</tbody>
 </table>
-<table>
+<table class="pm-table">
   <thead><tr><th>Easing</th><th>Value</th></tr></thead>
   <tbody>{#each Object.entries(easings) as [k, v]}<tr><td><code>--pm-ease-{k}</code></td><td style="word-break: break-all"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr>{/each}</tbody>
 </table>

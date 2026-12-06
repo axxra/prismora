@@ -39,7 +39,10 @@ sw.addEventListener('fetch', (event) => {
       // NotReadableError). Nothing is kept then, and the next visit stores it.
       if (res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(() => undefined);
       return res;
-    } catch {
+    } catch (e) {
+      // The page let go of the request (a reload or a new page mid-load): nobody reads the answer, and an error
+      // response would only be logged as a failed load (Firefox does).
+      if (req.signal?.aborted || (e as Error)?.name === 'AbortError') return new Response(null, { status: 204 });
       return (await cache.match(req)) ?? (await cache.match(url.pathname.replace(/\/$/, '') || '/')) ?? Response.error();
     }
   })());

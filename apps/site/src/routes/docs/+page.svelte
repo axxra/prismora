@@ -7,7 +7,7 @@
 <h1>Getting started</h1>
 <p class="lead">Prismora comes in four parts. Use as many as you need.</p>
 
-<table>
+<table class="pm-table">
   <thead><tr><th>Layer</th><th>Package</th><th>What it gives you</th></tr></thead>
   <tbody>
     <tr><td>CSS</td><td><code>@prismora/css</code></td><td>Tokens, themes, surfaces and a class/attribute API for every component. Zero JavaScript, SSR-safe.</td></tr>
@@ -54,7 +54,7 @@ npx @prismora/cli list patterns            # every template`} />
 <p>Pass answers as flags to skip the questions. <code>--yes</code> is required where there is no terminal to confirm on: without it <code>init</code> prints the plan, writes nothing and exits with code 1. <code>--json</code> prints a machine-readable result; <code>--dry-run</code> shows the changes without writing.</p>
 <Code code={`npx @prismora/cli init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
   --density compact --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
-<table>
+<table class="pm-table">
   <thead><tr><th>Flag</th><th>Values</th></tr></thead>
   <tbody>
     <tr><td><code>--framework</code></td><td>next · react-router · tanstack-start · react · preact · nuxt · vue · sveltekit · svelte · solid-start · solid · qwik · astro · angular · lit · html</td></tr>
@@ -113,7 +113,7 @@ export default defineTheme({
 
 <h2>Shared control API</h2>
 <p>Every component accepts the same design attributes, so humans and AI agents only need to learn them once:</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Attribute</th><th>Values</th></tr></thead>
   <tbody>
     <tr><td><code>variant</code></td><td>solid · soft · outline · ghost · link</td></tr>

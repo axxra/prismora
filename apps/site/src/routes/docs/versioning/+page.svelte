@@ -19,7 +19,7 @@
 npx @prismora/cli update    # updates all of them and rebuilds your theme CSS`} />
 
 <h2 id="before-1">Before 1.0 (now)</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Release</th><th>May contain</th><th>What you do</th></tr></thead>
   <tbody>
     <tr><td>Patch (0.2.<strong>1</strong>)</td><td>Fixes only. No change to anything public.</td><td>Update without reading.</td></tr>
@@ -77,7 +77,7 @@ console.log(VERSION); // "0.2.0"`} />
   (documentation, components, templates and the theme generator) as it was at the last release of that line, so what
   you read matches what you have installed. The version menu in the header switches between them.
 </p>
-<table>
+<table class="pm-table">
     <thead><tr><th>Release line</th><th>Documents</th><th>Install</th><th>Site</th></tr></thead>
     <tbody>
       {#each versions as v, i (v.line)}

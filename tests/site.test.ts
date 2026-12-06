@@ -50,9 +50,9 @@ describe('site', () => {
     try {
       await page.selectOption('#pg-variant', 'outline');
       await page.waitForTimeout(200);
-      expect(await page.locator('pre.code').first().textContent()).toContain('variant="outline"');
-      await page.locator('.fw-tab', { hasText: 'React' }).click();
-      expect(await page.locator('pre.code').first().textContent()).toContain("from '@prismora/react'");
+      expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"');
+      await page.locator('.pm-segment', { hasText: 'React' }).click();
+      expect(await page.locator('pm-code-block pre').first().textContent()).toContain("from '@prismora/react'");
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -64,7 +64,7 @@ describe('site', () => {
       const site0 = await accent('html');
       const stage0 = await accent('.stage');
       await page.getByRole('button', { name: 'Display settings' }).click();
-      await page.selectOption('#set-theme', 'rose');
+      await page.selectOption('#ts-theme', 'rose');
       // Applied inside a view transition, which starts later in WebKit than a fixed pause allows for.
       await page.waitForFunction((was) => getComputedStyle(document.documentElement).getPropertyValue('--pm-color-accent-solid') !== was, site0, { timeout: 5000 }).catch(() => undefined);
       expect(await accent('html')).not.toBe(site0);
@@ -104,7 +104,7 @@ describe('site', () => {
       expect(regions.resetBottom).toBeLessThanOrEqual(regions.height);
       await page.setViewportSize({ width: 1440, height: 1000 });
       const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
-      for (const [k, v] of Object.entries(want)) await panel.locator(`#set-${k}`).selectOption(v);
+      for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
       await panel.getByRole('radio', { name: 'Dark' }).check();
       await page.waitForTimeout(400);
       const attrs = () => page.evaluate(() => {
@@ -127,8 +127,8 @@ describe('site', () => {
       // The drawer is an element: it opens once the page has started up.
       await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();
-      expect(await page.locator('#set-radius').inputValue()).toBe('pill');
-      expect(await page.locator('#set-theme').inputValue()).toBe('ocean');
+      expect(await page.locator('#ts-radius').inputValue()).toBe('pill');
+      expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await page.waitForTimeout(400);
       expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: '16px' });
@@ -141,7 +141,7 @@ describe('site', () => {
     try {
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
-      const choices = await panel.locator('#set-transition option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+      const choices = await panel.locator('#ts-transition option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
       expect(choices).toEqual(['', 'fade', 'circle', 'wipe', 'prism', 'blur', 'none']);
       // What the next change of theme animates: every animation the page starts on a view-transition snapshot and
       // what it changes (WebKit does not list them in getAnimations(), so the calls are recorded).
@@ -167,10 +167,10 @@ describe('site', () => {
         }) as typeof document.startViewTransition;
       });
       const next = async (kind: string) => {
-        await panel.locator('#set-transition').selectOption(kind);
+        await panel.locator('#ts-transition').selectOption(kind);
         await page.evaluate(() => { (window as unknown as { seen: string[] }).seen = []; });
-        const theme = await panel.locator('#set-theme').inputValue();
-        await panel.locator('#set-theme').selectOption(theme === 'ocean' ? 'forest' : 'ocean');
+        const theme = await panel.locator('#ts-theme').inputValue();
+        await panel.locator('#ts-theme').selectOption(theme === 'ocean' ? 'forest' : 'ocean');
         // Every transition has run its course before the next change (WebKit takes over a second to start the first).
         await page.waitForTimeout(100);
         await page.waitForFunction(() => (window as unknown as { running: number }).running === 0, undefined, { timeout: 10_000 });
@@ -186,7 +186,7 @@ describe('site', () => {
       }
       expect(await next('none')).toEqual([]);
       // Reduced motion: no transition, whatever was chosen.
-      await panel.locator('#set-motion').selectOption('reduced');
+      await panel.locator('#ts-motion').selectOption('reduced');
       expect(await next('prism')).toEqual([]);
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       expect(errors).toEqual([]);
@@ -247,11 +247,11 @@ describe('site', () => {
       expect(await shadow()).not.toBe(usual);
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
       // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
-      expect(await panel.locator('#set-surface option').first().textContent()).toBe('Theme default (neumorphic)');
+      expect(await panel.locator('#ts-surface option').first().textContent()).toBe('Theme default (neumorphic)');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
-      await panel.locator('#set-surface').selectOption('flat');
+      await panel.locator('#ts-surface').selectOption('flat');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
-      await panel.locator('#set-surface').selectOption('neumorphic');
+      await panel.locator('#ts-surface').selectOption('neumorphic');
       expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
       expect(await panel.locator('output[for="tune-shadow-angle"]').textContent()).toBe('315°');
       // Reload: the inline head script puts them back before the app loads.
@@ -284,8 +284,10 @@ describe('site', () => {
           // Web: a menu button opens a slide-in panel.
           expect(await page.locator('#site-menu').isVisible()).toBe(false);
           await page.getByRole('button', { name: 'Menu', exact: true }).tap();
-          await page.waitForTimeout(300);
+          // Open and slid in (Prismora's app sidebar as a drawer).
+          await page.waitForFunction(() => { const m = document.getElementById('site-menu')!; return m.matches(':popover-open') && !m.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
           expect(await open_('site-menu')).toBe(true);
+          expect(await page.locator('#site-menu.pm-app-side .pm-nav-link').count()).toBe(4);
           expect((await page.locator('#site-menu').boundingBox())!.x).toBe(0);
         } else {
           // Native: no menu button; the main nav is a bottom tab bar with icons, current tab highlighted.
@@ -293,8 +295,12 @@ describe('site', () => {
           const bar = (await page.locator('#site-menu').boundingBox())!;
           expect(Math.round(bar.y + bar.height)).toBe(844);
           expect(Math.round(bar.width)).toBe(390);
-          expect(await page.locator('#site-menu a[aria-current="page"] .nav-short').textContent()).toBe('Components');
-          expect(await page.locator('#site-menu a .nav-ico svg').count()).toBe(4);
+          // Prismora's tab bar (class="pm-nav" data-bar): short labels, an icon on every tab.
+          expect(await page.locator('#site-menu .pm-nav[data-bar]').count()).toBe(1);
+          expect(await page.locator('#site-menu a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
+          expect(await page.locator('#site-menu a .pm-nav-icon svg').count()).toBe(4);
+          // Only the four tabs: the web panel's link to other versions stays out of the bar.
+          expect(await page.locator('#site-menu a:visible').count()).toBe(4);
           // Page content is not hidden behind the bar.
           expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
         }
@@ -305,7 +311,8 @@ describe('site', () => {
         expect(await open_('site-menu')).toBe(false);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await page.getByRole('button', { name: 'Docs menu' }).tap();
-        await page.waitForTimeout(400);
+        // Open and slid in: a fixed pause caught slow WebKit mid-slide.
+        await page.waitForFunction(() => { const m = document.getElementById('doc-menu')!; return m.matches(':popover-open') && !m.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
         expect(await open_('doc-menu')).toBe(true);
         const side = (await page.locator('#doc-menu').boundingBox())!;
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
@@ -431,7 +438,7 @@ describe('site', () => {
       await frame.locator('pm-dialog[size="lg"]').waitFor({ state: 'attached', timeout: 8000 });
       expect(await page.locator('.layout-mode').isVisible()).toBe(true);
       // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
-      await page.locator('input[name=mode][value=dark]').click();
+      await page.locator('.toolbar input[name=mode][value=dark]').click();
       await page.waitForTimeout(300);
       expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' });
       // Open the dialog inside the frame and measure it there.
@@ -620,7 +627,9 @@ describe('theme generator', () => {
     const { page, errors, close } = await open('/generator');
     try {
       const before = await accentBg(page);
+      // Prismora's colour picker applies a typed colour on Enter (or when the field is left).
       await seedField(page).fill('#0ea5e9');
+      await seedField(page).press('Enter');
       await page.waitForTimeout(700);
       expect(await accentBg(page)).not.toBe(before);
 
@@ -632,9 +641,10 @@ describe('theme generator', () => {
 
       await page.locator('pm-button[commandfor="export-dlg"]').click();
       await page.waitForTimeout(500);
+      // The code block holds the text without its final line break.
       const exported = (await page.locator('.exp pre').textContent())!;
       const viaMcp = await importThemeUrl(url);
-      expect(exported).toBe(viaMcp.css);
+      expect(exported.trimEnd()).toBe(viaMcp.css.trimEnd());
       expect(errors).toEqual([]);
     } finally { await close(); }
   }, 30000);
@@ -663,6 +673,7 @@ describe('theme generator', () => {
       expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
       // Restore the first theme; the one on screen goes into the history, nothing is lost.
       await histBtn.click();
+      await page.waitForFunction(() => { const m = document.getElementById('gen-history'); return !!m?.matches(':popover-open') && !m.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); });
       const rows = page.locator('#gen-history .hist-restore');
       expect(await rows.count()).toBe(2);
       await rows.last().click();

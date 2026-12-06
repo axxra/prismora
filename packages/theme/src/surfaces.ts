@@ -47,6 +47,7 @@ export const SURFACE_TOKENS = {
   'sf-float-bg': 'A layer above the page: menu, popover, dialog, drawer, toast, tooltip card.',
   'sf-float-shadow': 'The shadow of a layer above the page.',
   'sf-float-backdrop': 'The `backdrop-filter` of a layer above the page, or `none`.',
+  'sf-modal-shadow': 'The shadow of a modal layer over the dimmed page (dialog, drawer, command palette, bottom sheet): on neumorphic a crisp bevel and drop shadow, as the light shadow of a raised piece would glow on the dim.',
   'sf-control-bg': 'A text field or select.',
   'sf-control-border': 'The line around a field (3:1 against the page).',
   'sf-control-shadow': 'The shadow of a field, a drop zone or an empty slot (pressed in on neumorphic), or `none`.',
@@ -178,6 +179,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-region-backdrop': BAR_BLUR,
     'sf-float-bg': 'var(--pm-color-bg-surface)',
     'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-modal-shadow': 'var(--pm-sf-float-shadow)',
     'sf-float-backdrop': 'none',
     'sf-control-bg': 'var(--pm-color-bg-surface)',
     'sf-control-border': 'var(--pm-color-border-strong)',
@@ -221,6 +223,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     // Layers above the page always need a fill, whatever the surface.
     'sf-float-bg': 'var(--pm-color-bg-surface)',
     'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-modal-shadow': 'var(--pm-sf-float-shadow)',
     'sf-float-backdrop': 'none',
     'sf-control-bg': 'transparent',
     'sf-control-border': 'var(--pm-color-border-strong)',
@@ -263,6 +266,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-region-backdrop': BAR_BLUR,
     'sf-float-bg': 'var(--pm-color-bg-surface)',
     'sf-float-shadow': 'var(--pm-elevation-4)',
+    'sf-modal-shadow': 'var(--pm-sf-float-shadow)',
     'sf-float-backdrop': 'none',
     'sf-control-bg': 'var(--pm-color-bg-surface)',
     'sf-control-border': 'var(--pm-color-border-strong)',
@@ -306,6 +310,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     // Menus and dialogs are read over anything: more solid than the glass of a card.
     'sf-float-bg': glass(28),
     'sf-float-shadow': `inset 0 1px 0 ${white(0.7, 0.1, EDGE)}, var(--pm-elevation-4)`,
+    'sf-modal-shadow': 'var(--pm-sf-float-shadow)',
     'sf-float-backdrop': GLASS_BLUR,
     // Fields and soft fills are a little more solid than the glass they sit on.
     'sf-control-bg': glass(12),
@@ -353,6 +358,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-region-backdrop': 'none',
     'sf-float-bg': NEU_PAGE,
     'sf-float-shadow': `${shadowLayer(-8.49, 14, LIT, neu)}, ${shadowLayer(8.49, 16, SHADE, neu)}, var(--pm-elevation-3)`,
+    'sf-modal-shadow': `inset 0 1px 0 ${LIT}, var(--pm-elevation-4)`,
     'sf-float-backdrop': 'none',
     'sf-control-bg': NEU_PAGE,
     // The page is a tone darker than the canvas here: the line is a little stronger to stay 3:1 against it.

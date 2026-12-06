@@ -76,8 +76,8 @@
     <p class="pm-text-xs pm-muted hint">
       {#if device === 'desktop'}
         Desktops have one layout. On phones and tablets the same markup can also lay itself out like a native app:
-        <button type="button" class="hint-link" onclick={() => (device = 'phone')}>preview on a phone</button> or
-        <button type="button" class="hint-link" onclick={() => (device = 'tablet')}>a tablet</button>.
+        <button type="button" class="pm-button hint-link" data-variant="link" onclick={() => (device = 'phone')}>preview on a phone</button> or
+        <button type="button" class="pm-button hint-link" data-variant="link" onclick={() => (device = 'tablet')}>a tablet</button>.
       {:else if device === 'tablet'}
         Native app: a labelled rail and a back button. Responsive web: an icon sidebar that opens over the page.
       {:else}
@@ -92,17 +92,9 @@
     {#if files.length > 1}
       <p class="pm-muted">This template works: the page renders from <code>data.ts</code> (sample rows, replace them with your API) and <code>behavior.ts</code> makes its controls work. The behaviour file is the same in every framework.</p>
     {/if}
-    <div class="fw-tabs" role="radiogroup" aria-label="Code framework">
-      {#each FRAMEWORKS as f}
-        <label class="fw-tab"><input type="radio" name="fw" value={f} checked={fw === f} onchange={() => (fw = f)} />{FW_LABEL[f]}</label>
-      {/each}
-    </div>
+    <Segmented bind:value={fw} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
     {#if files.length > 1}
-      <div class="fw-tabs" role="radiogroup" aria-label="File">
-        {#each files as f}
-          <label class="fw-tab file"><input type="radio" name="file" value={f.id} checked={shown === f.id} onchange={() => (file = f.id)} />{f.name}</label>
-        {/each}
-      </div>
+      <Segmented value={shown} onchange={(v: string) => (file = v as typeof file)} options={files.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" />
     {/if}
     <Code {code} label="{p.title} template, {shown === 'page' ? FW_LABEL[fw] : files.find((f) => f.id === shown)?.name}" />
     <div class="pm-grid" style="--pm-grid-min: 18rem">
@@ -151,18 +143,13 @@
   .stage[data-device='desktop'] { display: block; background: none; box-shadow: var(--pm-sf-shadow); }
   .browser { inline-size: 100%; block-size: 100%; }
   .hint { margin: 0; }
-  .hint-link { padding: 0; border: 0; background: none; color: var(--pm-color-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
+  /* Prismora link buttons, set in the sentence. */
+  .hint-link { min-block-size: 0; padding: 0; font: inherit; vertical-align: baseline; }
   /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */
   @media (width < 52rem) {
     .hint { display: none; }
     .stage { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
   }
-  .fw-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); inline-size: fit-content; max-inline-size: 100%; }
-  .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
-  .fw-tab.file { font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); }
-  .fw-tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .fw-tab:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
-  .fw-tab:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .tip :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
   .chips a { text-decoration: none; }

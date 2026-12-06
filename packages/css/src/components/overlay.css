@@ -9,6 +9,8 @@
     color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-float-shadow);
   }
+  /* Over the dimmed page: a modal dialog or drawer, and a bottom sheet. */
+  :where(.pm-dialog, .pm-drawer):where(:modal), :where([data-sheet]):where(:popover-open, :modal) { box-shadow: var(--pm-sf-modal-shadow, var(--pm-sf-float-shadow)); }
   /* Shared enter/exit for top-layer elements (guide: animate-to-from-top-layer) */
   :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-tooltip, .pm-toast) {
     opacity: 0;

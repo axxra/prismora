@@ -43,7 +43,7 @@
   </div>
   {#if rows.length}
     <div class="scroll">
-      <table>
+      <table class="pm-table">
         <thead><tr><th>Sample</th><th>Foreground / background</th><th>Ratio</th><th>APCA</th><th>Result</th></tr></thead>
         <tbody>
           {#each rows as r}

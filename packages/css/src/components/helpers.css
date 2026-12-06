@@ -4,14 +4,14 @@
   /* ---------- Floating action button: <button class="pm-button pm-fab" data-icon aria-label="New"> ---------- */
   :where(.pm-fab) {
     position: fixed; z-index: 30;
-    inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + env(safe-area-inset-bottom, 0px)); inset-inline-end: var(--pm-fab-offset, var(--pm-space-6));
+    inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + max(env(safe-area-inset-bottom, 0px), var(--pm-bottom-inset, 0px))); inset-inline-end: var(--pm-fab-offset, var(--pm-space-6));
     min-inline-size: 3.5rem; min-block-size: 3.5rem; border-radius: 999px; box-shadow: var(--pm-sf-float-shadow);
   }
   :where(.pm-fab[data-position="start"]) { inset-inline: var(--pm-fab-offset, var(--pm-space-6)) auto; }
   :where(.pm-fab[data-position="center"]) { inset-inline: 50% auto; translate: -50% 0; }
   :where(.pm-fab[data-position="center"]:dir(rtl)) { translate: 50% 0; }
   /* Sits above a native tab bar. */
-  @media (width < 40rem) { :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) :where(.pm-fab) { --pm-fab-offset: var(--pm-space-4); inset-block-end: calc(4.5rem + env(safe-area-inset-bottom, 0px)); } }
+  @media (width < 40rem) { :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) :where(.pm-fab) { --pm-fab-offset: var(--pm-space-4); inset-block-end: calc(var(--pm-fab-offset) + max(var(--pm-bottom-inset, 4.75rem), env(safe-area-inset-bottom, 0px))); } }
 
   :where(.pm-back-to-top) {
     transition: opacity var(--pm-duration-fast), translate var(--pm-duration-fast), visibility 0s;

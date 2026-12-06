@@ -66,4 +66,8 @@
   @supports not selector(:popover-open) {
     [popover]:not(.\:popover-open) { display: none; }
   }
+  /* While ThemeController recolours the page in a view transition, the page moves as one picture. */
+  /* No colour transition starts on the page either: the new picture is taken with the new colours, not their first frame. */
+  :where(:root[data-pm-recolour]) * { view-transition-name: none !important; }
+  :where(:root[data-pm-recolour]), :where(:root[data-pm-recolour]) :is(*, ::before, ::after) { transition: none !important; }
 }

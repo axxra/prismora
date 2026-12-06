@@ -55,11 +55,13 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     .pm-segment svg { inline-size: 1.1em; block-size: 1.1em; flex: none; }
     .reset { justify-self: start; }
   `];
-  static override properties: PropertyDeclarations = { themes: {}, controller: { attribute: false }, _s: { state: true } };
+  static override properties: PropertyDeclarations = { themes: {}, controller: { attribute: false }, defaultLabels: { attribute: false }, _s: { state: true } };
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
   declare themes?: string;
   /** A `ThemeController` to drive instead of the attributes and storage. */
   declare controller?: ThemeSettingsController;
+  /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
+  declare defaultLabels?: Partial<Record<Key, string>>;
   declare _s: State;
   #off?: () => void;
 
@@ -119,7 +121,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     const select = (key: Key, label: string, options: readonly string[], none: string) => html`<div class="pm-field">
       <label class="pm-label" for=${`ts-${key}`}>${label}</label>
       <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
-        <option value="" ?selected=${!this._s[key]}>${none}</option>
+        <option value="" ?selected=${!this._s[key]}>${this.defaultLabels?.[key] ?? none}</option>
         ${options.map((o) => html`<option value=${o} ?selected=${this._s[key] === o}>${word(o)}</option>`)}
       </select>
     </div>`;

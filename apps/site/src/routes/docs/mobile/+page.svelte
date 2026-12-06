@@ -7,7 +7,7 @@
 
 <h2 id="matrix">What changes where</h2>
 <p>Native mode is a mode for touch devices. Desktops look the same in both modes, so one build serves your website, your installed app and your app-store shell.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Screen</th><th>Responsive web (default)</th><th>Native app (<code>mobile</code>)</th></tr></thead>
   <tbody>
     <tr><td><strong>Desktop</strong><br />64rem and wider</td><td colspan="2">Sidebar, foldable to icons and remembered; or a labelled rail; or a navigation row above the page. Detail pane as a third column.</td></tr>
@@ -47,7 +47,7 @@
 
   <aside class="pm-app-detail" aria-label="Customer">…</aside>
 </pm-app>`} />
-<table>
+<table class="pm-table">
   <thead><tr><th>You write</th><th>What it does</th></tr></thead>
   <tbody>
     <tr><td><code>layout="sidebar | rail | top"</code></td><td>Navigation on desktops.</td></tr>
@@ -63,7 +63,7 @@
 <p>The shell reports what it chose: <code>pm-layout-change</code> carries <code>{`{ size, native, nav }`}</code>, and the element has <code>data-size</code>, <code>data-native</code> and <code>data-nav</code> attributes to style against. The class names alone (<code>class="pm-app"</code> on a <code>div</code>) still give the responsive web layout without JavaScript.</p>
 
 <h2 id="components">Components in the two modes</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th></th><th>Responsive web</th><th>Native app, on phones</th></tr></thead>
   <tbody>
     <tr><td>Dialog</td><td>Centred, fits the width</td><td>Bottom sheet, swipe down to close (<code>mobile-variant="center"</code> or <code>"fullscreen"</code> to change)</td></tr>
@@ -114,7 +114,7 @@ viewTransition(() => router.back(), 'pop');
 viewTransition(() => router.push('/inbox'), 'tab');`} />
 
 <h2 id="ship">Ship it as an app</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Route</th><th>What you add</th></tr></thead>
   <tbody>
     <tr><td><strong>Installable web app</strong></td><td>A web app manifest with <code>"display": "standalone"</code> and icons, served over HTTPS. <code>autoNative()</code> then switches layouts once the app is installed.</td></tr>

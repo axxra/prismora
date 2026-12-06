@@ -54,18 +54,19 @@
         <div class="row">
           <input id="{id}-{c.group}-{c.key}" type="range" class="pm-slider" min={c.min} max={c.max} step={c.step} value={shown(c)} data-control={c.id} style="--pm-value: {((shown(c) - c.min) / (c.max - c.min)) * 100}%"
             oninput={(e) => set(c, +e.currentTarget.value)} />
-          <button type="button" class="back" disabled={!isSet} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => set(c, null)}>↺</button>
+          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon disabled={!isSet} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => set(c, null)}>↺</button>
         </div>
       </div>
     {/each}
     {#each s.colors as c (c.id)}
       {@const value = getColor!(c)}
       <div class="pm-field">
-        <label for="{id}-{c.group}-{c.key}" title={c.about}>{c.label}</label>
         <div class="row">
-          <input id="{id}-{c.group}-{c.key}" type="color" class="swatch" class:unset={value === undefined} value={value ?? '#808080'} data-control={c.id} oninput={(e) => setColor!(c, e.currentTarget.value)} />
-          <output class="pm-muted note" for="{id}-{c.group}-{c.key}">{value ?? `From the theme: ${c.default}`}</output>
-          <button type="button" class="back" disabled={value === undefined} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => setColor!(c, null)}>↺</button>
+          <!-- Prismora's colour picker; empty until chosen (the theme's own colour applies). -->
+          <pm-color-picker id="{id}-{c.group}-{c.key}" class="swatch" label={c.label} title={c.about} placeholder="From the theme: {c.default}" value={value ?? ''} data-control={c.id}
+            onpm-input={(e: CustomEvent<{ value: string }>) => e.detail.value && setColor!(c, e.detail.value)}
+            onpm-change={(e: CustomEvent<{ value: string }>) => setColor!(c, e.detail.value || null)}></pm-color-picker>
+          <button type="button" class="pm-button back" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon disabled={value === undefined} aria-label="{c.label}: back to the theme's value" title="Back to the theme's value" onclick={() => setColor!(c, null)}>↺</button>
         </div>
       </div>
     {/each}
@@ -78,14 +79,7 @@
   .style-controls label { display: flex; justify-content: space-between; gap: var(--pm-space-2); }
   .row { display: flex; align-items: center; gap: var(--pm-space-2); }
   .row .pm-slider { flex: 1; min-inline-size: 0; }
-  .swatch { flex: none; inline-size: 2.25rem; block-size: 2rem; padding: 2px; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-sm); background: none; cursor: pointer; }
-  /* Not chosen yet: the field shows a placeholder grey, faded so it does not read as the colour in use. */
-  .swatch.unset { opacity: .45; }
-  .note { flex: 1; min-inline-size: 0; font-size: var(--pm-font-size-xs); line-height: 1.35; }
+  .swatch { flex: 1; min-inline-size: 0; }
   .style-controls + :global(.style-controls) { margin-block-start: var(--pm-space-2); }
-  .back { flex: none; inline-size: 1.75rem; block-size: 1.75rem; display: grid; place-items: center; border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); font: inherit; line-height: 1; cursor: pointer; }
-  .back:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); }
-  .back:active:not(:disabled) { background: var(--pm-sf-active); }
-  .back:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
-  .back:disabled { opacity: .35; cursor: default; }
+  .back { flex: none; }
 </style>

@@ -4,7 +4,8 @@
   /* The host, in the page. */
   :where(pm-fab) {
     position: fixed; z-index: 30;
-    inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + env(safe-area-inset-bottom, 0px));
+    /* Above the home indicator, or above a tab bar where one publishes its height (--pm-bottom-inset). */
+    inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + max(env(safe-area-inset-bottom, 0px), var(--pm-bottom-inset, 0px)));
     inset-inline-end: var(--pm-fab-offset, var(--pm-space-6));
   }
   :where(pm-fab[position="start"]) { inset-inline: var(--pm-fab-offset, var(--pm-space-6)) auto; }
@@ -15,7 +16,7 @@
   @media (width < 40rem) {
     :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) :where(pm-fab:not([inline])) {
       --pm-fab-offset: var(--pm-space-4);
-      inset-block-end: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+      inset-block-end: calc(var(--pm-fab-offset) + max(var(--pm-bottom-inset, 4.75rem), env(safe-area-inset-bottom, 0px)));
     }
   }
 

@@ -11,7 +11,7 @@
 <p class="lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>
 
 <h2>Machine-readable sources</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Resource</th><th>Contents</th></tr></thead>
   <tbody>
     <tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>A short index of the docs and the core rules for agents.</td></tr>
@@ -27,7 +27,7 @@
 
 # or in an mcp.json
 { "mcpServers": { "prismora": { "command": "bunx", "args": ["@prismora/mcp"] } } }`} />
-<table>
+<table class="pm-table">
   <thead><tr><th>Tool</th><th>Does</th></tr></thead>
   <tbody>
     <tr><td><code>list_components</code></td><td>Lists every component with a one-line summary.</td></tr>

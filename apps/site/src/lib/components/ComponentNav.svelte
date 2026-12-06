@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { sidebarPanel } from '#lib/chrome.svelte.ts';
+  const panel = $derived(sidebarPanel());
   /** Components sidebar: grouped by category with a filter; a slide-in panel on narrow screens. Shared by every /components page. */
   import { CATEGORIES, TOP_LEVEL, pascalName } from '#lib/api.ts';
   import { tick } from 'svelte';
@@ -13,6 +15,8 @@
   })).filter((g) => g.items.length));
   const FOUNDATIONS = [{ id: 'typography', label: 'Typography' }, { id: 'utilities', label: 'Layout & utilities' }];
   const foundations = $derived(FOUNDATIONS.filter((f) => !filter || f.label.toLowerCase().includes(filter.trim().toLowerCase())));
+  /** Groups opened or closed by hand; the others are open while they hold the current page. */
+  const toggled = $state<Record<string, boolean>>({});
   let navEl = $state<HTMLElement>();
   // Keep the current item visible in the scrollable sidebar after navigation.
   $effect(() => {
@@ -21,45 +25,46 @@
   });
 </script>
 
-  <button type="button" class="pm-button doc-menu-btn" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="doc-menu">
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    Components
-  </button>
-  <nav id="doc-menu" class="doc-nav comp-nav" popover="auto" aria-label="Components" bind:this={navEl}>
+  <!-- Narrow screens: the menu opens from Prismora's floating action button (above the tab bar in native mode). -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
+  <pm-fab class="doc-menu-btn" label="Components" extended onclick={() => document.getElementById('doc-menu')?.showPopover()}><span slot="icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></pm-fab>
+  <!-- Prismora's nav: beside the page on wide screens; narrower, the app sidebar as a drawer (web) or a bottom
+       sheet with its grab handle (native). -->
+  <nav id="doc-menu" class="pm-nav doc-nav comp-nav" class:pm-app-side={panel.side} data-sheet={panel.sheet ? '' : undefined} popover="auto" aria-label="Components" bind:this={navEl}>
     <div class="sheet-head">
-    <span class="grab" aria-hidden="true"></span>
     <div class="panel-head doc-close"><strong>Components</strong>
       <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="doc-menu" popovertargetaction="hide" aria-label="Close menu"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <a href="/components" class="pm-nav-link all">All components <span class="count">{TOP_LEVEL.length}</span></a>
+    <a href="/components" class="pm-nav-link all"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{TOP_LEVEL.length}</span></span></a>
     <label class="pm-visually-hidden" for="comp-filter">Filter components</label>
     <input id="comp-filter" class="pm-input" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" bind:value={filter} />
     </div>
     <div class="sheet-body">
-    {#if foundations.length}
-      <details open={filter ? true : foundations.some((f) => f.id === current) || undefined} class="group">
-        <summary>
-          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-          Foundations<span class="count">{foundations.length}</span>
-        </summary>
-        <ul role="list">{#each foundations as f (f.id)}<li><a class="pm-nav-link" href="/components/{f.id}" aria-current={current === f.id ? 'page' : undefined}>{f.label}</a></li>{/each}</ul>
-      </details>
-    {/if}
-    {#each groups as g (g.cat)}
-      <details open={filter ? true : g.items.some((e) => e.tag === current) || undefined} class="group">
-        <summary>
-          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-          {g.cat}<span class="count">{g.items.length}</span>
-        </summary>
-        <ul role="list">
-          {#each g.items as e (e.tag)}
-            <li><a class="pm-nav-link" href="/components/{slug(e.tag)}" aria-current={e.tag === current ? 'page' : undefined}>{pascalName(e.tag)}</a></li>
+    {#snippet group(id: string, label: string, links: { href: string; label: string; current: boolean }[])}
+      {@const has = links.some((l) => l.current)}
+      {@const shown = !!filter || (toggled[id] ?? has)}
+      <div class="pm-nav-item" role="listitem">
+        <button type="button" class="pm-nav-link" aria-expanded={shown ? 'true' : 'false'} data-has-current={has ? '' : undefined} onclick={() => (toggled[id] = !shown)}>
+          <span class="pm-nav-label">{label}</span>
+          <span class="pm-nav-end"><span class="pm-nav-count">{links.length}</span></span>
+          <svg class="pm-nav-chevron" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="pm-nav-children" data-guide role="list" hidden={!shown}>
+          {#each links as l (l.href)}
+            <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={l.href} aria-current={l.current ? 'page' : undefined}><span class="pm-nav-label">{l.label}</span></a></div>
           {/each}
-        </ul>
-      </details>
-    {:else}
-      {#if !foundations.length}<p class="pm-text-sm pm-muted empty">No matches.</p>{/if}
-    {/each}
+        </div>
+      </div>
+    {/snippet}
+    <div class="pm-nav-list" role="list">
+      {#if foundations.length}
+        {@render group('foundations', 'Foundations', foundations.map((f) => ({ href: `/components/${f.id}`, label: f.label, current: current === f.id })))}
+      {/if}
+      {#each groups as g (g.cat)}
+        {@render group(g.cat, g.cat, g.items.map((e) => ({ href: `/components/${slug(e.tag)}`, label: pascalName(e.tag), current: e.tag === current })))}
+      {/each}
+    </div>
+    {#if !groups.length && !foundations.length}<p class="pm-text-sm pm-muted empty">No matches.</p>{/if}
     </div>
     <div class="sheet-foot doc-close">
       <a href="/examples" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>
@@ -68,23 +73,9 @@
   </nav>
 
 <style>
-  .comp-nav { gap: var(--pm-space-1); max-block-size: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain; padding-inline-end: var(--pm-space-2); scrollbar-width: thin; }
-  /* Phones: the sheet itself does not scroll; its list does (site.css). */
-  @media (width < 52rem) { .comp-nav { gap: 0; padding-inline-end: 0; overflow: hidden; } }
+  /* Beside the page it scrolls on its own, like the docs menu; as a drawer or sheet only its list scrolls (site.css). */
+  @media (width >= 52rem) { .comp-nav { gap: var(--pm-space-1); } }
   .comp-nav .all { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--pm-color-fg); }
   .comp-nav input { margin-block: var(--pm-space-1) var(--pm-space-2); }
-  .count { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: 500; font-variant-numeric: tabular-nums; margin-inline-start: auto; }
-  .group summary { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem; border-radius: var(--pm-radius-sm); list-style: none; cursor: pointer;
-    font-size: var(--pm-font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pm-color-fg); }
-  .group summary::-webkit-details-marker { display: none; }
-  .group summary:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
-  .group summary:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
-  .chev { flex: none; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
-  .group[open] .chev { rotate: 90deg; }
-  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-  /* The links are Prismora's nav (pm-nav-link): the same items and current marker as the app sidebar. */
-  .group ul { list-style: none; margin: 2px 0 var(--pm-space-2) var(--pm-space-4); padding: 0 0 0 var(--pm-space-1); display: grid; gap: 2px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-  .group .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
   .empty { padding: .4rem .6rem; }
-  @media (width < 52rem) { .comp-nav { max-block-size: none; } }
 </style>

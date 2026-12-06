@@ -45,7 +45,7 @@ test('the changelog renders: sections, lists with wrapped lines, code, bold, lin
   const out = releases('# Changelog\n\nIntro.\n\n## Unreleased (0.3.0)\n\n### Added\n- `pm-x` with **bold** and a\n  wrapped line, see [docs](https://prismora.design/docs/x) and [file](ROADMAP.md).\n- <script>alert(1)</script>\n\nA paragraph.\n\n## 0.2.0 (2026-12-10)\n- One\n');
   expect(out.map((r) => [r.id, r.title])).toEqual([['vunreleased-0-3-0', 'Unreleased (0.3.0)'], ['v0-2-0-2026-12-10', '0.2.0 (2026-12-10)']]);
   expect(out[0]!.html).toBe([
-    '<h3>Added</h3>',
+    '<h3 id="vunreleased-0-3-0-added">Added</h3>',
     '<ul>',
     '<li><code>pm-x</code> with <strong>bold</strong> and a wrapped line, see <a href="/docs/x">docs</a> and <a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md">file</a>.</li>',
     '<li>&lt;script&gt;alert(1)&lt;/script&gt;</li>',
@@ -53,6 +53,9 @@ test('the changelog renders: sections, lists with wrapped lines, code, bold, lin
     '<p>A paragraph.</p>',
   ].join('\n'));
   expect(out[1]!.html).toBe('<ul>\n<li>One</li>\n</ul>');
+  // Each release lists its areas, for the docs menu and the on-this-page list.
+  expect(out[0]!.sections).toEqual([{ id: 'vunreleased-0-3-0-added', text: 'Added' }]);
+  expect(out[1]!.sections).toEqual([]);
 });
 
 test('the real CHANGELOG.md renders without leftover Markdown', () => {

@@ -17,6 +17,7 @@ export const ThemeSettings = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
     controller: { type: null as unknown as PropType<PmThemeSettings['controller']>, default: undefined },
+    defaultLabels: { type: null as unknown as PropType<PmThemeSettings['defaultLabels']>, default: undefined },
   },
   emits: ['pm-change'] as unknown as {
     'pm-change': (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => true;
@@ -26,7 +27,7 @@ export const ThemeSettings = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
-        if (/^(?:controller)$/.test(k)) p[`.${k}`] = v;
+        if (/^(?:controller|defaultLabels)$/.test(k)) p[`.${k}`] = v;
         else p[k] = (v as unknown) === false ? undefined : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => { emit('pm-change', ev); };

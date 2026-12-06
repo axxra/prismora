@@ -16,7 +16,10 @@ function inline(text: string): string {
     });
 }
 
-export interface Release { id: string; title: string; html: string }
+/** One release: `id` is its anchor, `version` the title without the date, `sections` its "### " headings (area). */
+export interface Release { id: string; title: string; version: string; date?: string; html: string; sections: { id: string; text: string }[] }
+
+const slug = (text: string) => text.replace(/[^0-9a-z]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 
 /** One entry per "## " section: the version (and date), and its body as HTML. */
 export function releases(markdown: string): Release[] {
@@ -38,10 +41,18 @@ export function releases(markdown: string): Release[] {
       const [, marks = '', text = ''] = heading;
       if (marks.length === 2) {
         close();
-        out.push({ id: `v${text.replace(/[^0-9a-z]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`, title: text, html: '' });
+        const [, version = text, date] = /^(.+?)(?: \((.+)\))?$/.exec(text) ?? [];
+        out.push({ id: `v${slug(text)}`, title: text, version, date, html: '', sections: [] });
       } else {
         endList();
-        html.push(`<h${marks.length}>${inline(text)}</h${marks.length}>`);
+        const release = out.at(-1);
+        if (marks.length === 3 && release) {
+          // Areas get anchors (release id first, so a link to one opens its release) for the on-this-page list.
+          let id = `${release.id}-${slug(text)}`;
+          for (let n = 2; release.sections.some((x) => x.id === id); n++) id = `${release.id}-${slug(text)}-${n}`;
+          release.sections.push({ id, text });
+          html.push(`<h3 id="${id}">${inline(text)}</h3>`);
+        } else html.push(`<h${marks.length}>${inline(text)}</h${marks.length}>`);
       }
     } else if (!out.length) {
       // The introduction above the first release is written on the page itself.

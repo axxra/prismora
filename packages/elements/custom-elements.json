@@ -62181,6 +62181,15 @@
             },
             {
               "kind": "field",
+              "name": "defaultLabels",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<Record<Key, string>> | undefined"
+              },
+              "description": "What the empty choice of a setting says, where \"Theme default\" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`)."
+            },
+            {
+              "kind": "field",
               "name": "_s",
               "privacy": "public",
               "type": {

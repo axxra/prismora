@@ -21,7 +21,7 @@
 
 <h2>Supported versions</h2>
 <p>Every framework is tested on its oldest supported release and on the newest release of each supported major: CI builds the reference app against the published packages for each version and drives it in a browser. The newest releases are fetched from npm when the test runs, and the test runs every day, so a new framework release is checked the day it comes out.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Framework</th><th>With</th><th>Oldest supported</th><th>Tested on</th><th>Notes</th></tr></thead>
   <tbody>
     {#each versions as v}
@@ -32,7 +32,7 @@
 
 <h2>Reference apps</h2>
 <p><code>npx @prismora/cli init</code> sets up any of these for you. Each folder in the repository is a complete, working app with the same page in a different framework, built and browser-tested in CI. Copy one to see exactly where each file goes.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Framework</th><th>Reference app</th><th>Components</th></tr></thead>
   <tbody>
     {#each [
@@ -48,7 +48,7 @@
 
 <h2>What <code>prismora init</code> sets up</h2>
 <p>Each of these is created with the framework's own starter, set up with <code>prismora init</code>, given a generated page with <code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in <code>tools/test-apps.ts</code>.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Framework</th><th>What init changes</th></tr></thead>
   <tbody>
     {#each [

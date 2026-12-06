@@ -103,8 +103,11 @@ function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x
   const old = '::view-transition-old(root)';
   const neu = '::view-transition-new(root)';
   const ease = 'cubic-bezier(0.2, 0, 0, 1)';
-  const play = (pseudoElement: string, keyframes: Keyframe[] | PropertyIndexedKeyframes, duration: number) =>
-    root.animate(keyframes, { duration, easing: ease, pseudoElement });
+  // A reveal draws the new picture over the old one as it is: Chrome's own animation would blend the two with
+  // plus-lighter (right for its cross-fade), summing light and dark into a white page.
+  const blend = kind === 'blur' ? {} : { mixBlendMode: ['normal', 'normal'] };
+  const play = (pseudoElement: string, keyframes: PropertyIndexedKeyframes, duration: number) =>
+    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration, easing: ease, pseudoElement });
   const still = { opacity: [1, 1] };
   if (kind === 'circle') {
     const r = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
@@ -204,7 +207,20 @@ export class ThemeController {
     const recolour = changes('mode') || changes('theme');
     const kind = (next.transition ?? this.#state.transition ?? (origin ? 'circle' : 'fade')) as ThemeTransition;
     if (doc.startViewTransition && motionOk && recolour && kind !== 'none' && (THEME_TRANSITIONS as readonly string[]).includes(kind)) {
-      const vt = doc.startViewTransition(update);
+      // The whole page changes as one picture: no part of it (a header with its own view-transition-name) moves on
+      // its own, and the new picture is taken with the new colours in place. Colour transitions on the page and in
+      // shadow roots would otherwise be caught at their first frame, the old text colour on the new background,
+      // which reads as missing text and empty boxes until the reveal ends.
+      const root = document.documentElement;
+      root.setAttribute('data-pm-recolour', kind);
+      const vt = doc.startViewTransition(() => {
+        update();
+        // Styles of the whole page, shadow roots included, brought up to date (layout forces them), then any colour
+        // transition that started anyway (inside shadow roots) jumped to its end.
+        void document.body.offsetHeight;
+        for (const a of document.getAnimations()) if (a.constructor.name === 'CSSTransition') a.finish();
+      });
+      vt.finished.finally(() => root.removeAttribute('data-pm-recolour')).catch(() => {});
       // A newer change can cut a transition short; that is expected, not an error.
       const quiet = () => {};
       vt.finished.catch(quiet);

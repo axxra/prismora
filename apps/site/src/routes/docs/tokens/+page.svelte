@@ -8,7 +8,7 @@
 <h1>Tokens</h1>
 <p class="lead">Four tiers, all prefixed <code>--pm-</code>. Use the highest tier that fits: semantic and UI tokens adapt to themes, modes and surfaces automatically.</p>
 
-<table>
+<table class="pm-table">
   <thead><tr><th>Tier</th><th>Examples</th></tr></thead>
   <tbody>
     <tr><td>1 · Primitive</td><td><code>--pm-accent-9</code> <code>--pm-space-4</code> <code>--pm-radius-md</code> <code>--pm-duration-fast</code></td></tr>
@@ -26,7 +26,7 @@
 </div>
 
 <h2>Space</h2>
-<table><tbody>{#each Object.entries(space) as [k, v]}<tr><td><code>--pm-space-{k}</code></td><td>{v}</td><td><span style="display:block;block-size:.6rem;inline-size:{v};background:var(--pm-color-accent-solid);border-radius:2px"></span></td></tr>{/each}</tbody></table>
+<table class="pm-table"><tbody>{#each Object.entries(space) as [k, v]}<tr><td><code>--pm-space-{k}</code></td><td>{v}</td><td><span style="display:block;block-size:.6rem;inline-size:{v};background:var(--pm-color-accent-solid);border-radius:2px"></span></td></tr>{/each}</tbody></table>
 
 <h2>Radius</h2>
 <div class="pm-cluster">{#each Object.keys(radiusBase) as k}<div style="inline-size:4rem;aspect-ratio:1;border:2px solid var(--pm-color-accent-border-strong);border-radius:var(--pm-radius-{k});display:grid;place-items:center" class="pm-text-xs">{k}</div>{/each}</div>

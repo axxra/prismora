@@ -41,7 +41,7 @@
 <p>Every style option is also a custom property (<code>--pm-shadow-depth</code>, <code>--pm-light-angle</code>, <code>--pm-border-width</code>…) that you can set on any section, and that the people who use your app can change and save. The <a href="/docs/surfaces#controls">surfaces guide</a> lists them all with a live playground.</p>
 
 <h2>Selecting modes and themes</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Markup</th><th>Effect</th></tr></thead>
   <tbody>
     <tr><td>(nothing)</td><td>Follows the OS light/dark preference.</td></tr>

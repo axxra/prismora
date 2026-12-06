@@ -204,7 +204,7 @@ import { check } from '@prismora/icons';`} />
   </div>
   <div class="faq">
     {#each FAQ as f}
-      <details class="pm-card" data-size="sm"><summary>{f.q}</summary><p class="pm-muted">{@html f.a.replace(/`([^`]+)`/g, '<code>$1</code>')}</p></details>
+      <details class="pm-details"><summary>{f.q}</summary><p class="pm-muted">{@html f.a.replace(/`([^`]+)`/g, '<code>$1</code>')}</p></details>
     {/each}
   </div>
 </section>
@@ -245,8 +245,8 @@ import { check } from '@prismora/icons';`} />
   .tpl-strip img { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-neutral); box-shadow: var(--pm-sf-shadow); transition: translate var(--pm-duration-fast), border-color var(--pm-duration-fast); }
   .tpl-strip a:hover img { translate: 0 -2px; border-color: var(--pm-color-accent-border); }
   .faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
-  .faq summary { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }
-  .faq p { margin: var(--pm-space-2) 0 0; }
+  /* Each answer is Prismora's disclosure (class="pm-details"). */
+  .faq p { margin: 0; }
   .cta { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
   .cta h2, .cta p { margin: 0; }
   .prism-stage { position: relative; display: grid; place-items: center; }

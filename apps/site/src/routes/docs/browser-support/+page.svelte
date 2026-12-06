@@ -2,7 +2,7 @@
 <p class="lead">Prismora is built on what current browsers do themselves, and says exactly which versions that means.</p>
 
 <h2 id="versions">Supported versions</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Browser</th><th>From version</th><th>Released</th></tr></thead>
   <tbody>
     <tr><td>Chrome, Edge and other Chromium browsers</td><td>123</td><td>March 2024</td></tr>
@@ -20,7 +20,7 @@
 
 <h2 id="required">What those versions are for</h2>
 <p>These features are used everywhere and have no fallback. The newest of them sets the versions above.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Feature</th><th>Used for</th><th>Chrome</th><th>Firefox</th><th>Safari</th></tr></thead>
   <tbody>
     <tr><td><code>light-dark()</code></td><td>Every colour token, in light and dark</td><td>123</td><td>120</td><td>17.5</td></tr>
@@ -36,7 +36,7 @@
 
 <h2 id="enhancements">Used when the browser has it</h2>
 <p>Newer features only improve what already works. Each has a fallback, so a browser without it loses polish, not function.</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Feature</th><th>With it</th><th>Without it</th></tr></thead>
   <tbody>
     <tr><td><code>@starting-style</code>, <code>transition-behavior</code></td><td>Overlays animate in and out</td><td>They appear and disappear at once</td></tr>

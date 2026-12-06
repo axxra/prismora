@@ -23,7 +23,7 @@
     {#each palette.scales[role as Role] as c, i}
       {@const hex = toHex(c)}
       {@const key = `${role}-${i + 1}`}
-      <button type="button" class="sw" style="background: {hex}" title="{key} · {hex} — click to copy{onpin ? ', alt-click to pin' : ''}"
+      <button type="button" class="pm-color-swatch sw" style="--_c: {hex}" title="{key} · {hex} — click to copy{onpin ? ', alt-click to pin' : ''}"
         aria-label="{key} {hex}" onclick={(e) => (e.altKey && onpin ? onpin(key, hex) : copy(hex, key))}>
         {#if copied === key}<span class="ok">✓</span>{/if}
       </button>
@@ -35,7 +35,7 @@
   .pal { display: grid; grid-template-columns: 5.5rem repeat(12, minmax(0, 1fr)); gap: 3px; padding: .75rem; border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .num { font-size: 10px; text-align: center; color: var(--pm-color-fg-muted); }
   .role { font-size: var(--pm-font-size-xs); text-transform: capitalize; align-self: center; color: var(--pm-color-fg-muted); }
-  .sw { block-size: 1.6rem; border: 0; border-radius: 4px; cursor: pointer; display: grid; place-items: center; padding: 0; }
-  .sw:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  /* Prismora's colour swatches (class="pm-color-swatch"), as wide as their column. */
+  .sw { display: grid; place-items: center; inline-size: auto; block-size: 1.6rem; }
   .ok { color: white; mix-blend-mode: difference; font-weight: 700; }
 </style>

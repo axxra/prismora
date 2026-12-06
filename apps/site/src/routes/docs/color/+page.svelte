@@ -19,7 +19,7 @@
 <p class="lead"><code>@prismora/color</code> generates perceptually even 12-step scales in OKLCH, maps them into the sRGB gamut, and checks every text and boundary pair against WCAG 2.x. APCA is reported for information.</p>
 
 <h2>Scale roles</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Steps</th><th>Use</th></tr></thead>
   <tbody>{#each steps as [s, d]}<tr><td>{s}</td><td>{d}</td></tr>{/each}</tbody>
 </table>

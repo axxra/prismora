@@ -3831,6 +3831,7 @@ exports[`public API contract design tokens 1`] = `
   "--pm-sf-line-raise",
   "--pm-sf-mark-filter",
   "--pm-sf-mark-track",
+  "--pm-sf-modal-shadow",
   "--pm-sf-neutral",
   "--pm-sf-opaque",
   "--pm-sf-page",

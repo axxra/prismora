@@ -3472,6 +3472,7 @@ declare module 'solid-js' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:controller'?: PmThemeSettings['controller'];
+        'prop:defaultLabels'?: PmThemeSettings['defaultLabels'];
         'onPm-change'?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
       };
@@ -7357,6 +7358,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:controller'?: PmThemeSettings['controller'];
+        'prop:defaultLabels'?: PmThemeSettings['defaultLabels'];
         'onPm-change'?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
       };

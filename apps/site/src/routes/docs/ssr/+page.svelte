@@ -45,7 +45,7 @@ pm-data-table:not(:defined), pm-chart:not(:defined) { visibility: hidden; min-bl
 
 <h2 id="browser-only">Code that must run in the browser</h2>
 <p>Element imports and wrappers are safe everywhere. These three are for the browser, so call them where your framework runs client code:</p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Call</th><th>Why</th><th>Where</th></tr></thead>
   <tbody>
     <tr><td><code>new ThemeController()</code></td><td>Reads <code>localStorage</code> and the system colour scheme</td><td rowspan="3"><code>useEffect</code> (React), <code>onMounted</code> or a <code>.client</code> plugin (Vue, Nuxt), <code>onMount</code> (Svelte, Solid), <code>afterNextRender</code> (Angular), a client <code>&lt;script&gt;</code> (Astro)</td></tr>
@@ -59,7 +59,7 @@ await customElements.whenDefined('pm-dialog');
 document.querySelector('pm-dialog').show();`} />
 
 <h2 id="frameworks">Notes per framework</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Framework</th><th>Note</th></tr></thead>
   <tbody>
     <tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/react</code> components are client components (<code>'use client'</code> is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component.</td></tr>

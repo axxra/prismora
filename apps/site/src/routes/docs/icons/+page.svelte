@@ -32,7 +32,6 @@
 
   let size = $state(24);
   let stroke = $state(2);
-  let copied = $state('');
 
   const q = $derived(query.trim().toLowerCase());
   /** Every word of the query must be in the icon's name or search words ("delete", "bin" → trash). */
@@ -66,21 +65,14 @@
 
   /** The icon whose detail panel is open. */
   let current = $state('');
-  let panel = $state<HTMLElement>();
-  const open = (n: string) => { current = n; copied = ''; panel?.showPopover(); };
+  let panel = $state<HTMLDialogElement>();
+  const open = (n: string) => { current = n; panel?.showModal(); };
   const isBrand = (n: string) => n in BRANDS;
   const SNIPPETS = [
     { id: 'import', label: 'Import', text: (n: string) => `import { ${iconExportName(n)} } from '@prismora/icons${isBrand(n) ? '/brands' : ''}';` },
     { id: 'tag', label: 'Element', text: (n: string) => `<pm-icon name="${n}"${isBrand(n) ? ` label="${BRAND_TITLE[n]}"` : ''}></pm-icon>` },
     { id: 'svg', label: 'SVG', text: (n: string) => icon(data(n), { size: 24 }) },
   ];
-  async function copy(id: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = id;
-      setTimeout(() => { if (copied === id) copied = ''; }, 1400);
-    } catch { /* clipboard unavailable */ }
-  }
 </script>
 
 <h1>Icons</h1>
@@ -164,10 +156,10 @@ registerIcons([github, stripe, visa]);
     <input id="icon-stroke" class="pm-slider" type="range" min="1" max="3" step="0.25" bind:value={stroke} />
   </div>
 </div>
-<div class="cats" role="group" aria-label="Category">
+<div class="pm-toggle-group cats" role="group" aria-label="Category">
   <button
     type="button"
-    class="cat"
+    class="pm-toggle"
     aria-pressed={group === ''}
     onclick={() => group = ''}
   >All</button>
@@ -175,7 +167,7 @@ registerIcons([github, stripe, visa]);
   {#each ICON_GROUPS as g (g.id)}
     <button
       type="button"
-      class="cat"
+      class="pm-toggle"
       aria-pressed={group === g.id}
       onclick={() => group = g.id}
     >{g.label} <span class="n">{g.icons.length}</span></button>
@@ -183,7 +175,7 @@ registerIcons([github, stripe, visa]);
 
   <button
     type="button"
-    class="cat"
+    class="pm-toggle"
     aria-pressed={group === 'brands'}
     onclick={() => group = 'brands'}
   >Brands <span class="n">{BRAND_NAMES.length}</span></button>
@@ -201,7 +193,7 @@ registerIcons([github, stripe, visa]);
       <ul class="icons">
         {#each sec.icons as n (n)}
           <li>
-            <button type="button" class="ic" onclick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE[n]}>
+            <button type="button" class="pm-button ic" data-variant="outline" data-tone="neutral" onclick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE[n]}>
               {@html icon(data(n), { size })}
               <code class="pm-text-xs">{n}</code>
             </button>
@@ -214,12 +206,13 @@ registerIcons([github, stripe, visa]);
   {/each}
 </div>
 
-<section id="icon-detail" class="detail" popover role="dialog" aria-labelledby="icon-detail-title" bind:this={panel} style="--pm-icon-stroke: {stroke}">
+<!-- Prismora's dialog (class="pm-dialog"): Esc and Close dismiss it. -->
+<dialog id="icon-detail" class="pm-dialog detail" aria-labelledby="icon-detail-title" bind:this={panel} closedby="any" style="--pm-icon-stroke: {stroke}">
   {#if current}
     <div class="pm-cluster">
       <h2 id="icon-detail-title" class="pm-text-lg pm-heading"><code>{current}</code>{#if isBrand(current)} <span class="pm-text-sm pm-muted">{BRAND_TITLE[current]}</span>{/if}</h2>
       <span class="pm-spacer"></span>
-      <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="icon-detail" popovertargetaction="hide">Close</button>
+      <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" onclick={() => panel?.close()}>Close</button>
     </div>
     <div class="sizes" aria-hidden="true">
       {#each [16, 20, 24, 32, 48] as px}
@@ -230,18 +223,15 @@ registerIcons([github, stripe, visa]);
       <div class="snip">
         <span class="pm-text-xs pm-muted">{sn.label}</span>
         <code class="pm-text-xs">{sn.text(current)}</code>
-        <button type="button" class="pm-button" data-variant="soft" data-size="sm" onclick={() => copy(sn.id, sn.text(current))}>{copied === sn.id ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> {sn.label}</span></button>
+        <pm-copy-button value={sn.text(current)} label="Copy {sn.label}" variant="soft" size="sm" show-label></pm-copy-button>
       </div>
     {/each}
     {#if !isBrand(current) && ICON_WORDS[current]}<p class="pm-text-xs pm-muted words">Also found by: {ICON_WORDS[current].split(' ').join(', ')}</p>{/if}
   {/if}
-</section>
+</dialog>
 
 <style>
-  .detail { box-sizing: border-box; inline-size: min(32rem, 100% - 2rem); max-inline-size: calc(100% - 2rem); padding: var(--pm-space-5); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-float-shadow); margin: auto;
-    -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); }
-  .detail::backdrop { background: var(--pm-color-overlay); }
+  .detail { padding: var(--pm-space-5); }
   .detail h2 { margin: 0; }
   .detail h2 code { background: none; padding: 0; }
   .sizes { display: flex; align-items: end; justify-content: space-around; gap: var(--pm-space-4); margin-block: var(--pm-space-4); padding: var(--pm-space-5) var(--pm-space-3);
@@ -251,16 +241,8 @@ registerIcons([github, stripe, visa]);
   .snip code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; }
   .controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
   @media (width < 40rem) { .controls { grid-template-columns: 1fr; } }
-  .cats { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
-  /* Filter chips and icon tiles are raised pieces of the surface in use; the chosen chip is pressed in. */
-  .cat { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); min-block-size: 2rem; padding: 0 var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-full);
-    background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer; }
-  .cat:hover { border-color: var(--pm-color-accent-border); }
-  .cat:active { box-shadow: var(--pm-sf-press); }
-  .cat:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  .cat[aria-pressed="true"] { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); box-shadow: var(--pm-sf-press); }
-  .cat .n { font-size: var(--pm-font-size-xs); opacity: .7; font-variant-numeric: tabular-nums; }
-  @media (pointer: coarse) { .cat { min-block-size: 2.75rem; } }
+  .cats { gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
+  .cats .n { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
   .group { margin-block-end: var(--pm-space-6); }
   .group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); margin-block-end: var(--pm-space-2); }
   .group-head h3 { margin: 0; font-size: var(--pm-font-size-md); }
@@ -268,10 +250,7 @@ registerIcons([github, stripe, visa]);
   .words { margin: var(--pm-space-3) 0 0; }
   /* .group raises the specificity above the docs' list indent (.prose ul). */
   .group .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
-  .ic { inline-size: 100%; display: grid; justify-items: center; align-content: center; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: var(--pm-color-fg); font: inherit; cursor: pointer; }
-  .ic:hover { border-color: var(--pm-color-accent-border); color: var(--pm-color-accent-text); }
-  .ic:active { box-shadow: var(--pm-sf-press); }
-  .ic:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  /* Tiles are Prismora buttons (outline), the icon over its name. */
+  .ic { inline-size: 100%; flex-direction: column; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2); }
   .ic code { background: none; color: var(--pm-color-fg-muted); }
 </style>

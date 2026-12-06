@@ -18,6 +18,7 @@
   import { icon } from '@prismora/icons';
   import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '#lib/site-icons.ts';
   import { VERSION } from '@prismora/elements/version';
+  import { chrome } from '#lib/chrome.svelte.ts';
   import { registerAll, registerElements } from '#lib/elements.ts';
   import { loadOtherFonts } from '#lib/other-fonts.ts';
 
@@ -44,7 +45,7 @@
     });
   });
 
-  let controller: ThemeController | undefined;
+  let controller = $state.raw<ThemeController | undefined>();
   /** Re-attach swipe-to-close when a page brings a new sidebar (set once the sheet helper has loaded). */
   let bindSide: (() => void) | undefined;
   let prefs = $state<ThemeState>({ mode: 'system', theme: null });
@@ -82,6 +83,8 @@
     { key: 'mobile', label: 'Phone layout', values: ['native', 'web'], names: { native: 'Native style (sheets, swipe, tab bar)', web: 'Web (responsive only)' } },
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
+  /** The choices pm-theme-settings does not have: the site adds them below it. */
+  const SITE_ONLY: readonly string[] = ['font', 'mobile'];
   /** What the empty choice of an option means, where "Theme default" does not say enough. */
   const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', transition: 'Default (circle after a click, else fade)', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
 
@@ -110,8 +113,17 @@
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || ['none', 'reduced'].includes(document.documentElement.dataset.motion ?? '');
     if (!doc.startViewTransition || still || bare || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+    const root = document.documentElement;
+    root.setAttribute('data-site-nav', '');
     return new Promise<void>((resolve) => {
-      doc.startViewTransition!(async () => { resolve(); await navigation.complete; });
+      const vt = doc.startViewTransition!(async () => {
+        resolve();
+        await navigation.complete;
+        // The new page's elements defined first, so the new picture is not taken half-built (capped: a slow
+        // network must not hold the page).
+        await Promise.race([registerElements(), new Promise((r) => setTimeout(r, 250))]);
+      }) as { finished: Promise<void> };
+      vt.finished.finally(() => root.removeAttribute('data-site-nav')).catch(() => {});
     });
   });
 
@@ -193,7 +205,6 @@
   /** Where the mode was picked with a pointer; a change from the keyboard grows from the focused control instead. */
   let lastPointer: { x: number; y: number } | undefined;
   const setMode = (v: 'system' | 'light' | 'dark') => { void controller?.set({ mode: v }, lastPointer); lastPointer = undefined; };
-  const setTheme = (v: string) => void controller?.set({ theme: v === 'default' ? null : v });
   const setOpt = (k: OptKey, v: string) => void controller?.set({ [k]: v || null } as Partial<ThemeState>);
   const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || !!prefs.tune || OPTIONS.some((o) => !!prefs[o.key]));
   // Fine-tuning: the style controls (light, shadows, borders, the surface's own), saved with the other choices.
@@ -211,6 +222,19 @@
     { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }, { href: '/docs/ai', label: 'AI & MCP' }] },
     { title: 'Project', links: [{ href: 'https://github.com/axxra/prismora', label: 'GitHub' }, { href: 'https://github.com/axxra/prismora/discussions', label: 'Discussions' }, { href: 'https://github.com/axxra/prismora/issues/new/choose', label: 'Report an issue' }, { href: '/docs/changelog', label: 'Changelog' }, { href: '/docs/contributing', label: 'Contributing' }, { href: '/llms.txt', label: 'llms.txt' }] },
   ];
+  /** How the main nav is drawn: a row in the bar on wide screens; on narrow ones the bottom tab bar in native mode,
+   * else a list in the slide-in panel. */
+  $effect(() => {
+    const wide = matchMedia('(width >= 60rem)');
+    const side = matchMedia('(width >= 52rem)');
+    const toc = matchMedia('(width >= 80rem)');
+    const fit = () => { chrome.wide = wide.matches; chrome.sidebar = side.matches; chrome.toc = toc.matches; };
+    fit();
+    for (const mq of [wide, side, toc]) mq.addEventListener('change', fit);
+    return () => { for (const mq of [wide, side, toc]) mq.removeEventListener('change', fit); };
+  });
+  $effect(() => { chrome.native = prefs.mobile === 'native'; });
+  const navMode = $derived(chrome.wide ? 'top' : chrome.native ? 'bar' : 'list');
   /** Most specific nav link containing the current path. */
   const activeNav = $derived(nav.map((n) => n.href).filter((h) => page.url.pathname === h || page.url.pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]);
 </script>
@@ -258,31 +282,40 @@
       </div>
     </aside>
   {/if}
-  <header class="site-header" data-site-chrome>
+  <!-- Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
+       on narrow ones on the web, the bottom tab bar in native mode. -->
+  <header class="pm-app-bar site-header" data-site-chrome>
     <div class="pm-container bar">
-    <button type="button" class="pm-button icon-btn menu-btn" data-variant="soft" data-tone="neutral" data-icon popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
+      <button type="button" class="pm-app-bar-btn menu-btn" popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
       <div class="brand-group">
         <a class="brand" href="/" aria-label="Prismora home">
           <img src="/mark.svg" alt="" width="30" height="30" />
           <span>prismora</span>
         </a>
-      <span class="wide-only"><VersionMenu list={versions} current={VERSION} archive={data.archive} /></span>
+        <span class="wide-only"><VersionMenu list={versions} current={VERSION} archive={data.archive} /></span>
       </div>
-      <!-- One nav: a row on wide screens, a slide-in panel (native popover: Esc and outside tap close it) on narrow ones. -->
-    <nav id="site-menu" class="site-nav" popover="auto" aria-label="Main">
+      <div id="site-menu" class={navMode === 'list' ? 'site-nav pm-app-side' : 'site-nav'} popover="auto">
         <div class="panel-head">
-        <span class="brand"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></span>
-        <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
+          <span class="brand"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></span>
+          <button type="button" class="pm-app-bar-btn" popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
         </div>
-        {#each nav as item}
-        <a href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}>
-            <span class="nav-ico" aria-hidden="true">{@html item.icon}</span><span class="nav-long">{item.label}</span><span class="nav-short">{item.short}</span>
-          </a>
-        {/each}
+        <nav class="pm-nav" aria-label="Main" data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
+          <div class="pm-nav-list" role="list">
+            {#each nav as item}
+              <div class="pm-nav-item" role="listitem">
+                <a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}
+                  data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
+                  <span class="pm-nav-icon" aria-hidden="true" hidden={navMode === 'top' || undefined}>{@html item.icon}</span>
+                  <span class="pm-nav-label">{navMode === 'bar' ? item.short : item.label}</span>
+                </a>
+              </div>
+            {/each}
+          </div>
+        </nav>
         <!-- Narrow screens have no room for the version menu in the bar: the panel links to the list of versions. -->
-      <a class="nav-version" href="/docs/versioning#docs">v{VERSION}<span class="pm-muted">Other versions</span></a>
-      </nav>
-      <span class="pm-spacer"></span>
+        <a class="nav-version" href="/docs/versioning#docs">v{VERSION}<span class="pm-muted">Other versions</span></a>
+      </div>
+      <span class="pm-app-bar-space"></span>
       <div class="site-controls">
         <SiteSearch />
       <a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
@@ -312,17 +345,10 @@
 <pm-drawer id="site-settings" class="settings" data-site-chrome bind:this={settingsPanel} heading="Display settings"
   description="Changes apply instantly and are saved in this browser." side={settingsSheet ? 'bottom' : 'end'}>
     <div class="settings-fields">
-      <div class="pm-field">
-        <span class="pm-label" id="set-mode-l">Colour mode</span>
-        <div aria-labelledby="set-mode-l">{@render modeSwitch('settings-mode')}</div>
-      </div>
-      <div class="pm-field">
-        <label class="pm-label" for="set-theme">Theme</label>
-      <select id="set-theme" class="pm-select" data-size="sm" value={prefs.theme ?? 'default'} onchange={(e) => setTheme(e.currentTarget.value)}>
-        {#each THEME_NAMES as t}<option value={t}>{t}</option>{/each}
-        </select>
-      </div>
-      {#each OPTIONS as o}
+      <!-- Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
+           driving the site's ThemeController; the site's own choices follow. Its Reset is the drawer's, below. -->
+      <pm-theme-settings themes={THEME_NAMES.filter((t) => t !== 'default').join(',')} controller={controller} defaultLabels={DEFAULT_LABEL}></pm-theme-settings>
+      {#each OPTIONS.filter((o) => SITE_ONLY.includes(o.key)) as o}
         <div class="pm-field">
           <label class="pm-label" for="set-{o.key}">{o.label}</label>
         <select id="set-{o.key}" class="pm-select" data-size="sm" value={prefs[o.key] ?? ''} onchange={(e) => setOpt(o.key, e.currentTarget.value)}>
@@ -331,7 +357,7 @@
           </select>
         </div>
       {/each}
-      <details class="fine" open={!!prefs.tune}>
+      <details class="pm-details fine" open={!!prefs.tune}>
         <summary>
           Fine-tune
 

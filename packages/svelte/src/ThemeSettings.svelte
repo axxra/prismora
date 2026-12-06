@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmThemeSettings } from '@prismora/elements/theme-settings';
   import '@prismora/elements/theme-settings';
+  import { split } from './props';
 
   interface Props {
     themes?: string;
@@ -15,6 +16,8 @@
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** A `ThemeController` to drive instead of the attributes and storage. */
     controller?: PmThemeSettings['controller'];
+    /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
+    defaultLabels?: PmThemeSettings['defaultLabels'];
     onPmChange?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
 
     children?: Snippet;
@@ -23,8 +26,13 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = {  };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-theme-settings {...rest}
+<pm-theme-settings bind:this={element} {...out.attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-theme-settings>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Segmented from '#lib/components/Segmented.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { extractColors, toHex, type Harmony } from '@prismora/color';
   import { decodeTheme, encodeTheme, type ThemeConfig } from '@prismora/theme';
@@ -12,7 +13,7 @@
   import ExportPanel from '#lib/generator/ExportPanel.svelte';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
-  import { bookmarkPlus, chevronDown, history as historyIcon, shuffle, undo2, x } from '#lib/site-icons.ts';
+  import { bookmarkPlus, chevronDown, history as historyIcon, palette, shuffle, undo2, x } from '#lib/site-icons.ts';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
@@ -245,6 +246,16 @@
 
   const sans = $derived(FONT_STACKS.find((f) => f.stack === config.typography?.sans)?.id ?? 'system');
   const display = $derived(FONT_STACKS.find((f) => f.stack === config.typography?.display)?.id ?? '');
+
+  /** Phones and narrow windows: the settings open as Prismora's bottom sheet. */
+  let asSheet = $state(false);
+  $effect(() => {
+    const mq = matchMedia('(width < 62rem)');
+    const fit = () => { asSheet = mq.matches; };
+    fit();
+    mq.addEventListener('change', fit);
+    return () => mq.removeEventListener('change', fit);
+  });
 </script>
 
 
@@ -262,17 +273,17 @@
         <button type="button" class="pm-button" data-variant="soft" onclick={() => doRandom()}>{@html icon(shuffle)} Randomize</button>
         <button type="button" class="pm-button" data-variant="soft" data-icon popovertarget="rand-menu" aria-label="Randomize only part of the theme">{@html icon(chevronDown)}</button>
       </div>
-      <div id="rand-menu" popover class="pm-popover gen-pop rand-menu">
+      <div id="rand-menu" popover class="pm-menu gen-pop rand-menu">
         <b class="pm-text-xs pm-muted">Randomize</b>
         {#each Object.entries(RANDOM) as [k, r] (k)}
-          <button type="button" class="gen-row" onclick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button>
+          <button type="button" class="pm-menu-item" onclick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button>
         {/each}
       </div>
       <button type="button" class="pm-button hist-btn" data-variant="soft" data-tone="neutral" popovertarget="gen-history"
         aria-label={past.length ? `History: ${past.length} earlier themes` : 'History: no earlier themes yet'}>
         {@html icon(historyIcon)} History{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
       </button>
-      <div id="gen-history" popover class="pm-popover gen-pop history">
+      <div id="gen-history" popover class="pm-menu gen-pop history">
         <div class="hist-head">
           <b class="pm-text-sm">Earlier themes</b>
           <span class="pm-spacer"></span>
@@ -280,7 +291,7 @@
         </div>
         {#each past as h, i (h.at)}
           <div class="hist-row">
-            <button type="button" class="hist-restore" onclick={() => restore(i)} aria-label="Restore {h.config.seed}, {h.config.surface ?? 'flat'}, {ago(h.at)}">
+            <button type="button" class="pm-menu-item hist-restore" onclick={() => restore(i)} aria-label="Restore {h.config.seed}, {h.config.surface ?? 'flat'}, {ago(h.at)}">
               <span class="dots" aria-hidden="true"><i style="background: {toHexSafe(h.config.seed)}"></i><i style="background: {toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed))}"></i></span>
               <span class="hist-text"><span>{h.config.seed}</span><span class="pm-text-xs pm-muted">{h.config.surface ?? 'flat'} · {h.config.radius ?? 'rounded'}</span></span>
               <time class="pm-text-xs pm-muted" datetime={new Date(h.at).toISOString()}>{ago(h.at)}</time>
@@ -301,13 +312,15 @@
   <div class="gen-body">
     <!-- ======================= CONTROLS ======================= -->
     <!-- Phones: the preview comes first and the settings open as a bottom sheet from this button. -->
-    <button type="button" class="pm-button gen-open" popovertarget="gen-controls">Customise theme</button>
-    <aside id="gen-controls" class="controls" aria-label="Theme settings" popover>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
+    <pm-fab class="gen-open" label="Customise theme" extended onclick={() => document.getElementById('gen-controls')?.showPopover()}>{@html icon(palette).replace('<svg', '<svg slot="icon"')}</pm-fab>
+    <!-- Prismora's accordion (class="pm-accordion"); on phones a bottom sheet (data-sheet). -->
+    <aside id="gen-controls" class="controls pm-accordion" data-sheet={asSheet ? '' : undefined} aria-label="Theme settings" popover>
       <div class="sheet-head">
         <span class="pm-weight-semibold">Theme settings</span>
         <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="gen-controls" popovertargetaction="hide">Done</button>
       </div>
-      <details open>
+      <details class="pm-accordion-item" open>
         <summary>Colour</summary>
         <div class="sec">
           <div class="pm-field"><label for="g-name">Theme name</label><input id="g-name" class="pm-input" data-size="sm" bind:value={config.name} /></div>
@@ -329,7 +342,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>From an image</summary>
         <div class="sec">
           <label class="drop" class:dragging
@@ -348,7 +361,7 @@
             </div>
             <div class="chips">
               {#each extracted as hex}
-                <button type="button" class="chip" style="background: {hex}" aria-label="Use {hex} as {applyTo}" title={hex}
+                <button type="button" class="pm-color-swatch chip" style="--_c: {hex}" aria-label="Use {hex} as {applyTo}" title={hex}
                   onclick={() => (applyTo === 'seed' ? (config.seed = hex) : (config.secondary = hex))}></button>
               {/each}
             </div>
@@ -356,7 +369,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Light &amp; dark</summary>
         <div class="sec">
           <p class="pm-text-xs pm-muted">Optional: use a different seed per mode (e.g. a brighter brand colour in dark mode).</p>
@@ -365,7 +378,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Status colours</summary>
         <div class="sec">
           {#each STATUS as role}
@@ -374,7 +387,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Named themes <span class="pm-badge" data-size="md" data-tone="neutral">{Object.keys(config.themes ?? {}).length}</span></summary>
         <div class="sec">
           <p class="pm-text-xs pm-muted">Extra themes switched with <code>data-theme="name"</code>. They inherit everything you don't override.</p>
@@ -404,7 +417,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Pinned steps <span class="pm-badge" data-size="md" data-tone="neutral">{Object.keys(config.pins ?? {}).length}</span></summary>
         <div class="sec">
           <p class="pm-text-xs pm-muted">Force an exact colour for one scale step (Alt-click a swatch in the palette to pin it). The contrast report checks pins.</p>
@@ -424,26 +437,26 @@
         </div>
       </details>
 
-      <details open>
+      <details class="pm-accordion-item" open>
         <summary>Style</summary>
         <div class="sec">
-          <fieldset class="opts"><legend>Surface</legend>
-            {#each SURFACES as s}<label><input type="radio" name="g-surface" value={s} checked={config.surface === s} onchange={() => (config.surface = s)} />{s}</label>{/each}
-          </fieldset>
-          <fieldset class="opts"><legend>Radius</legend>
-            {#each RADII as s}<label><input type="radio" name="g-radius" value={s} checked={config.radius === s} onchange={() => (config.radius = s)} />{s}</label>{/each}
-          </fieldset>
-          <fieldset class="opts"><legend>Density</legend>
-            {#each DENSITIES as s}<label><input type="radio" name="g-density" value={s} checked={config.density === s} onchange={() => (config.density = s)} />{s}</label>{/each}
-          </fieldset>
-          <fieldset class="opts"><legend>Motion</legend>
-            {#each MOTIONS as s}<label><input type="radio" name="g-motion" value={s} checked={config.motion === s} onchange={() => (config.motion = s)} />{s}</label>{/each}
-          </fieldset>
+          <div class="pm-field"><span class="pm-label" aria-hidden="true">Surface</span>
+            <Segmented value={config.surface ?? ''} onchange={(v: string) => (config.surface = v as typeof config.surface)} options={SURFACES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-surface" label="Surface" />
+          </div>
+          <div class="pm-field"><span class="pm-label" aria-hidden="true">Radius</span>
+            <Segmented value={config.radius ?? ''} onchange={(v: string) => (config.radius = v as typeof config.radius)} options={RADII.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-radius" label="Radius" />
+          </div>
+          <div class="pm-field"><span class="pm-label" aria-hidden="true">Density</span>
+            <Segmented value={config.density ?? ''} onchange={(v: string) => (config.density = v as typeof config.density)} options={DENSITIES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-density" label="Density" />
+          </div>
+          <div class="pm-field"><span class="pm-label" aria-hidden="true">Motion</span>
+            <Segmented value={config.motion ?? ''} onchange={(v: string) => (config.motion = v as typeof config.motion)} options={MOTIONS.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-motion" label="Motion" />
+          </div>
           <StyleControls id="g" surface={config.surface ?? 'flat'} get={styleGet} set={styleSet} getColor={styleColor} setColor={styleSet} />
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Typography</summary>
         <div class="sec">
           <div class="pm-field"><label for="g-font">Font pairing</label>
@@ -475,7 +488,7 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Component defaults</summary>
         <div class="sec">
           <p class="pm-text-xs pm-muted">Default props for every instance; explicit attributes still win.</p>
@@ -488,12 +501,12 @@
         </div>
       </details>
 
-      <details>
+      <details class="pm-accordion-item">
         <summary>Presets</summary>
         <div class="sec">
           <div class="presets">
             {#each PRESETS as p}
-              <button type="button" class="preset" onclick={() => loadPreset(p.config)}>
+              <button type="button" class="pm-card preset" data-size="sm" data-interactive onclick={() => loadPreset(p.config)}>
                 <span class="dots"><i style="background: {toHexSafe(p.config.seed)}"></i><i style="background: {toHexSafe(p.config.secondary as string | undefined, toHexSafe(p.config.seed))}"></i></span>
                 {p.name}<span class="pm-text-xs pm-muted">{p.config.surface}</span>
               </button>
@@ -517,11 +530,7 @@
     <!-- ======================= PREVIEW ======================= -->
     <section class="main" aria-label="Preview">
       <div class="toolbar">
-        <div class="seg" role="radiogroup" aria-label="Preview mode">
-          {#each [['split', 'Light + dark'], ['light', 'Light'], ['dark', 'Dark']] as [v, l]}
-            <label><input type="radio" name="g-view" value={v} checked={view === v} onchange={() => (view = v as typeof view)} />{l}</label>
-          {/each}
-        </div>
+        <Segmented bind:value={view} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" />
         <select class="pm-select" data-size="sm" aria-label="Preview screen" style="inline-size: auto" bind:value={example}>
           {#each EXAMPLES as e}<option value={e.id}>{e.label}</option>{/each}
         </select>
@@ -584,16 +593,8 @@
   .history { inline-size: min(24rem, 100vw - 1rem); }
   .hist-head { display: flex; align-items: center; padding-block-end: var(--pm-space-1); }
   .hist-row { display: flex; align-items: center; gap: var(--pm-space-1); }
-  :is(.hist-restore, .gen-row) {
-    border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
-    &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
-  }
-  /* After the shared rule, whose font: inherit would reset the size. */
-  .gen-row { padding: var(--pm-space-2); font-size: var(--pm-font-size-sm); }
   .hist-restore {
-    flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--pm-space-3);
-    padding: var(--pm-space-2);
+    flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--pm-space-3); padding-block: var(--pm-space-2);
     & .hist-go { display: grid; color: var(--pm-color-fg-muted); opacity: 0; }
     &:is(:hover, :focus-visible) .hist-go { opacity: 1; }
   }
@@ -602,67 +603,38 @@
   .hist-btn .pm-badge { margin-inline-start: 2px; }
   .gen-body { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: var(--pm-space-6); align-items: start; }
   /* The settings panel carries `popover` for the phone sheet; on wide screens it is simply part of the page. */
-  .gen-open, .sheet-head { display: none; }
+  .sheet-head { display: none; }
+  @media (width >= 62rem) { .gen-open { display: none; } }
   @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
   @media (width < 62rem) {
     .gen-body { grid-template-columns: minmax(0, 1fr); }
-    .gen-open { display: inline-flex; position: fixed; inset-inline: var(--pm-space-4); inset-block-end: calc(var(--pm-space-4) + var(--pm-bottom-inset, env(safe-area-inset-bottom))); z-index: 30; justify-content: center; box-shadow: var(--pm-sf-lift-3); }
     .gen { padding-block-end: 4.5rem; }
-    .controls:popover-open {
-      position: fixed; inset: auto 0 0 0; inline-size: 100%; max-inline-size: none; max-block-size: min(78dvh, 40rem); margin: 0;
-      border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0; border-block-end: 0; padding-block-end: env(safe-area-inset-bottom);
-      background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); overscroll-behavior: contain;
-      -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop);
-    }
-    .controls::backdrop { background: var(--pm-color-overlay); }
+    /* Prismora's bottom sheet (data-sheet) places it; the fill is a floating panel of the surface. */
+    /* Open and closing alike, so the fill holds while it slides away. */
+    .controls[popover] { inset: auto 0 0 0; max-block-size: min(78dvh, 40rem); background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); }
     .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2) var(--pm-space-4);
       background: var(--pm-sf-opaque); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   }
 
-  .controls {
-    position: sticky; inset-block-start: 4.5rem; max-block-size: calc(100dvh - 5.5rem); overflow: auto;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
-    /* A panel of the surface in use. */
-    background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-shadow);
-    -webkit-backdrop-filter: var(--pm-sf-backdrop); backdrop-filter: var(--pm-sf-backdrop);
-    scrollbar-width: thin;
-  }
-  details { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-  details:last-child { border-block-end: 0; }
-  summary { padding: .8rem 1rem; font-weight: 600; font-size: var(--pm-font-size-sm); cursor: pointer; display: flex; gap: .5rem; align-items: center; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; margin-inline-start: auto; color: var(--pm-color-fg-muted); font-weight: 400; }
-  details[open] > summary::after { content: '−'; }
-  summary:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+  /* Beside the preview it stays in view and scrolls on its own. */
+  @media (width >= 62rem) { .controls { position: sticky; inset-block-start: 4.5rem; max-block-size: calc(100dvh - 5.5rem); overflow: auto; scrollbar-width: thin; } }
   .sec { display: grid; gap: var(--pm-space-3); padding: 0 1rem 1rem; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
   .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); }
 
-  .opts { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-  .opts legend { font-size: var(--pm-font-size-sm); font-weight: 500; margin-block-end: .3rem; padding: 0; }
-  /* Choices are raised pieces of the surface in use; the chosen one is pressed in. */
-  .opts label, .seg label { position: relative; padding: .25rem .6rem; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); font-size: var(--pm-font-size-xs); cursor: pointer; text-transform: capitalize; }
-  .opts input, .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
-  .opts label:has(:checked) { background: var(--pm-color-accent-soft); border-color: var(--pm-color-accent-border-strong); box-shadow: var(--pm-sf-press); color: var(--pm-color-accent-text); font-weight: 600; }
-  :is(.opts, .seg) label:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 
   .drop { display: grid; gap: .25rem; place-items: center; text-align: center; padding: 1.25rem; border: 2px dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-md); cursor: pointer; font-size: var(--pm-font-size-sm); }
   .drop.dragging, .drop:hover { border-color: var(--pm-color-accent-solid); background: var(--pm-color-accent-soft); }
   .drop:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); box-shadow: 0 0 0 1px var(--pm-sf-control-border); cursor: pointer; padding: 0; display: inline-block; }
+  .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; }
   .chip.small { inline-size: .9rem; block-size: .9rem; border-width: 1px; cursor: default; flex: none; }
   .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .preset { display: grid; justify-items: start; gap: 2px; padding: .5rem .6rem; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; cursor: pointer; text-align: start; }
-  .preset:hover { border-color: var(--pm-color-accent-border-strong); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
-  .preset:active { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); }
+  .preset { display: grid; justify-items: start; gap: 2px; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; text-align: start; }
   .dots { display: flex; } .dots i { inline-size: .9rem; block-size: .9rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); margin-inline-end: -4px; }
 
   .main { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }
   .toolbar { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); align-items: center; }
-  .seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
-  .seg label { border: 0; background: none; box-shadow: none; text-transform: none; font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
-  .seg label:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
   .vis { display: flex; gap: .4rem; align-items: center; }
 
   .panes { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }

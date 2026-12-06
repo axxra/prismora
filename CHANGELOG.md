@@ -233,6 +233,43 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - Component previews follow the colour mode picked on the site, also when the system's is the other one.
 - The service worker no longer reports an error when a page is left while it is still keeping a copy of a file
   (WebKit: `NotReadableError`); the copy is kept on the next visit.
+- The site is built from Prismora's own parts. The header is `pm-app-bar`, the main nav is `.pm-nav` (a row in the
+  bar, a drawer on the web, the tab bar in native mode), code is `pm-code-block`, colours are `pm-color-picker`,
+  the generator's choices are segmented controls, menus and cards, Display settings is `pm-theme-settings`, the
+  icon details are a `pm-dialog` with copy buttons, the FAQ and Fine-tune are `pm-details`, and the docs tables are
+  `pm-table`.
+- On phones the docs and components menus open from a floating action button. They open as a drawer on the web and
+  as a bottom sheet in native mode. The sheet no longer flashes another layout and fill while it closes.
+- Where there is no column for it (under 80rem), "On this page" is nested under the current page in the docs menu.
+  The section being read is marked.
+- The changelog shows one release at a time: pick one in the docs menu (releases nest under Changelog, with their
+  areas), the Release field, or Newer / Older. The others stay findable with find-in-page.
+- The docs menu has a search field. Items with more inside (Changelog, a release, the page whose sections are listed)
+  show an arrow that points down when they are open.
+- Both sidebars fit the window below the header at any scroll position and scroll on their own to their last item;
+  the docs menu brings the current page into view.
+- Theme changes reveal the real new page: the circle, wipe and prism reveals had blended the two pictures into a white
+  page with missing text, and the header changed apart from the rest. Page changes fade the old page out, then the new
+  one rises in, with its elements ready, so text no longer doubles up.
+
+### Navigation and tab bar
+- The tab bar (`.pm-nav[data-bar]`) floats above the bottom edge as a rounded panel, inset from the sides and clear
+  of the home indicator, no wider than 36rem. Its fill is at least 80% opaque on every surface, glass included, so
+  labels stay readable over any page. The current tab is marked by its icon's pill and bold label. Pressing a tab
+  sinks its icon a little.
+- `.pm-nav[data-top]` lays its list out as a row; tab bar items share the width equally.
+- A link marked current within the page (`aria-current="location"`, `"step"`, `"true"`) is drawn in the accent
+  colour, under the page's fill.
+- Floating action buttons (`pm-fab` and `.pm-fab`) sit above a tab bar that publishes `--pm-bottom-inset`.
+- Nested nav lists can hang from a guide line (`.pm-nav-children[data-guide]`), with long labels wrapping. Only the
+  deepest current item is filled: a parent that holds it keeps the accent text. Items never widen the nav.
+- `ThemeController`: during a theme transition the page is one picture (`data-pm-recolour` turns off named groups and
+  colour transitions), the new picture is taken with the new colours in place, and the reveals draw it over the old one
+  instead of blending them.
+- Surfaces have `--pm-sf-modal-shadow` for layers over the dimmed page (modal dialog, drawer, command palette, bottom
+  sheet). On neumorphic it is a crisp bevel and drop shadow in place of the glow of the raised-piece light.
+- `pm-code-block` keeps its well before it is defined, so prerendered code does not jump.
+- `pm-theme-settings` takes `defaultLabels`: what the empty choice of a setting says (`Theme default (glass)`).
 
 ## 0.2.0 (2026-12-04)
 

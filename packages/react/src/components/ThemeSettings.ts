@@ -24,7 +24,9 @@ export interface ThemeSettingsProps extends Omit<React.HTMLAttributes<HTMLElemen
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** A `ThemeController` to drive instead of the attributes and storage. */
   controller?: PmThemeSettings['controller'];
+  /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
+  defaultLabels?: PmThemeSettings['defaultLabels'];
   onPmChange?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ThemeSettings = /* @__PURE__ */ createComponent<PmThemeSettings, ThemeSettingsProps>('pm-theme-settings', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-settings'), '', 'controller');
+export const ThemeSettings = /* @__PURE__ */ createComponent<PmThemeSettings, ThemeSettingsProps>('pm-theme-settings', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-settings'), '', 'controller defaultLabels');

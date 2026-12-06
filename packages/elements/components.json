@@ -17583,6 +17583,10 @@
         {
           "name": "controller",
           "description": "A `ThemeController` to drive instead of the attributes and storage."
+        },
+        {
+          "name": "defaultLabels",
+          "description": "What the empty choice of a setting says, where \"Theme default\" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`)."
         }
       ],
       "events": [

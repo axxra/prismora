@@ -27,7 +27,7 @@
 </ul>
 
 <h2>Keyboard</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Component</th><th>Keys</th></tr></thead>
   <tbody>
     <tr><td>Tabs</td><td>←/→ move and select, Home/End</td></tr>

@@ -105,7 +105,7 @@ img-src 'self' data:;`} />
 </p>
 
 <h2 id="when">When to use a bundler instead</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th></th><th>Script tag</th><th>Bundler (<code>npm install</code>)</th></tr></thead>
   <tbody>
     <tr><td>Loads</td><td>Every element, in one file</td><td>Only the elements you import</td></tr>

@@ -364,7 +364,8 @@ describe('surfaces', () => {
           want: { region, well: { background: token('backgroundColor', 'var(--pm-sf-well)'), shadow: token('boxShadow', 'var(--pm-sf-well-shadow)') } },
           header: style('.site-header'),
           sidebar: style('#doc-menu'),
-          code: style('.code-wrap'),
+          // Prismora's code block draws the well itself (its base part).
+          code: (() => { const el = document.querySelector('pm-code-block')?.shadowRoot?.querySelector('[part="base"]'); if (!el) throw new Error('The page has no pm-code-block'); const cs = getComputedStyle(el); return { background: cs.backgroundColor, shadow: cs.boxShadow, backdrop: cs.backdropFilter }; })(),
         };
         probe.remove();
         return out;

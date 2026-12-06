@@ -65,11 +65,11 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
   <h3>What you get</h3>
   <ul><li>Fluid sizes that adapt to the screen</li><li>Variable fonts with every weight in one file</li><li>Pairings you can switch per page or per section</li></ul>
   <pre><code>import '@prismora/fonts/pairing-editorial.css';</code></pre>
-  <table><thead><tr><th>Token</th><th>Value</th></tr></thead><tbody><tr><td>--pm-measure-normal</td><td>65ch</td></tr><tr><td>--pm-line-height-relaxed</td><td>1.65</td></tr></tbody></table>
+  <table class="pm-table"><thead><tr><th>Token</th><th>Value</th></tr></thead><tbody><tr><td>--pm-measure-normal</td><td>65ch</td></tr><tr><td>--pm-line-height-relaxed</td><td>1.65</td></tr></tbody></table>
 </article>
 
 <h2>Utilities</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>Class</th><th>Does</th></tr></thead>
   <tbody>
     <tr><td><code>.pm-font-sans | serif | display | mono | body</code></td><td>Family by role</td></tr>

@@ -6,7 +6,7 @@
 <p class="lead">Prismora is open source under the MIT licence. Bug reports, ideas and pull requests are welcome.</p>
 
 <h2 id="where">Where things go</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>You have</th><th>Go to</th></tr></thead>
   <tbody>
     <tr><td>A bug</td><td><a href="https://github.com/axxra/prismora/issues/new/choose">Issues</a>, with the smallest markup that shows it, the framework and the browser</td></tr>

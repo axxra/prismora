@@ -241,9 +241,10 @@ describe('phone', () => {
     const page = await open('phone', true);
     const s = await shell(page);
     expect(s).toMatchObject({ size: 'phone', native: true, nav: 'bar', presentation: 'bar', toggle: false, overflow: false });
-    expect(s.navBox[0]).toBe(0);
-    expect(s.navBox[2]).toBe(390);
-    expect(s.navBottom).toBe(720);
+    // A floating panel: inset from the sides (centred, at most 36rem wide) and lifted off the bottom edge.
+    expect(s.navBox[0]).toBe(12);
+    expect(s.navBox[2]).toBe(366);
+    expect(s.navBottom).toBe(712);
     expect(await labels(page)).toEqual(['Overview', 'Orders', 'Customers', 'Reports']);
     const more = page.locator('#nav [part="more"]');
     expect((await more.textContent())!.trim()).toBe('More');

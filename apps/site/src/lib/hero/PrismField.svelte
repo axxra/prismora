@@ -82,7 +82,7 @@
       </div>
     {/each}
   </div>
-  <button type="button" class="pause" onclick={toggle} aria-label={still ? 'Play background animation' : 'Pause background animation'} title={still ? 'Play background animation' : 'Pause background animation'}>
+  <button type="button" class="pm-button pause" data-variant="soft" data-tone="neutral" data-size="xs" data-icon onclick={toggle} aria-label={still ? 'Play background animation' : 'Pause background animation'} title={still ? 'Play background animation' : 'Pause background animation'}>
     {#if still}
       <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor" /></svg>
     {:else}
@@ -199,22 +199,14 @@
     .pf[data-band] > & { inset-block: var(--pm-space-3) auto; }
     inset-inline-end: var(--pm-space-3);
     pointer-events: auto;
-    place-items: center;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    /* A Prismora button (soft, neutral, icon only), round and quiet until pointed at. */
     border-radius: 50%;
-    color: var(--pm-color-fg-muted);
-    background: var(--pm-sf-raise-bg);
-    box-shadow: var(--pm-sf-control-shadow);
-    cursor: pointer;
     opacity: .7;
-    transition: opacity var(--pm-duration-fast, .15s), color var(--pm-duration-fast, .15s);
-    &:hover, &:focus-visible { opacity: 1; color: var(--pm-color-fg); }
+    transition: opacity var(--pm-duration-fast, .15s);
+    &:hover, &:focus-visible { opacity: 1; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root:not([data-motion='none'], [data-motion='reduced'])) .pause { display: grid; }
+    :global(:root:not([data-motion='none'], [data-motion='reduced'])) .pause { display: inline-flex; }
   }
 
   @media (forced-colors: active) { .art { display: none; } }

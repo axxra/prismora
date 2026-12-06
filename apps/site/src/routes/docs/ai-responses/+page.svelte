@@ -288,7 +288,7 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
 <h2 id="components">Components</h2>
 <p>Props marked <code>?</code> are optional. The full kinds and choices are in the prompt (<code>uiPrompt()</code>) and in the schema (<code>uiSchema()</code>).</p>
 <div class="pm-scroll-x" tabindex="0" role="group" aria-label="Components of an answer">
-  <table>
+  <table class="pm-table">
     <thead><tr><th>Type</th><th>What it is</th><th>Props</th></tr></thead>
     <tbody>
       {#each rows as row (row.type)}
@@ -309,7 +309,7 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
   Components never do anything themselves. A button with an <code>action</code>, a picked suggestion and a sent form fire
   <code>pm-action</code> on the element, and your code decides. The event's detail:
 </p>
-<table>
+<table class="pm-table">
   <thead><tr><th>Field</th><th>Holds</th></tr></thead>
   <tbody>
     <tr><td><code>action</code></td><td>The name of the action, one of those you declared in <code>uiPrompt({'{ actions }'})</code>. A suggestion reports <code>reply</code>.</td></tr>
@@ -376,7 +376,7 @@ defineEmits<{ ask: [text: string] }>();
 </p>
 
 <h2 id="api">API</h2>
-<table>
+<table class="pm-table">
   <thead><tr><th>From <code>@prismora/elements/ai</code></th><th>Does</th></tr></thead>
   <tbody>
     <tr><td><code>uiPrompt({'{ actions?, types? }'})</code></td><td>The instructions for the model.</td></tr>

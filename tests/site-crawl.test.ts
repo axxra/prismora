@@ -75,7 +75,7 @@ describe('site crawl', () => {
           const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
           // Visible prose only: code samples, form fields and scripts may legitimately contain these tokens.
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-            acceptNode: (n) => n.parentElement?.closest('pre, code, textarea, script, style, template, [hidden]')
+            acceptNode: (n) => n.parentElement?.closest('pre, code, pm-code-block, textarea, script, style, template, [hidden]')
               ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
           });
           const leaks: string[] = [];

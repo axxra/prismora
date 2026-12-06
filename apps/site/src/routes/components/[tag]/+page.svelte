@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Segmented from '#lib/components/Segmented.svelte';
   import Code from '#lib/components/Code.svelte';
   import ApiTables from '#lib/components/ApiTables.svelte';
   import { applyAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts';
@@ -150,11 +151,7 @@
       </p>
     {/if}
 
-    <div class="fw-tabs" role="radiogroup" aria-label="Code framework">
-      {#each FRAMEWORKS as f}
-        <label class="fw-tab"><input type="radio" name="fw" value={f} checked={fw === f} onchange={() => (fw = f)} />{FW_LABEL[f]}</label>
-      {/each}
-    </div>
+    <Segmented bind:value={fw} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
     <Code {code} label="{FW_LABEL[fw]} code" />
 
     {#each examples as set (set.id)}
@@ -211,9 +208,4 @@
   /* The stage paints the page of the surface chosen for it (what shows through glass, the tone neumorphic is made of). */
   .props-h { margin: 0; }
   .controls { display: grid; gap: var(--pm-space-3); align-content: start; }
-  .fw-tabs { display: flex; flex-wrap: wrap; max-inline-size: 100%; gap: 2px; padding: 3px; border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); inline-size: fit-content; }
-  .fw-tab { position: relative; padding: .3rem .75rem; border-radius: var(--pm-radius-sm); font-size: var(--pm-font-size-sm); cursor: pointer; color: var(--pm-color-fg-muted); }
-  .fw-tab input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .fw-tab:has(:checked) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
-  .fw-tab:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 </style>
