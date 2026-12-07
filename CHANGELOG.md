@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.3.0 (2026-12-07)
 
 ### Dependencies
 - The site and the SvelteKit example run on SvelteKit 3, Vite 8, `@sveltejs/vite-plugin-svelte` 7 and

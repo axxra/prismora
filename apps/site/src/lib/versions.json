@@ -1,4 +1,6 @@
 {
   "site": "https://prismora.design",
-  "archived": []
+  "archived": [
+    { "line": "0.2", "version": "0.2.0", "url": "https://v0-2.prismora.design" }
+  ]
 }

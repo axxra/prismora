@@ -1,6 +1,6 @@
 {
   "name": "@prismora/svelte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Svelte 5 wrappers for Prismora web components (generated). bind:value / bind:checked.",
   "type": "module",
