@@ -12,6 +12,8 @@
       text-align: center;
     }
     & :where(.pm-select-cell, .pm-dt-expand-cell) > :where(*) { margin-inline: auto; }
+    /* The row checkbox's label fills its cell: the target is the cell (24px at least, the touch size on touch screens). */
+    & :where(.pm-dt-hit) { display: grid; place-items: center; min-inline-size: max(24px, var(--pm-touch-min-sm, 0px)); min-block-size: max(24px, var(--pm-touch-min-sm, 0px)); cursor: pointer; }
     & :where(td[data-merged]) { display: none; }
     /* A merged cell spans several rows: it keeps the plain surface instead of the first row's hover/stripe colour. */
     & :where(td[rowspan]) { vertical-align: top; --_row: transparent; background-color: var(--pm-sf-opaque); }
@@ -323,6 +325,9 @@
       /* A pinned row is a card like the others: it scrolls with them, holds its own checkbox, and has one line under it. */
       & :where(tbody.pm-dt-pinned tr) { position: relative; inset-block-start: auto; border-block-end: 2px solid var(--pm-color-border-strong); }
       & :where(tbody.pm-dt-pinned td) { border-block-end: 0; }
+      /* The total is one card: one line above it, not one per cell. */
+      & :where(tfoot td) { border-block-start: 0; }
+      & :where(tfoot tr) { border-block-start: 2px solid var(--pm-color-border-strong); }
       & :where(thead th) { box-shadow: none; }
       /* The rows come first: one toolbar line (search, then icon buttons); the toolbar's own actions under it. */
       & :where(thead) { display: none; }

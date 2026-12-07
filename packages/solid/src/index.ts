@@ -3527,6 +3527,7 @@ declare module 'solid-js' {
         'size'?: 'sm' | 'md';
         'label'?: string;
         'show-labels'?: boolean;
+        'modes'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3537,6 +3538,7 @@ declare module 'solid-js' {
         'prop:size'?: 'sm' | 'md';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
+        'prop:modes'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7458,6 +7460,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'size'?: 'sm' | 'md';
         'label'?: string;
         'show-labels'?: boolean;
+        'modes'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7468,6 +7471,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:size'?: 'sm' | 'md';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
+        'prop:modes'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

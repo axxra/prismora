@@ -1,5 +1,6 @@
 <script lang="ts">
   import { changelogView } from '#lib/changelog-view.svelte.ts';
+  import Pager from '#lib/components/Pager.svelte';
   let { data } = $props();
 
   // One release at a time. The address says which (#v0-2-0-…, or an area of it); without one, the newest.
@@ -7,6 +8,9 @@
   const owner = (hash: string) => data.releases.find((r) => hash === r.id || hash.startsWith(`${r.id}-`))?.id;
   const shown = $derived(data.releases.find((r) => r.id === changelogView.release) ?? data.releases[0]!);
   const index = $derived(data.releases.indexOf(shown));
+  /** The releases either side of the one shown, for the pager under it. */
+  const newer = $derived(index > 0 ? data.releases[index - 1] : undefined);
+  const older = $derived(index < data.releases.length - 1 ? data.releases[index + 1] : undefined);
   $effect(() => {
     const sync = () => {
       const hash = decodeURIComponent(location.hash.slice(1));
@@ -26,7 +30,7 @@
 </script>
 
 <h1>Changelog</h1>
-<p class="lead">What changed in each release. All <code>@prismora/*</code> packages share one version and are released together.</p>
+<p class="pm-lead">What changed in each release. All <code>@prismora/*</code> packages share one version and are released together.</p>
 <p>
   A change that needs something from you is marked <strong>Migration</strong>; the <a href="/docs/upgrading">upgrade guide</a>
   collects those. How versions work is in the <a href="/docs/versioning">versioning policy</a>.
@@ -48,10 +52,7 @@
   </section>
 {/each}
 
-<nav class="release-pager" aria-label="Releases">
-  {#if index > 0}{@const r = data.releases[index - 1]!}<a href="#{r.id}" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm">← Newer: {r.version}</a>{:else}<span></span>{/if}
-  {#if index < data.releases.length - 1}{@const r = data.releases[index + 1]!}<a href="#{r.id}" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm">Older: {r.version} →</a>{/if}
-</nav>
+<Pager label="Releases" prevText="Newer" nextText="Older" prev={newer && { href: `#${newer.id}`, label: newer.version }} next={older && { href: `#${older.id}`, label: older.version }} />
 
 <style>
   .pick { max-inline-size: 20rem; margin-block: var(--pm-space-6) 0; }
@@ -62,5 +63,4 @@
     font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase;
   }
   .release :global(li) { margin-block: var(--pm-space-2); }
-  .release-pager { display: flex; justify-content: space-between; gap: var(--pm-space-3); flex-wrap: wrap; margin-block-start: var(--pm-space-10); }
 </style>

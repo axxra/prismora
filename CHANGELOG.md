@@ -60,6 +60,25 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   under it. Sort and filters open from their button (a badge counts those in use) as a grid of fields labelled with
   their column. A pinned row is a card like the others, with its checkbox in it; a merged cell paints no fill over
   its card. New string: `sortFilter`.
+- **Phone audit: every component checked at phone width, native and web layouts, light and dark.**
+  - Touch-size targets on touch screens (`--pm-touch-min-sm`): field action buttons, colour swatches, rating stars,
+    kanban add, carousel dots, code-block buttons, table sort headers, the "Show more" trigger, checkbox, radio and
+    switch labels, sliders and range sliders. The splitter's bar takes a 24 px target (the touch size on touch
+    screens) without moving the panes; a tag's remove button is never under 24 px; a data-table row checkbox is
+    tapped anywhere in its cell; slider marks have a 24 px target.
+  - Toolbars (`pm-toolbar`, the editor's and the block editor's) stay on one row and scroll sideways when they run
+    out of room, with the edge that has more fading out; they no longer wrap a separator onto a line of its own. An
+    editor whose buttons are all disabled wraps instead.
+  - Banner on a phone: icon, text and close on one row, the text using the full width, actions under it.
+  - App bar: on a phone-width screen the search field gets its own row (as in the native layout) instead of being
+    squeezed.
+  - Narrow tables: the label column is sized from the table, so every card, and the total, line their values up;
+    the data table's total has one line above it.
+  - Cookie consent: "Save choices" is the accent button (it was a grey one that read as disabled).
+- **Drawer and dialog: three style hooks.** `--pm-drawer-max-size` (tallest a top or bottom drawer grows; below that it
+  is as tall as its content), `--pm-dialog-backdrop` and `--pm-dialog-backdrop-filter` (the colour and filter over the
+  page behind; `transparent` and `none` keep it clear). The close button's place is in the stylesheet
+  (`.pm-dialog-close`), and in a bottom sheet it is level with the title under the grab handle.
 - **Light glass has an edge.** Its rim was white, invisible on a white pane over a pale page, so nothing had a crisp
   boundary. In light mode it is now a fine hairline of the text colour (16%, times `glass.edge`); the white highlight
   along the top stays. Dark mode keeps its light rim.
@@ -160,6 +179,37 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   they were accepted but drawn as `md`.
 
 ### Component options
+- `pm-theme-switch`: `modes` picks the choices shown (`modes="light dark"` leaves out System; until one is picked
+  the device's mode applies and shows as checked). A choice made by pointer or keyboard now starts the mode change's
+  reveal from the control itself.
+- `pm-segmented` can shrink inside a grid or flex column (`min-inline-size: 0`) instead of widening it.
+- `pm-editor` and `pm-block-editor` on neumorphic: the toolbar's line and separators are cut into the surface, and a
+  pressed tool sits pressed in. `pm-editor`'s toolbar draws icons (the block editor's set) instead of letters.
+- `pm-block-editor`: its menus (block type, alignment, insert, a block's options) and the link question close on a
+  press anywhere outside them, including in the text, where they stayed open before; a menu's button closes it again
+  and says so (`aria-expanded`). A menu opened from the end half of the editor lines up with its button's end edge,
+  so it no longer hangs past the editor.
+- Rows that scroll sideways (`pm-segmented`, `pm-tabs`): with a mouse, an arrow shows on each side that has more and
+  steps the row; on touch the row is swiped and fades at the edges where it goes on (no arrows); the chosen option or
+  tab comes to the middle of the row when picked, by click, key or `value`, and only the row scrolls, never the page.
+- Native mobile (`mobile`) on a phone, more of it is a bottom sheet: `pm-select` opens its choices as a titled sheet
+  (Prismora's list, a search field for long lists) instead of the platform menu, and `pm-popover` (not a hover card)
+  opens as a sheet. Every picker sheet (select, phone input, data table filters, tree select, cascader) is swiped down
+  to close and has thumb-sized rows. `mobile="false"` keeps the dropdown, and `pm-combobox` keeps its list under the
+  field, where the keyboard leaves it in sight.
+- `pm-skeleton` / `.pm-skeleton`: the shimmer shows on every surface. It was a lighter fill that matched the well on
+  neumorphic and glass, so nothing seemed to move; it is now a faint band of the text colour.
+- `pm-select`, `pm-slider`, `pm-number-input`: `pm-change` carries `{ value }` again. It carried the browser's own
+  change event, so a page that read `detail.value` got nothing (and, bound back, emptied the select).
+- Button groups (`.pm-button-group` and `<pm-button-group>`): a seam between joined buttons that have no border of their
+  own (soft, ghost, solid), a short line in the button's text colour, so a split button reads as two on every surface.
+- `pm-block-editor`: a video is chosen by a press like a picture (its player takes presses once chosen), so it has its
+  own handle and menu: change its address, its width, move, duplicate or delete it. A picture's menu can replace it
+  (upload another or give an address). Every question (link, video, picture address, alternative text, language) has
+  Cancel and stays over the editor, wrapping its buttons when narrow. A toolbar tool that is on keeps its "on" fill
+  under the pointer (a shade deeper) instead of the plain hover fill; the same in `pm-editor`.
+- `pm-block-editor` on touch screens: the block handle is a finger-sized target (2.5rem), with room for it beside the
+  text on a phone.
 - `pm-data-table`: rows scroll under the header and pinned rows again. A pinned row stuck to the top of the scroll
   area, over the header, because its offset never reached its cells, and the filter row let rows show through where
   the surface's quiet fill is see-through (neumorphic, glass).
@@ -266,6 +316,32 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   screen (a sheet on a phone), so the preview keeps the column's whole width. The toolbar is one row: the device and
   colour-mode switches are icons (named for screen readers and in a tooltip), a Tablet or Phone preview's layout
   (native app or responsive web) is chosen in Appearance, and Full screen goes to its icon when room runs out.
+- **Live gallery previews.** The components and templates galleries, and the home page's templates, draw the real
+  thing instead of screenshots, in the site's mode, theme, surface, corners and density as they change. A card is drawn
+  when it first comes near the window, with a skeleton shaped like what is coming until it has drawn, and then kept.
+- **The generator on a phone, Prismora's own controls.** One row of actions: Randomize as an icon (its part-only menu
+  beside it), History, Share and the preview's light or dark as Prismora's theme switch (`variant="toggle"`, driving
+  the preview through its `controller`), then Export; under it only the two choices, screen and vision. Its buttons
+  are `<pm-button>` in a `<pm-button-group>`, and its selects, like the typography page's, are `<pm-select>`.
+- **Previews drawn once, full screen on the page.** A template's live card keeps its preview once drawn (scrolling
+  away and back, or a change in Display settings, never draws it again), and a changed prop in a component's
+  playground is set on the drawn demo instead of drawing it anew, so its state stays. Full screen (gallery cards,
+  component and template toolbars) opens Prismora's full-size dialog on the same page; a new tab is a choice: the
+  dialog's "Open in a new tab", or Ctrl/Cmd or the middle button on the button. In Safari the full-screen page's
+  Light/Dark switch now works: its control is loaded before the bar is drawn (Safari left it plain before).
+- **Built from Prismora, end to end.** The site's own pieces are Prismora's: the hero's floating cards are glass
+  cards with a real switch and swatches, the loading mark is drawn from `@prismora/brand`, the sample dashboard uses
+  `pm-stat` and `pm-chart`, pricing picks its period with `pm-segmented` and lists features with `.pm-list`, sign-in
+  splits with `pm-divider`, the contrast report filters with a segmented control, a copied palette step is announced in
+  a toast, tables scroll in `.pm-table-scroll` and the skip link is `.pm-visually-hidden`. Sizes, gaps, durations and
+  type come from tokens (the header's height is one site token), and inline styles are gone except where they carry
+  data or demonstrate an API.
+- **Header controls the same height.** The colour-mode switch and the phone-layout choice are the default size, as tall
+  as search, GitHub and Display settings.
+- **The site's phone sheets are Prismora's bottom drawer.** Props, Preview, On this page, the gallery's category and
+  the icon filters open in `<pm-drawer side="bottom">`: grab handle and swipe to close, a header with the title and the
+  close button, a body that scrolls and a footer (Reset), as tall as the content. Props and Preview leave the preview
+  clear above them.
 - **Display settings, Fine-tune.** The title no longer breaks into "Fine-/tune" beside its description; each control is
   label, value and reset on one line with the slider under it, and the reset is an icon button shown once a value
   is changed.

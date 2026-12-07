@@ -16,7 +16,7 @@
     }
     & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
     & :where(.pm-code-btn) {
-      min-block-size: 1.75rem; padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--_dim);
+      min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--_dim);
       box-shadow: var(--pm-sf-line-raise);
       font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
       @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }

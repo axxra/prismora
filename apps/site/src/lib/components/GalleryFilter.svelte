@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-  import PanelSheet from './PanelSheet.svelte';
+  import PanelSheet, { openSheet, closeSheet } from './PanelSheet.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { icon } from '@prismora/icons';
   import { check, listFilter, x } from '#lib/site-icons.ts';
@@ -41,11 +41,11 @@
 {#if chrome.sidebar}
   <search class="pm-cluster gallery-filter">
     {@render field()}
-    <div class="pm-cluster cats" role="group" aria-label="Category">
+    <!-- Prismora's toggle group: one category at a time. -->
+    <div class="pm-toggle-group cats" role="group" aria-label="Category">
       {#each [all, ...categories] as cat (cat)}
         {@const n = count(cat)}
-        <button type="button" class="pm-button" data-size="sm" data-tone={category === cat ? 'accent' : 'neutral'} data-variant={category === cat ? 'soft' : 'ghost'}
-          aria-pressed={category === cat} disabled={n === 0 && category !== cat} onclick={() => (category = cat)}>{cat} <span class="n">{n}</span></button>
+        <button type="button" class="pm-toggle" aria-pressed={category === cat} disabled={n === 0 && category !== cat} onclick={() => (category = cat)}>{cat} <span class="n pm-tabular">{n}</span></button>
       {/each}
     </div>
   </search>
@@ -54,10 +54,10 @@
     <div class="row">
       {@render field()}
       <button type="button" class="pm-button filter-btn" data-variant={category === all ? 'soft' : 'solid'} data-tone={category === all ? 'neutral' : 'accent'} data-icon
-        popovertarget="gallery-cats" aria-label="Category: {category}">{@html icon(listFilter)}</button>
+        onclick={() => openSheet('gallery-cats')} aria-haspopup="dialog" aria-label="Category: {category}">{@html icon(listFilter)}</button>
     </div>
     {#if category !== all}
-      <span class="pm-tag chosen" data-size="sm">{category} <span class="n">{count(category)}</span>
+      <span class="pm-tag chosen" data-size="sm">{category} <span class="n pm-tabular">{count(category)}</span>
         <button type="button" class="pm-tag-remove" aria-label="Show all {noun[1]}" onclick={() => (category = all)}>{@html icon(x)}</button></span>
     {/if}
   </search>
@@ -66,8 +66,8 @@
       {#each [all, ...categories] as cat (cat)}
         {@const n = count(cat)}
         <button type="button" class="pm-nav-link" aria-pressed={category === cat} aria-current={category === cat ? 'true' : undefined} disabled={n === 0 && category !== cat}
-          onclick={(e) => { category = cat; (e.currentTarget.closest('[popover]') as HTMLElement | null)?.hidePopover(); }}>
-          <span class="pm-nav-label">{cat}</span><span class="pm-nav-end n">{n}</span>{#if category === cat}<span class="tick" aria-hidden="true">{@html icon(check)}</span>{/if}
+          onclick={(e) => { category = cat; closeSheet('gallery-cats'); }}>
+          <span class="pm-nav-label">{cat}</span><span class="pm-nav-end"><span class="pm-nav-count">{n}</span>{#if category === cat}{@html icon(check, { class: 'tick' })}{/if}</span>
         </button>
       {/each}
     </div>
@@ -79,14 +79,11 @@
   .gallery-filter { justify-content: space-between; align-items: center; gap: var(--pm-space-4); }
   .find { flex: 1 1 16rem; max-inline-size: 26rem; }
   .find input { inline-size: 100%; }
-  .cats { gap: var(--pm-space-1); }
   .narrow { display: grid; gap: var(--pm-space-2); }
   .narrow .row { display: flex; gap: var(--pm-space-2); align-items: center; }
   .narrow .find { flex: 1; max-inline-size: none; }
-  .narrow .filter-btn { flex: none; block-size: var(--pm-control-height-md); inline-size: var(--pm-control-height-md); }
   .chosen { justify-self: start; }
-  .cat-list { display: grid; gap: 2px; }
-  .cat-list .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }
-  .tick { display: inline-flex; color: var(--pm-color-accent-text); }
-  .n { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; font-weight: var(--pm-font-weight-regular); }
+  .cat-list { display: grid; gap: var(--pm-space-0-5); }
+  .cat-list :global(.tick) { color: var(--pm-color-accent-text); }
+  .n { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular); }
 </style>

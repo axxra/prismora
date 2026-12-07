@@ -22,6 +22,10 @@
   </pm-dialog>
   <pm-dialog id="dlg-c" heading="Centred" mobile-variant="center"><p>Stays centred on phones.</p></pm-dialog>
   <button class="pm-button" id="menu-btn" popovertarget="menu">Actions</button>
+  <pm-select id="msel" label="Country" placeholder="Choose a country"><option value="de">Germany</option><option value="se">Sweden</option><option value="in">India</option></pm-select>
+  <pm-select id="msel-web" label="Web select" mobile="false"><option value="a">A</option><option value="b">B</option></pm-select>
+  <button id="pop-btn" popovertarget="mpop">Share</button><pm-popover id="mpop"><header><strong>Share</strong></header><p>Anyone with the link can view it.</p></pm-popover>
+  <pm-segmented id="mseg" label="Format" value="a"><pm-segment value="a">CSS file</pm-segment><pm-segment value="b">Tailwind version 4</pm-segment><pm-segment value="c">Design tokens</pm-segment><pm-segment value="d">Figma variables</pm-segment><pm-segment value="e">Config JSON</pm-segment></pm-segmented>
   <pm-menu id="menu"><button role="menuitem">Edit</button><button role="menuitem">Duplicate</button><button role="menuitem">Archive</button><button role="menuitem">Delete</button></pm-menu>
   <pm-pagination id="pg" total="200" page-size="10" page="5"></pm-pagination>
   <pm-data-table id="dt" label="People" selectable></pm-data-table>

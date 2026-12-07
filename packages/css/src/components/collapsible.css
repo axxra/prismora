@@ -32,7 +32,7 @@
     &:where(:not([data-open], [data-fits])) :where(.pm-collapsible-inner) { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent); }
     &:where([data-open], [data-fits]) :where(.pm-collapsible-inner) { max-block-size: none; }
     & :where(.pm-collapsible-trigger) {
-      inline-size: auto; min-block-size: 1.5rem; padding: 0; gap: var(--pm-space-1);
+      inline-size: auto; min-block-size: max(1.5rem, var(--pm-touch-min-sm, 0px)); padding: 0; gap: var(--pm-space-1);
       color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold);
     }
     &:where([data-fits]) :where(.pm-collapsible-trigger) { display: none; }

@@ -16,7 +16,7 @@
 
 
 <h1>Frameworks</h1>
-<p class="lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from <code>components.json</code> and verified against real builds of every supported framework version in CI (see <a href="#supported-versions">Supported versions</a>).</p>
+<p class="pm-lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from <code>components.json</code> and verified against real builds of every supported framework version in CI (see <a href="#supported-versions">Supported versions</a>).</p>
 <p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/css/foundation.css</code> once for tokens and the theme; component CSS travels with each component.</p>
 
 <h2>Supported versions</h2>

@@ -20,6 +20,8 @@ const registerAllIcons = () =>
 
 /** Tags whose module has been asked for. */
 const asked = new Set<string>();
+/** Tags a page needs before it draws them (see {@link loadElements}). */
+const wanted = new Set<string>();
 
 /**
  * Load what the page shows now. Modules register their element when they are imported, each at its own moment;
@@ -28,7 +30,8 @@ const asked = new Set<string>();
  */
 async function load(): Promise<void> {
   const waiting = [...document.querySelectorAll(':not(:defined)')].filter((el) => el.localName.startsWith('pm-'));
-  const tags = [...new Set(waiting.map((el) => el.localName))].filter((tag) => !asked.has(tag));
+  const tags = [...new Set([...waiting.map((el) => el.localName), ...wanted])].filter((tag) => !asked.has(tag));
+  wanted.clear();
   if (!tags.length) return;
   for (const tag of tags) asked.add(tag);
   const loads = new Set(tags.map((tag) => LOADERS[tag]).filter((module) => !!module));
@@ -77,6 +80,16 @@ export function registerAll(): void {
 }
 
 let watching = false;
+/**
+ * Register elements a page is about to draw, before it draws them: an element made once its definition exists is
+ * built at once, where one made before and registered while it is being put in can be left plain by Safari.
+ */
+export function loadElements(...tags: string[]): Promise<void> {
+  for (const tag of tags) if (!customElements.get(tag)) wanted.add(tag);
+  void request();
+  return Promise.all(tags.map((tag) => customElements.whenDefined(tag))).then(() => undefined);
+}
+
 /**
  * Register the elements in the page, and keep doing so as markup is added. The promise settles when the elements
  * that are in the page now are registered.

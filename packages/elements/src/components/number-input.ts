@@ -68,7 +68,7 @@ export class PmNumberInput extends PmFormControl {
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}
         ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
-        @keydown=${this.#onKey} @input=${this.onInput} @change=${this.onChange} @blur=${this.onBlur} />
+        @keydown=${this.#onKey} @input=${this.onInput} @change=${() => this.onChange()} @blur=${this.onBlur} />
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? 'Increase'}
         ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>+</button>`}
     </div>`);

@@ -68,7 +68,7 @@
     }
   }
   :where(.pm-sort) {
-    min-block-size: 1.5rem; /* WCAG 2.5.8 target size */
+    min-block-size: max(1.5rem, var(--pm-touch-min-sm, 0px)); /* WCAG 2.5.8 target size; the touch size on touch screens */
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-1);
@@ -108,7 +108,8 @@
       & :where(tbody tr:last-child) { border-block-end: 0; }
       & :where(tbody td, tfoot td) {
         display: grid;
-        grid-template-columns: minmax(6rem, 40%) 1fr;
+        /* Sized from the table, not the row, so every card (and the total) lines its values up. */
+        grid-template-columns: minmax(6rem, 30cqi) 1fr;
         gap: var(--pm-space-3);
         padding: 0;
         border: 0;

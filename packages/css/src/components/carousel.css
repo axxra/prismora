@@ -54,7 +54,7 @@
     display: grid;
     place-items: center;
     min-inline-size: 24px;
-    block-size: 24px;
+    block-size: max(24px, var(--pm-touch-min-sm, 0px));
     padding: 0 2px;
     border: 0;
     border-radius: var(--pm-radius-sm);

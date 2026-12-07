@@ -5,7 +5,7 @@
 
 
 <h1>Theming &amp; modes</h1>
-<p class="lead">A theme is a config object. Prismora compiles it to CSS custom properties that use <code>light-dark()</code>, so system light/dark works with zero JavaScript.</p>
+<p class="pm-lead">A theme is a config object. Prismora compiles it to CSS custom properties that use <code>light-dark()</code>, so system light/dark works with zero JavaScript.</p>
 
 <h2>Config reference</h2>
 <Code code={`defineTheme({

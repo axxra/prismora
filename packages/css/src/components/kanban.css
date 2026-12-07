@@ -30,7 +30,7 @@
     }
     & :where(.pm-kanban-count[data-over]) { background: var(--pm-color-danger-soft); outline-color: color-mix(in oklab, var(--pm-color-danger-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-danger-text); }
     & :where(.pm-kanban-add) {
-      display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0;
+      display: grid; place-items: center; inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding: 0;
       border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg-muted); cursor: pointer;
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }

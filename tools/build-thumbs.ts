@@ -16,6 +16,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { SITE_SURFACE } from '../apps/site/src/lib/themes';
+import { COLUMN, COLUMN_VIEW, FIRST_ONLY, FOUNDATION_DEMOS, WIDE, WIDE_COLUMN, WIDE_VIEW } from '../apps/site/src/lib/gallery';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SITE_BUILD, serve } from '../tests/serve';
@@ -38,26 +39,8 @@ export const thumbHash = (html: string) => createHash('sha256').update(`${SURFAC
 /** Component pictures live in their own folder, named like the component's page: `components/button-light.webp`. */
 export const COMPONENT_THUMB_DIR = join(THUMB_DIR, 'components');
 export const COMPONENT_THUMBS = CATALOG.filter((e) => !e.childOf).map((e) => ({ name: e.tag.replace(/^pm-/, ''), tag: e.tag, category: e.category, demo: e.demo }));
-/**
- * The page a demo is pictured on. Most demos sit in a column the width of a form or a card, on a page just wide
- * enough that nothing switches to its phone layout: that keeps them large in the picture. Components that are a
- * whole region of a page (a table, a board, the app shell) get a desktop-wide page and all of its width.
- * The picture is then cut to the demo, see `frame`.
- */
-const COLUMN_VIEW = { width: 800, height: 500 };
-const WIDE_VIEW = { width: 1024, height: 640 };
-const COLUMN = '34rem';
-const WIDE = new Set(['pm-app', 'pm-data-table', 'pm-table', 'pm-scheduler', 'pm-kanban', 'pm-chart', 'pm-carousel', 'pm-transfer']);
-/** Wide-page demos that read better narrower than the whole page: a short table keeps its columns but not all that air. */
-const WIDE_COLUMN: Record<string, string> = { 'pm-table': '42rem' };
-/** Demos that show the component several times, too tall together for one picture: the first one is pictured. */
-const FIRST_ONLY = new Set(['pm-result']);
-/** The two pages of plain CSS classes have no demo in the catalog: these stand for them, drawn on a component's preview page. */
-const box = (text: string, more = '') => `<div class="pm-card" data-size="sm" style="${more}">${text}</div>`;
-export const FOUNDATION_THUMBS = [
-  { name: 'typography', demo: '<div class="pm-stack" style="--pm-gap: var(--pm-space-2); inline-size: 26rem"><span class="pm-eyebrow">Eyebrow</span><p class="pm-display" style="margin: 0">Display</p><p class="pm-heading" style="margin: 0">Heading for a section</p><p class="pm-lead" style="margin: 0">Lead text opens a page in a sentence or two.</p><p class="pm-caption" style="margin: 0">Caption · 12 March</p></div>' },
-  { name: 'utilities', demo: `<div class="pm-stack" style="--pm-gap: var(--pm-space-3); inline-size: 28rem"><div class="pm-grid" style="--pm-grid-min: 6rem">${box('1')}${box('2')}${box('3')}</div><div class="pm-split" style="--pm-side: 9rem">${box('Sidebar', 'min-block-size: 7rem')}${box('Main content')}</div><div class="pm-cluster">${box('Wraps')}${box('when')}${box('full')}</div></div>` },
-] as const;
+/** The page a demo is pictured on, and the column it sits in: apps/site/src/lib/gallery.ts, shared with the live cards. */
+export const FOUNDATION_THUMBS = FOUNDATION_DEMOS;
 
 /**
  * How a component gets into its picture when its demo is only a button that opens it: what to do first. Then the

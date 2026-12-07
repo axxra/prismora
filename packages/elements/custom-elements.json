@@ -6076,6 +6076,35 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#replacing",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | null"
+              },
+              "default": "null",
+              "description": "The picture \"Upload another picture\" swaps, while the file picker is open."
+            },
+            {
+              "kind": "method",
+              "name": "#replaceImage",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "img",
+                  "type": {
+                    "text": "HTMLImageElement"
+                  }
+                },
+                {
+                  "name": "file",
+                  "type": {
+                    "text": "File | undefined"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "method",
               "name": "#insertImages",
               "privacy": "private",
@@ -6232,8 +6261,68 @@
                   "type": {
                     "text": "() => void"
                   }
+                },
+                {
+                  "name": "opener",
+                  "optional": true,
+                  "type": {
+                    "text": "HTMLElement"
+                  }
                 }
               ]
+            },
+            {
+              "kind": "field",
+              "name": "#menuOpener",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "method",
+              "name": "#alignFor",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "'start' | 'end'"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "at",
+                  "type": {
+                    "text": "DOMRect"
+                  }
+                }
+              ],
+              "description": "Which edge a popup lines up with: its anchor's end edge when the anchor is in the end half of the editor."
+            },
+            {
+              "kind": "field",
+              "name": "#onOutside",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#toggleMenu",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "opener",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "() => void"
+                  }
+                }
+              ],
+              "description": "Opens a toolbar or handle menu, or closes it when that button's menu is the one open."
             },
             {
               "kind": "field",
@@ -6338,6 +6427,11 @@
                 }
               ],
               "description": "A small question next to something: a link's address, a video's address, a picture's text."
+            },
+            {
+              "kind": "field",
+              "name": "#onAskOutside",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -27692,6 +27786,16 @@
           "kind": "class",
           "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.",
           "name": "PmDialog",
+          "cssProperties": [
+            {
+              "description": "Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).",
+              "name": "--pm-dialog-backdrop"
+            },
+            {
+              "description": "Filter on the page behind it (default a small blur; `none` keeps it sharp). Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the content is taller than the dialog the body scrolls; the header and the footer stay where they are.",
+              "name": "--pm-dialog-backdrop-filter"
+            }
+          ],
           "cssParts": [
             {
               "description": "The native `<dialog>` box (size, padding, background).",
@@ -28697,6 +28801,28 @@
           "kind": "class",
           "description": "Side sheet / drawer (a modal dialog anchored to an edge). `side=\"bottom\"` is a bottom sheet with a grab handle\nthat can be swiped down to close on touch screens.",
           "name": "PmDrawer",
+          "cssProperties": [
+            {
+              "description": "Tallest a top or bottom drawer grows (default 85dvh); below that it is as tall as its content.",
+              "name": "--pm-drawer-max-size"
+            },
+            {
+              "description": "Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).",
+              "name": "--pm-dialog-backdrop",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "Filter on the page behind it (default a small blur; `none` keeps it sharp).",
+              "name": "--pm-dialog-backdrop-filter",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            }
+          ],
           "members": [
             {
               "kind": "field",
@@ -46253,7 +46379,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.",
+          "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).",
           "name": "PmPopover",
           "slots": [
             {
@@ -46288,6 +46414,20 @@
                 "text": "number"
               },
               "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#undrag",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#onBefore",
+              "privacy": "private",
+              "description": "Sheet or panel, decided before the first frame so it never jumps."
             },
             {
               "kind": "field",
@@ -52036,7 +52176,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.",
+          "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.\n\nMore options than fit scroll sideways: arrows with a mouse, a swipe on touch (the edges fade where it goes on), and\nthe chosen option is brought to the middle of the row.",
           "name": "PmSegmented",
           "slots": [
             {
@@ -52057,6 +52197,24 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "_over",
+              "privacy": "public",
+              "type": {
+                "text": "Overflow"
+              },
+              "default": "NO_OVERFLOW",
+              "attribute": "_over"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
               }
             },
             {
@@ -52183,6 +52341,37 @@
             },
             {
               "kind": "method",
+              "name": "#row",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#measure",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#revealed",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#reveal",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "smooth",
+                  "default": "true"
+                }
+              ],
+              "description": "Bring the chosen option into the middle of the row."
+            },
+            {
+              "kind": "method",
               "name": "formResetCallback"
             },
             {
@@ -52213,6 +52402,19 @@
               "kind": "method",
               "name": "#segments",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#step",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "'left' | 'right'"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -52645,6 +52847,14 @@
               "description": "Not interactive and not submitted.",
               "default": "false",
               "fieldName": "disabled"
+            },
+            {
+              "name": "_over",
+              "type": {
+                "text": "Overflow"
+              },
+              "default": "NO_OVERFLOW",
+              "fieldName": "_over"
             },
             {
               "name": "readonly",
@@ -53139,7 +53349,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
+          "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
           "name": "PmSelect",
           "members": [
             {
@@ -53299,6 +53509,58 @@
                 "text": "(SelectOption & { group?: string })[]"
               },
               "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#sheet",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Native mobile on a phone: a bottom sheet of the choices instead of the platform's menu."
+            },
+            {
+              "kind": "field",
+              "name": "#compact",
+              "privacy": "private",
+              "type": {
+                "text": "MediaQueryList | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#offMobile",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#checkSheet",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#picker",
+              "privacy": "private",
+              "default": "new ListPicker(this as never, { options: () => this.#options.map((o) => ({ value: o.value, label: o.label ?? o.value, disabled: o.disabled, hint: o.group })), value: () => this.value ?? '', choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? 'Options', searchable: () => this.#options.length > 12, })"
+            },
+            {
+              "kind": "method",
+              "name": "syncValidity",
+              "privacy": "protected",
+              "description": "The sheet's trigger is a button: a required select with no choice is missing a value all the same.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#sheetTrigger",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -53660,15 +53922,6 @@
             {
               "kind": "method",
               "name": "syncFormValue",
-              "privacy": "protected",
-              "inheritedFrom": {
-                "name": "PmFormControl",
-                "module": "src/components/form-control.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "syncValidity",
               "privacy": "protected",
               "inheritedFrom": {
                 "name": "PmFormControl",
@@ -61805,6 +62058,12 @@
               "readonly": true
             },
             {
+              "kind": "field",
+              "name": "#rtl",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "#list",
               "privacy": "private"
@@ -64257,7 +64516,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices.",
+          "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
           "name": "PmThemeSwitch",
           "members": [
             {
@@ -64318,6 +64577,16 @@
             },
             {
               "kind": "field",
+              "name": "modes",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The choices shown, space-separated: any of light, dark and system (default all three).",
+              "attribute": "modes"
+            },
+            {
+              "kind": "field",
               "name": "controller",
               "privacy": "public",
               "type": {
@@ -64372,6 +64641,20 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "#point",
+              "privacy": "private",
+              "type": {
+                "text": "{ x: number; y: number } | undefined"
+              },
+              "description": "Where the last choice was tapped or clicked: a controller's colour change grows from there."
+            },
+            {
+              "kind": "field",
+              "name": "#onPointer",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "#set",
               "privacy": "private",
@@ -64380,6 +64663,13 @@
                   "name": "mode",
                   "type": {
                     "text": "Mode"
+                  }
+                },
+                {
+                  "name": "from",
+                  "optional": true,
+                  "type": {
+                    "text": "Element"
                   }
                 }
               ]
@@ -64604,6 +64894,14 @@
               },
               "description": "Show the words next to the icons.",
               "fieldName": "showLabels"
+            },
+            {
+              "name": "modes",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The choices shown, space-separated: any of light, dark and system (default all three).",
+              "fieldName": "modes"
             },
             {
               "name": "_mode",

@@ -135,10 +135,12 @@ describe('template thumbnails', () => {
     expect(stale).toEqual([]);
     expect(Object.keys(manifest).sort()).toEqual(PATTERNS.map((p) => p.id).sort());
   });
-  test('the gallery shows images, not live previews', () => {
+  test('the gallery draws every template live, framed only once its card is in view', () => {
     const html = readFileSync(join(SITE_BUILD, 'examples.html'), 'utf8');
+    // LiveTemplate makes each frame when its card comes near the window: none in the served page.
     expect(html).not.toContain('<iframe');
-    expect(html.match(/\/thumbs\/[a-z0-9-]+-light\.webp/g)?.length).toBeGreaterThan(15);
+    expect(html).not.toContain('/thumbs/');
+    expect(html.match(/href="\/examples\/[a-z0-9-]+"/g)?.length).toBeGreaterThan(15);
   });
 });
 
@@ -161,13 +163,13 @@ describe('component thumbnails', () => {
     expect(stale).toEqual([]);
     expect(Object.keys(manifest).sort()).toEqual([...COMPONENT_THUMBS, ...FOUNDATION_THUMBS].map((c) => c.name).sort());
   });
-  test('the components page shows a picture of every component, not a live copy', async () => {
+  test('the components page draws every component live, and only when its card is in view', async () => {
     const { COMPONENT_THUMBS, FOUNDATION_THUMBS } = await import('../tools/build-thumbs');
     const html = readFileSync(join(SITE_BUILD, 'components.html'), 'utf8');
-    expect(html).not.toContain('<iframe');
-    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) {
-      for (const mode of ['light', 'dark']) expect(html, c.name).toContain(`/thumbs/components/${c.name}-${mode}.webp`);
-      expect(existsSync(join(SITE_BUILD, 'thumbs/components', `${c.name}-light.webp`)), c.name).toBe(true);
-    }
+    // The galleries draw the components themselves (LiveDemo): no screenshots, and no demo in the served page,
+    // where every card would start at once.
+    expect(html).not.toContain('/thumbs/');
+    expect(html).not.toContain('class="stage"');
+    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) expect(html, c.name).toContain(`href="/components/${c.name}"`);
   });
 });

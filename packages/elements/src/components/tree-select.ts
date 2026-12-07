@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
+import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -211,7 +212,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     if (!popup || !trigger) return;
     if (this._open) {
       showPopup(popup);
-      this.#detach ??= attachBelow(popup, trigger, { sheet: true });
+      this.#detach ??= attachBelow(popup, trigger, { sheet: true, drag: (el) => enableSheetDrag(el, () => this.#close(true)) });
       this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
     } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
   }

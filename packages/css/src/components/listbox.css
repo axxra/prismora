@@ -59,4 +59,6 @@
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   }
   @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: -2px; } }
+  /* The list's name: shown as the heading of a bottom sheet (sheet.css), not over an anchored dropdown. */
+  :where(.pm-listbox-title) { display: none; }
 }

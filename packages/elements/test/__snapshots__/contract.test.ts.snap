@@ -2937,6 +2937,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "density: compact | comfortable | spacious",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "label: string",
+      "modes: string",
       "motion: none | reduced | full",
       "radius: none | sharp | rounded | soft | pill",
       "show-labels: boolean",

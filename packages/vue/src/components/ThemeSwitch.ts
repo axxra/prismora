@@ -16,6 +16,7 @@ export const ThemeSwitch = /* @__PURE__ */ defineComponent({
     size: { type: String as PropType<'sm' | 'md'>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     showLabels: { type: Boolean as PropType<boolean>, default: undefined },
+    modes: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

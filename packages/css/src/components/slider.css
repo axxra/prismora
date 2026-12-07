@@ -11,7 +11,7 @@
     --_tr: max(var(--_track), var(--pm-sf-track-min));
     appearance: none;
     inline-size: 100%;
-    block-size: var(--_thumb);
+    block-size: max(var(--_thumb), var(--pm-touch-min-sm, 0px));
     margin: 0;
     background: transparent;
     cursor: pointer;

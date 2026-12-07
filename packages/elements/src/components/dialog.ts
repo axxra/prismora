@@ -29,6 +29,8 @@ export interface PmDialogEvents {
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
  * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
  * @tag pm-dialog
+ * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
+ * @cssprop --pm-dialog-backdrop-filter - Filter on the page behind it (default a small blur; `none` keeps it sharp).
  *
  * Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the
  * content is taller than the dialog the body scrolls; the header and the footer stay where they are.
@@ -221,8 +223,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
         : nothing}
       ${this.dismiss === 'none'
         ? nothing
-        : html`<button type="button" part="close" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
-            aria-label=${this.closeLabel} style="position:absolute;inset-block-start:var(--pm-space-3);inset-inline-end:var(--pm-space-3)"
+        : html`<button type="button" part="close" class="pm-button pm-dialog-close" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
+            aria-label=${this.closeLabel}
             @click=${() => void this.#request('button')}>✕</button>`}
       <div class="pm-dialog-body" part="body"><slot></slot></div>
       <footer part="footer" ?hidden=${!this.#hasFooter}>

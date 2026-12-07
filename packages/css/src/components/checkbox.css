@@ -54,6 +54,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
+    /* The whole label is the target: as tall as the touch size on touch screens. */
+    min-block-size: var(--pm-touch-min-sm, auto);
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
     &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }

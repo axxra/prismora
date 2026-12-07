@@ -8,9 +8,10 @@
    * panel beside the demo on a wide screen and in a sheet on a phone. The address follows them, to share.
    */
   import { onMount } from 'svelte';
-  import { applyAttrs, demoAttrs, pascalName } from '#lib/api.ts';
+  import { loadElements } from '#lib/elements.ts';
+  import { setAttrs, demoAttrs, pascalName } from '#lib/api.ts';
   import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery } from '#lib/preview.ts';
-  import PanelSheet from '#lib/components/PanelSheet.svelte';
+  import PanelSheet, { openSheet } from '#lib/components/PanelSheet.svelte';
   import PropControls from '#lib/components/PropControls.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import { icon } from '@prismora/icons';
@@ -24,7 +25,6 @@
     return Object.fromEntries(controls.filter((a) => a.name in d).map((a) => [a.name, a.type === 'boolean' ? d[a.name] !== false : d[a.name]!])) as PropValues;
   });
   let values = $state<PropValues>({});
-  const markup = $derived(applyAttrs(data.entry.demo, data.api.tag, values));
   const slug = $derived(data.api.tag.replace(/^pm-/, ''));
 
   /** Full screen: opened by the docs' Full screen button. Opened bare (thumbnails, tests) it is the demo alone. */
@@ -52,8 +52,11 @@
     options = optionsFromQuery(query);
     applyPreviewOptions(options);
     values = cleanProps(controls, data.entry, propsFromQuery(query));
-    alone = parent === window && query.get('full') === '1';
-    if (alone) {
+    // The full-screen bar is drawn once its segmented control is registered: made before and registered while the
+    // bar is being put in, Safari never upgrades it (its mode switch would do nothing).
+    const full = parent === window && query.get('full') === '1';
+    if (full) void loadElements('pm-segmented').then(() => { alone = true; });
+    if (full) {
       shown = { ...start, ...values };
       mode = (document.documentElement.dataset.mode as 'light' | 'dark' | undefined) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       const mq = matchMedia('(width >= 52rem)');
@@ -67,7 +70,7 @@
       if (e.data?.type === 'pm-preview-props') values = cleanProps(controls, data.entry, e.data.props);
     };
     addEventListener('message', onMessage);
-    if (!alone) parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
+    if (!full) parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
     return () => removeEventListener('message', onMessage);
   });
   function setMode(m: 'light' | 'dark') { mode = m; options = { ...(options ?? {}), mode: m } as IncomingOptions; applyPreviewOptions(options); }
@@ -89,24 +92,25 @@
 <main data-pm-preview class="component-preview" class:alone class:with-panel={alone && wide && controls.length > 0}>
   <h1 class="pm-visually-hidden">{pascalName(data.api.tag)} preview</h1>
   {#if alone}
-    <div class="fs-bar" role="toolbar" aria-label="Preview">
+    <div class="pm-toolbar fs-bar" role="toolbar" aria-label="Preview">
       <a class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" href={back}>{@html icon(arrowLeft)}<span>{pascalName(data.api.tag)}</span></a>
-      <span class="pm-spacer"></span>
+      <span class="pm-toolbar-spacer"></span>
       <Segmented name="fs-mode" label="Colour mode" value={mode} onchange={(m: 'light' | 'dark') => setMode(m)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       {#if !wide && controls.length}
-        <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="fs-props" id="fs-props-btn">
+        <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" onclick={() => openSheet('fs-props')} aria-haspopup="dialog" id="fs-props-btn">
           {@html icon(sliders)}<span>Props</span>{#if changed}<span class="pm-badge" data-variant="solid" data-size="md">{changed}</span>{/if}
         </button>
       {/if}
     </div>
   {/if}
-  {#key markup}
-    <div class="pm-cluster demo-content">{@html markup}</div>
+  <!-- Drawn once; a changed prop is set on the drawn elements (setAttrs), never a new demo. -->
+  {#key data.entry.demo}
+    <div class="pm-cluster demo-content" {@attach (el) => setAttrs(el, data.api.tag, values)}>{@html data.entry.demo}</div>
   {/key}
   {#if alone && controls.length}
     {#if wide}
-      <aside class="fs-panel" aria-labelledby="fs-props-title">
-        <div class="fs-panel-head"><h2 id="fs-props-title" class="pm-text-sm">Props</h2>{@render resetProps()}</div>
+      <aside class="pm-card fs-panel" aria-labelledby="fs-props-title">
+        <div class="pm-section-header"><h2 id="fs-props-title" class="pm-card-title">Props</h2>{@render resetProps()}</div>
         {@render propsForm()}
       </aside>
     {:else}
@@ -121,21 +125,15 @@
     padding: var(--pm-space-6) var(--pm-space-4); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); background-attachment: fixed; color: var(--pm-color-fg);
   }
   /* Full screen: a bar along the top, the demo in the space left, the props beside it on a wide screen. */
-  .alone { padding-block-start: 4.5rem; }
-  .with-panel { padding-inline-end: calc(17rem + var(--pm-space-4)); }
-  .fs-bar {
-    position: fixed; inset: var(--pm-space-3) var(--pm-space-3) auto; z-index: 2; display: flex; align-items: center; gap: var(--pm-space-2);
-    padding: var(--pm-space-1-5, .375rem); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); box-shadow: var(--pm-sf-float-shadow);
-  }
-  .fs-bar :global(.pm-button) { gap: .45em; }
+  .alone { --fs-top: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1) + 2 * var(--pm-space-3)); padding-block-start: var(--fs-top); }
+  .with-panel { padding-inline-end: calc(var(--fs-panel) + var(--pm-space-4)); }
+  .component-preview { --fs-panel: 17rem; }
+  /* Prismora's toolbar, floating along the top. */
+  .fs-bar { position: fixed; inset: var(--pm-space-3) var(--pm-space-3) auto; z-index: var(--pm-z-sticky); }
+  /* Prismora's card, beside the demo under the bar. */
   .fs-panel {
-    position: fixed; inset-block: 4.5rem var(--pm-space-3); inset-inline-end: var(--pm-space-3); z-index: 1; inline-size: 17rem; box-sizing: border-box;
+    position: fixed; inset-block: var(--fs-top) var(--pm-space-3); inset-inline-end: var(--pm-space-3); z-index: var(--pm-z-raised); inline-size: var(--fs-panel); box-sizing: border-box;
     display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--pm-space-3); padding: var(--pm-space-4);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg);
-    background: var(--pm-sf-image), var(--pm-sf-float-bg); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); box-shadow: var(--pm-sf-float-shadow);
   }
-  .fs-panel-head { display: flex; align-items: center; justify-content: space-between; }
-  .fs-panel-head h2 { margin: 0; font-weight: var(--pm-font-weight-semibold); }
   .fs-controls { display: grid; gap: var(--pm-space-3); align-content: start; overflow-y: auto; }
 </style>

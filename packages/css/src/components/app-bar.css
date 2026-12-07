@@ -66,6 +66,11 @@
     flex-wrap: wrap;
     padding-block-start: calc(var(--pm-safe-top, 0px) + var(--pm-space-1));
     & :where(.pm-app-bar-title) { text-align: center; }
-    & :where(.pm-app-bar-search) { order: 1; flex: 1 1 100%; padding-block: var(--pm-space-1) var(--pm-space-2); }
+  }
+  /* The search field gets its own row on native phones, and on any phone-width screen, so it is never squeezed. */
+  :where(.pm-app-bar[data-stack]) :where(.pm-app-bar-search) { order: 1; flex: 1 1 100%; padding-block: var(--pm-space-1) var(--pm-space-2); }
+  @media (width < 30rem) {
+    :where(.pm-app-bar:has(> .pm-app-bar-search:not([hidden]))) { flex-wrap: wrap; }
+    :where(.pm-app-bar) > :where(.pm-app-bar-search) { order: 1; flex: 1 1 100%; padding-block: var(--pm-space-1) var(--pm-space-2); }
   }
 }

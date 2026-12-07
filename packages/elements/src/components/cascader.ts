@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
+import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -169,7 +170,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     if (!popup || !trigger) return;
     if (this._open) {
       showPopup(popup);
-      this.#detach ??= attachBelow(popup, trigger, { matchWidth: false, sheet: true });
+      this.#detach ??= attachBelow(popup, trigger, { matchWidth: false, sheet: true, drag: (el) => enableSheetDrag(el, () => this.#close(true)) });
       for (const el of this.renderRoot.querySelectorAll('[data-active], [data-open]')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
   }

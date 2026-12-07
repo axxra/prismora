@@ -1,7 +1,7 @@
 
 
 <h1>Accessibility</h1>
-<p class="lead">Accessibility is built into the tokens and the components, not bolted on.</p>
+<p class="pm-lead">Accessibility is built into the tokens and the components, not bolted on.</p>
 
 <h2>Colour &amp; contrast</h2>
 <ul>

@@ -11,9 +11,10 @@
   import PaletteView from '#lib/generator/PaletteView.svelte';
   import ContrastReport from '#lib/generator/ContrastReport.svelte';
   import ExportPanel from '#lib/generator/ExportPanel.svelte';
+  import PanelSheet, { closeSheet, openSheet } from '#lib/components/PanelSheet.svelte';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
-  import { bookmarkPlus, chevronDown, history as historyIcon, link as linkIcon, palette, share2, shuffle, sparkles, undo2, upload, x } from '#lib/site-icons.ts';
+  import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
@@ -45,6 +46,28 @@
   let example = $state<ExampleId>('components');
   let previewTheme = $state('default');
   let vision = $state('none');
+  /**
+   * The phone's preview mode is Prismora's theme switch (one toggle button), driving the preview instead of the page:
+   * its `controller` is the preview's own light or dark.
+   */
+  const listeners = new Set<(s: { mode: 'light' | 'dark' | 'system' }) => void>();
+  const previewMode = {
+    get state() { return { mode: view === 'dark' ? 'dark' as const : 'light' as const }; },
+    set({ mode }: { mode: 'light' | 'dark' | 'system' }) { view = mode === 'dark' ? 'dark' : 'light'; },
+    subscribe(fn: (s: { mode: 'light' | 'dark' | 'system' }) => void) { listeners.add(fn); return () => listeners.delete(fn); },
+  };
+  $effect(() => { const state = { mode: view === 'dark' ? 'dark' as const : 'light' as const }; for (const fn of listeners) fn(state); });
+  function drivePreviewMode(el: HTMLElement) {
+    void customElements.whenDefined('pm-theme-switch').then(() => { (el as HTMLElement & { controller?: unknown }).controller = previewMode; });
+  }
+  // A phone shows one mode at a time (its toggle in the actions row): the side-by-side view becomes light.
+  $effect(() => {
+    const narrow = matchMedia('(width < 40rem)');
+    const fit = () => { if (narrow.matches && view === 'split') view = 'light'; };
+    fit();
+    narrow.addEventListener('change', fit);
+    return () => narrow.removeEventListener('change', fit);
+  });
   const themeNames = $derived(['default', ...Object.keys(snap.themes ?? {})]);
   const current = $derived(EXAMPLES.find((e) => e.id === example)!);
   const previewKey = $derived(`${example}|${previewTheme}|${JSON.stringify(snap.components ?? {})}`);
@@ -158,7 +181,6 @@
   // Image extraction
   let extracted = $state<string[]>([]);
   let applyTo = $state<'seed' | 'secondary'>('seed');
-  let dragging = $state(false);
   async function fromImage(file: File | undefined) {
     if (!file || !file.type.startsWith('image/')) return;
     const bmp = await createImageBitmap(file);
@@ -213,11 +235,11 @@
   function doRandom(kind: keyof typeof RANDOM = 'all') {
     remember();
     config = randomize($state.snapshot(config) as ThemeConfig, RANDOM[kind].keep);
-    document.getElementById('rand-menu')?.hidePopover();
   }
-  function restore(i: number) {
-    const item = past[i];
-    if (!item) return;
+  type Past = (typeof past)[number];
+  /** The entry itself, not its place: the list can change between drawing a row and its click. */
+  function restore(item: Past) {
+    if (!past.includes(item)) return;
     remember();
     past = past.filter((h) => h !== item && JSON.stringify(h.config) !== JSON.stringify(item.config));
     config = $state.snapshot(item.config) as ThemeConfig;
@@ -225,19 +247,14 @@
     document.getElementById('gen-history')?.hidePopover();
     announce('Earlier theme restored');
   }
-  function saveFromHistory(i: number) {
-    const c = past[i] && ($state.snapshot(past[i].config) as ThemeConfig);
+  function saveFromHistory(item: Past) {
+    const c = $state.snapshot(item.config) as ThemeConfig;
     if (!c) return;
     const name = `${c.name || 'Theme'} ${c.seed}`;
     saved = [{ name, config: c }, ...saved.filter((s) => s.name !== name)].slice(0, 20);
     localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
     announce(`Saved “${name}”`);
   }
-  const ago = (t: number) => {
-    const s = Math.round((t - Date.now()) / 1000);
-    const f = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
-    return s > -60 ? f.format(s, 'second') : s > -3600 ? f.format(Math.round(s / 60), 'minute') : s > -86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day');
-  };
   function doFix() {
     const { config: next, applied } = autoFix($state.snapshot(config) as ThemeConfig);
     config = next;
@@ -269,48 +286,50 @@
     </div>
     <span class="pm-spacer"></span>
     <div class="pm-cluster">
-      <div class="pm-button-group rand">
-        <button type="button" class="pm-button" data-variant="soft" onclick={() => doRandom()}>{@html icon(shuffle)} Randomize</button>
-        <button type="button" class="pm-button" data-variant="soft" data-icon popovertarget="rand-menu" aria-label="Randomize only part of the theme">{@html icon(chevronDown)}</button>
-      </div>
-      <div id="rand-menu" popover class="pm-menu gen-pop rand-menu">
-        <b class="pm-text-xs pm-muted">Randomize</b>
+      <pm-button-group label="Randomize" class="rand">
+        <pm-button class="rand-main" variant="soft" icon-start="shuffle" label="Randomize" title="Randomize" onclick={() => doRandom()}><span class="wide-label">Randomize</span></pm-button>
+        <pm-button variant="soft" icon icon-start="chevron-down" popovertarget="rand-menu" label="Randomize only part of the theme"></pm-button>
+      </pm-button-group>
+      <pm-menu id="rand-menu" label="Randomize">
+        <span class="pm-menu-label">Randomize</span>
         {#each Object.entries(RANDOM) as [k, r] (k)}
-          <button type="button" class="pm-menu-item" onclick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button>
+          <button type="button" role="menuitem" onclick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button>
         {/each}
-      </div>
-      <button type="button" class="pm-button hist-btn" data-variant="soft" data-tone="neutral" popovertarget="gen-history"
-        aria-label={past.length ? `History: ${past.length} earlier themes` : 'History: no earlier themes yet'}>
-        {@html icon(historyIcon)}<span class="wide-label">History</span>{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
-      </button>
-      <div id="gen-history" popover class="pm-menu gen-pop history">
-        <div class="hist-head">
-          <b class="pm-text-sm">Earlier themes</b>
-          <span class="pm-spacer"></span>
-          {#if past.length}<button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs" onclick={() => (past = [])}>Clear</button>{/if}
-        </div>
-        {#each past as h, i (h.at)}
-          <div class="hist-row">
-            <button type="button" class="pm-menu-item hist-restore" onclick={() => restore(i)} aria-label="Restore {h.config.seed}, {h.config.surface ?? 'flat'}, {ago(h.at)}">
-              <span class="dots" aria-hidden="true"><i style="background: {toHexSafe(h.config.seed)}"></i><i style="background: {toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed))}"></i></span>
-              <span class="hist-text"><span>{h.config.seed}</span><span class="pm-text-xs pm-muted">{h.config.surface ?? 'flat'} · {h.config.radius ?? 'rounded'}</span></span>
-              <time class="pm-text-xs pm-muted" datetime={new Date(h.at).toISOString()}>{ago(h.at)}</time>
-              <span class="hist-go" aria-hidden="true">{@html icon(undo2)}</span>
-            </button>
-            <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Save {h.config.seed}" title="Save in this browser" onclick={() => saveFromHistory(i)}>{@html icon(bookmarkPlus)}</button>
+      </pm-menu>
+      <pm-button class="hist-btn" variant="soft" tone="neutral" icon-start="history" popovertarget="gen-history"
+        label={past.length ? `History: ${past.length} earlier themes` : 'History: no earlier themes yet'}>
+        <span class="wide-label">History</span>{#if past.length}<span class="pm-badge" data-size="sm">{past.length}</span>{/if}
+      </pm-button>
+      <pm-popover id="gen-history" class="history" placement="bottom">
+        <header><strong>Earlier themes</strong></header>
+        {#if past.length}
+          <div class="pm-popover-body pm-list" role="list" aria-label="Earlier themes">
+            {#each past as h (h.at)}
+              <div class="pm-list-item" role="listitem">
+                <span class="pm-list-start" aria-hidden="true"><span class="pm-color-swatch" style:--_c={toHexSafe(h.config.seed)}></span><span class="pm-color-swatch" style:--_c={toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed))}></span></span>
+                <span class="pm-list-body"><span class="pm-list-heading">{h.config.seed}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'} · {h.config.radius ?? 'rounded'} · <pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>
+                <span class="pm-list-end">
+                  <button type="button" class="pm-button hist-restore" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Restore {h.config.seed}, {h.config.surface ?? 'flat'}" title="Restore" onclick={() => restore(h)}>{@html icon(undo2)}</button>
+                  <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label="Save {h.config.seed}" title="Save in this browser" onclick={() => saveFromHistory(h)}>{@html icon(bookmarkPlus)}</button>
+                </span>
+              </div>
+            {/each}
           </div>
         {:else}
-          <p class="pm-text-sm pm-muted hist-empty">The last {HISTORY_MAX} themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p>
-        {/each}
-      </div>
-      <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onclick={copyLink}>Copy link</button>
-      <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onclick={copyPrompt}>Copy AI prompt</button>
+          <p class="pm-text-sm pm-muted">The last {HISTORY_MAX} themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p>
+        {/if}
+        {#if past.length}<footer><button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" onclick={() => (past = [])}>Clear history</button></footer>{/if}
+      </pm-popover>
+      <pm-button class="wide-only" variant="soft" tone="neutral" onclick={copyLink}>Copy link</pm-button>
+      <pm-button class="wide-only" variant="soft" tone="neutral" onclick={copyPrompt}>Copy AI prompt</pm-button>
       <!-- A phone: both copies behind one Share button, so the actions fit one row. -->
-      <button type="button" class="pm-button narrow-only" data-variant="soft" data-tone="neutral" data-icon popovertarget="share-menu" aria-label="Share: copy the link or an AI prompt">{@html icon(share2)}</button>
-      <div id="share-menu" popover class="pm-menu gen-pop share-menu">
-        <button type="button" class="pm-menu-item" onclick={() => { document.getElementById('share-menu')?.hidePopover(); copyLink(); }}>{@html icon(linkIcon)} Copy link</button>
-        <button type="button" class="pm-menu-item" onclick={() => { document.getElementById('share-menu')?.hidePopover(); copyPrompt(); }}>{@html icon(sparkles)} Copy AI prompt</button>
-      </div>
+      <pm-button class="narrow-only" variant="soft" tone="neutral" icon icon-start="share-2" popovertarget="share-menu" label="Share: copy the link or an AI prompt"></pm-button>
+      <pm-menu id="share-menu" label="Share">
+        <button type="button" role="menuitem" onclick={copyLink}>{@html icon(linkIcon)} Copy link</button>
+        <button type="button" role="menuitem" onclick={copyPrompt}>{@html icon(sparkles)} Copy AI prompt</button>
+      </pm-menu>
+      <!-- A phone: the preview's colour mode is this one button (the preview row keeps only its two choices). -->
+      <pm-theme-switch class="narrow-only" variant="toggle" label="Preview colour mode" {@attach drivePreviewMode}></pm-theme-switch>
       <span class="pm-spacer narrow-only"></span>
       <pm-button commandfor="export-dlg" command="--open">Export</pm-button>
     </div>
@@ -320,13 +339,10 @@
     <!-- ======================= CONTROLS ======================= -->
     <!-- Phones: the preview comes first and the settings open as a bottom sheet from this button. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
-    <pm-fab class="gen-open" label="Customise theme" extended onclick={() => document.getElementById('gen-controls')?.showPopover()}>{@html icon(palette).replace('<svg', '<svg slot="icon"')}</pm-fab>
-    <!-- Prismora's accordion (class="pm-accordion"); on phones a bottom sheet (data-sheet). -->
-    <aside id="gen-controls" class="controls pm-accordion" data-sheet={asSheet ? '' : undefined} aria-label="Theme settings" popover>
-      <div class="sheet-head">
-        <span class="pm-weight-semibold">Theme settings</span>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="gen-controls" popovertargetaction="hide">Done</button>
-      </div>
+    <pm-fab class="gen-open" label="Customise theme" extended onclick={() => openSheet('gen-controls')}>{@html icon(palette).replace('<svg', '<svg slot="icon"')}</pm-fab>
+    <!-- Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. -->
+    <PanelSheet id="gen-controls" title="Theme settings" sheet={asSheet}>
+    <aside id={asSheet ? undefined : 'gen-controls'} class="controls pm-accordion" aria-label="Theme settings">
       <details class="pm-accordion-item" open>
         <summary>Colour</summary>
         <div class="sec">
@@ -352,25 +368,18 @@
       <details class="pm-accordion-item">
         <summary>From an image</summary>
         <div class="sec">
-          <!-- Prismora's drop zone (file-upload's class form), with the picker it opens. -->
-          <label class="pm-dropzone drop" data-dragging={dragging ? '' : undefined}
-            ondragover={(e) => { e.preventDefault(); dragging = true; }}
-            ondragleave={() => (dragging = false)}
-            ondrop={(e) => { e.preventDefault(); dragging = false; void fromImage(e.dataTransfer?.files[0]); }}>
-            <input type="file" accept="image/*" class="pm-visually-hidden" onchange={(e) => fromImage(e.currentTarget.files?.[0])} />
-            <span class="pm-dropzone-icon" aria-hidden="true">{@html icon(upload)}</span>
-            <span>Drop a logo or photo, or <strong>browse</strong></span>
-            <span class="pm-text-xs">Processed locally; never uploaded.</span>
-          </label>
+          <!-- Prismora's file upload: drop or browse. The picture is read here and let go (no list of files). -->
+          <pm-file-upload label="Image" hide-label accept="image/*" hint="Processed locally; never uploaded."
+            onpm-change={(e: Event) => { const up = e.currentTarget as HTMLElement & { files: File[] }; const [file] = up.files; if (file) { void fromImage(file); up.files = []; } }}>Drop a logo or photo, or browse</pm-file-upload>
           {#if extracted.length}
             <div class="pm-cluster pm-text-sm">
               Apply to
               <label class="pm-check-label"><input type="radio" class="pm-radio" name="apply" checked={applyTo === 'seed'} onchange={() => (applyTo = 'seed')} /> seed</label>
               <label class="pm-check-label"><input type="radio" class="pm-radio" name="apply" checked={applyTo === 'secondary'} onchange={() => (applyTo = 'secondary')} /> secondary</label>
             </div>
-            <div class="chips">
+            <div class="pm-color-swatches">
               {#each extracted as hex}
-                <button type="button" class="pm-color-swatch chip" style="--_c: {hex}" aria-label="Use {hex} as {applyTo}" title={hex}
+                <button type="button" class="pm-color-swatch" style:--_c={hex} aria-label="Use {hex} as {applyTo}" title={hex}
                   onclick={() => (applyTo === 'seed' ? (config.seed = hex) : (config.secondary = hex))}></button>
               {/each}
             </div>
@@ -419,7 +428,7 @@
               </div>
             </div>
           {/each}
-          <form class="pm-cluster" style="flex-wrap: nowrap" onsubmit={(e) => { e.preventDefault(); addTheme(); }}>
+          <form class="pm-cluster" data-nowrap onsubmit={(e) => { e.preventDefault(); addTheme(); }}>
             <input class="pm-input" data-size="sm" placeholder="e.g. midnight" aria-label="New theme name" bind:value={newTheme} />
             <button class="pm-button" data-size="sm" disabled={!newThemeValid}>Add</button>
           </form>
@@ -431,8 +440,8 @@
         <div class="sec">
           <p class="pm-text-xs pm-muted">Force an exact colour for one scale step (Alt-click a swatch in the palette to pin it). The contrast report checks pins.</p>
           {#each Object.entries(config.pins ?? {}) as [key, c] (key)}
-            <div class="pm-cluster" style="flex-wrap: nowrap">
-              <span class="chip small" style="background: {toHexSafe(c)}"></span><code class="pm-text-sm">{key}</code><span class="pm-text-xs pm-muted">{toHexSafe(c)}</span>
+            <div class="pm-cluster" data-nowrap>
+              <span class="pm-color-swatch dot" style:--_c={toHexSafe(c)}></span><code class="pm-text-sm">{key}</code><span class="pm-text-xs pm-muted">{toHexSafe(c)}</span>
               <span class="pm-spacer"></span>
               <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="danger" onclick={() => config.pins && delete config.pins[key]}>Remove</button>
             </div>
@@ -523,8 +532,8 @@
           </div>
           <div class="pm-cluster"><b class="pm-text-sm">Saved in this browser</b><span class="pm-spacer"></span><button type="button" class="pm-button" data-size="xs" data-variant="soft" onclick={savePreset}>Save current</button></div>
           {#each saved as s (s.name)}
-            <div class="pm-cluster" style="flex-wrap: nowrap">
-              <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="neutral" onclick={() => loadPreset(s.config)}><span class="chip small" style="background: {toHexSafe(s.config.seed)}"></span>{s.name}</button>
+            <div class="pm-cluster" data-nowrap>
+              <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="neutral" onclick={() => loadPreset(s.config)}><span class="pm-color-swatch dot" style:--_c={toHexSafe(s.config.seed)}></span>{s.name}</button>
               <span class="pm-spacer"></span>
               <button type="button" class="pm-button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label="Delete {s.name}" onclick={() => deletePreset(s.name)}>{@html icon(x)}</button>
             </div>
@@ -535,32 +544,32 @@
         </div>
       </details>
     </aside>
+      {#snippet actions()}<button type="button" class="pm-button" data-variant="soft" onclick={() => closeSheet('gen-controls')}>Done</button>{/snippet}
+    </PanelSheet>
 
     <!-- ======================= PREVIEW ======================= -->
     <section class="main" aria-label="Preview">
-      <div class="toolbar">
-        <Segmented bind:value={view} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" />
-        <select class="pm-select" data-size="sm" aria-label="Preview screen" style="inline-size: auto" bind:value={example}>
+      <div class="pm-toolbar gen-toolbar" role="toolbar" aria-label="Preview">
+        <div class="wide-only"><Segmented bind:value={view} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" /></div>
+        <pm-select class="pick" label="Preview screen" hide-label size="sm" value={example} onpm-change={(e: CustomEvent<{ value: string }>) => (example = e.detail.value as typeof example)}>
           {#each EXAMPLES as e}<option value={e.id}>{e.label}</option>{/each}
-        </select>
+        </pm-select>
         {#if themeNames.length > 1}
-          <select class="pm-select" data-size="sm" aria-label="Preview theme" style="inline-size: auto" bind:value={previewTheme}>
+          <pm-select class="pick" label="Preview theme" hide-label size="sm" value={previewTheme} onpm-change={(e: CustomEvent<{ value: string }>) => (previewTheme = e.detail.value)}>
             {#each themeNames as t}<option value={t}>{t}</option>{/each}
-          </select>
+          </pm-select>
         {/if}
         <span class="pm-spacer"></span>
-        <label class="pm-text-xs pm-muted vis">Vision
-          <select class="pm-select" data-size="sm" style="inline-size: auto" bind:value={vision}>
-            <option value="none">Typical</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
-            <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option>
-          </select>
-        </label>
+        <pm-select class="pick" label="Vision" hide-label size="sm" title="Vision" value={vision} onpm-change={(e: CustomEvent<{ value: string }>) => (vision = e.detail.value as typeof vision)}>
+          <option value="none">Typical vision</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
+          <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option>
+        </pm-select>
       </div>
 
       <div class="gen-scope panes" class:split={view === 'split'} style={vision === 'none' ? '' : `filter: url(#cvd-${vision})`}>
         {#each view === 'split' ? ['light', 'dark'] : [view] as mode (mode)}
           <div class="pane" data-mode={mode} data-theme={previewTheme === 'default' ? undefined : previewTheme}>
-            <span class="pane-label">{mode}{previewTheme !== 'default' ? ` · ${previewTheme}` : ''}</span>
+            <span class="pm-eyebrow pane-label">{mode}{previewTheme !== 'default' ? ` · ${previewTheme}` : ''}</span>
             {#key previewKey}
               <current.component uid="g{mode}" />
             {/key}
@@ -598,34 +607,25 @@
   .gen-head > div:first-child { min-inline-size: 0; }
   .gen-head { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
   .gen-head h1 { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
-  /* Shown only while open: a display set here would draw a closed popover too. */
-  .gen-pop:popover-open { display: grid; gap: var(--pm-space-1); }
-  .rand-menu { min-inline-size: 13rem; }
-  .share-menu { min-inline-size: 13rem; }
   .narrow-only { display: none; }
   /* A phone: one row of actions (History and Share as icons) above the preview. */
   @media (width < 40rem) {
     /* Randomize takes the room left and shortens its label; History and Share are icons; Export keeps its size.
        A grid, so a count on History or a theme with bigger buttons cannot push the row past the screen. */
-    .gen-head > .pm-cluster { inline-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
-    .gen-head > .pm-cluster > .pm-spacer { display: none; }
-    .rand { min-inline-size: 0; }
-    .rand > .pm-button:first-child { min-inline-size: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gen-head > .pm-cluster { inline-size: 100%; flex-wrap: nowrap; }
     .wide-only { display: none; }
-    .narrow-only:not([popover]) { display: inline-flex; }
-    .hist-btn .wide-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .narrow-only { display: inline-flex; }
+    /* Randomize and History keep their names (aria-label) without the word: icon buttons. */
+    .hist-btn .wide-label, .rand-main .wide-label { display: none; }
+    .rand-main::part(base) { padding-inline: 0; inline-size: var(--pm-control-height-md); }
+    /* The preview row: only its two choices (screen and vision), side by side. */
+    .gen-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+    .gen-toolbar > .pm-spacer { display: none; }
+    .gen-toolbar > .pick { min-inline-size: 0; }
   }
-  .history { inline-size: min(24rem, 100vw - 1rem); }
-  .hist-head { display: flex; align-items: center; padding-block-end: var(--pm-space-1); }
-  .hist-row { display: flex; align-items: center; gap: var(--pm-space-1); }
-  .hist-restore {
-    flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--pm-space-3); padding-block: var(--pm-space-2);
-    & .hist-go { display: grid; color: var(--pm-color-fg-muted); opacity: 0; }
-    &:is(:hover, :focus-visible) .hist-go { opacity: 1; }
-  }
-  .hist-text { display: grid; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); }
-  .hist-empty { max-inline-size: 20rem; margin: 0; padding: var(--pm-space-2); }
-  .hist-btn .pm-badge { margin-inline-start: 2px; }
+  .history { inline-size: min(24rem, 100vw - 2 * var(--pm-space-2)); }
+  .history .pm-list-heading { font-family: var(--pm-font-mono); }
+  .hist-btn .pm-badge { margin-inline-start: var(--pm-space-0-5); }
   /* Wide: the settings are a column from the top of the page, beside the title and the preview, so the whole
      column fits the window from the start and while it sticks (below the title it would end under the bottom edge). */
   @media (width >= 62rem) {
@@ -635,50 +635,29 @@
     .controls { grid-column: 1; grid-row: 1 / span 2; }
     .main { grid-column: 2; grid-row: 2; }
   }
-  /* The settings panel carries `popover` for the phone sheet; on wide screens it is simply part of the page. */
-  .sheet-head { display: none; }
   @media (width >= 62rem) { .gen-open { display: none; } }
-  @media (width >= 62rem) { .controls:not(:popover-open) { display: block; } }
-  @media (width < 62rem) {
-    .gen { padding-block-end: 4.5rem; }
-    /* Prismora's bottom sheet (data-sheet) places it; the fill is a floating panel of the surface. */
-    /* Open and closing alike, so the fill holds while it slides away. */
-    .controls[popover] { inset: auto 0 0 0; max-block-size: min(78dvh, 40rem); background: var(--pm-sf-image), var(--pm-sf-float-bg); box-shadow: var(--pm-sf-float-shadow); -webkit-backdrop-filter: var(--pm-sf-float-backdrop); backdrop-filter: var(--pm-sf-float-backdrop); }
-    /* Pinned to the very top of the sheet, over the grab handle's band (--pm-sheet-top), so the settings scroll away
-       under it and never show above it. It draws the handle itself: the sheet's own handle scrolls with the content. */
-    .sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; z-index: 1;
-      inset-block-start: calc(-1 * var(--pm-sheet-top, 1.75rem)); margin-block-start: calc(-1 * var(--pm-sheet-top, 1.75rem));
-      padding: calc(var(--pm-sheet-top, 1.75rem) + var(--pm-space-1)) var(--pm-space-4) var(--pm-space-2);
-      background: var(--pm-sf-opaque); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-    .sheet-head::before { content: ""; position: absolute; inset-block-start: 0.625rem; inset-inline-start: 50%; translate: -50% 0; inline-size: 2.5rem; block-size: 0.3125rem; border-radius: 999px; background: var(--pm-sf-control-border); }
-    .controls[popover]::before { display: none; }
-  }
+  @media (width < 62rem) { .gen { padding-block-end: var(--pm-space-16); } }
 
   /* Beside the preview it stays in view and scrolls on its own. */
-  /* It sticks where it starts (under the site header, after the page's top padding) and ends that far above the bottom.
-     `inset: auto` and `margin: 0`: the browser gives a [popover] `inset: 0` and `margin: auto`, which in a grid would
-     push it down or centre it in its rows. */
-  @media (width >= 62rem) { .controls { position: sticky; inset: auto; margin: 0; inset-block-start: calc(3.75rem + 1px + var(--pm-space-6)); max-block-size: calc(100dvh - 3.75rem - 1px - 2 * var(--pm-space-6)); overflow: auto; scrollbar-width: thin; } }
+  /* It sticks where it starts (under the site header, after the page's top padding) and ends that far above the bottom. */
+  @media (width >= 62rem) { .controls { position: sticky; inset-block-start: calc(var(--site-header) + var(--pm-space-6)); max-block-size: calc(100dvh - var(--site-header) - 2 * var(--pm-space-6)); overflow: auto; scrollbar-width: thin; } }
   /* A choice of five in a narrow column: a grid of equal buttons, not a pill that wraps one word to a second line. */
-  .controls :global(.pm-segmented) { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); border-radius: var(--pm-radius-lg); }
-  .controls :global(.pm-segment) { justify-content: center; border-radius: var(--pm-radius-md); }
-  .sec { display: grid; gap: var(--pm-space-3); padding: 0 1rem 1rem; }
+  .controls :global(pm-segmented) { display: block; }
+  .controls :global(pm-segmented)::part(base) { box-sizing: border-box; inline-size: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); border-radius: var(--pm-radius-lg); }
+  .controls :global(pm-segment) { justify-content: center; }
+  .sec { display: grid; gap: var(--pm-space-3); padding: 0 var(--pm-space-4) var(--pm-space-4); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
   .named { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); }
 
 
-  .drop { padding: var(--pm-space-5) var(--pm-space-4); }
-  .drop:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { inline-size: 2rem; block-size: 2rem; border-radius: 50%; }
-  .chip.small { inline-size: .9rem; block-size: .9rem; border-width: 1px; cursor: default; flex: none; }
-  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  /* A colour beside a name: a swatch the size of the text. */
+  .dot { inline-size: 1em; block-size: 1em; border-radius: var(--pm-radius-full); cursor: default; }
+  [data-nowrap] { flex-wrap: nowrap; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-1-5); }
   .preset { display: grid; justify-items: start; gap: 2px; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; text-align: start; }
-  .dots { display: flex; } .dots i { inline-size: .9rem; block-size: .9rem; border-radius: 50%; border: 2px solid var(--pm-sf-opaque); margin-inline-end: -4px; }
 
   .main { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); align-items: center; }
-  .vis { display: flex; gap: .4rem; align-items: center; }
+  .gen-toolbar > .pick { inline-size: auto; }
 
   .panes { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }
   .panes.split { grid-template-columns: 1fr 1fr; }
@@ -693,7 +672,7 @@
     min-inline-size: 0;
   }
   .pane :global(:is(h1, h2, h3)) { font-family: var(--pm-font-display, var(--pm-font-sans)); }
-  .pane-label { position: absolute; inset-block-start: .7rem; inset-inline-start: 1rem; font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .1em; color: var(--pm-color-fg-muted); font-weight: 700; }
+  .pane-label { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); }
 
   .below { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: var(--pm-space-6); align-items: start; margin-block-start: var(--pm-space-4); }
   .pals { display: grid; gap: var(--pm-space-2); }

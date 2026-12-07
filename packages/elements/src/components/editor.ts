@@ -1,3 +1,4 @@
+import { svg } from '../block-editor/icons';
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import editorCss from '../styles/editor';
 import fieldCss from '../styles/field';
@@ -41,22 +42,22 @@ export function sanitizeRichText(input: string): string {
   return box.innerHTML;
 }
 
-type Tool = { id: string; label: string; glyph: string; command: string; value?: string; state?: string; block?: string };
+type Tool = { id: string; label: string; icon: string; command: string; value?: string; state?: string; block?: string };
 const TOOLS: Record<string, Tool> = {
-  bold: { id: 'bold', label: 'Bold', glyph: 'B', command: 'bold', state: 'bold' },
-  italic: { id: 'italic', label: 'Italic', glyph: 'I', command: 'italic', state: 'italic' },
-  underline: { id: 'underline', label: 'Underline', glyph: 'U', command: 'underline', state: 'underline' },
-  strike: { id: 'strike', label: 'Strikethrough', glyph: 'S', command: 'strikeThrough', state: 'strikeThrough' },
-  h2: { id: 'h2', label: 'Heading', glyph: 'H2', command: 'formatBlock', value: 'h2', block: 'h2' },
-  h3: { id: 'h3', label: 'Subheading', glyph: 'H3', command: 'formatBlock', value: 'h3', block: 'h3' },
-  bullet: { id: 'bullet', label: 'Bulleted list', glyph: '•≡', command: 'insertUnorderedList', state: 'insertUnorderedList' },
-  number: { id: 'number', label: 'Numbered list', glyph: '1.', command: 'insertOrderedList', state: 'insertOrderedList' },
-  quote: { id: 'quote', label: 'Quote', glyph: '❝', command: 'formatBlock', value: 'blockquote', block: 'blockquote' },
-  code: { id: 'code', label: 'Code block', glyph: '</>', command: 'formatBlock', value: 'pre', block: 'pre' },
-  link: { id: 'link', label: 'Link', glyph: '🔗', command: 'link' },
-  clear: { id: 'clear', label: 'Clear formatting', glyph: 'Tx', command: 'removeFormat' },
-  undo: { id: 'undo', label: 'Undo', glyph: '↶', command: 'undo' },
-  redo: { id: 'redo', label: 'Redo', glyph: '↷', command: 'redo' },
+  bold: { id: 'bold', label: 'Bold', icon: 'bold', command: 'bold', state: 'bold' },
+  italic: { id: 'italic', label: 'Italic', icon: 'italic', command: 'italic', state: 'italic' },
+  underline: { id: 'underline', label: 'Underline', icon: 'underline', command: 'underline', state: 'underline' },
+  strike: { id: 'strike', label: 'Strikethrough', icon: 'strikethrough', command: 'strikeThrough', state: 'strikeThrough' },
+  h2: { id: 'h2', label: 'Heading', icon: 'heading2', command: 'formatBlock', value: 'h2', block: 'h2' },
+  h3: { id: 'h3', label: 'Subheading', icon: 'heading3', command: 'formatBlock', value: 'h3', block: 'h3' },
+  bullet: { id: 'bullet', label: 'Bulleted list', icon: 'list', command: 'insertUnorderedList', state: 'insertUnorderedList' },
+  number: { id: 'number', label: 'Numbered list', icon: 'listOrdered', command: 'insertOrderedList', state: 'insertOrderedList' },
+  quote: { id: 'quote', label: 'Quote', icon: 'quote', command: 'formatBlock', value: 'blockquote', block: 'blockquote' },
+  code: { id: 'code', label: 'Code block', icon: 'squareCode', command: 'formatBlock', value: 'pre', block: 'pre' },
+  link: { id: 'link', label: 'Link', icon: 'link', command: 'link' },
+  clear: { id: 'clear', label: 'Clear formatting', icon: 'removeFormatting', command: 'removeFormat' },
+  undo: { id: 'undo', label: 'Undo', icon: 'undo2', command: 'undo' },
+  redo: { id: 'redo', label: 'Redo', icon: 'redo2', command: 'redo' },
 };
 const SHORTCUTS: Record<string, string> = { b: 'bold', i: 'italic', u: 'underline' };
 const DEFAULT_TOOLBAR = 'bold italic underline | h2 h3 | bullet number quote | link clear | undo redo';
@@ -223,8 +224,8 @@ export class PmEditor extends SafeHTMLElement {
       if (!tool) continue;
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.tool = id; b.title = tool.label;
-      // The glyph is drawn by CSS, so the button's only name is its label.
-      b.dataset.glyph = tool.glyph;
+      // The icon is decorative: the button's name is its label.
+      b.innerHTML = svg(tool.icon);
       b.setAttribute('aria-label', tool.label);
       if (tool.state || tool.block || id === 'link') b.setAttribute('aria-pressed', 'false');
       b.disabled = locked;

@@ -1,4 +1,5 @@
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
+import { enableSheetDrag } from './sheet';
 import { attachBelow, hidePopup, showPopup } from './floating';
 import { nextId } from './id';
 
@@ -197,7 +198,7 @@ export class ListPicker implements ReactiveController {
     if (!popup) return;
     if (this.open && this.#anchor) {
       showPopup(popup);
-      this.#detach ??= attachBelow(popup, this.#anchor, { sheet: true });
+      this.#detach ??= attachBelow(popup, this.#anchor, { sheet: true, drag: (el) => enableSheetDrag(el, () => this.close(true)) });
       popup.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
     } else {
       this.#detach?.();
@@ -213,6 +214,7 @@ export class ListPicker implements ReactiveController {
     const searchable = this.#searchable;
     return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.id} popover="manual" part="popup"
       @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
+      <div class="pm-listbox-title" aria-hidden="true">${this.#cfg.label()}</div>
       ${searchable ? html`<div class="pm-listbox-search"><input class="pm-input" data-size="sm" type="search" id="${this.id}-search"
         placeholder="Search…" aria-label="Search ${this.#cfg.label()}" role="combobox" aria-expanded="true" aria-autocomplete="list"
         aria-controls="${this.id}-list" aria-activedescendant=${rows[this.active] ? `${this.id}-${this.active}` : nothing}

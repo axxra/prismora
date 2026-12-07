@@ -20,6 +20,7 @@ export class PmSlider extends PmFormControl {
     .mark { position: absolute; inset-inline-start: var(--_at); translate: -50% 0; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
     :host(:dir(rtl)) .mark { translate: 50% 0; }
     .mark::before { content: ""; position: absolute; inset-block-start: -0.35rem; inset-inline-start: 50%; inline-size: 1px; block-size: 0.3rem; background: currentColor; opacity: 0.6; }
+    .mark::after { content: ""; position: absolute; inset: min(-0.25rem, (1.25rem - var(--pm-touch-min-sm, 24px)) / 2) -0.25rem; }
     .mark[data-on] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); }
     .mark:focus-visible { outline: 2px solid var(--pm-color-ring); border-radius: 2px; }
   `];
@@ -78,7 +79,7 @@ export class PmSlider extends PmFormControl {
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
           aria-valuetext=${named ? named.label! : this.#fmt(v)}
           ?disabled=${this.disabled} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
-          @input=${this.onInput} @change=${this.onChange} />
+          @input=${this.onInput} @change=${() => this.onChange()} />
         ${marks.length ? html`<datalist id=${listId!}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
           <div class="marks" part="marks" aria-hidden="true">${marks.map((m) => html`<button type="button" tabindex="-1" class="mark" ?data-on=${m.value === v} ?disabled=${this.disabled}
             style=${`--_at:${((m.value - this.min) / span) * 100}%`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}

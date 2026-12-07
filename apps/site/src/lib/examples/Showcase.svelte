@@ -26,7 +26,7 @@
       <pm-select label="Role" value="dev"><option value="dev">Developer</option><option value="des">Designer</option></pm-select>
       <pm-slider label="Budget" value="60" show-value></pm-slider>
       <pm-radio-group label="Plan" value="pro" orientation="horizontal"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
-      <div class="pm-stack" style="--pm-gap: .6rem"><pm-checkbox checked>Subscribe</pm-checkbox><pm-switch checked>Dark previews</pm-switch></div>
+      <div class="pm-stack ex-tight"><pm-checkbox checked>Subscribe</pm-checkbox><pm-switch checked>Dark previews</pm-switch></div>
     </div>
   </section>
   <section>
@@ -37,7 +37,7 @@
   </section>
   <section>
     <h4>Navigation</h4>
-    <pm-tabs label="Demo tabs" variant="pills"><pm-tab>Code</pm-tab><pm-tab>Preview</pm-tab><pm-tab-panel><p class="pm-text-sm pm-muted" style="padding-block: .5rem">Code panel</p></pm-tab-panel><pm-tab-panel><p class="pm-text-sm" style="padding-block: .5rem">Preview panel</p></pm-tab-panel></pm-tabs>
+    <pm-tabs label="Demo tabs" variant="pills"><pm-tab>Code</pm-tab><pm-tab>Preview</pm-tab><pm-tab-panel><p class="pm-text-sm pm-muted ex-panel">Code panel</p></pm-tab-panel><pm-tab-panel><p class="pm-text-sm ex-panel">Preview panel</p></pm-tab-panel></pm-tabs>
     <pm-accordion single><pm-accordion-item heading="What is a seed colour?" open>The one colour every scale is generated from.</pm-accordion-item><pm-accordion-item heading="Is it accessible?">Yes — contrast is tested.</pm-accordion-item></pm-accordion>
   </section>
   <section>
@@ -61,6 +61,8 @@
   .ex-show { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--pm-space-6) var(--pm-space-8); }
   .ex-show section { display: grid; gap: var(--pm-space-3); align-content: start; }
   .ex-show .wide { grid-column: 1 / -1; }
-  .ex-show h4 { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
+  .ex-show h4 { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: var(--pm-tracking-wider); color: var(--pm-color-fg-muted); }
+  .ex-tight { --pm-gap: var(--pm-space-2-5); }
+  .ex-panel { padding-block: var(--pm-space-2); }
   .ex-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--pm-space-4); align-items: start; }
 </style>

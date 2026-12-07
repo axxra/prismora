@@ -2,7 +2,7 @@
   import Code from '#lib/components/Code.svelte';
   import { afterNavigate } from '$app/navigation';
   import { icon, check, listFilter, x, type IconData } from '@prismora/icons';
-  import PanelSheet from '#lib/components/PanelSheet.svelte';
+  import PanelSheet, { openSheet, closeSheet } from '#lib/components/PanelSheet.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { ICONS, ICON_NAMES } from '@prismora/icons/all';
   import * as BRAND_EXPORTS from '@prismora/icons/brands';
@@ -69,8 +69,8 @@
 
   /** The icon whose detail panel is open. */
   let current = $state('');
-  let panel = $state<HTMLDialogElement>();
-  const open = (n: string) => { current = n; panel?.showModal(); };
+  let panel = $state<HTMLElement & { show(): void }>();
+  const open = (n: string) => { current = n; void customElements.whenDefined('pm-dialog').then(() => panel?.show()); };
   const isBrand = (n: string) => n in BRANDS;
   const SNIPPETS = [
     { id: 'import', label: 'Import', text: (n: string) => `import { ${iconExportName(n)} } from '@prismora/icons${isBrand(n) ? '/brands' : ''}';` },
@@ -81,7 +81,7 @@
 
 <h1>Icons</h1>
 
-<p class="lead">
+<p class="pm-lead">
   <code>@prismora/icons</code>
   has {ICON_NAMES.length.toLocaleString('en')} stroke icons on a 24×24 grid, in {ICON_GROUPS.length} categories from navigation and files to finance, health, travel and food, plus {BRAND_NAMES.length} brand marks. They inherit
   <code>currentColor</code>, are
@@ -143,14 +143,9 @@ registerIcons([github, stripe, visa]);
   </div>
 {/snippet}
 {#snippet sliders()}
-  <div class="pm-field">
-    <label for="icon-size">Size: {size}px</label>
-    <input id="icon-size" class="pm-slider" type="range" min="16" max="40" step="2" bind:value={size} style="--pm-value: {(size - 16) / 24 * 100}%" />
-  </div>
-  <div class="pm-field">
-    <label for="icon-stroke">Stroke: {stroke}</label>
-    <input id="icon-stroke" class="pm-slider" type="range" min="1" max="3" step="0.25" bind:value={stroke} />
-  </div>
+  <!-- Prismora's sliders: their fill follows the value. -->
+  <pm-slider label="Size" min="16" max="40" step="2" value={size} show-value unit="px" onpm-input={(e: CustomEvent<{ value: string | number }>) => (size = Number(e.detail.value))}></pm-slider>
+  <pm-slider label="Stroke" min="1" max="3" step="0.25" value={stroke} show-value onpm-input={(e: CustomEvent<{ value: string | number }>) => (stroke = Number(e.detail.value))}></pm-slider>
 {/snippet}
 {#if chrome.sidebar}
   <div class="controls">
@@ -168,7 +163,7 @@ registerIcons([github, stripe, visa]);
     <div class="row">
       {@render searchField(false)}
       <button type="button" class="pm-button filter-btn" data-icon data-variant={group ? 'solid' : 'soft'} data-tone={group ? 'accent' : 'neutral'}
-        popovertarget="icon-filters" aria-label="Category, size and stroke">{@html icon(listFilter)}</button>
+        onclick={() => openSheet('icon-filters')} aria-haspopup="dialog" aria-label="Category, size and stroke">{@html icon(listFilter)}</button>
     </div>
     {#if group}
       {@const c = CATS.find((x) => x.id === group)}
@@ -181,7 +176,7 @@ registerIcons([github, stripe, visa]);
     <div class="pm-nav cat-list" role="group" aria-label="Category">
       {#each CATS as c (c.id)}
         <button type="button" class="pm-nav-link" aria-pressed={group === c.id} aria-current={group === c.id ? 'true' : undefined}
-          onclick={(e) => { group = c.id; (e.currentTarget.closest('[popover]') as HTMLElement | null)?.hidePopover(); }}>
+          onclick={(e) => { group = c.id; closeSheet('icon-filters'); }}>
           <span class="pm-nav-label">{c.label}</span>{#if c.n}<span class="pm-nav-end n">{c.n}</span>{/if}{#if group === c.id}<span class="tick" aria-hidden="true">{@html icon(check)}</span>{/if}
         </button>
       {/each}
@@ -193,8 +188,8 @@ registerIcons([github, stripe, visa]);
   {#each sections as sec (sec.id)}
     <section class="group" aria-label={sec.label || 'Search results'}>
       {#if sec.label && !group}
-        <div class="group-head">
-          <h3>{sec.label}</h3>
+        <div class="pm-section-header group-head">
+          <h3 class="pm-section-title">{sec.label}</h3>
           {#if sec.total > sec.icons.length}<button type="button" class="pm-button" data-variant="ghost" data-size="sm" onclick={() => { group = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all {sec.total}</button>{/if}
         </div>
       {/if}
@@ -214,39 +209,31 @@ registerIcons([github, stripe, visa]);
   {/each}
 </div>
 
-<!-- Prismora's dialog (class="pm-dialog"): Esc and Close dismiss it. -->
-<dialog id="icon-detail" class="pm-dialog detail" aria-labelledby="icon-detail-title" bind:this={panel} closedby="any" style="--pm-icon-stroke: {stroke}">
+<!-- Prismora's dialog: its title and close button in the header, Esc and a click outside dismiss it. -->
+<pm-dialog id="icon-detail" class="detail" heading={current} bind:this={panel} style="--pm-icon-stroke: {stroke}">
   {#if current}
-    <div class="pm-cluster">
-      <h2 id="icon-detail-title" class="pm-text-lg pm-heading"><code>{current}</code>{#if isBrand(current)} <span class="pm-text-sm pm-muted">{BRAND_TITLE[current]}</span>{/if}</h2>
-      <span class="pm-spacer"></span>
-      <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" onclick={() => panel?.close()}>Close</button>
-    </div>
+    {#if isBrand(current)}<p class="pm-text-sm pm-muted">{BRAND_TITLE[current]}</p>{/if}
     <div class="sizes" aria-hidden="true">
       {#each [16, 20, 24, 32, 48] as px}
         <figure>{@html icon(data(current), { size: px })}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure>
       {/each}
     </div>
-    {#each SNIPPETS as sn}
-      <div class="snip">
-        <span class="pm-text-xs pm-muted">{sn.label}</span>
-        <code class="pm-text-xs">{sn.text(current)}</code>
-        <pm-copy-button value={sn.text(current)} label="Copy {sn.label}" variant="soft" size="sm" show-label></pm-copy-button>
-      </div>
-    {/each}
+    <div class="pm-list" data-divided role="list" aria-label="Code">
+      {#each SNIPPETS as sn}
+        <div class="pm-list-item" role="listitem">
+          <span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current)}</code></span>
+          <span class="pm-list-end"><pm-copy-button value={sn.text(current)} label="Copy {sn.label}" variant="soft" size="sm" show-label></pm-copy-button></span>
+        </div>
+      {/each}
+    </div>
     {#if !isBrand(current) && ICON_WORDS[current]}<p class="pm-text-xs pm-muted words">Also found by: {ICON_WORDS[current].split(' ').join(', ')}</p>{/if}
   {/if}
-</dialog>
+</pm-dialog>
 
 <style>
-  .detail { padding: var(--pm-space-5); }
-  .detail h2 { margin: 0; }
-  .detail h2 code { background: none; padding: 0; }
   .sizes { display: flex; align-items: end; justify-content: space-around; gap: var(--pm-space-4); margin-block: var(--pm-space-4); padding: var(--pm-space-5) var(--pm-space-3);
     border-radius: var(--pm-radius-lg); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
   .sizes figure { display: grid; justify-items: center; gap: var(--pm-space-2); margin: 0; }
-  .snip { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: var(--pm-space-3); padding-block: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-  .snip code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; }
   .controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
   @media (width < 40rem) { .controls { grid-template-columns: 1fr; } }
   .cats { gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
@@ -260,8 +247,9 @@ registerIcons([github, stripe, visa]);
   .tick { display: inline-flex; color: var(--pm-color-accent-text); }
   .cats .n { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
   .group { margin-block-end: var(--pm-space-6); }
-  .group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3); margin-block-end: var(--pm-space-2); }
-  .group-head h3 { margin: 0; font-size: var(--pm-font-size-md); }
+  .group-head { margin-block-end: var(--pm-space-2); }
+  /* The line of code itself, cut short where it runs past the dialog (the button copies all of it). */
+  .snip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; background: none; box-shadow: none; }
   .none { grid-column: 1 / -1; padding-block: var(--pm-space-6); }
   .words { margin: var(--pm-space-3) 0 0; }
   /* .group raises the specificity above the docs' list indent (.prose ul). */

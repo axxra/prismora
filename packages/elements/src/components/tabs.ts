@@ -1,5 +1,6 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { overflowRowCss, revealInRow } from '../overflow-row';
 import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
@@ -25,7 +26,7 @@ export interface PmTabsEvents {
  */
 export class PmTabs extends PmElement<PmTabsEvents> {
   static override componentName = 'tabs';
-  static override styles = [...PmElement.styles, tabsCss,
+  static override styles = [...PmElement.styles, tabsCss, overflowRowCss,
     css`
       :host { display: block; }
       ::slotted(pm-tab-panel) { display: block; }
@@ -40,6 +41,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
       @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
+      /* On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse. */
+      @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
@@ -90,6 +93,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   #narrow?: MediaQueryList;
   #onNarrow = () => this.requestUpdate();
   get #vertical() { return this.orientation === 'vertical' && !this.#narrow?.matches; }
+  get #rtl() { return this.isConnected && getComputedStyle(this).direction === 'rtl'; }
   #list() { return this.renderRoot.querySelector<HTMLElement>('.pm-tablist'); }
   #measure = () => {
     const l = this.#list();
@@ -139,6 +143,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
         ${arrow(-1)}
         <div part="tablist" class="pm-tablist" role="tablist" aria-label=${ifDefined(this.label)} aria-orientation=${this.#vertical ? 'vertical' : 'horizontal'}
           data-variant=${ifDefined(this.variant ?? this.defaultFor('variant'))}
+          ?data-over-left=${this.#rtl ? this._over.end : this._over.start} ?data-over-right=${this.#rtl ? this._over.start : this._over.end}
           @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${this.#measure}>
           <slot name="tab" @slotchange=${this.#sync}></slot>
         </div>
@@ -235,7 +240,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     if (next === this.selected) return;
     this.selected = next;
     if (focus) this.updateComplete.then(() => this.tabs[next]?.focus());
-    this.tabs[next]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The chosen tab to the middle of the row (only the row scrolls, never the page).
+    revealInRow(this.#list(), this.tabs[next]);
     this.emit('pm-change', { index: next });
   }
 
@@ -267,7 +273,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       for (const t of tabs) t.tabIndex = -1;
       tabs[to]!.tabIndex = 0;
       tabs[to]!.focus();
-      tabs[to]!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      revealInRow(this.#list(), tabs[to]);
     } else this.select(to, true);
   };
 }

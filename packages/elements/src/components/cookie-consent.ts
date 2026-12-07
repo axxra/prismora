@@ -128,7 +128,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
 
   override render() {
     if (!this.open) return nothing;
-    const button = (label: string, action: 'accept' | 'reject' | 'save', variant = 'outline') => html`<button type="button" class="pm-button" data-variant=${variant} data-tone="neutral" data-action=${action} @click=${() => this.#store(action)}>${label}</button>`;
+    const button = (label: string, action: 'accept' | 'reject' | 'save', variant = 'outline') => html`<button type="button" class="pm-button" data-variant=${variant} data-tone=${variant === 'solid' ? nothing : 'neutral'} data-action=${action} @click=${() => this.#store(action)}>${label}</button>`;
     return html`<section class="pm-consent" part="base" aria-labelledby="title">
       <div class="pm-consent-head">
         <h2 class="pm-consent-title" id="title">${this.heading ?? 'Cookies'}</h2>

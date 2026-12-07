@@ -77,7 +77,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
   // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
   // number-input press.
-  ['packages/css/dist/prismora.css', 41.5],
+  // +0.5 (0.2.1, phone audit): touch-size targets on touch screens (field actions, swatches, stars, sort headers, check
+  // labels, sliders, splitter), toolbars that scroll in one row with edge fades, and the phone layouts of banner and app bar.
+  // +0.1 (0.2.1, editors): the editors' toolbars carved in on neumorphic (groove lines, pressed tools) and the block
+  // handle at touch size.
+  // +0.1 (0.2.1): picker lists as titled bottom sheets with thumb-sized rows; the button-group seam; the skeleton band.
+  ['packages/css/dist/prismora.css', 42.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -97,7 +102,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
   // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
   // number-input press.
-  ['packages/css/dist/core.css', 34.6],
+  // +0.5 (0.2.1, phone audit): touch-size targets on touch screens (field actions, swatches, stars, sort headers, check
+  // labels, sliders, splitter), toolbars that scroll in one row with edge fades, and the phone layouts of banner and app bar.
+  // +0.1 (0.2.1, editors): the editors' toolbars carved in on neumorphic (groove lines, pressed tools) and the block
+  // handle at touch size.
+  // +0.1 (0.2.1): the seam between joined buttons of a button group.
+  ['packages/css/dist/core.css', 35.3],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -129,7 +139,15 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.7 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
   // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
   // number-input press.
-  ['packages/elements/dist/prismora.standalone.js', 214.1],
+  // +0.9 (0.2.1, phone audit): touch-size targets on touch screens (field actions, swatches, stars, sort headers, check
+  // labels, sliders, splitter), toolbars that scroll in one row with edge fades, and the phone layouts of banner and app bar.
+  // +0.4 (0.2.1, editors): the same, the rich-text editor's icons (shared with the block editor) and the theme
+  // switch's `modes` and pointer origin; +0.1 the block editor's menus closing on a press outside and toggling;
+  // +0.4 a video's own menu (address), replacing a picture, Cancel on every question, popups kept over the editor.
+  // +0.2 (0.2.1): the seam between the buttons of `<pm-button-group>`; `pm-change` with `{ value }` in select, slider, number input.
+  // +2.1 (0.2.1): rows that overflow (segmented, tabs: arrows, fades, the choice brought into view); native mobile
+  // sheets for pm-select (its list, title, search) and pm-popover; every picker sheet swiped down to close.
+  ['packages/elements/dist/prismora.standalone.js', 218.2],
 ];
 
 describe('size budgets (gzip KB)', () => {

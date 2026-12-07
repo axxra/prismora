@@ -8,10 +8,15 @@
   import type { PreviewOptions, PropValues } from '#lib/preview.ts';
   import { useSiteSurface } from '#lib/site-surface.svelte.ts';
 
-  let { src, title, options, values }: { src: string; title: string; options: PreviewOptions; values?: PropValues } = $props();
+  let { src, title, options, values, loaded = $bindable(false), placeholder = true }: {
+    src: string; title: string; options: PreviewOptions; values?: PropValues;
+    /** Whether the preview has drawn (bindable: a card with its own placeholder waits for it). */
+    loaded?: boolean;
+    /** Show the frame's own skeleton while it loads (off when the parent draws one). */
+    placeholder?: boolean;
+  } = $props();
 
   let frame: HTMLIFrameElement | undefined = $state();
-  let loaded = $state(false);
   // A preview that names no surface has the site's: the frame is a document of its own and has to be told.
   const site = useSiteSurface();
   const shown = $derived({ ...options, surface: options.surface || site.current });
@@ -45,7 +50,7 @@
 </script>
 
 <div class="preview" data-mode={options.mode} data-loaded={loaded ? '' : undefined}>
-  {#if !loaded}<div class="pm-skeleton wait" aria-hidden="true"></div>{/if}
+  {#if !loaded && placeholder}<div class="pm-skeleton wait" aria-hidden="true"></div>{/if}
   <iframe bind:this={frame} {src} {title} onload={() => { apply(); setTimeout(() => (loaded = true), 2500); }}></iframe>
 </div>
 

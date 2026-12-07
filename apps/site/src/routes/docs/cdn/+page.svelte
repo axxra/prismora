@@ -46,7 +46,7 @@
 </script>
 
 <h1>CDN and script tags</h1>
-<p class="lead">No build step: one stylesheet and one script give a page every component.</p>
+<p class="pm-lead">No build step: one stylesheet and one script give a page every component.</p>
 
 <h2 id="start">A complete page</h2>
 <Code lang="markup" file="index.html" code={page} />

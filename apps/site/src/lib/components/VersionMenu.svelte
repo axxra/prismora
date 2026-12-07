@@ -23,7 +23,7 @@
   {/if}
   {#each list.versions as v (v.line)}
     <a role="menuitem" href={v.line === line ? '/' : v.url} aria-current={v.line === line ? 'true' : undefined}>
-      <span class="v-name">v{v.version}</span>
+      <span class="v-name pm-tabular">v{v.version}</span>
       <span class="v-note">{v.version === list.latest && !unknownLatest ? 'Latest' : `${v.line} line`}</span>
       {#if v.line === line}<span class="v-here" aria-hidden="true">{@html icon(check)}</span><span class="pm-visually-hidden">(this site)</span>{/if}
     </a>
@@ -35,10 +35,8 @@
 
 <style>
   /* A Prismora button (soft, neutral): raised where the surface raises. */
-  .version-btn { gap: .2rem; padding-inline: .6rem .45rem; border-radius: var(--pm-radius-full, 999px); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
-  .version-btn :global(svg) { inline-size: .9rem; block-size: .9rem; }
-  .v-name { font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .version-btn { gap: var(--pm-space-1); padding-inline: var(--pm-space-2-5) var(--pm-space-2); border-radius: var(--pm-radius-full); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .v-name { font-weight: var(--pm-font-weight-medium); }
   .v-note { margin-inline-start: auto; white-space: nowrap; padding-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
   .v-here { display: inline-flex; color: var(--pm-color-accent-text); }
-  .v-here :global(svg) { inline-size: 1rem; block-size: 1rem; }
 </style>

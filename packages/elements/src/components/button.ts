@@ -31,6 +31,12 @@ export class PmButton extends PmElement {
       :host([data-group]:not([data-group='first'])) { margin-inline-start: -1px; }
       /* In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere. */
       :host([data-group]) .pm-button:not(:active) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
+      /* The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css). */
+      :host([data-group='middle']:not([variant='outline'])) .pm-button, :host([data-group='last']:not([variant='outline'])) .pm-button { position: relative; }
+      :host([data-group='middle']:not([variant='outline'])) .pm-button::before, :host([data-group='last']:not([variant='outline'])) .pm-button::before {
+        content: ''; position: absolute; inset-inline-start: 0; inset-block: 22%; pointer-events: none;
+        border-inline-start: var(--pm-border-width, 1px) solid color-mix(in oklab, currentColor 28%, transparent);
+      }
       :host(:focus-within) { position: relative; z-index: 1; }
     `,
   ];

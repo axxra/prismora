@@ -3,7 +3,7 @@
 </script>
 
 <h1>Mobile and native apps</h1>
-<p class="lead">One markup for desktops, tablets and phones. Everything is responsive by default; turn on <code>mobile</code> and phones and tablets get the patterns of a native app instead: a tab bar or rail, a back button, a large title, bottom sheets and pinned actions. It is all web: no native code and no second set of components.</p>
+<p class="pm-lead">One markup for desktops, tablets and phones. Everything is responsive by default; turn on <code>mobile</code> and phones and tablets get the patterns of a native app instead: a tab bar or rail, a back button, a large title, bottom sheets and pinned actions. It is all web: no native code and no second set of components.</p>
 
 <h2 id="matrix">What changes where</h2>
 <p>Native mode is a mode for touch devices. Desktops look the same in both modes, so one build serves your website, your installed app and your app-store shell.</p>

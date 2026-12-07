@@ -158,6 +158,19 @@
     border-radius: var(--pm-radius-control, var(--pm-radius-md));
     box-shadow: var(--pm-sf-line-raise);
     & > :where(.pm-button:not(:active)) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
+    /* A seam between joined buttons that have no border of their own (soft, ghost, solid; outline shows its border):
+       a short line in the button's own text colour, so it reads on any fill, surface and mode. */
+    & > :where(.pm-button:not(:first-child, [data-variant="outline"])) {
+      position: relative;
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block: 22%;
+        border-inline-start: var(--pm-border-width, 1px) solid color-mix(in oklab, currentColor 28%, transparent);
+        pointer-events: none;
+      }
+    }
   }
 
   @keyframes pm-spin { to { rotate: 1turn; } }

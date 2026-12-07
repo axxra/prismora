@@ -67,6 +67,30 @@ export function applyAttrs(html: string, tag: string, attrs: Record<string, stri
   });
 }
 
+const ORIGINAL = new WeakMap<Element, Map<string, string>>();
+const TOUCHED = new WeakMap<Element, Set<string>>();
+/**
+ * The same as `applyAttrs`, on the drawn demo: every `tag` element under `root` gets `attrs` in place (as the
+ * markup would have them), and an attribute no longer in `attrs` goes back to what the demo's markup had. The
+ * elements are kept, so changing a prop never draws the demo again (its state, focus and scroll stay).
+ */
+export function setAttrs(root: Element, tag: string, attrs: Record<string, string | boolean | undefined>): void {
+  for (const el of root.querySelectorAll(tag)) {
+    let original = ORIGINAL.get(el);
+    if (!original) ORIGINAL.set(el, (original = new Map([...el.attributes].map((a) => [a.name, a.value]))));
+    for (const k of TOUCHED.get(el) ?? []) {
+      if (k in attrs) continue;
+      const was = original.get(k);
+      if (was === undefined) el.removeAttribute(k); else if (el.getAttribute(k) !== was) el.setAttribute(k, was);
+    }
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === false || v === '') el.removeAttribute(k);
+      else { const next = v === true ? '' : v; if (el.getAttribute(k) !== next) el.setAttribute(k, next); }
+    }
+    TOUCHED.set(el, new Set(Object.keys(attrs)));
+  }
+}
+
 /** Split a JSDoc description into its summary (first paragraph) and the details that follow. */
 export function splitDoc(text = ''): { summary: string; details: string } {
   const [summary = '', ...rest] = text.trim().split(/\n\s*\n/);

@@ -16,6 +16,8 @@ export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>
   label?: string;
   /** Show the words next to the icons. */
   showLabels?: boolean;
+  /** The choices shown, space-separated: any of light, dark and system (default all three). */
+  modes?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

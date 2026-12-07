@@ -1,10 +1,14 @@
-import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { RemoteRequest, fetchJson, field, pick } from '../remote';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
 import selectCss from '../styles/select';
+import listboxCss from '../styles/listbox';
+import sheetCss from '../styles/sheet';
+import { ListPicker } from '../list-picker';
+import { COMPACT_QUERY, isCompact, onMobileChange } from '../sheet';
 
 export interface SelectOption { value: string; label?: string; disabled?: boolean }
 
@@ -21,6 +25,9 @@ export interface PmSelectEvents extends PmFormControlEvents {
  * via `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,
  * multi-select or creating values use `<pm-combobox>`.
  *
+ * Native mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's
+ * bottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.
+ *
  * Options from an API: `src="/api/countries"` with `options-path`, `value-key`, `label-key` and `group-key` (or the
  * `loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`
  * loads them again. A `value` set before they arrive is kept.
@@ -30,7 +37,14 @@ export interface PmSelectEvents extends PmFormControlEvents {
  * @example <pm-select label="Plan"><option value="pro">Pro</option><option value="team">Team</option></pm-select>
  */
 export class PmSelect extends PmFormControl<PmSelectEvents> {
-  static override styles = [...PmFormControl.styles, inputCss, selectCss];
+  static override styles = [...PmFormControl.styles, inputCss, selectCss, listboxCss, sheetCss, css`
+    /* The sheet's trigger: a button that looks like the select (its text, the chevron). */
+    .pm-select[data-trigger] { display: flex; align-items: center; inline-size: 100%; text-align: start; background-image: var(--pm-chevron);
+      background-repeat: no-repeat; background-size: 1em; background-position: right var(--_px) center; padding-inline-end: calc(var(--_px) + 1.5em); }
+    .pm-select[data-trigger]:dir(rtl) { background-position: left var(--_px) center; }
+    .pm-select[data-trigger] > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pm-select[data-trigger][data-empty] > span { color: var(--pm-color-fg-muted); }
+  `];
   static override componentName = 'select';
   static override properties: PropertyDeclarations = {
     placeholder: {}, autocomplete: {}, options: { type: Array }, src: {}, loader: { attribute: false }, mapOption: { attribute: false },
@@ -82,16 +96,57 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   reload() { if (this.src || this.loader) this.#remote.request(null, true); }
   #observer?: MutationObserver;
   #options: (SelectOption & { group?: string })[] = [];
+  /** Native mobile on a phone: a bottom sheet of the choices instead of the platform's menu. */
+  #sheet = false;
+  #compact?: MediaQueryList;
+  #offMobile?: () => void;
+  #checkSheet = () => { const next = isCompact(this); if (next !== this.#sheet) { this.#sheet = next; this.#picker.close(); this.requestUpdate(); } };
+  #picker = new ListPicker(this as never, {
+    options: () => this.#options.map((o) => ({ value: o.value, label: o.label ?? o.value, disabled: o.disabled, hint: o.group })),
+    value: () => this.value ?? '',
+    choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); },
+    label: () => this.label ?? this.placeholder ?? 'Options',
+    searchable: () => this.#options.length > 12,
+  });
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.#read();
     this.#observer = new MutationObserver(() => { this.#read(); this.requestUpdate(); });
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
+    this.#compact = matchMedia(COMPACT_QUERY);
+    this.#compact.addEventListener('change', this.#checkSheet);
+    this.#offMobile = onMobileChange(this.#checkSheet);
+    this.#sheet = isCompact(this);
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+    this.#compact?.removeEventListener('change', this.#checkSheet);
+    this.#offMobile?.();
+  }
+
+  /** The sheet's trigger is a button: a required select with no choice is missing a value all the same. */
+  protected override syncValidity() {
+    if (!this.#sheet) { super.syncValidity(); return; }
+    const anchor = this.control ?? undefined;
+    if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
+    else if (this.required && !this.value && !this.disabled) this.internals.setValidity({ valueMissing: true }, 'Please select an item in the list.', anchor);
+    else this.internals.setValidity({});
+  }
+
+  #sheetTrigger() {
+    const a = this.#picker.triggerAttrs();
+    const chosen = this.#options.find((o) => o.value === this.value);
+    const text = chosen ? (chosen.label ?? chosen.value) : this.#remote.loading ? 'Loading…' : (this.placeholder ?? '');
+    return html`<button type="button" data-control data-trigger part="control" class="pm-select" id=${this.controlId}
+      data-size=${ifDefined(this.size)} ?data-empty=${!chosen} ?disabled=${this.disabled} role="combobox" aria-haspopup="listbox"
+      aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
+      aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.showInvalid ? 'true' : nothing}
+      aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
+      @click=${(e: Event) => { if (!this.readonly) this.#picker.toggle(e.currentTarget as HTMLElement); }}
+      @keydown=${(e: KeyboardEvent) => { if (!this.readonly) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}
+      @blur=${this.onBlur}><span>${text}</span></button>${this.#picker.render()}`;
   }
 
   #read() {
@@ -124,6 +179,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   }
 
   override render() {
+    if (this.#sheet) return this.field(this.#sheetTrigger());
     return this.field(html`<select
       data-control
       part="control"
@@ -139,7 +195,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       aria-busy=${this.#remote.loading ? 'true' : nothing}
       aria-readonly=${this.readonly ? 'true' : nothing}
       @input=${this.onInput}
-      @change=${this.onChange}
+      @change=${() => this.onChange()}
     >
       ${this.#remote.loading && !this.#options.length ? html`<option value="" selected disabled>Loading…</option>`
         : this.#remote.error && !this.#options.length ? html`<option value="" selected disabled>Couldn't load options</option>` : nothing}

@@ -17,7 +17,7 @@
         </div>
         <pm-textarea label="Bio" rows="3" value="Mathematician. First programmer." hint="Shown on your public profile."></pm-textarea>
         <pm-select label="Language" value="en"><option value="en">English</option><option value="fr">Français</option><option value="hi">हिन्दी</option></pm-select>
-        <div class="pm-cluster" style="justify-content: end"><pm-button variant="ghost" tone="neutral">Cancel</pm-button><pm-button>Save</pm-button></div>
+        <div class="pm-cluster pm-justify-end"><pm-button variant="ghost" tone="neutral">Cancel</pm-button><pm-button>Save</pm-button></div>
       </div>
     </pm-tab-panel>
     <pm-tab-panel>

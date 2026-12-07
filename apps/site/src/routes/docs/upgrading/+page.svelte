@@ -3,7 +3,7 @@
 </script>
 
 <h1>Upgrade guide</h1>
-<p class="lead">How to move to a new version, and the few things each version asks you to check.</p>
+<p class="pm-lead">How to move to a new version, and the few things each version asks you to check.</p>
 
 <h2 id="how">How to upgrade</h2>
 <Code code={`npx @prismora/cli update    # every @prismora/* package to the latest version, then your theme CSS is rebuilt

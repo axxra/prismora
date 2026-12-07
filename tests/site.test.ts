@@ -7,7 +7,7 @@ import { type Browser, type Page } from 'playwright-core';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { hydrated, launch, serve } from './serve';
+import { hydrated, launch, serve, tap } from './serve';
 
 // Firefox and WebKit take a page over later than Chrome: the default of five seconds is too short for them.
 setDefaultTimeout(30_000);
@@ -22,13 +22,20 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 async function open(path: string, phone = false) {
+  // No service worker: these pages are left and reloaded mid-load, and Firefox has the worker report every request
+  // that was let go as a failed load. The worker is not what these tests look at.
   const ctx = await browser.newContext(phone
-    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
-    : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }
+    : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
+  // of the page; any other load failure still is.
+  const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)/;
+  page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(e.message); });
+  // Firefox and WebKit report a module download that leaving the page cut short as an error (page and console),
+  // though nothing failed: the next page loads its own. That message alone is not counted.
+  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) errors.push(m.text()); });
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -50,11 +57,11 @@ describe('site', () => {
     try {
       // Props open from the toolbar, a dropdown that keeps the preview its whole width.
       await page.click('#pg-props-btn');
-      await page.waitForFunction(() => document.getElementById('pg-props')!.matches(':popover-open'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('pg-props')));
       await page.selectOption('#pg-variant', 'outline');
       await page.waitForTimeout(200);
       expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"');
-      await page.locator('.pm-segment', { hasText: 'React' }).click();
+      await page.locator('pm-segment', { hasText: 'React' }).click();
       expect(await page.locator('pm-code-block pre').first().textContent()).toContain("from '@prismora/react'");
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -283,16 +290,22 @@ describe('site', () => {
         await page.reload();
         // Every page here is waited for until it has started up: one left while it still loads its scripts reports them as failed.
         await hydrated(page);
-        const open_ = (id: string) => page.locator(`#${id}`).evaluate((e) => e.matches(':popover-open'));
+        // The menus are Prismora's drawers (open while their dialog is) on narrow screens.
+        const open_ = (id: string) => page.evaluate((x) => ((e) => !!e && (e as HTMLElement & { open?: boolean }).open === true)(document.getElementById(x)), id);
+        // Closed once its slide-out has played: where the browser cannot animate a top layer out (Firefox, WebKit) the
+        // drawer plays it first and reports closed after, so wait for that rather than a fixed pause.
+        const closed_ = async (id: string) => { await page.waitForFunction((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open !== true, id, { timeout: 3000 }).catch(() => {}); return !(await open_(id)); };
+        // A drawer's box is its dialog's.
+        const drawerBox = (id: string) => page.evaluate((x) => { const h = document.getElementById(x)!; const r = (h.shadowRoot?.querySelector('dialog') ?? h).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, id);
         if (mobile === 'web') {
           // Web: a menu button opens a slide-in panel.
           expect(await page.locator('#site-menu').isVisible()).toBe(false);
-          await page.getByRole('button', { name: 'Menu', exact: true }).tap();
+          await tap(page.getByRole('button', { name: 'Menu', exact: true }));
           // Open and slid in (Prismora's app sidebar as a drawer).
-          await page.waitForFunction(() => { const m = document.getElementById('site-menu')!; return m.matches(':popover-open') && !m.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
+          await page.waitForFunction(() => { const m = document.getElementById('site-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
           expect(await open_('site-menu')).toBe(true);
-          expect(await page.locator('#site-menu.pm-app-side .pm-nav-link').count()).toBe(4);
-          expect((await page.locator('#site-menu').boundingBox())!.x).toBe(0);
+          expect(await page.locator('pm-drawer#site-menu .pm-nav-link:not(.nav-version)').count()).toBe(4);
+          expect((await drawerBox('site-menu')).x).toBe(0);
         } else {
           // Native: no menu button; the main nav is a bottom tab bar with icons, current tab highlighted.
           expect(await page.getByRole('button', { name: 'Menu', exact: true }).count()).toBe(0);
@@ -308,34 +321,34 @@ describe('site', () => {
           // Page content is not hidden behind the bar.
           expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
         }
-        await page.locator('#site-menu').getByRole('link', { name: 'Docs' }).tap();
+        await tap(page.locator('#site-menu').getByRole('link', { name: 'Docs' }));
         await page.waitForURL('**/docs');
         // Closed once its exit transition has run, which takes longer in WebKit.
-        await page.waitForFunction(() => !document.getElementById('site-menu')!.matches(':popover-open'), undefined, { timeout: 3000 }).catch(() => undefined);
-        expect(await open_('site-menu')).toBe(false);
+        await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: 3000 }).catch(() => undefined);
+        expect(await closed_('site-menu')).toBe(true);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
-        await page.getByRole('button', { name: 'Docs menu' }).tap();
+        await tap(page.getByRole('button', { name: 'Docs menu' }));
         // Open and slid in: a fixed pause caught slow WebKit mid-slide.
-        await page.waitForFunction(() => { const m = document.getElementById('doc-menu')!; return m.matches(':popover-open') && !m.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
+        await page.waitForFunction(() => { const m = document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
         expect(await open_('doc-menu')).toBe(true);
-        const side = (await page.locator('#doc-menu').boundingBox())!;
+        const side = await drawerBox('doc-menu');
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
         else { expect(side.x).toBe(0); expect(side.width).toBeLessThan(390); }
-        await page.locator('#doc-menu a').nth(1).tap();
+        await tap(page.locator('#doc-menu a').nth(1));
         await page.waitForTimeout(500);
-        expect(await open_('doc-menu')).toBe(false);
+        expect(await closed_('doc-menu')).toBe(true);
         // Component sidebar: filter, then follow a link
         await page.goto(base + '/components/data-table');
         await hydrated(page);
-        await page.getByRole('button', { name: 'Components', exact: true }).tap();
+        await tap(page.getByRole('button', { name: 'Components', exact: true }));
         await page.waitForTimeout(300);
         await page.locator('#comp-filter').fill('tree');
-        await page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first().tap();
+        await tap(page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first());
         await page.waitForURL('**/components/tree');
         await page.waitForTimeout(300);
-        expect(await open_('doc-menu')).toBe(false);
+        expect(await closed_('doc-menu')).toBe(true);
         // Settings is a bottom sheet
-        await page.getByRole('button', { name: 'Display settings' }).tap();
+        await tap(page.getByRole('button', { name: 'Display settings' }));
         // Open and slid in: WebKit starts the slide later than the others, so a fixed pause caught it below the screen.
         await page.waitForFunction(() => { const d = (document.getElementById('site-settings') as HTMLElement & { dialog?: HTMLDialogElement }).dialog; return !!d?.open && !d.getAnimations().length; });
         await page.waitForTimeout(100);
@@ -354,10 +367,10 @@ describe('site', () => {
         for (const id of ['dashboard', 'pricing', 'onboarding']) {
           await page.goto(`${base}/examples/${id}`);
           await hydrated(page);
-          const choices = page.locator('.toolbar input[type="radio"]');
+          const choices = page.locator('.toolbar pm-segment');
           for (let i = 0; i < await choices.count(); i++) {
             if (!(await choices.nth(i).isVisible())) continue;
-            await choices.nth(i).check();
+            await choices.nth(i).click();
             await page.waitForTimeout(250);
             const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             expect(over, `${mobile} /examples/${id} choice ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
@@ -405,7 +418,7 @@ describe('site', () => {
     const { page, errors, close } = await open('/components/data-table');
     try {
       // Short summary as the intro; the feature list renders as a real list in the Overview section.
-      expect((await page.locator('.lead').first().textContent())!.length).toBeLessThanOrEqual(200);
+      expect((await page.locator('.pm-lead').first().textContent())!.length).toBeLessThanOrEqual(200);
       const desc = page.locator('#overview + .desc');
       expect(await desc.locator('ul > li').count()).toBeGreaterThan(3);
       expect(await desc.locator('li strong').first().textContent()).toBe('Find');
@@ -439,7 +452,7 @@ describe('site', () => {
       await page.click('#pg-props-btn');
       await page.selectOption('#pg-size', 'lg');
       await page.keyboard.press('Escape');
-      await page.locator('input[name=device][value=phone]').click();
+      await page.locator('pm-segmented[name=device] pm-segment[value=phone]').click();
       const frame = page.frameLocator('.device-stage iframe');
       await frame.locator('pm-dialog[size="lg"]').waitFor({ state: 'attached', timeout: 8000 });
       // A Tablet or Phone preview: its layout is a choice in Appearance.
@@ -447,7 +460,7 @@ describe('site', () => {
       expect(await page.locator('#appearance .layout-mode').isVisible()).toBe(true);
       await page.keyboard.press('Escape');
       // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
-      await page.locator('.toolbar input[name=mode][value=dark]').click();
+      await page.locator('.toolbar pm-segmented[name=mode] pm-segment[value=dark]').click();
       await page.waitForTimeout(300);
       expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' });
       // Open the dialog inside the frame and measure it there.
@@ -463,13 +476,13 @@ describe('site', () => {
       expect(await sheet()).toEqual({ full: true, atBottom: true });
       // Responsive web: the same dialog is a centred box.
       await page.click('#appearance-btn');
-      await page.locator('input[name=mobile][value=web]').click();
+      await page.locator('pm-segmented[name=mobile] pm-segment[value=web]').click();
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
       expect(await frame.locator('html').getAttribute('mobile')).toBe('false');
       expect(await sheet()).toEqual({ full: false, atBottom: false });
       // Full screen carries the options and the changed props.
-      const link = (await page.locator('.toolbar a[target=_blank]').getAttribute('href'))!;
+      const link = (await page.locator('.toolbar a[aria-label="Full screen"]').getAttribute('href'))!;
       expect(link).toStartWith('/components/dialog/preview?');
       expect(Object.fromEntries(new URLSearchParams(link.split('?')[1]))).toMatchObject({ mode: 'dark', theme: 'default', mobile: 'web', 'p.size': 'lg' });
       expect(errors).toEqual([]);
@@ -525,6 +538,73 @@ describe('site', () => {
     } finally { await phone.close(); }
   }, 30000);
 
+  test('the galleries draw components and templates live, from when they come near the window, keep them, and follow the colour mode', async () => {
+    const { page, errors, close } = await open('/components');
+    try {
+      // Only the first rows are drawn; a card further down gets its demo once it comes near.
+      await page.waitForFunction(() => document.querySelectorAll('.live[data-ready]').length > 0, undefined, { timeout: 10000 });
+      const drawn = () => page.evaluate(() => document.querySelectorAll('.live .stage').length);
+      const total = await page.locator('.live').count();
+      expect(await drawn()).toBeLessThan(total / 2);
+      const last = page.locator('.live').last();
+      await last.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => { const l = [...document.querySelectorAll('.live')].at(-1)!; return l.hasAttribute('data-ready'); }, undefined, { timeout: 10000 });
+      // Live, so the site's mode reaches it at once: its colours are the page's.
+      await page.evaluate(() => { document.documentElement.dataset.mode = 'dark'; });
+      const bg = await last.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+      expect(bg[0]).not.toBe('rgba(0, 0, 0, 0)');
+      // Templates: a frame only once a card comes near the window, then kept: scrolling away never draws it again.
+      await page.goto(base + '/examples');
+      await hydrated(page);
+      await page.waitForFunction(() => document.querySelectorAll('.live iframe').length > 0, undefined, { timeout: 10000 });
+      const frames = () => page.evaluate(() => document.querySelectorAll('.live iframe').length);
+      const cards = await page.locator('.live').count();
+      expect(await frames()).toBeLessThan(cards / 2);
+      const first = await page.evaluate(() => { const f = document.querySelector('.live iframe')!; (window as unknown as { kept: Element }).kept = f; return !!f; });
+      expect(first).toBe(true);
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(600);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => (window as unknown as { kept: Element }).kept === document.querySelector('.live iframe'))).toBe(true);
+      expect(await frames()).toBeLessThan(cards);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('full screen opens a dialog on the same page (a new tab only when asked), and a changed prop keeps the drawn demo', async () => {
+    const isOpen = (page: Page, id: string) => page.evaluate((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open === true, id);
+    const gallery = await open('/examples');
+    try {
+      await gallery.page.locator('.card .full').first().click();
+      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: 5000 });
+      expect(new URL(gallery.page.url()).pathname).toBe('/examples');
+      expect(await gallery.page.locator('#preview-dialog iframe').getAttribute('src')).toMatch(/^\/examples\/[\w-]+\/preview/);
+      expect(await gallery.page.locator('#preview-dialog a[target="_blank"]').innerText()).toContain('Open in a new tab');
+      await gallery.page.keyboard.press('Escape');
+      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open !== true, undefined, { timeout: 3000 });
+      expect(await isOpen(gallery.page, 'preview-dialog')).toBe(false);
+      expect(gallery.errors).toEqual([]);
+    } finally { await gallery.close(); }
+    const comp = await open('/components/button');
+    try {
+      const page = comp.page;
+      await page.evaluate(() => { (window as unknown as { drawn: Element }).drawn = document.querySelector('.demo-content pm-button')!; });
+      await page.locator('#pg-props-btn').click();
+      await page.locator('#pg-variant').selectOption('outline');
+      await page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'outline');
+      expect(await page.evaluate(() => (window as unknown as { drawn: Element }).drawn === document.querySelector('.demo-content pm-button'))).toBe(true);
+      await page.locator('#pg-reset').click();
+      await page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'soft' || !document.querySelector('.demo-content pm-button')?.hasAttribute('variant'));
+      await page.keyboard.press('Escape');
+      await page.locator('a[aria-label="Full screen"]').first().click();
+      await page.waitForFunction(() => (document.getElementById('full-preview') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: 5000 });
+      expect(new URL(page.url()).pathname).toBe('/components/button');
+      expect(await page.locator('#full-preview iframe').getAttribute('src')).toMatch(/^\/components\/button\/preview\?/);
+      expect(comp.errors).toEqual([]);
+    } finally { await comp.close(); }
+  });
+
   test('the components and templates pages have the same search and filter, and the numbers add up', async () => {
     const read = async (path: string, word: string, none: string) => {
       const { page, errors, close } = await open(path);
@@ -542,7 +622,7 @@ describe('site', () => {
             pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild!.textContent!.trim()),
             cards: cards.reduce((n, g) => n + g.children.length, 0),
             groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
-            heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .lead')!.textContent!.match(/\d+/)![0]),
+            heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .pm-lead')!.textContent!.match(/\d+/)![0]),
             status: document.querySelector('search.gallery-filter + [role="status"]')!.textContent!.trim(),
             empty: document.querySelector('main .gallery-empty')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
           };
@@ -580,7 +660,7 @@ describe('site', () => {
     const components = await read('/components', 'date', 'No component');
     const templates = await read('/examples', 'table', 'No template');
     expect(components).toEqual(templates);
-    expect(components.shape).toEqual(['label.find', 'div.pm-cluster cats']);
+    expect(components.shape).toEqual(['label.find', 'div.pm-toggle-group cats']);
   }, 60000);
 
   test('generator: the settings column fits the window at every scroll, and its colour fields are field-high', async () => {
@@ -609,14 +689,15 @@ describe('site', () => {
     try {
       // Nothing stacked above the preview: one button for the options, one for full screen.
       expect(await page.locator('.toolbar.narrow').count()).toBe(1);
-      expect(await page.locator('.toolbar.narrow > .pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
+      expect(await page.locator('.toolbar.narrow > pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
       const row = await page.locator('.toolbar.narrow').boundingBox();
       expect(row!.height).toBeLessThan(56);
-      await page.locator('#appearance-btn').tap();
-      await page.waitForFunction(() => document.getElementById('appearance')!.matches(':popover-open'));
+      await tap(page.locator('#appearance-btn'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance')));
       const sheet = page.locator('#appearance');
       for (const name of ['Layout', 'State', 'Colour mode']) expect(await sheet.getByRole('radiogroup', { name }).isVisible()).toBe(true);
-      await sheet.getByRole('radiogroup', { name: 'Colour mode' }).getByText('Dark').tap();
+      // Prismora's segmented control: its options are the pm-segment elements in it.
+      await tap(sheet.locator('pm-segmented[label="Colour mode"] pm-segment[value=dark]'));
       await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.documentElement.dataset.mode === 'dark');
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -633,10 +714,10 @@ describe('site', () => {
     } finally { await wide.close(); }
     const phone = await open('/components/button', true);
     try {
-      await phone.page.locator('pm-fab.doc-toc-btn').tap();
-      await phone.page.waitForFunction(() => document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
-      await phone.page.locator('#doc-toc-sheet .pm-nav-link', { hasText: 'Attributes' }).tap();
-      await phone.page.waitForFunction(() => !document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      await tap(phone.page.locator('pm-fab.doc-toc-btn'));
+      await phone.page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
+      await tap(phone.page.locator('#doc-toc-sheet .pm-nav-link', { hasText: 'Attributes' }));
+      await phone.page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
       expect(new URL(phone.page.url()).hash).toBe('#attributes');
       expect(phone.errors).toEqual([]);
     } finally { await phone.close(); }
@@ -648,14 +729,17 @@ describe('site', () => {
       await full.page.locator('#fs-variant').selectOption('outline');
       await full.page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'outline');
       expect(new URL(full.page.url()).searchParams.get('p.variant')).toBe('outline');
-      await full.page.locator('.fs-bar').getByText('Dark').click();
-      expect(await full.page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+      // The preview starts in the system's mode (a browser may report dark): pick the other one.
+      const other = (await full.page.locator('.fs-bar pm-segmented').getAttribute('value')) === 'dark' ? 'light' : 'dark';
+      await full.page.locator(`.fs-bar pm-segment[value="${other}"]`).click();
+      await full.page.waitForFunction((m) => document.documentElement.dataset.mode === m, other, { timeout: 3000 }).catch(() => {});
+      expect(await full.page.evaluate(() => document.documentElement.dataset.mode)).toBe(other);
       expect(full.errors).toEqual([]);
     } finally { await full.close(); }
     const fullPhone = await open('/components/button/preview?full=1', true);
     try {
-      await fullPhone.page.locator('#fs-props-btn').tap();
-      await fullPhone.page.waitForFunction(() => document.getElementById('fs-props')!.matches(':popover-open'));
+      await tap(fullPhone.page.locator('#fs-props-btn'));
+      await fullPhone.page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('fs-props')));
       expect(await fullPhone.page.locator('#fs-props #fs-variant').isVisible()).toBe(true);
     } finally { await fullPhone.close(); }
   });
@@ -663,13 +747,14 @@ describe('site', () => {
   test('phone: the generator\'s settings sheet is closed until asked for, and nothing is drawn over the page', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
-      await page.waitForFunction(() => document.getElementById('gen-controls')?.hasAttribute('data-sheet'));
-      // Closed: hidden, though the panel is an accordion with a display of its own.
-      expect(await page.evaluate(() => { const c = document.getElementById('gen-controls')!; return [c.matches(':popover-open'), getComputedStyle(c).display]; })).toEqual([false, 'none']);
-      await page.locator('pm-fab.gen-open').tap();
-      await page.waitForFunction(() => document.getElementById('gen-controls')!.matches(':popover-open'));
-      await page.getByRole('button', { name: 'Done' }).tap();
-      await page.waitForFunction(() => getComputedStyle(document.getElementById('gen-controls')!).display === 'none');
+      // Prismora's bottom drawer, closed until asked for: nothing of it drawn over the page.
+      await page.waitForFunction(() => document.getElementById('gen-controls')?.localName === 'pm-drawer');
+      const shown = () => page.evaluate(() => { const d = (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }); return [!!d.open, getComputedStyle(d.shadowRoot?.querySelector('dialog') ?? d).display]; });
+      expect(await shown()).toEqual([false, 'none']);
+      await tap(page.locator('pm-fab.gen-open'));
+      await page.waitForFunction(() => (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }).open === true);
+      await tap(page.getByRole('button', { name: 'Done' }));
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('gen-controls')!.shadowRoot!.querySelector('dialog')!).display === 'none');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -681,7 +766,7 @@ describe('site', () => {
       expect(await wide()).toBe(0);
       // History gets a count and each theme brings its own sizes: the action row stays one row inside the screen.
       for (let i = 0; i < 6; i++) {
-        await page.getByRole('button', { name: /^Randomize$/ }).tap();
+        await tap(page.getByRole('button', { name: /^Randomize$/ }));
         await page.waitForTimeout(400);
         expect(await wide()).toBe(0);
         const row = await page.locator('.gen-head > .pm-cluster').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right <= innerWidth, r.height < 80]; });
@@ -698,27 +783,27 @@ describe('site', () => {
     try {
       // The categories are behind a filter button beside the search, not a wall of chips.
       expect(await page.locator('search.gallery-filter .cats').count()).toBe(0);
-      await page.locator('.filter-btn').tap();
+      await tap(page.locator('.filter-btn'));
       const sheet = page.locator('#gallery-cats');
-      await page.waitForFunction(() => document.getElementById('gallery-cats')!.matches(':popover-open'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('gallery-cats')));
       expect(await sheet.locator('[aria-current="true"]').innerText()).toContain('All');
-      await sheet.getByRole('button', { name: /^Forms/ }).tap();
-      await page.waitForFunction(() => !document.getElementById('gallery-cats')!.matches(':popover-open'));
+      await tap(sheet.getByRole('button', { name: /^Forms/ }));
+      await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('gallery-cats')));
       expect(await page.locator('.chosen').innerText()).toContain('Forms');
       expect(await page.locator('main section h2').first().innerText()).toContain('Forms');
-      await page.getByRole('button', { name: 'Show all components' }).tap();
+      await tap(page.getByRole('button', { name: 'Show all components' }));
       expect(await page.locator('.chosen').count()).toBe(0);
 
       // The playground: icon buttons; Props opens a sheet that leaves the preview above it in sight.
       await page.goto(base + '/components/button');
       await hydrated(page);
       expect(await page.locator('.playground form.controls').isVisible()).toBe(false);
-      await page.locator('#pg-props-btn').tap();
-      await page.waitForFunction(() => document.getElementById('pg-props')!.matches(':popover-open'));
+      await tap(page.locator('#pg-props-btn'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('pg-props')));
       await page.waitForTimeout(600);
       const seen = await page.evaluate(() => {
         const stage = document.querySelector('[data-peek-target]')!.getBoundingClientRect();
-        const sheet = document.getElementById('pg-props')!.getBoundingClientRect();
+        const host = document.getElementById('pg-props')!; const sheet = (host.shadowRoot?.querySelector('dialog') ?? host).getBoundingClientRect();
         const header = document.querySelector('.site-header')!.getBoundingClientRect();
         return { stageTop: stage.top >= header.bottom - 1, visible: sheet.top - Math.max(stage.top, header.bottom) };
       });
@@ -727,8 +812,8 @@ describe('site', () => {
       await page.locator('#pg-variant').selectOption('outline');
       expect(await page.locator('#pg-props-btn .pm-badge').innerText()).toBe('1');
       await page.keyboard.press('Escape');
-      await page.locator('#appearance-btn').tap();
-      await page.waitForFunction(() => document.getElementById('appearance')!.matches(':popover-open'));
+      await tap(page.locator('#appearance-btn'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance')));
       expect(await page.locator('#appearance #tp-surface').isVisible()).toBe(true);
       await page.keyboard.press('Escape');
 
@@ -739,12 +824,12 @@ describe('site', () => {
       const menu = page.getByRole('button', { name: 'Docs menu' });
       const [a, b] = [await toc.boundingBox(), await menu.boundingBox()];
       expect(a!.x + a!.width).toBeLessThan(b!.x);
-      await toc.tap();
-      await page.waitForFunction(() => document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      await tap(toc);
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
       const link = page.locator('#doc-toc-sheet a').nth(1);
       const hash = await link.getAttribute('href');
-      await link.tap();
-      await page.waitForFunction(() => !document.getElementById('doc-toc-sheet')!.matches(':popover-open'));
+      await tap(link);
+      await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('doc-toc-sheet')));
       expect(new URL(page.url()).hash).toBe(hash!);
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -838,8 +923,8 @@ describe('theme generator', () => {
       expect(await rand.locator('svg').count()).toBe(1);
       expect(await page.locator('.gen-head').textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
       // Closed popovers draw nothing over the buttons.
-      expect(await page.locator('#rand-menu, #gen-history').evaluateAll((els) => els.map((e) => getComputedStyle(e).display))).toEqual(['none', 'none']);
-      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: no earlier themes yet')).toBe('History: no earlier themes yet');
+      expect(await page.locator('#rand-menu, #gen-history').evaluateAll((els) => els.map((e) => e.matches(':popover-open') || !!e.getClientRects().length))).toEqual([false, false]);
+      expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: no earlier themes yet')).toBe('History: no earlier themes yet');
       const seed = () => seedField(page).inputValue();
       const first = await seed();
       await rand.click();
@@ -847,9 +932,9 @@ describe('theme generator', () => {
       // Only surface & corners: the colours stay.
       const second = await seed();
       await page.getByRole('button', { name: 'Randomize only part of the theme' }).click();
-      await page.getByRole('button', { name: 'Only surface & corners' }).click();
+      await page.getByRole('menuitem', { name: 'Only surface & corners' }).click();
       expect(await until(seed, (v) => v === second)).toBe(second);
-      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
+      expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
       // Restore the first theme; the one on screen goes into the history, nothing is lost.
       await histBtn.click();
       await page.waitForFunction(() => { const m = document.getElementById('gen-history'); return !!m?.matches(':popover-open') && !m.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); });
@@ -857,7 +942,7 @@ describe('theme generator', () => {
       expect(await rows.count()).toBe(2);
       await rows.last().click();
       expect(await until(seed, (v) => v === first)).toBe(first);
-      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
+      expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 2 earlier themes')).toBe('History: 2 earlier themes');
       // Save one from the history into Saved in this browser.
       await histBtn.click();
       await page.locator('#gen-history').getByRole('button', { name: /^Save / }).first().click();
@@ -865,11 +950,11 @@ describe('theme generator', () => {
       // At most 10, and kept after a reload.
       await page.keyboard.press('Escape');
       for (let i = 0; i < 12; i++) await rand.click();
-      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
+      expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
       await page.waitForTimeout(500);
       await page.reload();
       await hydrated(page);
-      expect(await until(() => histBtn.getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
+      expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -882,7 +967,8 @@ describe('theme generator', () => {
         const x = c.getContext('2d')!; x.fillStyle = '#e11d48'; x.fillRect(0, 0, 60, 45); x.fillStyle = '#facc15'; x.fillRect(0, 45, 60, 15);
         const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
         const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
-        const input = document.querySelector<HTMLInputElement>('.drop input[type=file]')!;
+        // Prismora's file upload: its picker is in its shadow root.
+        const input = document.querySelector('#gen-controls pm-file-upload')!.shadowRoot!.querySelector<HTMLInputElement>('input[type=file]')!;
         input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
       });
       await page.waitForTimeout(700);

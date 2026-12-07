@@ -12,12 +12,13 @@
   import SiteSearch from '#lib/components/SiteSearch.svelte';
   import VersionMenu from '#lib/components/VersionMenu.svelte';
   import NavLoading from '#lib/components/NavLoading.svelte';
+  import { closeSheet, openSheet } from '#lib/components/PanelSheet.svelte';
   import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts';
   import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
   import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
-  import { fileText, github, globe, grid, layout, menu, monitor, moon, palette, phone, rotateCcw, settings, sun, x } from '#lib/site-icons.ts';
+  import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings, x } from '#lib/site-icons.ts';
   import { VERSION } from '@prismora/elements/version';
   import { chrome, shownPath } from '#lib/chrome.svelte.ts';
   import { registerAll, registerElements } from '#lib/elements.ts';
@@ -47,8 +48,6 @@
   });
 
   let controller = $state.raw<ThemeController | undefined>();
-  /** Re-attach swipe-to-close when a page brings a new sidebar (set once the sheet helper has loaded). */
-  let bindSide: (() => void) | undefined;
   let prefs = $state<ThemeState>({ mode: 'system', theme: null });
   /** The surface the site is drawn on: the visitor's choice, else the site's default. */
   const surface = $derived(prefs.surface ?? SITE_SURFACE);
@@ -145,19 +144,6 @@
       if (!controller.state.surface && legacy !== SITE_SURFACE) await controller.set({ surface: legacy });
     }
     controller.subscribe((s) => { prefs = s; });
-    // Bottom sheets on phones can be swiped down to close: the settings drawer does that itself, the docs/component
-    // sidebar in native mode gets it here.
-    const { enableSheetDrag } = await import('@prismora/elements/sheet');
-    const native = () => matchMedia('(width < 52rem)').matches && nativeMobile();
-    let side: HTMLElement | null = null;
-    let undo: (() => void) | undefined;
-    bindSide = () => {
-      const el = document.getElementById('doc-menu');
-      if (el === side) return;
-      undo?.(); side = el;
-      undo = el ? enableSheetDrag(el, () => el.hidePopover(), { enabled: native }) : undefined;
-    };
-    bindSide();
   }
   // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause. Ready
   // includes the other pairings' fonts, which are asked for at once and held up by nothing else.
@@ -165,13 +151,6 @@
     const fonts = loadOtherFonts();
     void start().then(() => fonts).finally(() => { document.documentElement.dataset.hydrated = ''; });
   });
-
-  /** Native-style phone layout is on (the `mobile` attribute, unless set to false/off/web). */
-  const nativeMobile = () => {
-    const m = document.documentElement.getAttribute('mobile');
-
-    return m !== null && !['false', 'off', 'web'].includes(m);
-  };
 
   // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.
   $effect(() => {
@@ -191,21 +170,9 @@
   afterNavigate(({ shallow, type }) => {
     if (shallow && type === 'goto') return;
 
-    bindSide?.();
-    for (const id of ['site-menu', 'doc-menu']) {
-      const el = document.getElementById(id);
-      if (el?.matches(':popover-open')) el.hidePopover();
-    }
+    for (const id of ['site-menu', 'doc-menu']) closeSheet(id);
   });
 
-  const MODES = [
-    { v: 'light', label: 'Light', icon: icon(sun) },
-    { v: 'dark', label: 'Dark', icon: icon(moon) },
-    { v: 'system', label: 'System (follows your device)', icon: icon(monitor) },
-  ] as const;
-  /** Where the mode was picked with a pointer; a change from the keyboard grows from the focused control instead. */
-  let lastPointer: { x: number; y: number } | undefined;
-  const setMode = (v: 'system' | 'light' | 'dark') => { void controller?.set({ mode: v }, lastPointer); lastPointer = undefined; };
   const setOpt = (k: OptKey, v: string) => void controller?.set({ [k]: v || null } as Partial<ThemeState>);
   const changed = $derived(prefs.mode !== 'system' || !!prefs.theme || !!dir || !!prefs.tune || OPTIONS.some((o) => !!prefs[o.key]));
   // Fine-tuning: the style controls (light, shadows, borders, the surface's own), saved with the other choices.
@@ -247,100 +214,80 @@
 <!-- The frozen site of an earlier version stays out of search results; its canonical address is the latest site. -->
 {#if meta && page.status === 200}<Seo meta={data.archive ? { ...meta, noindex: true } : meta} />{/if}
 
-{#snippet modeSwitch(name: string)}
-  <div class="pm-segmented mode-seg" role="radiogroup" aria-label="Colour mode">
-    {#each MODES as m}
-      <label
-        class="pm-segment mode-opt"
-        data-checked={prefs.mode === m.v ? '' : undefined}
-        title={m.label}
-      >
-        <input
-          type="radio"
-          name={name}
-          value={m.v}
-          checked={prefs.mode === m.v}
-          aria-label={m.label}
-          onpointerdown={(e) => lastPointer = { x: e.clientX, y: e.clientY }}
-          onchange={() => setMode(m.v)}
-        />
+{#snippet mainNav()}
+  <nav class="pm-nav" aria-label="Main" data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
+    <div class="pm-nav-list" role="list">
+      {#each nav as item}
+        <div class="pm-nav-item" role="listitem">
+          <a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}
+            data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
+            <span class="pm-nav-icon" aria-hidden="true" hidden={navMode === 'top' || undefined}>{@html item.icon}</span>
+            <span class="pm-nav-label">{navMode === 'bar' ? item.short : item.label}</span>
+          </a>
+        </div>
+      {/each}
+    </div>
+  </nav>
+{/snippet}
 
-        {@html m.icon}
-      </label>
-    {/each}
-  </div>
+{#snippet modeSwitch()}
+  <!-- Prismora's light / dark / system switch, driving the site's ThemeController (the change grows from the tap). -->
+  <pm-theme-switch {@attach (el: HTMLElement & { controller?: ThemeController }) => { const c = controller; if (c) customElements.whenDefined('pm-theme-switch').then(() => { el.controller = c; }); }}></pm-theme-switch>
 {/snippet}
 
 {#if bare}
   {@render children()}
 {:else}
-  <a class="skip pm-button" href="#main">Skip to content</a>
+  <a class="skip pm-button pm-visually-hidden" href="#main">Skip to content</a>
   {#if outdated}
-    <aside class="old-version" aria-label="Version notice">
-      <div class="pm-container">
-      <p>This is the documentation of <strong>Prismora {lineOf(VERSION)}</strong> (v{VERSION}), an earlier version.</p>
-      <a href="{LATEST_SITE}{page.url.pathname}">{versions.latest ? `See this page for v${versions.latest}` : 'See this page for the latest version'}</a>
-      </div>
-    </aside>
+    <pm-banner class="old-version" tone="warning" label="Version notice">
+      This is the documentation of <strong>Prismora {lineOf(VERSION)}</strong> (v{VERSION}), an earlier version.
+      <a slot="actions" class="pm-button" data-variant="soft" data-tone="warning" data-size="sm" href="{LATEST_SITE}{page.url.pathname}">{versions.latest ? `See this page for v${versions.latest}` : 'See this page for the latest version'}</a>
+    </pm-banner>
   {/if}
   <!-- Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
        on narrow ones on the web, the bottom tab bar in native mode. -->
   <header class="pm-app-bar site-header" data-site-chrome>
     <div class="pm-container bar">
-      <button type="button" class="pm-app-bar-btn menu-btn" popovertarget="site-menu" aria-label="Menu">{@html icon(menu)}</button>
+      <button type="button" class="pm-app-bar-btn menu-btn" aria-haspopup="dialog" aria-label="Menu" onclick={() => openSheet('site-menu')}>{@html icon(menu)}</button>
       <div class="brand-group">
-        <a class="brand" href="/" aria-label="Prismora home">
+        <a class="pm-brand brand" href="/" aria-label="Prismora home">
           <img src="/mark.svg" alt="" width="30" height="30" />
-          <span>prismora</span>
+          <span class="pm-brand-name">prismora</span>
         </a>
         <span class="wide-only"><VersionMenu list={versions} current={VERSION} archive={data.archive} /></span>
       </div>
-      <div id="site-menu" class={navMode === 'list' ? 'site-nav pm-app-side' : 'site-nav'} popover="auto">
-        <div class="panel-head">
-          <span class="brand"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></span>
-          <button type="button" class="pm-app-bar-btn" popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">{@html icon(x)}</button>
-        </div>
-        <nav class="pm-nav" aria-label="Main" data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
-          <div class="pm-nav-list" role="list">
-            {#each nav as item}
-              <div class="pm-nav-item" role="listitem">
-                <a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav ? 'page' : undefined}
-                  data-top={navMode === 'top' ? '' : undefined} data-bar={navMode === 'bar' ? '' : undefined}>
-                  <span class="pm-nav-icon" aria-hidden="true" hidden={navMode === 'top' || undefined}>{@html item.icon}</span>
-                  <span class="pm-nav-label">{navMode === 'bar' ? item.short : item.label}</span>
-                </a>
-              </div>
-            {/each}
-          </div>
-        </nav>
-        <!-- Narrow screens have no room for the version menu in the bar: the panel links to the list of versions. -->
-        <a class="nav-version" href="/docs/versioning#docs">v{VERSION}<span class="pm-muted">Other versions</span></a>
-      </div>
+      <!-- The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
+           web it is in the drawer below. -->
+      {#if navMode !== 'list'}<div id="site-menu" class="site-nav">{@render mainNav()}</div>{/if}
       <span class="pm-app-bar-space"></span>
       <div class="site-controls">
         <SiteSearch />
       <a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub">{@html icon(github)}</a>
         <!-- Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. -->
-      <button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
+      <span class="pm-indicator"><button type="button" class="pm-button icon-btn" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open"
         aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onclick={() => settingsPanel?.show?.()}>
-        {@html icon(settings)}{#if changed}<span class="dot" aria-hidden="true"></span>{/if}
-        </button>
+        {@html icon(settings)}
+        </button>{#if changed}<span class="pm-indicator-badge" data-dot aria-hidden="true"></span>{/if}</span>
         <!-- GitHub and Display settings sit together; the colour mode comes last, at the edge. -->
-        <span class="wide-only">{@render modeSwitch('site-mode')}</span>
+        <span class="wide-only">{@render modeSwitch()}</span>
         <!-- Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. -->
-      <div class="pm-segmented mode-seg phone-only" role="radiogroup" aria-label="Phone layout">
-        <label class="pm-segment mode-opt" data-checked={prefs.mobile === 'native' ? '' : undefined} title="Native style: bottom sheets, swipe, tab bar">
-          <input type="radio" name="site-mobile" value="native" checked={prefs.mobile === 'native'} aria-label="Native phone layout" onchange={() => setOpt('mobile', 'native')} />
-            {@html icon(phone)}<span class="seg-text">Native</span>
-          </label>
-        <label class="pm-segment mode-opt" data-checked={prefs.mobile !== 'native' ? '' : undefined} title="Web: responsive only">
-          <input type="radio" name="site-mobile" value="web" checked={prefs.mobile !== 'native'} aria-label="Web phone layout" onchange={() => setOpt('mobile', 'web')} />
-            {@html icon(globe)}<span class="seg-text">Web</span>
-          </label>
-        </div>
+      <pm-segmented class="phone-only layout-seg" label="Phone layout" value={prefs.mobile === 'native' ? 'native' : 'web'}
+        onpm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}>
+        <pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout">{@html icon(phone)}<span class="seg-text">Native</span></pm-segment>
+        <pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout">{@html icon(globe)}<span class="seg-text">Web</span></pm-segment>
+      </pm-segmented>
       </div>
     </div>
   </header>
+  {#if navMode === 'list'}
+    <!-- Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
+         for the version menu in the bar: its footer links to the list of versions. -->
+    <pm-drawer id="site-menu" class="site-menu" side="start" heading="Prismora" data-site-chrome>
+      {@render mainNav()}
+      <a slot="footer" class="pm-nav-link nav-version" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a>
+    </pm-drawer>
+  {/if}
 
   <!-- Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. -->
 <pm-drawer id="site-settings" class="settings" data-site-chrome bind:this={settingsPanel} heading="Display settings"
@@ -389,7 +336,7 @@
   <footer class="site-footer">
     <div class="pm-container foot">
       <div class="foot-brand">
-      <a class="brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span>prismora</span></a>
+      <a class="pm-brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span class="pm-brand-name">prismora</span></a>
       <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
       <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">·</span> <a href="/docs/versioning#docs">Other versions</a> <span class="pm-muted">· MIT licence</span></p>
       </div>

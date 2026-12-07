@@ -3,12 +3,14 @@
   // Accepts `uid` for API parity with examples that need unique ids.
   let {}: { uid?: string } = $props();
   const stats = [
-    { label: 'Revenue', value: '$48.2k', delta: '+12.4%', tone: 'success' },
-    { label: 'Active users', value: '3,912', delta: '+4.1%', tone: 'success' },
-    { label: 'Churn', value: '1.8%', delta: '+0.3%', tone: 'danger' },
-    { label: 'NPS', value: '62', delta: '±0', tone: 'neutral' },
+    { label: 'Revenue', value: '$48.2k', delta: '+12.4%', trend: 'up', inverse: false },
+    { label: 'Active users', value: '3,912', delta: '+4.1%', trend: 'up', inverse: false },
+    { label: 'Churn', value: '1.8%', delta: '+0.3%', trend: 'up', inverse: true },
+    { label: 'NPS', value: '62', delta: '±0', trend: 'flat', inverse: false },
   ];
-  const bars = [42, 58, 51, 66, 72, 61, 80, 77, 90, 84, 95, 88];
+  /** Monthly recurring revenue, in thousands of dollars. */
+  const revenue = [42, 58, 51, 66, 72, 61, 80, 77, 90, 84, 95, 88];
+  const months = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec';
   const rows = [
     { name: 'Ada Lovelace', plan: 'Team', status: 'Active', tone: 'success', amount: '$240' },
     { name: 'Grace Hopper', plan: 'Pro', status: 'Trial', tone: 'info', amount: '$0' },
@@ -28,22 +30,16 @@
     <pm-button size="sm">New report</pm-button>
   </div>
   <div class="ex-stats">
-    {#each stats as s}
-      <pm-card size="sm">
-        <span class="pm-text-xs pm-muted">{s.label}</span>
-        <div class="ex-metric">{s.value}</div>
-        <pm-badge tone={s.tone}>{s.delta}</pm-badge>
-      </pm-card>
+    {#each stats as s (s.label)}
+      <pm-stat label={s.label} value={s.value} delta={s.delta} trend={s.trend} inverse={s.inverse || undefined} size="sm"></pm-stat>
     {/each}
   </div>
   <div class="ex-split">
     <pm-card heading="Monthly revenue" description="Recurring revenue by month">
-      <div class="ex-chart" role="img" aria-label="Revenue rising from 42k to 95k over 12 months">
-        {#each bars as b, i}<span style="block-size: {b}%; --i: {i}"></span>{/each}
-      </div>
+      <pm-chart type="bar" label="Monthly recurring revenue, rising from $42k to $95k over the year" labels={months} values={revenue.join(',')} value-prefix="$" value-suffix="k" hide-legend></pm-chart>
     </pm-card>
     <pm-card heading="Goals">
-      <div class="pm-stack" style="--pm-gap: var(--pm-space-4)">
+      <div class="pm-stack">
         <pm-progress label="Q3 revenue" value="72"></pm-progress>
         <pm-progress label="New customers" value="45" tone="secondary"></pm-progress>
         <pm-progress label="Support SLA" value="93" tone="success"></pm-progress>
@@ -52,14 +48,14 @@
   </div>
   <pm-card heading="Recent customers">
     <ScrollRegion class="ex-scroll" label="Recent customers"><table class="pm-table ex-table">
-      <thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th style="text-align: end">MRR</th></tr></thead>
+      <thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th class="pm-text-end">MRR</th></tr></thead>
       <tbody>
-        {#each rows as r}
+        {#each rows as r (r.name)}
           <tr>
-            <td><span class="pm-cluster" style="flex-wrap: nowrap"><pm-avatar name={r.name} size="sm"></pm-avatar>{r.name}</span></td>
+            <td><span class="pm-cluster ex-who"><pm-avatar name={r.name} size="sm"></pm-avatar>{r.name}</span></td>
             <td>{r.plan}</td>
             <td><pm-badge tone={r.tone} dot>{r.status}</pm-badge></td>
-            <td style="text-align: end; font-variant-numeric: tabular-nums">{r.amount}</td>
+            <td class="pm-text-end pm-tabular">{r.amount}</td>
           </tr>
         {/each}
       </tbody>
@@ -71,14 +67,8 @@
   .ex-dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); }
   .ex-head { align-items: end; }
   .ex-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: var(--pm-space-3); }
-  .ex-metric { font-size: var(--pm-font-size-2xl); font-weight: 700; letter-spacing: -0.02em; }
   .ex-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--pm-space-4); }
-  .ex-chart { display: flex; align-items: end; gap: 6px; block-size: 9rem; }
-  .ex-chart span {
-    flex: 1; border-radius: var(--pm-radius-xs) var(--pm-radius-xs) 0 0;
-    background: linear-gradient(to top, var(--pm-color-accent-solid), var(--pm-color-secondary-solid));
-    opacity: calc(0.55 + var(--i) * 0.04);
-  }
+  .ex-who { flex-wrap: nowrap; }
   /* Narrow screens: the table scrolls inside the card instead of widening the page. */
   .ex-dash :global(.ex-scroll) { overflow-x: auto; }
   .ex-table { min-inline-size: 22rem; }

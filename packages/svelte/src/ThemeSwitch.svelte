@@ -11,6 +11,7 @@
     size?: 'sm' | 'md';
     label?: string;
     showLabels?: boolean;
+    modes?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

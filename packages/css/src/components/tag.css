@@ -49,7 +49,7 @@
     cursor: pointer;
     /* 24px minimum target (WCAG 2.5.8) without growing the chip. */
     position: relative;
-    &::after { content: ""; position: absolute; inset: -0.3rem; }
+    &::after { content: ""; position: absolute; inset: min(-0.3rem, (1.25em - 24px) / 2); }
     @media (hover: hover) { &:hover { background: color-mix(in oklab, currentColor 14%, transparent); } }
   }
   @media (forced-colors: active) { :where(button.pm-tag[aria-pressed="true"]) { border-color: Highlight; } }

@@ -10,14 +10,14 @@
 
 
 <h1>Motion</h1>
-<p class="lead">Motion tokens scale with <code>--pm-motion-scale</code> (set by <code>data-motion</code> or the OS reduced-motion preference). Spatial movement only plays for users who have not asked for reduced motion, and the final state is always kept.</p>
+<p class="pm-lead">Motion tokens scale with <code>--pm-motion-scale</code> (set by <code>data-motion</code> or the OS reduced-motion preference). Spatial movement only plays for users who have not asked for reduced motion, and the final state is always kept.</p>
 
 <h2>Presets</h2>
 <p>Add <code>data-animate</code> to any element. Entry plays on insertion via <code>@starting-style</code>, with no JavaScript.</p>
 <div class="demo-box pm-stack">
-  <button class="pm-button" data-size="sm" style="inline-size: fit-content" onclick={() => key++}>Replay</button>
+  <button class="pm-button replay" data-size="sm" onclick={() => key++}>Replay</button>
   {#key key}
-    <div class="pm-grid" style="--pm-grid-min: 8rem" data-stagger>
+    <div class="pm-grid presets" data-stagger>
       {#each presets as p}
         <div class="pm-card" data-size="sm" data-animate={p}><code>{p}</code></div>
       {/each}
@@ -32,7 +32,7 @@
 </table>
 <table class="pm-table">
   <thead><tr><th>Easing</th><th>Value</th></tr></thead>
-  <tbody>{#each Object.entries(easings) as [k, v]}<tr><td><code>--pm-ease-{k}</code></td><td style="word-break: break-all"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr>{/each}</tbody>
+  <tbody>{#each Object.entries(easings) as [k, v]}<tr><td><code>--pm-ease-{k}</code></td><td class="ease-value"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr>{/each}</tbody>
 </table>
 
 <h2>Springs</h2>
@@ -48,3 +48,9 @@ import { withViewTransition, animate, stagger } from '@prismora/motion';
 await withViewTransition(() => list.sort());   // same-document VT when allowed
 animate(card, 'pop');                           // WAAPI, reduced-motion aware`} />
 <p><code>animate()</code> plays every preset above and, from script only, {SCRIPT_ONLY.join(' and ')}.</p>
+
+<style>
+  .replay { justify-self: start; }
+  .presets { --pm-grid-min: calc(var(--pm-space-16) * 2); }
+  .ease-value { word-break: break-all; }
+</style>

@@ -13,8 +13,8 @@
     place-items: center;
     inline-size: calc(var(--_size) + 0.25rem);
     block-size: calc(var(--_size) + 0.25rem);
-    min-inline-size: 24px;
-    min-block-size: 24px;
+    min-inline-size: var(--pm-touch-min-sm, 24px);
+    min-block-size: var(--pm-touch-min-sm, 24px);
     padding: 0;
     border: 0;
     border-radius: var(--pm-radius-sm);

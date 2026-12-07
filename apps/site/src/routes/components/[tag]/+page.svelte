@@ -2,13 +2,13 @@
   import Segmented from '#lib/components/Segmented.svelte';
   import Code from '#lib/components/Code.svelte';
   import ApiTables from '#lib/components/ApiTables.svelte';
-  import { applyAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts';
+  import { applyAttrs, setAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts';
   import ComponentNav from '#lib/components/ComponentNav.svelte';
   import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
   import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
   import PreviewFrame from '#lib/components/PreviewFrame.svelte';
   import DeviceFrame from '#lib/components/DeviceFrame.svelte';
-  import PanelSheet from '#lib/components/PanelSheet.svelte';
+  import PanelSheet, { openSheet } from '#lib/components/PanelSheet.svelte';
   import PageToc from '#lib/components/PageToc.svelte';
   import PropControls from '#lib/components/PropControls.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
@@ -94,18 +94,18 @@
 
 <div class="pm-container doc-shell">
   <ComponentNav current={currentTag} />
-  <article class="prose component-doc" style="max-inline-size: 60rem">
+  <article class="prose component-doc" data-wide>
     <div class="pm-cluster">
-      <span class="eyebrow">{entry.category}</span>
+      <span class="pm-eyebrow">{entry.category}</span>
       {#if api.formAssociated}<span class="pm-badge" data-tone="info" data-size="md">Form-associated</span>{/if}
     </div>
     <h1>{pascalName(api.tag)} <code class="pm-text-lg pm-muted">&lt;{api.tag}&gt;</code></h1>
-    <p class="lead">{@html inlineMd(doc.summary)}</p>
+    <p class="pm-lead">{@html inlineMd(doc.summary)}</p>
 
-    <PreviewToolbar bind:device bind:options bind:picked={modePicked} defaults={DEFAULTS} {fullScreen} layoutOnNarrow={false}>
+    <PreviewToolbar bind:device bind:options bind:picked={modePicked} defaults={DEFAULTS} {fullScreen} title={pascalName(api.tag)} layoutOnNarrow={false}>
       {#snippet actions()}
         {#if controls.length}
-          <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="pg-props" id="pg-props-btn">
+          <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={chrome.sidebar ? 'pg-props' : undefined} onclick={chrome.sidebar ? undefined : () => openSheet('pg-props')} aria-haspopup={chrome.sidebar ? undefined : 'dialog'} id="pg-props-btn" aria-label={changedCount ? `Props, ${changedCount} changed` : 'Props'}>
             {@html icon(sliders)}<span class="btn-label">Props</span>{#if changedCount}<span class="pm-badge" data-variant="solid" data-size="md">{changedCount}</span>{/if}
           </button>
         {/if}
@@ -115,8 +115,9 @@
       {#if device === 'desktop'}
         <div class="demo-box stage" data-peek-target data-theme={options.theme} data-surface={options.surface || undefined}
           data-radius={options.radius || undefined} data-density={options.density || undefined} data-mode={stageMode}>
-          {#key markup}
-            <div class="pm-cluster demo-content">{@html markup}</div>
+          <!-- Drawn once per component; a changed prop is set on the drawn elements (setAttrs), never a new demo. -->
+          {#key entry.demo}
+            <div class="pm-cluster demo-content" {@attach (el) => setAttrs(el, api.tag, changedValues)}>{@html entry.demo}</div>
           {/key}
         </div>
       {:else}
@@ -205,7 +206,7 @@
     background-size: 20px 20px;
   }
   .device-hint { margin: 0; }
-  .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
+  .stage { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
   /* The stage paints the page of the surface chosen for it (what shows through glass, the tone neumorphic is made of). */
   .controls { display: grid; gap: var(--pm-space-3); align-content: start; }
 </style>

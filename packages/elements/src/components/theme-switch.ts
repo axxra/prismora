@@ -4,7 +4,7 @@ import buttonCss from '../styles/button';
 import segmentedCss from '../styles/segmented';
 
 type Mode = 'light' | 'dark' | 'system';
-export interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
+export interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }, origin?: { x: number; y: number }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
 
 const ICONS: Record<Mode, string> = {
   light: 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
@@ -20,7 +20,8 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  * On its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`
  * read it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.
  *
- * `variant="toggle"` is one button that flips between light and dark; the default shows all three choices.
+ * `variant="toggle"` is one button that flips between light and dark; the default shows all three choices, or the
+ * ones in `modes` (`modes="light dark"` leaves out System: the device's mode applies until one is picked).
  * @tag pm-theme-switch
  * @fires pm-change - The mode changed.
  * @example <pm-theme-switch></pm-theme-switch>
@@ -30,7 +31,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }`];
-  static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, controller: { attribute: false }, _mode: { state: true } };
+  static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {}, controller: { attribute: false }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   declare variant?: 'segmented' | 'toggle';
   /** sm or md (default): the height of a button of the same size, in both variants. */
@@ -39,6 +40,8 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   declare label?: string;
   /** Show the words next to the icons. */
   declare showLabels?: boolean;
+  /** The choices shown, space-separated: any of light, dark and system (default all three). */
+  declare modes?: string;
   /** A `ThemeController` to drive instead of the built-in storage. */
   declare controller?: Controller;
   declare _mode: Mode;
@@ -70,10 +73,17 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     }
   }
 
-  #set(mode: Mode) {
+  /** Where the last choice was tapped or clicked: a controller's colour change grows from there. */
+  #point?: { x: number; y: number };
+  #onPointer = (e: PointerEvent) => { this.#point = { x: e.clientX, y: e.clientY }; };
+  #set(mode: Mode, from?: Element) {
     if (mode === this._mode) return;
     this._mode = mode;
-    if (this.controller) void this.controller.set({ mode });
+    // From the keyboard there is no pointer: the change grows from the control chosen.
+    const box = from?.getBoundingClientRect();
+    const origin = this.#point ?? (box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined);
+    this.#point = undefined;
+    if (this.controller) void this.controller.set({ mode }, origin);
     else {
       if (mode === 'system') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = mode;
       try { const s = JSON.parse(localStorage.getItem('pm-theme') ?? '{}'); localStorage.setItem('pm-theme', JSON.stringify({ ...s, mode })); } catch { /* storage blocked: applies for this visit */ }
@@ -87,11 +97,14 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     if (this.variant === 'toggle') {
       const next = this.resolved === 'dark' ? 'light' : 'dark';
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
-        aria-label=${`Switch to ${next} mode`} @click=${() => this.#set(next)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
+        aria-label=${`Switch to ${next} mode`} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
+    const offered = (['light', 'dark', 'system'] as Mode[]).filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
+    // Without System, the mode showing now is the one checked while the device's applies.
+    const checked = offered.includes(this._mode) ? this._mode : this.resolved;
     return html`<div part="base" class="pm-segmented" data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
-      ${(['light', 'dark', 'system'] as Mode[]).map((m) => html`<label class="pm-segment" ?data-checked=${this._mode === m} title=${NAMES[m]}>
-        <input type="radio" name="mode" value=${m} .checked=${this._mode === m} aria-label=${NAMES[m]} @change=${() => this.#set(m)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
+      ${offered.map((m) => html`<label class="pm-segment" ?data-checked=${checked === m} title=${NAMES[m]}>
+        <input type="radio" name="mode" value=${m} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: Event) => this.#set(m, (e.currentTarget as Element).parentElement!)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;
   }
 }

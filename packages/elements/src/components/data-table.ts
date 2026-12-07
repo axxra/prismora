@@ -959,9 +959,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const cells: unknown[] = [];
     if (this.selectable) {
       const p = this.#pinAttrs('__select');
-      cells.push(html`<td class="pm-select-cell" data-c=${c0++} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} tabindex="-1">
+      cells.push(html`<td class="pm-select-cell" data-c=${c0++} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} tabindex="-1"><label class="pm-dt-hit">
         <input type=${single ? 'radio' : 'checkbox'} class=${single ? 'pm-radio' : 'pm-checkbox'} name=${single ? 'pm-dt-row' : nothing} tabindex="-1"
-          aria-label=${this.#t('selectRow')} .checked=${on} @click=${(e: MouseEvent) => { e.stopPropagation(); this.#onSelect(k, i, keys, e); }} /></td>`);
+          aria-label=${this.#t('selectRow')} .checked=${on} @click=${(e: MouseEvent) => { e.stopPropagation(); this.#onSelect(k, i, keys, e); }} /></label></td>`);
     }
     if (this.expandable) {
       const p = this.#pinAttrs('__expand');
@@ -1062,9 +1062,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const p = this.#pinAttrs(k);
       return k === '__select'
         ? html`<th class="pm-select-cell" scope="col" data-col="__select" data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} rowspan=${rowspan > 1 ? rowspan : nothing}>
-            ${this.selection === 'single' ? html`<span class="pm-visually-hidden">${this.#t('selectRow')}</span>` : html`<input type="checkbox" class="pm-checkbox" aria-label=${this.#t('selectAll')}
+            ${this.selection === 'single' ? html`<span class="pm-visually-hidden">${this.#t('selectRow')}</span>` : html`<label class="pm-dt-hit"><input type="checkbox" class="pm-checkbox" aria-label=${this.#t('selectAll')}
               .checked=${allOn} .indeterminate=${someOn} ?disabled=${!keys.length}
-              @change=${() => { const n = new Set(this.selected); for (const k2 of keys) allOn ? n.delete(k2) : n.add(k2); this.#setSelected(n); }} />`}</th>`
+              @change=${() => { const n = new Set(this.selected); for (const k2 of keys) allOn ? n.delete(k2) : n.add(k2); this.#setSelected(n); }} /></label>`}</th>`
         : html`<th class="pm-dt-expand-cell" scope="col" data-col="__expand" data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} rowspan=${rowspan > 1 ? rowspan : nothing}><span class="pm-visually-hidden">${this.#t('expand')}</span></th>`;
     };
 

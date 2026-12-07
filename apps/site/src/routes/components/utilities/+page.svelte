@@ -93,21 +93,21 @@ downloadCsv('orders', table.rows);  // orders.csv`;
 
 <div class="pm-container doc-shell">
   <ComponentNav current="utilities" />
-  <article class="prose" style="max-inline-size: 60rem">
-    <div class="pm-cluster"><span class="eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
+  <article class="prose" data-wide>
+    <div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
     <h1>Layout and utilities</h1>
-    <p class="lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
+    <p class="pm-lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
     <nav class="pm-cluster jump" aria-label="Utilities">
       {#each SECTIONS as s}<a class="pm-badge" data-variant="outline" data-size="md" href="#{s.id}">{s.title}</a>{/each}
     </nav>
     {#each SECTIONS as s, i}
-      {#if i === 0 || SECTIONS[i - 1]!.group !== s.group}<p class="eyebrow group">{s.group}</p>{/if}
+      {#if i === 0 || SECTIONS[i - 1]!.group !== s.group}<p class="pm-eyebrow group">{s.group}</p>{/if}
       <h2 id={s.id}>{s.title}</h2>
       <p class="pm-muted">{@html md(s.note)}</p>
       <div class="demo-box u-demo">{@html s.code}</div>
       <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} />
     {/each}
-    <p class="eyebrow group">Utility classes</p>
+    <p class="pm-eyebrow group">Utility classes</p>
     <h2 id="utility-classes">Utility classes (opt-in)</h2>
     <p class="pm-muted">One more stylesheet with {UTILITY_GROUPS.reduce((n, g) => n + classes(g).length, 0)} small classes for spacing, size, colour, corners, position and effects. It is not part of <code>@prismora/css</code>: import it when you want it. Every value is a theme token, so the classes follow your theme, dark mode and surface. They sit in the last cascade layer and win over component styles without <code>!important</code>.</p>
     <Code code={`import '@prismora/css';\nimport '@prismora/css/utilities.css';`} lang="js" label="Import" />
@@ -118,7 +118,7 @@ downloadCsv('orders', table.rows);  // orders.csv`;
       <p class="pm-muted">{@html md(g.note)}</p>
       <p class="u-classes">{#each classes(g) as c}<code>{c}</code> {/each}</p>
     {/each}
-    <p class="eyebrow group">JavaScript</p>
+    <p class="pm-eyebrow group">JavaScript</p>
     <h2 id="helpers">Helpers</h2>
     <p class="pm-muted">Small functions that every app ends up writing, tested and ready: {HELPERS.reduce((n, h) => n + h.names.length, 0)} of them, with no dependencies. Import from <code>@prismora/elements/utils</code>, or one file at a time (<code>@prismora/elements/utils/format</code>); a bundler keeps only what you call. They do nothing on a server, so they are safe in code that also renders there.</p>
     <Code code={HELPER_CODE} lang="js" label="Helpers" />

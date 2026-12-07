@@ -5,7 +5,8 @@
    */
   import type { Snippet } from 'svelte';
   import Segmented from './Segmented.svelte';
-  import PanelSheet from './PanelSheet.svelte';
+  import PanelSheet, { openSheet } from './PanelSheet.svelte';
+  import PreviewDialog, { plainPress } from './PreviewDialog.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { icon } from '@prismora/icons';
   import { maximize2, monitor, moon, palette, smartphone, sun, tablet } from '#lib/site-icons.ts';
@@ -15,13 +16,15 @@
   import { SURFACES } from '@prismora/theme';
   import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/tokens';
 
-  let { device = $bindable(), options = $bindable(), picked = $bindable(false), defaults, fullScreen, extras, actions, layoutOnNarrow = true }: {
+  let { device = $bindable(), options = $bindable(), picked = $bindable(false), defaults, fullScreen, title = 'Preview', extras, actions, layoutOnNarrow = true }: {
     device: Device; options: PreviewOptions;
     /** Whether a colour mode was chosen here; until then the preview follows the site's mode. */
     picked?: boolean;
     defaults: PreviewOptions;
     /** Address of the preview alone, with the current options. */
     fullScreen: string;
+    /** The preview's name, the full-screen dialog's heading. */
+    title?: string;
     /** More controls after the layout choice (the State control of a template). */
     extras?: Snippet;
     /** Buttons beside Appearance (a component page's Props). */
@@ -49,9 +52,17 @@
     { key: 'density', label: 'Density', opts: ['', ...Object.keys(DENSITY_PRESETS)] },
   ] as const;
   /** No surface picked means the one the site is in (Display settings), so a preview matches the page around it. */
-  const title = (v: string, key?: string) => (v ? v[0]!.toUpperCase() + v.slice(1) : key === 'surface' ? 'Same as the site' : 'Theme default');
+  const optionLabel = (v: string, key?: string) => (v ? v[0]!.toUpperCase() + v.slice(1) : key === 'surface' ? 'Same as the site' : 'Theme default');
   const changed = $derived(CONTROLS.filter((c) => options[c.key] !== defaults[c.key]).length);
   function reset() { picked = false; options = { ...defaults, mode: siteMode(), mobile: options.mobile, state: options.state }; }
+
+  let viewer = $state<PreviewDialog>();
+  /** Full screen opens over the page; Ctrl/Cmd or the middle button (and the dialog's own link) give a new tab. */
+  function full(e: MouseEvent) {
+    if (!plainPress(e)) return;
+    e.preventDefault();
+    viewer?.open({ src: fullScreen, title });
+  }
 </script>
 
 {#snippet appearance(withLayout = false)}
@@ -63,7 +74,7 @@
       <div class="pm-field">
         <label class="pm-label" for="tp-{c.key}">{c.label}</label>
         <select id="tp-{c.key}" class="pm-select" data-size="sm" value={options[c.key]} onchange={(e) => ((options as unknown as Record<string, string>)[c.key] = e.currentTarget.value)}>
-          {#each c.opts as o}<option value={o}>{title(o, c.key)}</option>{/each}
+          {#each c.opts as o}<option value={o}>{optionLabel(o, c.key)}</option>{/each}
         </select>
       </div>
     {/each}
@@ -74,28 +85,28 @@
 {#snippet layout()}
   <!-- Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. -->
   <div class="layout-mode" data-device={device} data-narrow={layoutOnNarrow ? '' : undefined}>
-    <Segmented name="mobile" label="Layout" bind:value={options.mobile} options={[
+    <Segmented name="mobile" label="Layout" full bind:value={options.mobile} options={[
       { value: 'native', label: 'Native app', title: 'Tab bar or rail, back button, bottom sheets, pinned actions and swipe gestures' },
       { value: 'web', label: 'Responsive web', title: 'Menu drawer or icon sidebar, breadcrumbs and centred dialogs' },
     ]} />
   </div>
 {/snippet}
 {#snippet mode(icons = false)}
-  <Segmented name="mode" label="Colour mode" bind:value={options.mode} onchange={() => (picked = true)} options={[
+  <Segmented name="mode" label="Colour mode" full={!icons} bind:value={options.mode} onchange={() => (picked = true)} options={[
     { value: 'light', label: 'Light', icon: icons ? icon(sun) : undefined }, { value: 'dark', label: 'Dark', icon: icons ? icon(moon) : undefined }]} />
 {/snippet}
 
 {#if chrome.sidebar}
-  <div class="toolbar-box"><div class="toolbar">
+  <div class="toolbar-box"><div class="pm-toolbar toolbar" data-plain role="toolbar" aria-label="Preview">
     <div class="devices"><Segmented name="device" label="Device" bind:value={device} options={DEVICES.map((d) => ({ value: d.value, label: d.label, icon: icon(DEVICE_ICONS[d.value]) }))} /></div>
     {@render extras?.()}
-    <span class="pm-spacer"></span>
+    <span class="pm-toolbar-spacer"></span>
     {@render mode(true)}
-    <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn">
+    <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn" aria-label={changed ? `Appearance, ${changed} changed` : 'Appearance'}>
       {@html icon(palette)}<span class="btn-label">Appearance</span>{#if changed}<span class="pm-badge" data-variant="solid" data-size="md">{changed}</span>{/if}
     </button>
     {@render actions?.()}
-    <a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" href={fullScreen} target="_blank" rel="noopener" title="Full screen">
+    <a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" href={fullScreen} onclick={full} aria-haspopup="dialog" title="Full screen" aria-label="Full screen">
       {@html icon(maximize2)}<span class="btn-label">Full screen</span>
     </a>
     <!-- With a Tablet or Phone preview, its layout (native app or responsive web) is chosen here too. -->
@@ -104,13 +115,13 @@
 {:else}
   <!-- A phone: one row of buttons. Layout, state, colour mode and appearance are one sheet that keeps the preview in
        sight above it; a component's props have their own. -->
-  <div class="toolbar narrow">
-    <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn">
+  <div class="pm-toolbar toolbar narrow" data-plain role="toolbar" aria-label="Preview">
+    <button type="button" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" onclick={() => openSheet('appearance')} aria-haspopup="dialog" id="appearance-btn">
       {@html icon(palette)}<span>Preview</span>{#if changed}<span class="pm-badge" data-variant="solid" data-size="md">{changed}</span>{/if}
     </button>
     {@render actions?.()}
-    <span class="pm-spacer"></span>
-    <a class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={fullScreen} target="_blank" rel="noopener" aria-label="Full screen">
+    <span class="pm-toolbar-spacer"></span>
+    <a class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={fullScreen} onclick={full} aria-haspopup="dialog" aria-label="Full screen">
       {@html icon(maximize2)}
     </a>
     <PanelSheet id="appearance" title="Preview" sheet peek>
@@ -123,37 +134,28 @@
     </PanelSheet>
   </div>
 {/if}
+<PreviewDialog bind:this={viewer} id="full-preview" {options} />
 
 <style>
-  .toolbar { display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-3); align-items: center; }
-  /* One row: the switches are icons and never shrink; as room runs out, Full screen and then the other buttons show
-     their icon only (the name stays for assistive technology and as a tooltip). */
+  .toolbar { gap: var(--pm-space-2); }
+  /* One row: the switches are icons and never shrink. */
   .toolbar-box { container-type: inline-size; }
-  .toolbar-box > .toolbar { flex-wrap: nowrap; }
-  .toolbar-box > .toolbar > :global(*) { flex: none; }
-  .toolbar-box > .toolbar > :global(.pm-spacer) { flex: 1; }
-  .toolbar-box :global(.pm-segmented) { flex-wrap: nowrap; }
-  @container (width < 38rem) { .toolbar .full :global(.btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .toolbar .full { min-inline-size: 2.25rem; justify-content: center; } }
+  /* As room runs out, Full screen and then the other buttons show their icon only (their aria-label names them). */
+  @container (width < 38rem) { .toolbar .full :global(.btn-label) { display: none; } .toolbar .full { min-inline-size: var(--pm-control-height-sm); justify-content: center; } }
   @container (width < 31rem) {
-    .toolbar :global(.btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .toolbar :global(.pm-button:has(.btn-label)) { min-inline-size: 2.25rem; justify-content: center; }
+    .toolbar :global(.btn-label) { display: none; }
+    .toolbar :global(.pm-button:has(.btn-label)) { min-inline-size: var(--pm-control-height-sm); justify-content: center; }
   }
-  .toolbar :global(.pm-button) { gap: .45em; }
-  /* A phone: the buttons are their icons (the name stays for assistive technology), so the row fits one line. */
+  /* A phone: the buttons are their icons, so the row fits one line. */
   @media (width < 40rem) {
-    .toolbar :global(.btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .toolbar :global(.pm-button:has(.btn-label)) { min-inline-size: 2.25rem; justify-content: center; }
+    .toolbar :global(.btn-label) { display: none; }
+    .toolbar :global(.pm-button:has(.btn-label)) { min-inline-size: var(--pm-control-height-sm); justify-content: center; }
   }
-  .appearance { inline-size: min(100vw - 2rem, 17rem); padding: var(--pm-space-4); }
-  .appearance :global(.layout-mode .pm-segmented) { inline-size: 100%; }
-  .appearance :global(.layout-mode .pm-segment) { flex: 1; }
-  .toolbar.narrow { flex-wrap: nowrap; }
+  .appearance { inline-size: min(100vw - 2 * var(--pm-space-4), 17rem); }
   /* In the sheet: each choice on its own line, as wide as the sheet. */
   .sheet-group { display: grid; gap: var(--pm-space-3); padding-block-end: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   .choice { display: grid; gap: var(--pm-space-1-5, .375rem); }
   .choice:empty { display: none; }
-  .sheet-group :global(.pm-segmented) { inline-size: 100%; }
-  .sheet-group :global(.pm-segmented > *) { flex: 1; }
   .layout-mode[data-device='desktop'] { display: none; }
   /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */
   @media (width < 52rem) {

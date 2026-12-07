@@ -12,7 +12,7 @@
 
 
 <h1>Typography &amp; fonts</h1>
-<p class="lead">A fluid type scale, self-hosted open-licence fonts, one-attribute font pairings, long-form prose styling and text utilities. All of it is tokens, so a theme or a single attribute changes it everywhere.</p>
+<p class="pm-lead">A fluid type scale, self-hosted open-licence fonts, one-attribute font pairings, long-form prose styling and text utilities. All of it is tokens, so a theme or a single attribute changes it everywhere.</p>
 
 <h2>Fonts</h2>
 <p><code>@prismora/fonts</code> ships 12 variable fonts under the SIL Open Font License, served from your own site (no third-party requests). Each file uses <code>unicode-range</code>, so a page downloads only the character subsets it shows. Without any font import, every pairing falls back to the device's system fonts.</p>
@@ -46,20 +46,20 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 <p>Nine steps from a modular ratio (<code>typography.scale</code>, default 1.2). Sizes are fluid: the larger steps shrink smoothly on small screens, so headings never overflow a phone. Everything is in <code>rem</code>, so the user's browser text size and the <em>Text size</em> display setting (<code>data-text-size="sm|lg|xl"</code>) scale type, spacing and controls together.</p>
 <div class="scale">
   {#each [...SIZES].reverse() as s}
-    <div class="row"><code>--pm-font-size-{s}</code><span style="font-size: var(--pm-font-size-{s}); line-height: 1.15">Aa Prismora</span></div>
+    <div class="row"><code>--pm-font-size-{s}</code><span class="size-sample" style:font-size="var(--pm-font-size-{s})">Aa Prismora</span></div>
   {/each}
 </div>
 
 <h2 id="prose">Prose</h2>
 <p>Put <code>class="pm-prose"</code> on Markdown or CMS output. It styles headings, paragraphs, lists, quotes, code, tables, figures and more with a readable line length, using the pairing's body font (serif for <em>editorial</em>). <code>data-size="sm|lg"</code> and <code>data-measure="narrow|wide|none"</code> adjust it.</p>
 <div class="pm-cluster controls">
-  <label>Font <select class="pm-select" data-size="sm" bind:value={font}>{#each pairings as [id, p]}<option value={id}>{p.label}</option>{/each}</select></label>
-  <label>Size <select class="pm-select" data-size="sm" bind:value={size}><option value="sm">sm</option><option value="md">md</option><option value="lg">lg</option></select></label>
-  <label>Measure <select class="pm-select" data-size="sm" bind:value={measure}><option>narrow</option><option>normal</option><option>wide</option></select></label>
+  <pm-select label="Font" size="sm" value={font} onpm-change={(e: CustomEvent<{ value: string }>) => (font = e.detail.value as typeof font)}>{#each pairings as [id, p]}<option value={id}>{p.label}</option>{/each}</pm-select>
+  <pm-select label="Size" size="sm" value={size} onpm-change={(e: CustomEvent<{ value: string }>) => (size = e.detail.value as typeof size)}><option value="sm">sm</option><option value="md">md</option><option value="lg">lg</option></pm-select>
+  <pm-select label="Measure" size="sm" value={measure} onpm-change={(e: CustomEvent<{ value: string }>) => (measure = e.detail.value as typeof measure)}><option>narrow</option><option>normal</option><option>wide</option></pm-select>
 </div>
 <article class="pm-prose sample" data-font={font} data-size={size === 'md' ? undefined : size} data-measure={measure === 'normal' ? undefined : measure}>
   <h2>Designing with one seed</h2>
-  <p class="lead">Every colour, surface and font in a Prismora theme flows from a handful of decisions.</p>
+  <p class="pm-lead">Every colour, surface and font in a Prismora theme flows from a handful of decisions.</p>
   <p>Good typography is mostly <strong>rhythm</strong>: consistent line height, a comfortable <a href="#prose">line length</a> and clear contrast between levels. Inline <code>code</code>, <kbd>Ctrl</kbd> + <kbd>K</kbd> and <mark>highlights</mark> keep their own voice.</p>
   <blockquote>Type is a beautiful group of letters, not a group of beautiful letters.</blockquote>
   <h3>What you get</h3>
@@ -85,6 +85,7 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 <p>Tokens: <code>--pm-font-*</code>, <code>--pm-font-size-*</code>, <code>--pm-font-weight-*</code>, <code>--pm-line-height-*</code>, <code>--pm-tracking-*</code>, <code>--pm-measure-*</code>. CSS-only projects can import just <code>@prismora/css/typography.css</code>.</p>
 
 <style>
+  .size-sample { line-height: var(--pm-line-height-tight); }
   .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
   .pair { --_pad: var(--pm-space-4); gap: var(--pm-space-2); margin: 0; }
   .pair p { margin: 0; }
@@ -93,6 +94,5 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
   .row { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; gap: var(--pm-space-3); overflow: hidden; }
   .row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (width < 40rem) { .row { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-  .controls label { display: grid; gap: 2px; font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
   .sample { padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg); }
 </style>

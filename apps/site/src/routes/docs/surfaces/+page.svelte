@@ -38,13 +38,13 @@
 
 
 <h1>Surfaces</h1>
-<p class="lead">A surface is a set of inherited UI tokens (<code>--pm-sf-*</code>). Components only read these tokens, so every component supports every surface automatically.</p>
+<p class="pm-lead">A surface is a set of inherited UI tokens (<code>--pm-sf-*</code>). Components only read these tokens, so every component supports every surface automatically.</p>
 
 {#each surfaces as [s, d]}
-  <h2 style="text-transform: capitalize">{s}</h2>
+  <h2 class="surface-name">{s}</h2>
   <p>{d}</p>
-  <div class="demo-box" data-surface={s === 'neumorphic' ? s : undefined} style={s === 'neumorphic' ? 'background: var(--pm-sf-page)' : ''}>
-    <div class="pm-card" data-surface={s} style="max-inline-size: 26rem">
+  <div class="demo-box" data-surface={s === 'neumorphic' ? s : undefined} style:background={s === 'neumorphic' ? 'var(--pm-sf-page)' : undefined}>
+    <div class="pm-card specimen" data-surface={s}>
       <div class="pm-card-title">Invite teammates</div>
       <div class="pm-field"><label for="inv-{s}">Email</label><input id="inv-{s}" class="pm-input" placeholder="name@company.com" /></div>
       <div class="pm-cluster">
@@ -72,7 +72,7 @@
     <button type="button" class="pm-button" data-variant="soft" data-size="sm" disabled={!declared.length} onclick={() => { values = {}; colors = {}; }}>Back to the theme's values</button>
   </div>
   <div class="play-stage" data-surface={surface} style={declared.join('; ')}>
-    <div class="pm-card" style="inline-size: min(100%, 24rem)">
+    <div class="pm-card specimen">
       <div class="pm-card-title">Invite teammates</div>
       <div class="pm-field"><label for="play-email">Email</label><input id="play-email" class="pm-input" placeholder="name@company.com" /></div>
       <div class="pm-cluster">
@@ -156,6 +156,9 @@ theme.tune({ '--pm-shadow-depth': null });                          // back to t
 <p>To create your own surface, define every token of the table under a selector such as <code>[data-surface="paper"]</code>. In TypeScript, <code>Record&lt;SurfaceToken, string&gt;</code> from <code>@prismora/theme</code> tells you when one is missing.</p>
 
 <style>
+  .surface-name { text-transform: capitalize; }
+  /* A card the width of a short form. */
+  .specimen { inline-size: min(100%, var(--pm-measure-narrow)); }
   .play { display: grid; grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); gap: var(--pm-space-5); margin-block: var(--pm-space-4); align-items: start; }
   .play-controls { display: grid; gap: var(--pm-space-4); }
   .play-stage { display: grid; gap: var(--pm-space-6); justify-items: center; align-content: center; min-block-size: 22rem; padding: var(--pm-space-8) var(--pm-space-5);

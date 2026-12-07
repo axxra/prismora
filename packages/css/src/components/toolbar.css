@@ -2,16 +2,22 @@
 @layer pm.components {
   :where(.pm-toolbar) {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--pm-space-1);
+    /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    /* The edge with more to scroll to fades out (where scroll-driven animations run). */
+    @supports (animation-timeline: scroll()) { animation: pm-toolbar-fade linear both; animation-timeline: scroll(self inline); &:dir(rtl) { animation-direction: reverse; } }
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 4px);
     background: var(--pm-sf-bg);
     box-shadow: var(--pm-sf-shadow);
+    & > :where(*) { flex: none; }
   }
-  :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; }
+  :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; overflow-x: visible; }
   :where(.pm-toolbar[data-plain]) { padding: 0; border: 0; background: none; box-shadow: none; }
-  :where(.pm-toolbar > .pm-toolbar-spacer) { flex: 1; }
+  :where(.pm-toolbar > .pm-toolbar-spacer) { flex: 1 1 0; }
+
+  @keyframes pm-toolbar-fade { 0% { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); } 2%, 98% { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); } 100% { mask-image: linear-gradient(to right, transparent, #000 2rem); } }
 }

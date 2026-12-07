@@ -57,10 +57,10 @@
 
 <div class="pm-container doc-shell">
   <ComponentNav current="typography" />
-  <article class="prose" style="max-inline-size: 60rem">
-    <div class="pm-cluster"><span class="eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
+  <article class="prose" data-wide>
+    <div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
     <h1>Typography</h1>
-    <p class="lead">Text styles as plain CSS classes: display and heading looks, lead, eyebrow and caption text, a fluid size scale, weights, wrapping and number utilities, and <code>pm-prose</code> for long-form content. Everything reads the theme's font tokens, so one <code>data-font</code> attribute restyles it all.</p>
+    <p class="pm-lead">Text styles as plain CSS classes: display and heading looks, lead, eyebrow and caption text, a fluid size scale, weights, wrapping and number utilities, and <code>pm-prose</code> for long-form content. Everything reads the theme's font tokens, so one <code>data-font</code> attribute restyles it all.</p>
 
     <section class="specimen" aria-label="Type specimen">
       <div class="demo-box spec-stage" data-font={font || undefined}>
@@ -131,7 +131,8 @@
   .spec-stage { display: grid; align-content: center; gap: var(--pm-space-3); min-block-size: 14rem; overflow: hidden; }
   .spec-text { margin: 0; overflow-wrap: anywhere; }
   .spec-controls { display: grid; gap: var(--pm-space-3); align-content: start; }
-  .spec-controls :global(.pm-segmented) { flex-wrap: wrap; }
+  /* Nine sizes: on a phone they go onto a second line rather than scroll out of sight. */
+  .spec-controls :global(pm-segmented)::part(base) { flex-wrap: wrap; overflow-x: visible; }
   /* A card of rows: Prismora's card, edge to edge, with a line between rows. */
   .rows { --_pad: 0; gap: 0; overflow: hidden; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--pm-space-4); align-items: center; padding: var(--pm-space-4) var(--pm-space-5); }

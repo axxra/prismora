@@ -7,57 +7,33 @@
 /* Page changes: the old page fades out quickly, then the new one rises into place; the header stays put. Both pages
    are never shown at full strength at once, so the text does not double up. */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-site-nav]::view-transition-old(root) { animation: 140ms cubic-bezier(.3, 0, 1, 1) both site-page-out; }
-  :root[data-site-nav]::view-transition-new(root) { animation: 260ms 80ms cubic-bezier(.2, 0, 0, 1) both site-page-in; }
+  :root[data-site-nav]::view-transition-old(root) { animation: var(--pm-duration-fast) var(--pm-ease-accelerate) both site-page-out; }
+  :root[data-site-nav]::view-transition-new(root) { animation: var(--pm-duration-moderate) var(--pm-duration-instant) var(--pm-ease-standard) both site-page-in; }
 }
 @keyframes site-page-out { to { opacity: 0; } }
-@keyframes site-page-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes site-page-in { from { opacity: 0; translate: 0 var(--pm-space-2-5); } }
 
 /* minmax(0, 1fr): one wide child must never widen the whole page on a phone. */
 /* The page's own box: the backdrop band (PrismField) lies across its top, under everything in it. */
 #main { position: relative; isolation: isolate; }
 body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); min-block-size: 100dvh; }
 
-.skip { position: absolute; inset-block-start: -100px; inset-inline-start: 1rem; z-index: 10; }
-.skip:focus { inset-block-start: 1rem; }
+/* The skip link is Prismora's visually hidden text until it has focus, then a button over the page's corner. */
+.skip:is(:focus, :active) { position: fixed; inset-block-start: var(--pm-space-4); inset-inline-start: var(--pm-space-4); z-index: var(--pm-z-toast); }
 
 .site-header { padding-inline: 0; view-transition-name: site-header; }
-.bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: 3.75rem; }
+.bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: var(--site-bar); }
 .bar > .menu-btn { margin-inline-start: calc(-1 * var(--pm-space-2)); }
-.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--pm-color-fg); text-decoration: none; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
 @media (width < 52rem) { .bar { gap: var(--pm-space-3); } }
 .site-controls { display: flex; gap: var(--pm-space-2); align-items: center; }
 /* Icon buttons of the chrome are Prismora buttons (class="pm-button icon-btn" data-icon): raised where the surface raises. */
 .icon-btn { position: relative; flex: none; }
-.icon-btn .dot { position: absolute; inset-block-start: .45rem; inset-inline-end: .45rem; inline-size: .45rem; block-size: .45rem; border-radius: 50%; background: var(--pm-color-accent-solid); }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-2); }
-.panel-head h2 { margin: 0; font-size: var(--pm-font-size-md); }
 
-/* Main nav: a row on wide screens; a native popover panel that slides in from the start edge on narrow ones. */
-.site-nav .panel-head, .site-nav .nav-version { display: none; }
+/* Main nav: a row in the bar on wide screens, the tab bar in native mode, Prismora's start drawer on the narrow web. */
 /* The brand with the version menu beside it. */
 .brand-group { display: flex; align-items: center; gap: var(--pm-space-3); }
-/* The frozen site of an earlier version says so above every page. */
-.old-version { background: var(--pm-color-warning-soft); color: var(--pm-color-warning-text, var(--pm-color-fg)); font-size: var(--pm-font-size-sm); }
-.old-version > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pm-space-1) var(--pm-space-4); padding-block: var(--pm-space-2); }
-.old-version p { margin: 0; }
-.old-version a { color: inherit; font-weight: var(--pm-font-weight-semibold); }
-@media (width >= 60rem) {
-  .menu-btn { display: none; }
-  .site-nav[popover] {
-    display: flex; gap: var(--pm-space-1); position: static; inset: auto; margin: 0; padding: 0; border: 0;
-    inline-size: auto; block-size: auto; overflow: visible; background: none; color: inherit;
-  }
-}
-@media (width < 60rem) {
-  /* The panel is Prismora's app sidebar opened as a drawer (class="pm-app-side", set while it is one). */
-  .site-nav[popover]:not(:popover-open) { display: none; }
-  .site-nav .panel-head { display: flex; }
-  .site-nav .nav-version { display: flex; justify-content: space-between; margin-block-start: auto; padding: .7rem .8rem; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); color: var(--pm-color-fg-muted); text-decoration: none; font-size: var(--pm-font-size-sm); }
-  /* The panel's list: Prismora's nav, a little larger for fingers. */
-  .site-nav .pm-nav-link:not([data-bar]) { min-block-size: 2.75rem; font-size: var(--pm-font-size-md); }
-  .wide-only { display: none; }
-}
+@media (width >= 60rem) { .menu-btn { display: none; } }
+@media (width < 60rem) { .wide-only { display: none; } }
 
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
    the fields scroll and Reset sits in its footer; on phones it is a bottom sheet (side="bottom", set in +layout). */
@@ -69,7 +45,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* One Reset for every choice: the drawer's footer button. */
 .settings pm-theme-settings::part(reset) { display: none; }
 /* The title on one line and what it covers under it: side by side, a long list squeezed the title into "Fine-/tune". */
-.settings .fine-title { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.settings .fine-title { flex: 1; min-inline-size: 0; display: grid; gap: var(--pm-space-0-5); }
 .settings .fine-title > span { white-space: nowrap; }
 .settings .fine-title > small { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); }
 .settings .fine[open] { display: grid; gap: var(--pm-space-4); }
@@ -100,9 +76,6 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* In its sheet (under 80rem): the list, with room for a finger. */
 .panel-sheet .doc-toc { display: grid; }
 .panel-sheet .doc-toc .pm-nav-link { min-block-size: 2.75rem; }
-.doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); max-inline-size: 48rem; margin-block-start: var(--pm-space-12); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-.doc-pager a { display: grid; gap: 2px; text-decoration: none; font-weight: var(--pm-font-weight-semibold); }
-.doc-pager .next { text-align: end; }
 .prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
   .doc-shell:has(.doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
@@ -112,28 +85,27 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* Beside the page (wide screens) it stays in view while the page scrolls. */
 /* The sidebars stay where they start (under the header, past the page's top padding), so the height they are given
    fits the window before the page scrolls as well as after. */
-:root { --site-side-top: calc(3.75rem + 1px + var(--pm-space-10)); }
-@media (width >= 52rem) { .doc-nav { position: sticky; inset-block-start: var(--site-side-top); align-self: start; display: grid; gap: 2px; } }
+:root {
+  /* The header's bar, and the header with its bottom line: what sticky and fixed parts of a page start under. */
+  --site-bar: calc(var(--pm-control-height-lg) + var(--pm-space-3));
+  --site-header: calc(var(--site-bar) + var(--pm-border-width, 1px));
+  --site-side-top: calc(var(--site-header) + var(--pm-space-10));
+  --site-reference: 60rem;
+}
+@media (width >= 52rem) { .doc-nav { position: sticky; inset-block-start: var(--site-side-top); align-self: start; display: grid; gap: var(--pm-space-0-5); } }
 /* Links and headings are Prismora's own nav (pm-nav-link, pm-nav-heading): the same sidebar as the app templates. */
 .doc-nav .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
-.doc-nav .pm-nav-group { display: grid; gap: 2px; margin-block-start: var(--pm-space-3); }
+.doc-nav .pm-nav-group { display: grid; gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-3); }
 .doc-nav h2 { margin: 0; }
 /* The menus' search fields (docs, components), and what the docs one says when nothing matches. */
 .doc-nav .doc-search { margin-block: var(--pm-space-1) var(--pm-space-2); }
 .doc-nav .chev-slot { display: inline-flex; flex: none; }
 .doc-nav .doc-none { margin: var(--pm-space-2) var(--pm-space-3); }
-/* Docs and component sidebars: one nav, shown inline on wide screens and as a slide-in panel on narrow ones.
-   On wide screens the head/body/foot wrappers vanish (display: contents); on narrow ones the head and foot stay put
-   while only the list scrolls. */
-.doc-close { display: none; }
-@media (width >= 52rem) { .doc-menu-btn { display: none; } }
-.doc-nav > :is(.sheet-head, .sheet-body) { display: contents; }
-.doc-nav > .sheet-foot { display: none; }
+/* Docs and component sidebars (SideMenu.svelte): beside the page on wide screens a side panel, a region of the
+   surface in use like the sidebar of <pm-app>; narrower, the nav inside Prismora's drawer. */
 @media (width >= 52rem) {
-  /* Beside the page it is a side panel: a region of the surface in use, like the sidebar of <pm-app>. */
-  .doc-nav[popover] {
-    display: grid; position: sticky; inset: auto; inset-block-start: var(--site-side-top); margin: 0; padding: var(--pm-space-3);
-    inline-size: auto; block-size: auto; color: inherit;
+  .doc-nav {
+    padding: var(--pm-space-3);
     /* Never taller than the window below the header (and above a tab bar, where one shows): a long list scrolls
        inside it, to its last item, at any scroll position of the page. */
     box-sizing: border-box; max-block-size: calc(100dvh - var(--site-side-top) - var(--pm-space-4) - var(--pm-bottom-inset, 0px));
@@ -142,36 +114,11 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     background: var(--pm-sf-image), var(--pm-sf-region-bg); box-shadow: var(--pm-sf-region-shadow);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop); backdrop-filter: var(--pm-sf-region-backdrop);
   }
-  .doc-nav > .sheet-body > .pm-nav-group:first-child { margin-block-start: 0; }
+  .doc-nav > .pm-nav-group:first-of-type { margin-block-start: 0; }
 }
 @media (width < 52rem) {
   .doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
-  /* The panel is Prismora's drawer (class="pm-app-side") or bottom sheet (data-sheet); inside it, the head and the
-     foot stay put while the list scrolls. */
-  /* Its layout holds while it closes too (the exit animation keeps it on screen after :popover-open stops matching). */
-  .doc-nav[popover] { flex-direction: column; gap: 0; padding-inline: 0; padding-block-end: 0; overflow: hidden; }
-  .doc-nav[popover]:popover-open { display: flex; }
-  /* `.doc-nav` sets a display of its own, which would keep a closed menu on the page (in view when motion is
-     reduced, off screen but reachable with Tab otherwise). */
-  .doc-nav[popover]:not(:popover-open) { display: none; }
-  .doc-nav > .sheet-head {
-    display: grid; gap: var(--pm-space-1); flex: none; padding: var(--pm-space-3) var(--pm-space-3) var(--pm-space-2);
-    padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-  }
-  .doc-nav > .sheet-head .panel-head strong { font-size: var(--pm-font-size-md); }
-  .doc-nav > .sheet-head :is(input) { margin-block-end: 0; }
-  .doc-nav > .sheet-body {
-    display: grid; align-content: start; gap: 2px; flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding: var(--pm-space-2) var(--pm-space-3) var(--pm-space-4); padding-inline-start: max(var(--pm-space-3), env(safe-area-inset-left)); scrollbar-width: thin;
-  }
-  .doc-nav > .sheet-body > h2:first-child { margin-block-start: var(--pm-space-2); }
-  .doc-nav > .sheet-foot {
-    display: flex; flex: none; gap: var(--pm-space-2); padding: var(--pm-space-3) var(--pm-space-3) calc(var(--pm-space-3) + env(safe-area-inset-bottom));
-    border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
-  }
-  .doc-nav > .sheet-foot > .pm-button { flex: 1; padding: 0 var(--pm-space-2); font-size: var(--pm-font-size-sm); }
-  .doc-nav .doc-close.panel-head { display: flex; }
-  .doc-nav .pm-nav-link { min-block-size: 2.75rem; font-size: var(--pm-font-size-md); }
+  .doc-nav { display: grid; gap: var(--pm-space-0-5); }
 }
 
 .prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
@@ -179,18 +126,11 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
 .prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
 .prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
-.prose .lead:not(.pm-prose *) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
-.prose :where(ul:not(.pm-prose *)) { padding-inline-start: 1.25rem; display: grid; gap: .35rem; }
-.table-scroll { overflow-x: auto; max-inline-size: 100%; }
-.table-scroll:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+.prose :where(ul:not(.pm-prose *)) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
+/* A page of reference (a component, the CSS classes): wider than an article, for its tables. */
+.prose[data-wide] { max-inline-size: var(--site-reference); }
 :not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
 
-/* Code is set into the page: a well of the surface in use (pressed in on neumorphic, a ring on outline). */
-pre.code {
-  margin: 0; padding: var(--pm-space-4); border-radius: var(--pm-radius-lg); overflow: auto;
-  background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg); font-size: .82rem; line-height: 1.6;
-  max-block-size: 32rem;
-}
 /* A component's demo: on its docs page and in its preview page. */
 .demo-content { justify-content: center; inline-size: 100%; }
 .demo-content > :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image) { inline-size: min(100%, 28rem); }
@@ -207,13 +147,7 @@ pre.code {
     var(--pm-sf-page);
 }
 .swatch { inline-size: 100%; aspect-ratio: 1.4; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) 50%, transparent); }
-.eyebrow { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .12em; color: var(--pm-color-accent-text); font-weight: 700; }
 
-/* Colour mode: light / dark / system. Prismora's segmented control (class="pm-segmented") on native radios. */
-.mode-seg { flex: none; overflow: visible; }
-.mode-opt { position: relative; min-inline-size: 2rem; padding-inline: var(--pm-space-2); font-size: 1rem; }
-.mode-opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.mode-opt:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
 
 /* Reference tables are Prismora's (class="pm-table"), top-aligned for multi-line cells; the names in them never
    break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. */
@@ -223,15 +157,6 @@ pre.code {
 
 /* ---------------- Site chrome follows the display settings ----------------
    Panels use the surface tokens (flat, outline, gradient, glass, neumorphic) and the corner style, like components. */
-@media (width < 52rem) { .doc-nav[popover] {
-  /* Keep the surface's tint, but never let a translucent surface drop below ~75% opacity behind text. Open or
-     closing alike, so the panel does not flash another fill as it slides away. */
-  background-color: color-mix(in oklab, var(--pm-sf-float-bg), var(--pm-sf-opaque) 75%);
-  background-image: var(--pm-sf-image);
-  -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
-  backdrop-filter: var(--pm-sf-float-backdrop);
-  border-color: var(--pm-sf-border);
-} }
 
 /* ---------------- Native-style phone layout (mobile on): tab bar + bottom sheets ---------------- */
 @media (width < 60rem) {
@@ -246,17 +171,12 @@ pre.code {
     & .site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-sf-opaque) 50%, var(--pm-sf-page)); }
     & .menu-btn { display: none; }
     /* The main nav is Prismora's tab bar (class="pm-nav" data-bar), always shown: its panel only places it. */
-    & .site-nav[popover] {
-      display: block; position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); translate: none; transition: none;
-      box-sizing: border-box; inline-size: 100%; block-size: auto; margin: 0; padding: 0; overflow: visible;
-      border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-    }
-    & .site-nav .panel-head, & .site-nav .nav-version { display: none; }
+    & .site-nav { position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
   }
 }
 
 /* Long inline code (attribute examples, JSON) wraps inside text instead of widening the page on phones. */
-:where(p, li, td, dd, .lead) > code { overflow-wrap: anywhere; }
+:where(p, li, td, dd, .pm-lead) > code { overflow-wrap: anywhere; }
 
 /* Phones: one-tap switch between the native-style and web layouts for the whole site (saved like Display settings). */
 .phone-only { display: none; }
@@ -264,10 +184,9 @@ pre.code {
 @media (width < 40rem) { .gh-link { display: none; } }
 @media (width < 52rem) {
   .phone-only { display: inline-flex; }
-  .phone-only .mode-opt { display: inline-flex; gap: .3rem; inline-size: auto; padding-inline: .5rem; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); }
 }
 /* The words beside the layout icons only where they fit next to the brand (both modes). */
-@media (width < 28rem) { .phone-only .seg-text { display: none; } .phone-only .mode-opt { padding-inline: 0; inline-size: 2rem; justify-content: center; } }
+@media (width < 28rem) { .phone-only .seg-text { display: none; } }
 /* Phones: the brand never shrinks under the buttons, and the bar never widens the page. The spacer's two gaps become
    one auto margin; buttons get a little smaller on small phones, and the smallest show the mark without the word. */
 @media (width < 52rem) {
@@ -277,20 +196,14 @@ pre.code {
 }
 @media (width < 25rem) {
   .bar { gap: var(--pm-space-2); }
+  /* The header's controls closer together, so all of them fit beside the brand at full height. */
+  .site-controls { gap: var(--pm-space-1); }
   .site-header :is(.icon-btn, .search-btn) { inline-size: 2.5rem; min-inline-size: 2.5rem; block-size: 2.5rem; }
 }
-@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .bar > .brand-group .brand > span { display: none; } }
-@media (width < 21rem) { .site-header .bar > .brand-group .brand > span { display: none; } }
+@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .bar > .brand-group .pm-brand-name { display: none; } }
+@media (width < 21rem) { .site-header .bar > .brand-group .pm-brand-name { display: none; } }
+/* The frozen site of an earlier version says so above every page (Prismora's banner). */
+.old-version { border-radius: 0; }
 /* Template previews render alone: no site grid. */
 body:has([data-pm-preview]) { display: block; }
 
-/* Gallery pictures (templates and components): a light and a dark screenshot, the one for the mode in use shown. */
-.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); box-shadow: var(--pm-sf-shadow); transition: border-color .2s, box-shadow .2s; }
-.shot img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
-.shot-dark { display: none !important; }
-:root[data-mode='dark'] .shot-dark { display: block !important; }
-:root[data-mode='dark'] .shot-light { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-mode]) .shot-dark { display: block !important; }
-  :root:not([data-mode]) .shot-light { display: none; }
-}

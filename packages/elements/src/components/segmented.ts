@@ -4,11 +4,15 @@ import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import segmentedCss from '../styles/segmented';
+import { NO_OVERFLOW, overflowOf, overflowRowCss, revealInRow, rowArrow, sameOverflow, stepRow, type Overflow } from '../overflow-row';
 
 export interface PmSegmentedEvents { 'pm-change': { value: string } }
 
 /**
  * Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.
+ *
+ * More options than fit scroll sideways: arrows with a mouse, a swipe on touch (the edges fade where it goes on), and
+ * the chosen option is brought to the middle of the row.
  * @tag pm-segmented
  * @slot - `pm-segment` elements.
  * @fires pm-change - Selection changed.
@@ -16,10 +20,14 @@ export interface PmSegmentedEvents { 'pm-change': { value: string } }
  */
 export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   static override componentName = 'segmented';
-  static override styles = [...PmFieldElement.styles, fieldCss, segmentedCss, css`:host { display: inline-flex; max-inline-size: 100%; } .pm-field { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, segmentedCss, overflowRowCss, css`:host { display: inline-flex; max-inline-size: 100%; min-inline-size: 0; }
+    .pm-seg-box { position: relative; display: inline-flex; max-inline-size: 100%; min-inline-size: 0; } :host([full]) .pm-seg-box { display: flex; flex: 1; } .pm-field { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); } :host([full]) { display: flex; } :host([full]) .pm-segmented { flex: 1; } :host([full]) .pm-segmented ::slotted(*) { flex: 1; } .pm-field { justify-items: start; } :host([full]) .pm-field { justify-items: stretch; flex: 1; }`];
   static override properties: PropertyDeclarations = { hint: {}, error: {}, required: { type: Boolean, reflect: true },
     value: { reflect: true }, name: { reflect: true }, label: {}, size: { reflect: true }, full: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
+    _over: { state: true },
   };
+  declare _over: Overflow;
+  #ro?: ResizeObserver;
   /** Value of the chosen segment (the first enabled one when unset). */
   declare value?: string;
   /** Form field name: the value is submitted under it. */
@@ -43,7 +51,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
   #default?: string;
-  constructor() { super(); this.full = false; this.disabled = false; this.required = false; }
+  constructor() { super(); this.full = false; this.disabled = false; this.required = false; this._over = NO_OVERFLOW; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -51,6 +59,13 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
   }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; }
+
+  #row() { return this.renderRoot?.querySelector<HTMLElement>('.pm-segmented') ?? null; }
+  #measure = () => { const next = overflowOf(this.#row()); if (!sameOverflow(next, this._over)) this._over = next; };
+  #revealed = false;
+  /** Bring the chosen option into the middle of the row. */
+  #reveal(smooth = true) { revealInRow(this.#row(), this.#segments().find((s) => s.value === this.value), smooth); }
 
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
@@ -59,15 +74,30 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   #segments() { return [...this.children].filter((e): e is PmSegment => e instanceof PmSegment); }
 
   override render() {
-    const group = html`<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.disabled ? 'true' : nothing}
+    const group = html`<div class="pm-seg-box">${rowArrow('left', this._over, () => this.#step('left'))}<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.disabled ? 'true' : nothing}
       aria-readonly=${this.readonly ? 'true' : nothing} aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-describedby=${this.field.describedBy ?? nothing}
-      data-size=${this.size ?? nothing} ?data-full=${this.full}><slot @slotchange=${this.#sync}></slot></div>`;
+      data-size=${this.size ?? nothing} ?data-full=${this.full} ?data-over-left=${this._over.left} ?data-over-right=${this._over.right}
+      @scroll=${this.#measure}><slot @slotchange=${this.#sync}></slot></div>${rowArrow('right', this._over, () => this.#step('right'))}</div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }
 
-  protected override updated() {
+  #step(side: 'left' | 'right') { const row = this.#row(); if (row) stepRow(row, side); }
+
+  protected override firstUpdated() {
+    const row = this.#row();
+    if (!row || typeof ResizeObserver === 'undefined') return;
+    // The row's own size and its options' (a label that loads late): measured again, and the choice shown once laid out.
+    this.#ro = new ResizeObserver(() => {
+      this.#measure();
+      if (!this.#revealed && row.clientWidth) { this.#revealed = true; this.#reveal(false); }
+    });
+    this.#ro.observe(row);
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>) {
     this.#sync();
     this.internals.setFormValue(this.value ?? null);
+    if (changed.has('value') && changed.get('value') !== undefined) this.#reveal();
   }
 
   #sync = () => {
@@ -75,6 +105,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     if (this.value === undefined && segs.length) this.value = segs.find((s) => !s.disabled)?.value;
     const focusable = segs.find((s) => s.value === this.value && !s.disabled) ?? segs.find((s) => !s.disabled);
     for (const s of segs) {
+      this.#ro?.observe(s);
       s.checked = s.value === this.value;
       s.groupDisabled = this.disabled;
       s.tabIndex = s === focusable && !this.disabled ? 0 : -1;

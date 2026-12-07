@@ -80,8 +80,8 @@
   :where(.pm-input-action) {
     display: inline-grid;
     place-items: center;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+    inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
+    block-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
     padding: 0;
     border: 0;
     border-radius: var(--pm-radius-sm);

@@ -5,7 +5,7 @@
 </script>
 
 <h1>Troubleshooting and FAQ</h1>
-<p class="lead">Fixes for the problems people hit most often, grouped by where they show up. Run <code>npx @prismora/cli doctor</code> first: it checks your packages, theme file, generated CSS and colour contrast.</p>
+<p class="pm-lead">Fixes for the problems people hit most often, grouped by where they show up. Run <code>npx @prismora/cli doctor</code> first: it checks your packages, theme file, generated CSS and colour contrast.</p>
 
 <nav aria-label="Sections" class="toc">
   <a href="#setup">Setup</a> · <a href="#ssr">SSR and hydration</a> · <a href="#frameworks">Frameworks</a> · <a href="#forms">Forms</a> ·

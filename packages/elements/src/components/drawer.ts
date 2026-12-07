@@ -8,6 +8,9 @@ import drawerCss from '../styles/drawer';
  * Side sheet / drawer (a modal dialog anchored to an edge). `side="bottom"` is a bottom sheet with a grab handle
  * that can be swiped down to close on touch screens.
  * @tag pm-drawer
+ * @cssprop --pm-drawer-max-size - Tallest a top or bottom drawer grows (default 85dvh); below that it is as tall as its content.
+ * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
+ * @cssprop --pm-dialog-backdrop-filter - Filter on the page behind it (default a small blur; `none` keeps it sharp).
  * @example <pm-drawer heading="Filters" side="end">…</pm-drawer>
  */
 export class PmDrawer extends PmDialog {

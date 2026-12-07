@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { label, class: cls = 'table-scroll', children }: { label: string; class?: string; children: Snippet } = $props();
+  let { label, class: cls = 'pm-table-scroll', children }: { label: string; class?: string; children: Snippet } = $props();
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollable region must be keyboard-reachable) -->

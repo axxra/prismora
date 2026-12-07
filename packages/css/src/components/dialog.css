@@ -17,6 +17,9 @@
     --_pad: calc(var(--pm-space-6) * var(--pm-density, 1));
     padding: var(--_pad);
     & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
+    /* The close button in the corner; in a sheet, level with the title under the grab handle. */
+    & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); }
+    &:where([data-sheet]) > :where(.pm-dialog-close) { inset-block-start: calc(var(--pm-sheet-top, 1.75rem) - var(--pm-space-1)); }
     & :where(h1, h2, .pm-dialog-title) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
     & > :where(footer, form[method="dialog"]:last-child) {
@@ -64,8 +67,8 @@
     transition-behavior: allow-discrete;
   }
   :is(.pm-dialog[open], .pm-drawer[open]):where(:not([data-closing]))::backdrop {
-    background: var(--pm-color-overlay);
-    backdrop-filter: blur(var(--pm-blur-sm));
+    background: var(--pm-dialog-backdrop, var(--pm-color-overlay));
+    backdrop-filter: var(--pm-dialog-backdrop-filter, blur(var(--pm-blur-sm)));
     @starting-style { background: transparent; backdrop-filter: blur(0); }
   }
 }

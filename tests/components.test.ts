@@ -2090,6 +2090,98 @@ describe('components', () => {
     expect(await value()).toContain('<h2>Title</h2>');
   });
 
+  test('segmented: a row too wide shows an arrow only on the side that has more; an arrow steps; a pick comes into view', async () => {
+    const seg = page.locator('#seg-over');
+    await seg.scrollIntoViewIfNeeded();
+    const state = () => seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented') as HTMLElement; const shown = (side: string) => { const a = el.shadowRoot!.querySelector(`.pm-row-arrow[data-side="${side}"]`) as HTMLElement; return !a.hidden && getComputedStyle(a).display !== 'none'; }; return { left: shown('left'), right: shown('right'), x: Math.round(r.scrollLeft) }; });
+    expect(await state()).toEqual({ left: false, right: true, x: 0 });
+    await seg.locator('.pm-row-arrow[data-side="right"]').click();
+    await page.waitForFunction(() => { const r = document.querySelector('#seg-over')!.shadowRoot!.querySelector('.pm-segmented') as HTMLElement; return r.scrollLeft > 0 && !r.getAnimations().length; });
+    await page.waitForTimeout(400);
+    expect((await state()).left).toBe(true);
+    await seg.locator('pm-segment[value="d"]').click();
+    await page.waitForTimeout(500);
+    expect(await seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect(); const s = el.querySelector('pm-segment[value="d"]')!.getBoundingClientRect(); return s.left >= r.left - 1 && s.right <= r.right + 1; })).toBe(true);
+    expect(await state()).toMatchObject({ right: false, left: true });
+  });
+
+  test('select, slider and number input: a pick fires pm-change with { value } (never the native event)', async () => {
+    const got = () => page.evaluate(() => (window as unknown as { changes: unknown[] }).changes);
+    await page.evaluate(() => {
+      const w = window as unknown as { changes: unknown[] }; w.changes = [];
+      for (const id of ['sel2', 'sl2', 'num']) document.getElementById(id)!.addEventListener('pm-change', (e) => w.changes.push([id, (e as CustomEvent).detail]));
+    });
+    await page.locator('#sel2 select').selectOption('y-pro');
+    await page.locator('#sl2 input').first().evaluate((el: HTMLInputElement) => { el.value = '4'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change')); });
+    await page.locator('#num input').evaluate((el: HTMLInputElement) => { el.value = '4'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change')); });
+    expect(await got()).toEqual([['sel2', { value: 'y-pro' }], ['sl2', { value: '4' }], ['num', { value: '4' }]]);
+    expect(await page.locator('#sel2').evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('y-pro');
+  });
+
+  test('block editor: a video gets its own menu (address, width, delete), a question can be cancelled, an "on" tool stays on under the pointer', async () => {
+    const be = page.locator('#be');
+    const open = (sel: string) => be.evaluate((el, sel) => el.querySelector(sel)!.matches(':popover-open'), sel);
+    await be.locator('.pm-be-doc > *').first().click();
+    await be.locator('.pm-be-tool[aria-label="Insert block"]').click();
+    await be.locator('.pm-be-menu li').filter({ hasText: 'Video' }).first().click();
+    expect(await open('.pm-be-ask')).toBe(true);
+    // Cancel leaves without inserting anything.
+    await be.locator('.pm-be-ask [data-cancel]').click();
+    expect(await open('.pm-be-ask')).toBe(false);
+    expect(await be.locator('figure[data-embed]').count()).toBe(0);
+    await be.locator('.pm-be-doc > *').first().click();
+    await be.locator('.pm-be-tool[aria-label="Insert block"]').click();
+    await be.locator('.pm-be-menu li').filter({ hasText: 'Video' }).first().click();
+    await be.locator('.pm-be-ask input').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await be.locator('.pm-be-ask button[type=submit]').click();
+    const video = be.locator('figure[data-embed]');
+    expect(await video.count()).toBe(1);
+    // The player does not swallow the pointer while its block is not chosen: hovering it shows its own handle.
+    const box = (await video.boundingBox())!;
+    await page.mouse.move(2, 2);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    expect(await be.locator('.pm-be-handle').getAttribute('aria-label')).toMatch(/^Video/);
+    await be.locator('.pm-be-handle').click();
+    const items = (await be.locator('.pm-be-menu li').allInnerTexts()).map((t) => t.trim().split('\n')[0]);
+    expect(items).toEqual(expect.arrayContaining(['Video address…', 'Full width', 'Duplicate', 'Delete']));
+    expect(items).not.toContain('Heading 1');
+    await be.locator('.pm-be-menu li').filter({ hasText: 'Delete' }).click();
+    expect(await video.count()).toBe(0);
+    // A pressed tool keeps its "on" fill under the pointer instead of the plain hover fill.
+    await be.locator('.pm-be-doc strong').first().click();
+    const bold = be.locator('.pm-be-toolbar .pm-be-tool[aria-label="Bold"]');
+    expect(await bold.getAttribute('aria-pressed')).toBe('true');
+    const italic = be.locator('.pm-be-toolbar .pm-be-tool[aria-label="Italic"]');
+    await italic.hover();
+    const plainHover = await italic.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await bold.hover();
+    expect(await bold.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(plainHover);
+  });
+
+  test('block editor: a toolbar menu closes on a press outside it or on its button again, and stays over the editor', async () => {
+    const be = page.locator('#be');
+    const menuOpen = () => be.evaluate((el) => el.querySelector('.pm-be-menu')!.matches(':popover-open'));
+    const plus = be.locator('.pm-be-tool[aria-label="Insert block"]');
+    await be.locator('.pm-be-doc > *').first().click();
+    await plus.click();
+    expect(await menuOpen()).toBe(true);
+    expect(await plus.getAttribute('aria-expanded')).toBe('true');
+    // Its end lines up with the button's end: the menu does not hang past the editor.
+    const [menuRight, shellRight] = await be.evaluate((el) => [el.querySelector('.pm-be-menu')!.getBoundingClientRect().right, el.querySelector('.pm-be')!.getBoundingClientRect().right]);
+    expect(menuRight).toBeLessThanOrEqual(shellRight + 1);
+    // A press in the text closes it (focus never left the editor, so this was missed before).
+    await be.locator('.pm-be-doc > *').first().click();
+    expect(await menuOpen()).toBe(false);
+    expect(await plus.getAttribute('aria-expanded')).toBe('false');
+    // Its own button toggles it.
+    await plus.click();
+    await plus.click();
+    expect(await menuOpen()).toBe(false);
+    // A press anywhere else on the page closes it too.
+    await plus.click();
+    await page.mouse.click(2, 2);
+    expect(await menuOpen()).toBe(false);
+  });
   test('editor: sanitises its value, formats with toolbar and shortcuts, links safely, submits HTML, required', async () => {
     const value = () => prop<string>('ed', 'value');
     // Script, event handler, javascript: link and target attribute are gone; text and the safe link stay.

@@ -119,18 +119,18 @@ export const CATALOG: CatalogEntry[] = [
   <pm-radio value="team">Team</pm-radio>
 </pm-radio-group>` },
   { tag: 'pm-checkbox-group', category: 'Forms', playground: ['variant', 'orientation', 'required', 'disabled', 'readonly'],
-    demo: `<pm-checkbox-group label="Notify me about" name="topics" value="mentions,billing" hint="Choose any that apply.">
+    demo: `<pm-checkbox-group label="Notify me about" name="topics" value="mentions,billing" hint="Choose any that apply." style="inline-size: min(100%, 22rem)">
   <pm-choice value="mentions">Mentions</pm-choice>
   <pm-choice value="replies">Replies to my posts</pm-choice>
   <pm-choice value="billing">Billing and invoices</pm-choice>
 </pm-checkbox-group>
-<pm-radio-group label="Plan" name="plan" value="team" variant="card">
+<pm-radio-group label="Plan" name="plan" value="team" variant="card" style="inline-size: min(100%, 22rem)">
   <pm-radio value="solo" description="1 seat, 3 projects">Solo</pm-radio>
   <pm-radio value="team" description="10 seats, unlimited projects">Team</pm-radio>
 </pm-radio-group>` },
   { tag: 'pm-choice', category: 'Forms', childOf: 'pm-checkbox-group', demo: `<pm-choice value="a">Option A</pm-choice>` },
   { tag: 'pm-form', category: 'Forms',
-    demo: `<pm-form>
+    demo: `<pm-form style="inline-size: min(100%, 24rem)">
   <form class="pm-stack">
     <pm-input label="Work email" name="email" type="email" required></pm-input>
     <pm-input label="Password" name="password" type="password" required minlength="8" hint="At least 8 characters."></pm-input>
@@ -143,14 +143,14 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-slider label="Volume" min="0" max="100" value="40" unit="%" show-value></pm-slider>
 <pm-slider label="T-shirt size" min="0" max="4" value="2" show-value marks='[{"value":0,"label":"XS"},{"value":1,"label":"S"},{"value":2,"label":"M"},{"value":3,"label":"L"},{"value":4,"label":"XL"}]'></pm-slider>` },
   { tag: 'pm-card', category: 'Display', playground: ['surface', 'radius', 'elevation', 'size', 'interactive'],
-    demo: `<pm-card heading="Alpine weekend" description="3 days in Chamonix, guide included." style="inline-size: min(100%, 16rem)">
+    demo: `<pm-card heading="Alpine weekend" description="3 days in Chamonix, guide included." style="inline-size: min(100%, 20rem)">
   <img slot="media" src="${IMG}" alt="Mountains at sunset">
   <p>Two nights in a mountain hut and a glacier walk.</p>
   <strong slot="footer" style="margin-inline-end: auto">€ 420</strong>
   <pm-button slot="footer" variant="ghost" tone="neutral" size="sm">Details</pm-button>
   <pm-button slot="footer" size="sm">Book</pm-button>
 </pm-card>
-<pm-card style="inline-size: min(100%, 16rem)">
+<pm-card style="inline-size: min(100%, 20rem)">
   <div slot="header" class="pm-cluster" style="flex-wrap: nowrap">
     <pm-avatar name="Ada Lovelace"></pm-avatar>
     <div class="pm-stack pm-grow" style="--pm-gap: 0"><strong>Ada Lovelace</strong><span class="pm-muted pm-text-sm">Design lead</span></div>
@@ -160,7 +160,7 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button slot="footer" variant="outline" tone="neutral" size="sm">Message</pm-button>
   <pm-button slot="footer" size="sm" icon-start="user-plus">Follow</pm-button>
 </pm-card>
-<pm-card interactive heading="Team plan" description="Everything in Pro, for up to 20 people." style="inline-size: min(100%, 16rem)">
+<pm-card interactive heading="Team plan" description="Everything in Pro, for up to 20 people." style="inline-size: min(100%, 20rem)">
   <p>Shared workspaces, SSO and priority support. <a href="/docs">Compare plans</a></p>
 </pm-card>` },
   { tag: 'pm-badge', category: 'Display', playground: ['variant', 'tone', 'size', 'dot'],
@@ -188,7 +188,7 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon'],
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
-<pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" tone="neutral">Details</pm-button></pm-banner>` },
+<pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
   { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
     demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
 <pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },
@@ -718,7 +718,7 @@ export default defineTheme({
 </pm-steps>` },
   { tag: 'pm-step', category: 'Navigation', childOf: 'pm-steps', demo: `<pm-step label="Shipping" description="Address and method"></pm-step>` },
   { tag: 'pm-nav', category: 'Navigation', playground: ['collapsed'],
-    demo: `<pm-nav label="Main" style="inline-size: 15rem">
+    demo: `<pm-nav label="Main" style="inline-size: min(100%, 20rem)">
   <pm-nav-group label="Workspace">
     <pm-nav-item href="#home" label="Home" icon="home"></pm-nav-item>
     <pm-nav-item href="#inbox" label="Inbox" icon="inbox" count="4" count-label="{count} unread"></pm-nav-item>

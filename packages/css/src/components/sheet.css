@@ -43,6 +43,12 @@
     padding-inline: var(--pm-space-2);
     & :where([role^="menuitem"], .pm-menu-item) { min-block-size: 3rem; font-size: var(--pm-font-size-md); }
   }
+  /* A list of choices as a sheet (a select, a filter): rows a thumb can hit, at reading size. */
+  :where(.pm-listbox-popup[data-sheet]) {
+    padding-inline: var(--pm-space-2);
+    & :where(.pm-option) { min-block-size: 3rem; font-size: var(--pm-font-size-md); }
+    & > :where(.pm-listbox-title) { display: block; padding: 0 var(--pm-space-3) var(--pm-space-2); font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); }
+  }
   :where([data-sheet][data-dragging]) { transition: none; user-select: none; }
   :where([data-sheet])::backdrop { background: var(--pm-color-overlay); }
   @media (forced-colors: active) { :where([data-sheet])::before { background: CanvasText; } }

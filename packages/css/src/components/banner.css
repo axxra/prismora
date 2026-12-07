@@ -19,5 +19,16 @@
     & :where(.pm-banner-icon, .pm-banner-body a, .pm-banner-close) { color: inherit; }
   }
   /* Phones: text starts at the edge so two lines read naturally, close stays reachable. */
-  @media (width < 40rem) { :where(.pm-banner) { justify-content: flex-start; text-align: start; } }
+  /* Phones: icon, text and close share the first row; the text starts at the edge and runs the full width, actions go under it. */
+  @media (width < 40rem) {
+    :where(.pm-banner) {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; text-align: start;
+      & :where(.pm-banner-icon) { grid-column: 1; grid-row: 1; }
+      & :where(.pm-banner-body) { grid-column: 2; grid-row: 1; text-wrap: pretty; }
+      & :where(.pm-banner-icon[hidden]) + :where(.pm-banner-body) { grid-column: 1 / 3; }
+      & :where(.pm-banner-actions) { grid-column: 2 / -1; justify-self: start; }
+      & :where(.pm-banner-icon[hidden]) ~ :where(.pm-banner-actions) { grid-column: 1 / -1; }
+      & :where(.pm-banner-close) { grid-column: 3; grid-row: 1; margin-inline-start: 0; }
+    }
+  }
 }

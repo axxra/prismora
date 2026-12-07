@@ -7,7 +7,7 @@
 </script>
 
 <h1>Versioning and stability</h1>
-<p class="lead">One version for every package, and a clear promise about what may change between versions.</p>
+<p class="pm-lead">One version for every package, and a clear promise about what may change between versions.</p>
 
 <h2 id="one-version">One version</h2>
 <p>

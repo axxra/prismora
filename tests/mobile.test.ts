@@ -96,6 +96,52 @@ describe('mobile on (<html mobile>)', () => {
     expect(r).toEqual({ sheet: true, w: 390 });
     await esc();
   });
+  test('select opens its choices as a titled bottom sheet (not the platform menu); a pick closes it; a swipe down closes it', async () => {
+    const sel = page.locator('#msel');
+    expect(await sel.evaluate((el) => el.shadowRoot!.querySelector('[data-control]')!.localName)).toBe('button');
+    await tap(sel.locator('[data-control]'));
+    await pause(350);
+    await docked('#msel', '.pm-listbox-popup');
+    const b = await box(inShadow('#msel', '.pm-listbox-popup'));
+    expect(b).toMatchObject({ sheet: true, left: 0, width: 390 });
+    expect(await sel.locator('.pm-listbox-title').innerText()).toBe('Country');
+    await tap(sel.locator('.pm-option', { hasText: 'Sweden' }));
+    await pause(400);
+    expect(await sel.evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('se');
+    expect(await page.evaluate(() => document.querySelector('#msel')!.shadowRoot!.querySelector('.pm-listbox-popup')!.matches(':popover-open'))).toBe(false);
+    await tap(sel.locator('[data-control]'));
+    await pause(350);
+    await docked('#msel', '.pm-listbox-popup');
+    await page.evaluate(async () => {
+      const d = document.querySelector('#msel')!.shadowRoot!.querySelector('.pm-listbox-popup') as HTMLElement;
+      const r = d.getBoundingClientRect(); const x = r.left + r.width / 2; let y = r.top + 12;
+      const ev = (t: string, yy: number) => d.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, clientX: x, clientY: yy, pointerId: 8, button: 0, pointerType: 'touch', isPrimary: true }));
+      ev('pointerdown', y);
+      for (let i = 0; i < 10; i++) { y += 30; ev('pointermove', y); await new Promise((res) => setTimeout(res, 16)); }
+      ev('pointerup', y);
+    });
+    await pause(600);
+    expect(await page.evaluate(() => document.querySelector('#msel')!.shadowRoot!.querySelector('.pm-listbox-popup')!.matches(':popover-open'))).toBe(false);
+    // mobile="false": the platform's own select.
+    expect(await page.locator('#msel-web').evaluate((el) => el.shadowRoot!.querySelector('[data-control]')!.localName)).toBe('select');
+  });
+  test('popover opens as a bottom sheet', async () => {
+    await tap(page.locator('#pop-btn'));
+    await pause(350);
+    const r = await page.evaluate(() => { const m = document.querySelector('#mpop')!; const b = m.getBoundingClientRect(); return { sheet: m.hasAttribute('data-sheet'), w: Math.round(b.width), bottom: Math.round(b.bottom) === innerHeight }; });
+    expect(r).toEqual({ sheet: true, w: 390, bottom: true });
+    await esc();
+  });
+  test('a segmented row too wide for the phone is swiped (edges fade, no arrows) and a pick comes to the middle', async () => {
+    const seg = page.locator('#mseg');
+    const state = () => seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented') as HTMLElement; return { over: r.scrollWidth > r.clientWidth, right: r.hasAttribute('data-over-right'), arrows: [...el.shadowRoot!.querySelectorAll('.pm-row-arrow')].filter((a) => getComputedStyle(a).display !== 'none').length, x: r.scrollLeft }; });
+    const s0 = await state();
+    expect(s0).toMatchObject({ over: true, right: true, arrows: 0 });
+    await page.evaluate(() => (document.querySelector('#mseg') as HTMLElement & { value: string }).value = 'd');
+    await pause(500);
+    expect((await state()).x).toBeGreaterThan(0);
+    expect(await seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect(); const s = el.querySelector('pm-segment[value="d"]')!.getBoundingClientRect(); return s.left >= r.left - 1 && s.right <= r.right + 1; })).toBe(true);
+  });
   test('nav becomes a bottom tab bar; parents open a sheet; toasts sit above it', async () => {
     const n = await page.evaluate(() => { const el = document.querySelector('#nav')!; const r = el.getBoundingClientRect(); return { bar: el.hasAttribute('data-bar'), bottom: Math.round(r.bottom), vh: innerHeight }; });
     expect(n.bar).toBe(true);

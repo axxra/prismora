@@ -133,7 +133,8 @@ describe('components', () => {
   test('hand-written sets of tags name elements that exist', () => {
     const sets: [file: string, names: string[]][] = [
       ['apps/site/src/lib/api.ts', ['TONED']],
-      ['tools/build-thumbs.ts', ['WIDE', 'WIDE_COLUMN', 'FIRST_ONLY', 'OPEN']],
+      ['apps/site/src/lib/gallery.ts', ['WIDE', 'WIDE_COLUMN', 'FIRST_ONLY']],
+      ['tools/build-thumbs.ts', ['OPEN']],
       ['tests/site-components.test.ts', ['OPENED_BY_TRIGGER']],
     ];
     for (const [file, names] of sets) {

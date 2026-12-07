@@ -1,5 +1,6 @@
 <script lang="ts">
   import ScrollRegion from '#lib/components/ScrollRegion.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
   import { resolveThemes, type ThemeConfig } from '@prismora/theme';
   import { toHex } from '@prismora/color';
   import type { AuditSummary } from './model';
@@ -34,27 +35,26 @@
     {/if}
   </div>
   <div class="pm-cluster">
-    <label class="pm-check-label pm-text-sm"><input type="radio" class="pm-radio" name="cr-show" checked={show === 'failed'} onchange={() => (show = 'failed')} /> Failures</label>
-    <label class="pm-check-label pm-text-sm"><input type="radio" class="pm-radio" name="cr-show" checked={show === 'all'} onchange={() => (show = 'all')} /> All pairs</label>
+    <Segmented name="cr-show" label="Contrast checks shown" bind:value={show} options={[{ value: 'failed', label: 'Failures' }, { value: 'all', label: 'All pairs' }]} />
     {#if show === 'all'}
-      <select class="pm-select" data-size="sm" aria-label="Theme and mode" style="inline-size: auto" value={groupIdx} onchange={(e) => (groupIdx = +e.currentTarget.value)}>
-        {#each report.groups as g, i}<option value={i}>{g.theme} · {g.mode}</option>{/each}
-      </select>
+      <pm-select class="group-pick" label="Theme and mode" hide-label size="sm" value={String(groupIdx)} onpm-change={(e: CustomEvent<{ value: string }>) => (groupIdx = +e.detail.value)}>
+        {#each report.groups as g, i (i)}<option value={String(i)}>{g.theme} · {g.mode}</option>{/each}
+      </pm-select>
     {/if}
   </div>
   {#if rows.length}
     <!-- Prismora's table frame: the header stays put while the rows scroll. -->
-    <div class="pm-table-wrap" style="--pm-table-max-height: 22rem">
+    <div class="pm-table-wrap checks">
       <ScrollRegion class="pm-table-scroll" label="Contrast checks">
       <table class="pm-table">
         <thead><tr><th>Sample</th><th>Foreground / background</th><th>Ratio</th><th>APCA</th><th>Result</th></tr></thead>
         <tbody>
-          {#each rows as r}
+          {#each rows as r, k (k)}
             <tr>
-              <td><span class="sample" style="color: {colorOf(r.theme, r.mode as 'light' | 'dark', r.fg)}; background: {colorOf(r.theme, r.mode as 'light' | 'dark', r.bg)}">{r.kind === 'ui' ? '▢' : 'Aa'}</span></td>
+              <td><span class="sample" style:color={colorOf(r.theme, r.mode as 'light' | 'dark', r.fg)} style:background={colorOf(r.theme, r.mode as 'light' | 'dark', r.bg)}>{r.kind === 'ui' ? '▢' : 'Aa'}</span></td>
               <td class="pm-text-xs"><code>{r.fg}</code> on <code>{r.bg}</code>{#if show === 'failed'}<br /><span class="pm-muted">{r.theme} · {r.mode}</span>{/if}</td>
-              <td style="font-variant-numeric: tabular-nums">{r.ratio.toFixed(2)}:1</td>
-              <td style="font-variant-numeric: tabular-nums">{Math.abs(r.apca).toFixed(0)}</td>
+              <td class="pm-tabular">{r.ratio.toFixed(2)}:1</td>
+              <td class="pm-tabular">{Math.abs(r.apca).toFixed(0)}</td>
               <td><span class="pm-badge" data-tone={r.ratio >= r.required ? 'success' : 'danger'}>{level(r.ratio, r.required)}</span></td>
             </tr>
           {/each}
@@ -69,5 +69,8 @@
 
 <style>
   .report { display: grid; gap: var(--pm-space-3); }
-  .sample { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 1.6rem; border-radius: var(--pm-radius-xs); font-weight: 700; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  .group-pick { inline-size: auto; }
+  /* About ten rows, then the rows scroll under the header. */
+  .checks { --pm-table-max-height: calc(var(--pm-space-24) * 3.5); }
+  .sample { display: inline-grid; place-items: center; inline-size: var(--pm-space-10); block-size: var(--pm-control-height-sm); border-radius: var(--pm-radius-xs); font-weight: var(--pm-font-weight-bold); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 </style>

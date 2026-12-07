@@ -1,5 +1,5 @@
 <h1>Browser support</h1>
-<p class="lead">Prismora is built on what current browsers do themselves, and says exactly which versions that means.</p>
+<p class="pm-lead">Prismora is built on what current browsers do themselves, and says exactly which versions that means.</p>
 
 <h2 id="versions">Supported versions</h2>
 <table class="pm-table">

@@ -21,12 +21,16 @@
     align-items: center;
     gap: 2px;
     padding: var(--pm-space-1);
-    border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove);
+    box-shadow: 0 1px 0 var(--pm-sf-groove-lit);
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
-    flex-wrap: wrap;
+    /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    /* The edge with more to scroll to fades out (where scroll-driven animations run). */
+    @supports (animation-timeline: scroll()) { animation: pm-be-fade linear both; animation-timeline: scroll(self inline); &:dir(rtl) { animation-direction: reverse; } }
     &:where([hidden]) { display: none; }
   }
   :where(.pm-be-tool) {
@@ -47,8 +51,12 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     & :where(svg) { inline-size: 1.05rem; block-size: 1.05rem; flex: none; }
-    @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &:where([aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
+    @media (hover: hover) {
+      &:hover:not(:disabled, [aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+      /* A tool that is on stays on under the pointer, a shade deeper. */
+      &:where([aria-pressed="true"], [aria-expanded="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--pm-color-accent-soft), var(--pm-color-accent-solid) 12%); }
+    }
+    &:where([aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-line-press); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
     @media (pointer: coarse) { min-inline-size: 2.5rem; min-block-size: 2.5rem; }
@@ -59,7 +67,7 @@
     font-weight: var(--pm-font-weight-medium);
     & :where(svg) { color: var(--pm-color-fg-muted); }
   }
-  :where(.pm-be-sep) { flex: none; inline-size: 1px; align-self: stretch; margin: var(--pm-space-1); background: var(--pm-sf-border); }
+  :where(.pm-be-sep) { flex: none; inline-size: 1px; align-self: stretch; margin: var(--pm-space-1); background: var(--pm-sf-groove); box-shadow: 1px 0 0 var(--pm-sf-groove-lit); }
 
   /* The document. The inline gutter holds the drag handle. */
   :where(.pm-be-doc) {
@@ -74,6 +82,8 @@
     overflow-wrap: anywhere;
     caret-color: var(--pm-color-accent-solid);
     @media (max-width: 40rem) { padding-inline: var(--pm-space-3) var(--pm-space-3); padding-inline-start: calc(var(--pm-space-3) + 1.75rem); }
+    /* Room for the larger handle a finger gets (see .pm-be-handle), with its gap. */
+    @media (max-width: 40rem) and (pointer: coarse) { padding-inline-start: calc(var(--pm-space-2) + 2.5rem + 6px); }
     &:where([data-empty]) > :where(p:first-child)::before { content: attr(data-placeholder); color: var(--pm-color-fg-muted); pointer-events: none; float: inline-start; block-size: 0; }
     & > :where(*) { margin: 0 0 var(--pm-space-3); }
     & > :where(:last-child) { margin-block-end: 0; }
@@ -127,7 +137,7 @@
     }
     & :where(mark) { padding: 0 0.1em; border-radius: 2px; background: var(--pm-color-warning-soft); color: inherit; box-shadow: inset 0 -0.15em var(--pm-color-warning-border); }
     & :where(a) { color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 0.2em; }
-    & :where(hr) { block-size: 0; margin-block: var(--pm-space-6); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); cursor: default; }
+    & :where(hr) { block-size: 0; margin-block: var(--pm-space-6); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); cursor: default; }
     & :where(figure) {
       display: grid;
       justify-items: center;
@@ -135,6 +145,8 @@
       cursor: default;
       & :where(img) { display: block; max-inline-size: 100%; block-size: auto; border-radius: var(--pm-radius-md); }
       & :where(iframe) { inline-size: 100%; aspect-ratio: 16 / 9; block-size: auto; border: 0; border-radius: var(--pm-radius-md); background: var(--pm-sf-neutral); }
+      /* While editing, a press on a video chooses its block (handle, menu, Delete); once chosen, the player takes presses. */
+      &:where(:not([data-selected])) :where(iframe) { pointer-events: none; }
       & :where(figcaption) { min-inline-size: 10rem; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; outline: none; cursor: text; }
       & :where(figcaption:empty)::before { content: attr(data-placeholder); color: var(--pm-color-fg-muted); opacity: 0.7; }
       &:where([data-width="wide"]) { margin-inline: calc(var(--pm-space-6) * -0.75); }
@@ -199,6 +211,8 @@
     &:active { cursor: grabbing; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &:where([hidden]) { display: none; }
+    /* A finger needs a larger target than a pointer: the size of the toolbar's buttons on touch. */
+    @media (pointer: coarse) { inline-size: 2.5rem; block-size: 2.5rem; & :where(svg) { inline-size: 1.25rem; block-size: 1.25rem; } }
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
   :where(.pm-be-drop) {
@@ -216,7 +230,8 @@
     display: flex;
     justify-content: flex-end;
     padding: var(--pm-space-1-5, 0.375rem) var(--pm-space-3);
-    border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-groove);
+    box-shadow: inset 0 1px 0 var(--pm-sf-groove-lit);
     color: var(--pm-color-fg-muted);
     font-size: var(--pm-font-size-xs);
     font-variant-numeric: tabular-nums;
@@ -262,7 +277,7 @@
     &:where(:not(:popover-open)) { display: none; }
   }
   :where(.pm-be-ask-form) { display: grid; gap: var(--pm-space-2); }
-  :where(.pm-be-ask-row) { display: flex; gap: var(--pm-space-2); & > :where(.pm-input) { flex: 1; min-inline-size: 0; } }
+  :where(.pm-be-ask-row) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); & > :where(.pm-input) { flex: 1 1 14rem; min-inline-size: 0; } }
 
   /* Read-only and disabled: the content as it will be shown. */
   :where(.pm-be[data-locked]) :where(.pm-be-doc) { padding-inline-start: var(--pm-space-6); }
@@ -270,4 +285,8 @@
     :where(.pm-be-tool[aria-pressed="true"]) { outline: 2px solid Highlight; }
     :where(.pm-be-drop) { background: Highlight; }
   }
+
+  /* Nothing in it can be used (disabled, read-only): it wraps instead of scrolling, so no content sits out of keyboard reach. */
+  :where(.pm-be-toolbar:not(:has(button:enabled))) { flex-wrap: wrap; overflow-x: visible; animation: none; }
+  @keyframes pm-be-fade { 0% { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); } 2%, 98% { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); } 100% { mask-image: linear-gradient(to right, transparent, #000 2rem); } }
 }

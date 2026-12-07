@@ -12513,7 +12513,7 @@
       "tag": "pm-popover",
       "className": "PmPopover",
       "module": "@prismora/elements/popover",
-      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.",
+      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).",
       "formAssociated": false,
       "attributes": [
         {
@@ -14421,7 +14421,7 @@
       "tag": "pm-segmented",
       "className": "PmSegmented",
       "module": "@prismora/elements/segmented",
-      "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.",
+      "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.\n\nMore options than fit scroll sideways: arrows with a mouse, a swipe on touch (the edges fade where it goes on), and\nthe chosen option is brought to the middle of the row.",
       "formAssociated": true,
       "attributes": [
         {
@@ -14606,7 +14606,7 @@
       "tag": "pm-select",
       "className": "PmSelect",
       "module": "@prismora/elements/select",
-      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
+      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
       "formAssociated": true,
       "attributes": [
         {
@@ -17822,7 +17822,7 @@
       "tag": "pm-theme-switch",
       "className": "PmThemeSwitch",
       "module": "@prismora/elements/theme-switch",
-      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices.",
+      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
       "formAssociated": false,
       "attributes": [
         {
@@ -17856,6 +17856,12 @@
           "property": "showLabels",
           "type": "boolean",
           "description": "Show the words next to the icons."
+        },
+        {
+          "name": "modes",
+          "property": "modes",
+          "type": "string",
+          "description": "The choices shown, space-separated: any of light, dark and system (default all three)."
         },
         {
           "name": "tone",

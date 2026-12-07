@@ -3,7 +3,7 @@
 </script>
 
 <h1>Contributing</h1>
-<p class="lead">Prismora is open source under the MIT licence. Bug reports, ideas and pull requests are welcome.</p>
+<p class="pm-lead">Prismora is open source under the MIT licence. Bug reports, ideas and pull requests are welcome.</p>
 
 <h2 id="where">Where things go</h2>
 <table class="pm-table">

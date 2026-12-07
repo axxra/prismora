@@ -8,7 +8,7 @@
 
 
 <h1>AI, MCP &amp; CLI</h1>
-<p class="lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>
+<p class="pm-lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>
 
 <h2>Machine-readable sources</h2>
 <table class="pm-table">

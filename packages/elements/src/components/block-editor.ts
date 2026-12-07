@@ -316,7 +316,7 @@ export class PmBlockEditor extends SafeHTMLElement {
     this.#shell.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.#pointerIn = true; });
     this.#shell.addEventListener('pointerleave', () => { this.#pointerIn = false; if (!this.#dragging) this.#showHandle(this.#blockAtCaret()); });
     this.#handle.addEventListener('pointerdown', this.#onHandleDown);
-    this.#handle.addEventListener('click', () => { if (!this.#moved) this.#openBlockMenu(); });
+    this.#handle.addEventListener('click', () => { if (!this.#moved) this.#toggleMenu(this.#handle, () => this.#openBlockMenu()); });
     this.#handle.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); this.#openBlockMenu(); } });
     // Toolbars keep the text selection while pressed with a pointer.
     for (const bar of [this.#bar, this.#bubble]) {
@@ -325,7 +325,14 @@ export class PmBlockEditor extends SafeHTMLElement {
       bar.addEventListener('keydown', this.#onBarKey);
     }
     this.#menu.addEventListener('pointerdown', (e) => e.preventDefault());
-    this.#file.addEventListener('change', () => { const files = [...(this.#file.files ?? [])]; this.#file.value = ''; void this.#insertImages(files, this.#saved ? this.#blockOf(this.#saved.f) : null); });
+    this.#file.addEventListener('change', () => {
+      const files = [...(this.#file.files ?? [])]; this.#file.value = '';
+      const replacing = this.#replacing; this.#replacing = null;
+      if (replacing) { void this.#replaceImage(replacing, files.find((f) => f.type.startsWith('image/'))); return; }
+      void this.#insertImages(files, this.#saved ? this.#blockOf(this.#saved.f) : null);
+    });
+    // The picker closed without a file: nothing is being replaced any more.
+    this.#file.addEventListener('cancel', () => { this.#replacing = null; });
     this.addEventListener('invalid', () => { this.#touched = true; this.#validate(); });
     // A click outside closes the menus.
     this.addEventListener('focusout', () => queueMicrotask(() => { if (!this.contains(document.activeElement)) { this.#closeMenu(); hidePopup(this.#bubble); } }));
@@ -897,6 +904,18 @@ export class PmBlockEditor extends SafeHTMLElement {
     f.appendChild(img);
     return f;
   }
+  /** The picture "Upload another picture" swaps, while the file picker is open. */
+  #replacing: HTMLImageElement | null = null;
+  async #replaceImage(img: HTMLImageElement, file: File | undefined) {
+    if (!file) return;
+    try {
+      const src = await this.upload(file);
+      this.#change(() => { img.src = src; });
+      this.#announce('Picture replaced');
+    } catch (error) {
+      this.dispatchEvent(new CustomEvent('pm-upload-error', { detail: { file, error }, bubbles: true, composed: true }));
+    }
+  }
   async #insertImages(files: File[], near: HTMLElement | null) {
     const pics = files.filter((f) => f.type.startsWith('image/'));
     let at = near;
@@ -981,8 +1000,10 @@ export class PmBlockEditor extends SafeHTMLElement {
     const line = parseFloat(getComputedStyle(block).lineHeight) || 24;
     const rtl = getComputedStyle(this.#doc).direction === 'rtl';
     this.#handle.hidden = false;
-    this.#handle.style.top = `${Math.round(r.top - shell.top + Math.min(line, r.height) / 2 - 12)}px`;
-    this.#handle.style.insetInlineStart = `${Math.round((rtl ? shell.right - r.right : r.left - shell.left) - 30)}px`;
+    // Centred on the first line, just before the block: its size is the stylesheet's (larger for a finger).
+    const size = this.#handle.offsetWidth || 24;
+    this.#handle.style.top = `${Math.round(r.top - shell.top + Math.min(line, r.height) / 2 - this.#handle.offsetHeight / 2)}px`;
+    this.#handle.style.insetInlineStart = `${Math.round((rtl ? shell.right - r.right : r.left - shell.left) - size - 6)}px`;
     this.#handle.setAttribute('aria-label', `${KIND[this.#kindOf(block)]?.label ?? 'Block'}: drag to move, or press for options`);
   }
 
@@ -1045,7 +1066,8 @@ export class PmBlockEditor extends SafeHTMLElement {
     if (kind === 'image' || kind === 'embed') {
       const w = block.getAttribute('data-width') ?? 'normal';
       for (const x of WIDTHS) items.push({ id: `width:${x}`, label: x === 'normal' ? 'Text width' : x === 'wide' ? 'Wide' : 'Full width', group: 'Width', checked: w === x });
-      if (kind === 'image') items.push({ id: 'alt', label: 'Alternative text…', group: 'Picture' });
+      if (kind === 'image') items.push({ id: 'replace-upload', label: 'Upload another picture', icon: 'image', group: 'Picture' }, { id: 'replace-url', label: 'Picture address…', icon: 'link', group: 'Picture' }, { id: 'alt', label: 'Alternative text…', group: 'Picture' });
+      else items.push({ id: 'video-url', label: 'Video address…', icon: 'link', group: 'Video' });
     }
     if (kind === 'code') items.push({ id: 'lang', label: `Language${block.getAttribute('data-lang') ? `: ${block.getAttribute('data-lang')}` : '…'}`, icon: 'squareCode', group: 'Code' });
     if (kind === 'table') {
@@ -1056,7 +1078,7 @@ export class PmBlockEditor extends SafeHTMLElement {
     items.push({ id: 'up', label: 'Move up', icon: 'arrowUp', hint: 'Alt+Shift+↑', group: 'Block' }, { id: 'down', label: 'Move down', icon: 'arrowDown', hint: 'Alt+Shift+↓', group: 'Block' },
       { id: 'copy', label: 'Duplicate', icon: 'copy', group: 'Block' }, { id: 'delete', label: 'Delete', icon: 'trash2', group: 'Block', danger: true });
     this.#handle.setAttribute('aria-expanded', 'true');
-    this.#openMenu(items, this.#handle.getBoundingClientRect(), (id) => this.#blockAction(block, id), 'Block options', () => { this.#handle.setAttribute('aria-expanded', 'false'); });
+    this.#openMenu(items, this.#handle.getBoundingClientRect(), (id) => this.#blockAction(block, id), 'Block options', undefined, this.#handle);
   }
 
   #blockAction(block: HTMLElement, id: string) {
@@ -1068,6 +1090,17 @@ export class PmBlockEditor extends SafeHTMLElement {
     if (what === 'up' || what === 'down') { this.#moveBlock(block, what === 'up' ? -1 : 1); return; }
     if (what === 'copy') { this.#change(() => block.after(block.cloneNode(true))); return; }
     if (what === 'delete') { this.#change(() => { const next = (block.nextElementSibling ?? block.previousElementSibling) as HTMLElement | null; block.remove(); if (next) this.#caretToEnd(next); }); this.#announce('Block deleted'); return; }
+    if (what === 'replace-upload') { this.#replacing = block.querySelector('img'); this.#file.click(); return; }
+    if (what === 'replace-url') {
+      const img = block.querySelector('img')!;
+      this.#askFor({ label: 'Picture address', placeholder: 'https://…/picture.jpg', value: img.getAttribute('src') ?? '', anchor: block.getBoundingClientRect(), check: (v) => (/^(https?:|\/(?!\/))/i.test(v) ? '' : 'Use an https:// address.') }, (src) => { if (src) this.#change(() => { img.src = src; }); });
+      return;
+    }
+    if (what === 'video-url') {
+      const frame = block.querySelector('iframe')!;
+      this.#askFor({ label: 'Video address (YouTube or Vimeo)', placeholder: 'https://www.youtube.com/watch?v=…', value: frame.getAttribute('src') ?? '', anchor: block.getBoundingClientRect(), check: (v) => (embedUrl(v) ? '' : 'Use a YouTube or Vimeo address.') }, (url) => { const src = embedUrl(url); if (src) this.#change(() => { frame.src = src; }); });
+      return;
+    }
     if (what === 'alt') {
       const img = block.querySelector('img')!;
       this.#askFor({ label: 'Alternative text (what the picture shows)', placeholder: 'A red bicycle against a white wall', value: img.alt, anchor: block.getBoundingClientRect() }, (v) => this.#change(() => { img.alt = v; }));
@@ -1095,8 +1128,10 @@ export class PmBlockEditor extends SafeHTMLElement {
 
   /* ------------------------------------------------------------ Menus ------------------------------------------------------------ */
 
-  #openMenu(items: MenuItem[], at: DOMRect, pick: (id: string) => void, label: string, closed?: () => void) {
+  #openMenu(items: MenuItem[], at: DOMRect, pick: (id: string) => void, label: string, closed?: () => void, opener?: HTMLElement) {
     this.#closeMenu();
+    this.#menuOpener = opener ?? null;
+    opener?.setAttribute('aria-expanded', 'true');
     this.#menuItems = items;
     this.#menuActive = Math.max(0, items.findIndex((i) => i.checked));
     this.#menuPick = pick;
@@ -1105,12 +1140,36 @@ export class PmBlockEditor extends SafeHTMLElement {
     this.#renderMenu();
     this.#caret.style.cssText = `position:fixed;left:${at.left}px;top:${at.top}px;width:${Math.max(1, at.width)}px;height:${Math.max(1, at.height)}px`;
     showPopup(this.#menu);
-    this.#menuDetach = attachBelow(this.#menu, this.#caret, { matchWidth: false, gap: 6 });
+    // A menu from the end half of the editor lines up with its button's end edge, so it stays over the editor.
+    this.#menuDetach = attachBelow(this.#menu, this.#caret, { matchWidth: false, gap: 6, align: this.#alignFor(at), within: this.#shell });
+    // A press anywhere but the menu and its own button closes it (its button toggles it).
+    document.addEventListener('pointerdown', this.#onOutside, true);
+  }
+  #menuOpener: HTMLElement | null = null;
+  /** Which edge a popup lines up with: its anchor's end edge when the anchor is in the end half of the editor. */
+  #alignFor(at: DOMRect): 'start' | 'end' {
+    const shell = this.#shell.getBoundingClientRect();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    return (at.left + at.width / 2 > shell.left + shell.width / 2) !== rtl ? 'end' : 'start';
+  }
+  #onOutside = (e: PointerEvent) => {
+    const path = e.composedPath();
+    if (path.includes(this.#menu) || (this.#menuOpener && path.includes(this.#menuOpener))) return;
+    // The slash menu follows the caret: typing and clicking in the same block keep it.
+    if (this.#slash && path.includes(this.#slash.block)) return;
+    this.#closeMenu();
+  };
+  /** Opens a toolbar or handle menu, or closes it when that button's menu is the one open. */
+  #toggleMenu(opener: HTMLElement, open: () => void) {
+    if (this.#menu.matches(':popover-open') && this.#menuOpener === opener) { this.#closeMenu(); return; }
+    open();
   }
   #menuClosed: (() => void) | null = null;
   #closeMenu() {
     if (!this.#menu.matches(':popover-open') && !this.#menuPick) return;
     this.#menuDetach?.(); this.#menuDetach = undefined;
+    document.removeEventListener('pointerdown', this.#onOutside, true);
+    this.#menuOpener?.setAttribute('aria-expanded', 'false'); this.#menuOpener = null;
     hidePopup(this.#menu);
     this.#menuPick = null;
     this.#slash = null;
@@ -1165,7 +1224,7 @@ export class PmBlockEditor extends SafeHTMLElement {
     }
     this.#closeMenu();
     pick(item.id);
-    if (!slash && !['upload', 'url', 'alt', 'lang'].includes(item.id) && !item.id.startsWith('kind:') && !item.id.startsWith('align:')) this.#handle.focus({ preventScroll: true });
+    if (!slash && !['upload', 'url', 'alt', 'lang', 'replace-url', 'replace-upload', 'video-url'].includes(item.id) && !item.id.startsWith('kind:') && !item.id.startsWith('align:')) this.#handle.focus({ preventScroll: true });
   }
   /** Keys while a menu is open. True when the key was the menu's. */
   #menuKey(e: KeyboardEvent): boolean {
@@ -1221,7 +1280,7 @@ export class PmBlockEditor extends SafeHTMLElement {
     const form = document.createElement('form');
     form.className = 'pm-be-ask-form';
     const id = `${this.#id}-ask`;
-    form.innerHTML = `<label class="pm-label" for="${id}"></label><div class="pm-be-ask-row"><input class="pm-input" data-size="sm" id="${id}" autocomplete="off" spellcheck="false"><button class="pm-button" data-size="sm" type="submit">Apply</button>${o.remove ? '<button class="pm-button" data-size="sm" data-variant="ghost" data-tone="neutral" type="button" data-remove>Remove</button>' : ''}</div><span class="pm-error" hidden></span>`;
+    form.innerHTML = `<label class="pm-label" for="${id}"></label><div class="pm-be-ask-row"><input class="pm-input" data-size="sm" id="${id}" autocomplete="off" spellcheck="false"><button class="pm-button" data-size="sm" type="submit">Apply</button>${o.remove ? '<button class="pm-button" data-size="sm" data-variant="soft" data-tone="danger" type="button" data-remove>Remove</button>' : ''}<button class="pm-button" data-size="sm" data-variant="ghost" data-tone="neutral" type="button" data-cancel>Cancel</button></div><span class="pm-error" hidden></span>`;
     form.querySelector('label')!.textContent = o.label;
     const input = form.querySelector('input')!;
     input.placeholder = o.placeholder;
@@ -1235,15 +1294,20 @@ export class PmBlockEditor extends SafeHTMLElement {
       const fn = this.#askDone; this.#closeAsk(); fn?.(v);
     });
     form.querySelector('[data-remove]')?.addEventListener('click', () => { const fn = this.#askDone; this.#closeAsk(); fn?.(''); });
-    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#closeAsk(); this.#doc.focus({ preventScroll: true }); if (this.#saved) this.#restore(this.#saved); } });
+    const cancel = () => { this.#closeAsk(); this.#doc.focus({ preventScroll: true }); if (this.#saved) this.#restore(this.#saved); };
+    form.querySelector('[data-cancel]')!.addEventListener('click', cancel);
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); } });
     this.#ask.setAttribute('aria-label', o.label);
     this.#ask.replaceChildren(form);
     this.#caret.style.cssText = `position:fixed;left:${o.anchor.left}px;top:${o.anchor.top}px;width:${Math.max(1, o.anchor.width)}px;height:${Math.max(1, o.anchor.height)}px`;
     showPopup(this.#ask);
-    this.#askDetach = attachBelow(this.#ask, this.#caret, { matchWidth: false, gap: 6 });
+    this.#askDetach = attachBelow(this.#ask, this.#caret, { matchWidth: false, gap: 6, align: this.#alignFor(o.anchor), within: this.#shell });
+    // A press outside the question dismisses it, as Escape does.
+    document.addEventListener('pointerdown', this.#onAskOutside, true);
     input.focus();
   }
-  #closeAsk() { this.#askDetach?.(); this.#askDetach = undefined; hidePopup(this.#ask); this.#askDone = null; }
+  #onAskOutside = (e: PointerEvent) => { if (!e.composedPath().includes(this.#ask)) this.#closeAsk(); };
+  #closeAsk() { document.removeEventListener('pointerdown', this.#onAskOutside, true); this.#askDetach?.(); this.#askDetach = undefined; hidePopup(this.#ask); this.#askDone = null; }
 
   /* ---------------------------------------------------------- Bubble & toolbar ---------------------------------------------------------- */
 
@@ -1319,16 +1383,16 @@ export class PmBlockEditor extends SafeHTMLElement {
     const block = this.#blockAtCaret() ?? (this.#doc.lastElementChild as HTMLElement | null);
     if (what === 'type') {
       const kind = this.#kindOf(block);
-      this.#openMenu(KINDS.filter((k) => k.text).map((k) => ({ id: k.id, label: k.label, icon: k.icon, hint: k.hint, checked: k.id === kind })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#turnInto(id); }, 'Block type', () => button.focus({ preventScroll: true }));
+      this.#toggleMenu(button, () => this.#openMenu(KINDS.filter((k) => k.text).map((k) => ({ id: k.id, label: k.label, icon: k.icon, hint: k.hint, checked: k.id === kind })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#turnInto(id); }, 'Block type', () => button.focus({ preventScroll: true }), button));
       return;
     }
     if (what === 'align') {
       const cur = (block && (block.tagName === 'UL' || block.tagName === 'OL') ? (block.firstElementChild as HTMLElement | null) : block)?.style.textAlign ?? '';
-      this.#openMenu(ALIGNS.map((a) => ({ id: a.id || 'start', label: a.label, icon: a.icon, checked: a.id === cur })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#align(id === 'start' ? '' : id); }, 'Alignment', () => button.focus({ preventScroll: true }));
+      this.#toggleMenu(button, () => this.#openMenu(ALIGNS.map((a) => ({ id: a.id || 'start', label: a.label, icon: a.icon, checked: a.id === cur })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#align(id === 'start' ? '' : id); }, 'Alignment', () => button.focus({ preventScroll: true }), button));
       return;
     }
     if (what === 'insert') {
-      this.#openMenu(KINDS.filter((k) => !k.text).map((k) => ({ id: k.id, label: k.label, icon: k.icon, hint: k.hint })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#insert(id, block); }, 'Insert block');
+      this.#toggleMenu(button, () => this.#openMenu(KINDS.filter((k) => !k.text).map((k) => ({ id: k.id, label: k.label, icon: k.icon, hint: k.hint })), button.getBoundingClientRect(), (id) => { this.#restoreCaret(block); this.#insert(id, block); }, 'Insert block', () => button.focus({ preventScroll: true }), button));
     }
   }
   #restoreCaret(block: HTMLElement | null) {

@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { chrome, shownPath, sidebarPanel } from '#lib/chrome.svelte.ts';
+  import { chrome, shownPath } from '#lib/chrome.svelte.ts';
   import { changelogView } from '#lib/changelog-view.svelte.ts';
-  const panel = $derived(sidebarPanel());
   import { page } from '$app/state';
   import { DOC_NAV } from '#lib/docs.ts';
   import PrismField from '#lib/hero/PrismField.svelte';
   import PageToc from '#lib/components/PageToc.svelte';
+  import SideMenu from '#lib/components/SideMenu.svelte';
+  import Pager from '#lib/components/Pager.svelte';
+  import { icon } from '@prismora/icons';
+  import { arrowRight, chevronRight } from '#lib/site-icons.ts';
   /** The section being read, from PageToc. */
   let active = $state('');
   let { data, children } = $props();
@@ -26,7 +29,7 @@
     void page.url.pathname;
     const nav = document.getElementById('doc-menu');
     const item = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !item || nav.matches('[popover]:popover-open')) return;
+    if (!nav || !item || !chrome.sidebar) return;
     const top = item.getBoundingClientRect().top - nav.getBoundingClientRect().top;
     if (top < 0 || top > nav.clientHeight - item.offsetHeight) nav.scrollTop += top - nav.clientHeight / 3;
   });
@@ -35,7 +38,7 @@
 
 <!-- The areas of the changelog's release, nested under it in the docs menu where there is no column for them. -->
 <!-- Points right when the item has more inside, down when that is shown. -->
-{#snippet chevron()}<svg class="pm-nav-chevron" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{/snippet}
+{#snippet chevron()}{@html icon(chevronRight, { class: 'pm-nav-chevron' })}{/snippet}
 {#snippet sections(list: { id: string; text: string; level: number }[])}
   <div class="pm-nav-children" data-guide role="list" aria-label="On this page">
     {#each list as h}
@@ -46,23 +49,11 @@
 
 <PrismField band intensity={0.5} pulses={false} />
 <div class="pm-container doc-shell">
-  <!-- Narrow screens: the menu opens from Prismora's floating action button (above the tab bar in native mode). -->
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
-  <pm-fab class="doc-menu-btn" label="Docs menu" extended onclick={() => document.getElementById('doc-menu')?.showPopover()}><span slot="icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></pm-fab>
-  <!-- Prismora's nav: beside the page on wide screens; narrower, the app sidebar as a drawer (web) or a bottom
-       sheet with its grab handle (native). -->
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (a delegated listener for the links inside, which keys activate) -->
-  <nav id="doc-menu" class="pm-nav doc-nav" class:pm-app-side={panel.side} data-sheet={panel.sheet ? '' : undefined} popover="auto" aria-label="Documentation"
-    onclick={(e) => { const nav = e.currentTarget; if ((e.target as Element).closest('a') && nav.matches(':popover-open')) nav.hidePopover(); }}
-    ontoggle={(e) => { if (e.newState === 'open') e.currentTarget.querySelector('[aria-current="location"], [aria-current="true"], [aria-current="page"]')?.scrollIntoView({ block: 'center' }); }}>
-    <div class="sheet-head">
-    <div class="panel-head doc-close"><strong>Documentation</strong>
-      <button type="button" class="pm-button icon-btn" data-variant="ghost" data-tone="neutral" data-icon popovertarget="doc-menu" popovertargetaction="hide" aria-label="Close menu"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
+  <SideMenu id="doc-menu" label="Documentation" heading="Documentation" button="Docs menu">
+    {#snippet head()}
     <label class="pm-visually-hidden" for="doc-search">Search the docs</label>
     <input id="doc-search" class="pm-input doc-search" data-size="sm" type="search" placeholder="Search docs…" autocomplete="off" bind:value={query} />
-    </div>
-    <div class="sheet-body">
+    {/snippet}
     {#each groups as g, i (g.group)}
       <div class="pm-nav-group" data-labelled>
         <h2 class="pm-nav-heading" id="doc-group-{i}">{g.group}</h2>
@@ -90,20 +81,14 @@
       </div>
     {/each}
     {#if !groups.length}<p class="pm-text-sm pm-muted doc-none">No page matches. <button type="button" class="pm-button" data-variant="link" onclick={() => (query = '')}>Clear the search</button> or try the site search (Ctrl K).</p>{/if}
-    </div>
-    <div class="sheet-foot doc-close">
+    {#snippet foot()}
       <a href="/components" class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm">Components</a>
-      <a href="/docs" class="pm-button" data-variant="soft" data-size="sm">Get started <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    </div>
-  </nav>
+      <a href="/docs" class="pm-button" data-variant="soft" data-size="sm">Get started {@html icon(arrowRight)}</a>
+    {/snippet}
+  </SideMenu>
   <div class="doc-main">
     <article class="prose">{@render children()}</article>
-    {#if data.prev || data.next}
-      <nav class="doc-pager" aria-label="Docs pages">
-        {#if data.prev}<a href={data.prev.href} rel="prev"><span class="pm-text-xs pm-muted">Previous</span>{data.prev.label}</a>{:else}<span></span>{/if}
-        {#if data.next}<a href={data.next.href} rel="next" class="next"><span class="pm-text-xs pm-muted">Next</span>{data.next.label}</a>{/if}
-      </nav>
-    {/if}
+    <Pager label="Docs pages" prev={data.prev} next={data.next} />
   </div>
   <PageToc {headings} title={release ? release.version : 'On this page'} bind:active />
 </div>

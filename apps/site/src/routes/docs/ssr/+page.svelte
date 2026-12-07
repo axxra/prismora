@@ -3,7 +3,7 @@
 </script>
 
 <h1>Server rendering</h1>
-<p class="lead">What happens to Prismora in Next.js, Nuxt, SvelteKit, SolidStart, Astro and other frameworks that render on a server.</p>
+<p class="pm-lead">What happens to Prismora in Next.js, Nuxt, SvelteKit, SolidStart, Astro and other frameworks that render on a server.</p>
 
 <h2 id="how">How it works</h2>
 <ol>

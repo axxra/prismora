@@ -1,5 +1,6 @@
 <script lang="ts">
   import Code from '#lib/components/Code.svelte';
+  import Pager from '#lib/components/Pager.svelte';
   import PreviewFrame from '#lib/components/PreviewFrame.svelte';
   import PreviewToolbar from '#lib/components/PreviewToolbar.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
@@ -45,18 +46,16 @@
 </script>
 
 <div class="pm-container pm-stack page" style="--pm-gap: var(--pm-space-6)">
-  <nav aria-label="Breadcrumb" class="crumbs pm-text-sm">
-    <a href="/examples">Templates</a><span aria-hidden="true">/</span><span>{p.category}</span>
-  </nav>
+  <nav aria-label="Breadcrumb"><ol class="pm-breadcrumb pm-text-sm"><li><a href="/examples">Templates</a></li><li><span aria-current="page">{p.category}</span></li></ol></nav>
   <header class="pm-stack" style="--pm-gap: var(--pm-space-2)">
-    <span class="eyebrow">{p.category} template</span>
+    <span class="pm-eyebrow">{p.category} template</span>
     <h1>{p.title}</h1>
-    <p class="lead">{p.description}</p>
+    <p class="pm-lead">{p.description}</p>
   </header>
 
   <section class="pm-stack" aria-labelledby="preview-title" style="--pm-gap: var(--pm-space-3)">
     <h2 id="preview-title" class="pm-visually-hidden">Live preview</h2>
-    <PreviewToolbar bind:device bind:options defaults={DEFAULTS} fullScreen="/examples/{p.id}/preview?{query}">
+    <PreviewToolbar bind:device bind:options defaults={DEFAULTS} title={p.title} fullScreen="/examples/{p.id}/preview?{query}">
       {#snippet extras()}
         {#if p.states?.length}
           {#if !chrome.sidebar}<span class="pm-label" aria-hidden="true">State</span>{/if}
@@ -99,7 +98,7 @@
       <Segmented value={shown} onchange={(v: string) => (file = v as typeof file)} options={files.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" />
     {/if}
     <Code {code} label="{p.title} template, {shown === 'page' ? FW_LABEL[fw] : files.find((f) => f.id === shown)?.name}" />
-    <div class="pm-grid" style="--pm-grid-min: 18rem">
+    <div class="pm-grid tips">
       <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)">
         <h3 class="pm-text-sm">With the CLI</h3>
         {#if files.length > 1}
@@ -123,15 +122,12 @@
     </ul>
   </section>
 
-  <nav class="pager" aria-label="More templates">
-    {#if data.prev}<a href="/examples/{data.prev.id}" rel="prev"><span class="pm-text-xs pm-muted">Previous</span>{data.prev.title}</a>{:else}<span></span>{/if}
-    {#if data.next}<a href="/examples/{data.next.id}" rel="next" style="text-align: end"><span class="pm-text-xs pm-muted">Next</span>{data.next.title}</a>{/if}
-  </nav>
+  <Pager label="More templates" prev={data.prev && { href: `/examples/${data.prev.id}`, label: data.prev.title }} next={data.next && { href: `/examples/${data.next.id}`, label: data.next.title }} />
 </div>
 
 <style>
+  .tips { --pm-grid-min: calc(var(--pm-space-24) * 3); }
   .page { padding-block: var(--pm-space-8) var(--pm-space-12); }
-  .crumbs { display: flex; gap: var(--pm-space-2); color: var(--pm-color-fg-muted); }
   /* The stage: a quiet backdrop that fills the viewport height, so the page (not the preview) scrolls. */
   .stage {
     display: grid; place-items: center; overflow: hidden;
@@ -155,6 +151,4 @@
   .tip :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
   .chips a { text-decoration: none; }
-  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); padding-block-start: var(--pm-space-4); }
-  .pager a { display: grid; gap: 2px; text-decoration: none; }
 </style>

@@ -67,7 +67,9 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
   static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: 2.75rem; font-family: var(--pm-font-mono); text-transform: lowercase; }
-    .swatch-btn { position: absolute; inset-inline-start: .375rem; }
+    .swatch-btn { position: absolute; inset-inline-start: .375rem; inline-size: 1.75rem; block-size: 1.75rem; }
+    /* The swatch in the field stays small; its target grows to the touch size on touch screens. */
+    .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (1.75rem - var(--pm-touch-min-sm, 1.75rem)) / 2); }
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }

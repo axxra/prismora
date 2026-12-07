@@ -225,7 +225,7 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
 </script>
 
 <h1>AI responses</h1>
-<p class="lead">
+<p class="pm-lead">
   Let the model in your product answer with interface instead of a wall of text: numbers as stats, results as tables and
   charts, next steps as buttons, questions as forms. All of it in your theme, and safe to draw while it streams.
 </p>

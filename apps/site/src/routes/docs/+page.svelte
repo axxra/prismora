@@ -5,7 +5,7 @@
 
 
 <h1>Getting started</h1>
-<p class="lead">Prismora comes in four parts. Use as many as you need.</p>
+<p class="pm-lead">Prismora comes in four parts. Use as many as you need.</p>
 
 <table class="pm-table">
   <thead><tr><th>Layer</th><th>Package</th><th>What it gives you</th></tr></thead>

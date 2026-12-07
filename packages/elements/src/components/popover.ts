@@ -2,6 +2,8 @@ import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } 
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
+import sheetCss from '../styles/sheet';
+import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 type Placement = 'bottom' | 'top' | 'start' | 'end';
@@ -13,6 +15,9 @@ type Placement = 'bottom' | 'top' | 'start' | 'end';
  * stays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards
  * supplementary: touch users reach the same content by following the link. `class="pm-mega"` lays the panel out as
  * a wide grid of link groups for a navigation (mega) menu.
+ *
+ * Native mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,
+ * swiped down to close, instead of a panel beside its button (a hover card stays a card).
  * @tag pm-popover
  * @attr {'auto' | 'manual'} popover - Light-dismiss behaviour (default auto).
  * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
@@ -35,6 +40,8 @@ export class PmPopover extends SafeHTMLElement {
     this.classList.add('pm-popover');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
     this.addEventListener('toggle', this.#onToggle as EventListener);
+    this.addEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
     this.addEventListener('pointerenter', this.#keep);
     this.addEventListener('pointerleave', this.#leave);
     this.addEventListener('focusout', this.#leave);
@@ -43,6 +50,8 @@ export class PmPopover extends SafeHTMLElement {
   }
   disconnectedCallback() {
     this.removeEventListener('toggle', this.#onToggle as EventListener);
+    this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.#undrag?.(); this.#undrag = undefined;
     this.removeEventListener('pointerenter', this.#keep);
     this.removeEventListener('pointerleave', this.#leave);
     this.removeEventListener('focusout', this.#leave);
@@ -50,6 +59,15 @@ export class PmPopover extends SafeHTMLElement {
   }
   attributeChangedCallback() { if (this.isConnected) { this.#sync(); this.#unwire(); this.#wire(); } }
 
+  #undrag?: () => void;
+  /** Sheet or panel, decided before the first frame so it never jumps. */
+  #onBefore = (e: ToggleEvent) => {
+    if (e.newState !== 'open') return;
+    if (!this.#hover && isCompact(this)) {
+      this.setAttribute('data-sheet', '');
+      for (const k of ['top', 'left', 'right', 'bottom', 'inset', 'position'] as const) this.style[k] = '';
+    } else this.removeAttribute('data-sheet');
+  };
   get #hover() { return this.getAttribute('trigger') === 'hover'; }
   get #placement(): Placement {
     const p = this.getAttribute('placement');
@@ -106,7 +124,7 @@ export class PmPopover extends SafeHTMLElement {
     if (e.key === 'Escape' && this.matches(':popover-open')) { clearTimeout(this.#showTimer); this.hidePopover(); }
   };
   #onToggle = (e: ToggleEvent) => {
-    if (e.newState !== 'open' || this.#hover) return;
+    if (e.newState !== 'open' || this.#hover || this.hasAttribute('data-sheet')) return;
     const invoker = this.id ? document.querySelector(`[popovertarget="${CSS.escape(this.id)}"]`) : null;
     if (invoker) fallbackPosition(this, invoker, this.#placement);
   };
@@ -116,7 +134,7 @@ const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['b
 export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS>, ContextProps {}
 attributeProperties(PmPopover, POPOVER_ATTRS);
 contextAttributes(PmPopover);
-defineElement('pm-popover', PmPopover, [overlayCss, popoverCss]);
+defineElement('pm-popover', PmPopover, [overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

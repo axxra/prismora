@@ -15,6 +15,7 @@ export const github: IconData = { name: 'github', body: '<path fill="currentColo
 /* Stroke icons: drawings by Lucide (https://lucide.dev), ISC licence; see LICENSE in @prismora/icons. */
 export const check: IconData = { name: 'check', body: '<path d="M20 6 9 17l-5-5"/>' };
 export const chevronDown: IconData = { name: 'chevron-down', body: '<path d="m6 9 6 6 6-6"/>' };
+export const chevronRight: IconData = { name: 'chevron-right', body: '<path d="m9 18 6-6-6-6"/>' };
 export const fileText: IconData = { name: 'file-text', body: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>' };
 export const globe: IconData = { name: 'globe', body: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>' };
 export const grid: IconData = { name: 'grid', body: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>' };
@@ -36,8 +37,10 @@ export const undo2: IconData = { name: 'undo-2', body: '<path d="M9 14 4 9l5-5"/
 export const sliders: IconData = { name: 'sliders', body: '<path d="M10 8h4"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M17 16h4"/><path d="M19 12V3"/><path d="M19 21v-5"/><path d="M3 14h4"/><path d="M5 10V3"/><path d="M5 21v-7"/>' };
 export const listFilter: IconData = { name: 'list-filter', body: '<path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/>' };
 export const maximize2: IconData = { name: 'maximize-2', body: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>' };
+export const externalLink: IconData = { name: 'external-link', body: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>' };
 export const tableOfContents: IconData = { name: 'table-of-contents', body: '<path d="M16 5H3"/><path d="M16 12H3"/><path d="M16 19H3"/><path d="M21 5h.01"/><path d="M21 12h.01"/><path d="M21 19h.01"/>' };
 export const arrowLeft: IconData = { name: 'arrow-left', body: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' };
+export const arrowRight: IconData = { name: 'arrow-right', body: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>' };
 export const share2: IconData = { name: 'share-2', body: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51L15.42 17.49"/><path d="M15.41 6.51L8.59 10.49"/>' };
 export const link: IconData = { name: 'link', body: '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>' };
 export const sparkles: IconData = { name: 'sparkles', body: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>' };
