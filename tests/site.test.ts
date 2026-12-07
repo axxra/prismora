@@ -30,6 +30,14 @@ async function open(path: string, phone = false) {
   const ctx = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }
     : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
+  // A document being thrown away (the page left, a gallery frame with it) can have its pending work rejected with no
+  // reason: Firefox reports that as an uncaught `undefined`. Measured: every one came after the frame's pagehide. Only
+  // those are let go here; a rejection while the document is still in use reaches the report as before.
+  await ctx.addInitScript(() => {
+    let leaving = false;
+    addEventListener('pagehide', () => { leaving = true; });
+    addEventListener('unhandledrejection', (e) => { if (leaving) e.preventDefault(); });
+  });
   const page = await ctx.newPage();
   const errors: string[] = [];
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error

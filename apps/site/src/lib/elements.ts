@@ -64,7 +64,9 @@ let again = false;
 /** One load at a time; markup that arrived meanwhile is looked at when it ends. */
 function request(): Promise<void> {
   if (running) { again = true; return running; }
-  running = load().finally(() => {
+  // Callers do not wait on it (`void request()`): a load cut short (its frame or page going away, which Firefox reports
+  // as a rejection with no reason) ends here, and a later request asks again for what is still missing.
+  running = load().catch(() => {}).finally(() => {
     running = undefined;
     if (again) { again = false; void request(); }
   });

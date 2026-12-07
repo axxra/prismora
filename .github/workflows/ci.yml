@@ -101,14 +101,16 @@ jobs:
       - run: bun run build
       - name: Build the reference apps and the site
         run: bun run build:apps
-      # A stuck Ubuntu mirror once held this step for 25 minutes: each try gets 5, then starts again.
+      # The Ubuntu mirror can stall (once for 25 minutes). apt itself drops a download that stops for 30 s and tries it
+      # again, up to 5 times; a failed install is run again (stopping it from outside would leave apt holding its lock).
       - name: Install ${{ matrix.browser }}
-        timeout-minutes: 17
+        timeout-minutes: 15
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           for try in 1 2 3; do
-            timeout 300 node node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }} && exit 0
-            echo "::warning::Installing ${{ matrix.browser }} failed or stalled (try $try of 3)"
-            sudo dpkg --configure -a || true
+            node node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }} && exit 0
+            echo "::warning::Installing ${{ matrix.browser }} failed (try $try of 3)"
+            sleep 10
           done
           exit 1
       - run: bun test tests/${{ matrix.suite }}.test.ts
