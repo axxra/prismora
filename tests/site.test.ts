@@ -10,7 +10,10 @@ import { versionList } from '../apps/site/src/lib/versions';
 import { hydrated, launch, serve, tap } from './serve';
 
 // Firefox and WebKit take a page over later than Chrome: the default of five seconds is too short for them.
-setDefaultTimeout(30_000);
+// A test may take long on a busy CI runner's WebKit; its waits end as soon as the page is there, so a fast run stays fast.
+setDefaultTimeout(120_000);
+/** How long to wait for a transition or sheet to finish: seconds on a slow WebKit runner. */
+const SETTLE = 15_000;
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 let base: string;
@@ -33,9 +36,10 @@ async function open(path: string, phone = false) {
   // of the page; any other load failure still is.
   // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
   const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
-  // A rejection with no reason has no message: its name and stack say where it came from.
-  page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(e.message || `${e.name}: (no message) ${e.stack ?? ''}`.trim()); });
-  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) errors.push(m.text() || `(empty console error) ${JSON.stringify(m.location())}`); });
+  // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
+  const where = () => new URL(page.url()).pathname;
+  page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) { const at = m.location(); errors.push(`${m.text() || '(empty console error)'} [on ${where()}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim()); } });
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -76,13 +80,15 @@ describe('site', () => {
       await page.getByRole('button', { name: 'Display settings' }).click();
       await page.selectOption('#ts-theme', 'rose');
       // Applied inside a view transition, which starts later in WebKit than a fixed pause allows for.
-      await page.waitForFunction((was) => getComputedStyle(document.documentElement).getPropertyValue('--pm-color-accent-solid') !== was, site0, { timeout: 5000 }).catch(() => undefined);
+      await page.waitForFunction((was) => getComputedStyle(document.documentElement).getPropertyValue('--pm-color-accent-solid') !== was, site0, { timeout: SETTLE }).catch(() => undefined);
       expect(await accent('html')).not.toBe(site0);
       expect(await accent('.stage')).toBe(stage0);
       await page.keyboard.press('Escape'); // close the display settings
+      // Its exit transition covers the page until it has run; a slow WebKit takes seconds.
+      await page.waitForFunction(() => (document.getElementById('site-settings') as HTMLElement & { open?: boolean } | null)?.open !== true, undefined, { timeout: SETTLE });
       await page.click('#appearance-btn');
       await page.selectOption('#tp-theme', 'forest');
-      await page.waitForTimeout(300);
+      await page.waitForFunction((was) => getComputedStyle(document.querySelector('.stage')!).getPropertyValue('--pm-color-accent-solid') !== was, stage0, { timeout: SETTLE }).catch(() => undefined);
       expect(await accent('.stage')).not.toBe(stage0);
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -183,7 +189,8 @@ describe('site', () => {
         await panel.locator('#ts-theme').selectOption(theme === 'ocean' ? 'forest' : 'ocean');
         // Every transition has run its course before the next change (WebKit takes over a second to start the first).
         await page.waitForTimeout(100);
-        await page.waitForFunction(() => (window as unknown as { running: number }).running === 0, undefined, { timeout: 10_000 });
+        // A starved WebKit can take many seconds just to take the two pictures.
+        await page.waitForFunction(() => (window as unknown as { running: number }).running === 0, undefined, { timeout: 45_000 });
         return page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)].sort());
       };
       const supported = await page.evaluate(() => 'startViewTransition' in document);
@@ -202,7 +209,7 @@ describe('site', () => {
       expect(errors).toEqual([]);
     } finally { await close(); }
   // Seven theme changes, each played out: WebKit on a CI machine takes over a second just to start one.
-  }, 90_000);
+  }, 400_000);
 
   test('backdrop: light through a prism behind the hero and page headers; the pause button stops it on every page', async () => {
     const { page, errors, close } = await open('/');
@@ -282,7 +289,7 @@ describe('site', () => {
     } finally { await close(); }
   });
 
-  test('phone: header menu, docs and component sidebars, settings sheet; no sideways scrolling', async () => {
+  test('phone: header menu, docs and component sidebars, settings sheet', async () => {
     for (const mobile of ['web', 'native'] as const) {
       const { page, errors, close } = await open('/components/table', true);
       try {
@@ -294,7 +301,7 @@ describe('site', () => {
         const open_ = (id: string) => page.evaluate((x) => ((e) => !!e && (e as HTMLElement & { open?: boolean }).open === true)(document.getElementById(x)), id);
         // Closed once its slide-out has played: where the browser cannot animate a top layer out (Firefox, WebKit) the
         // drawer plays it first and reports closed after, so wait for that rather than a fixed pause.
-        const closed_ = async (id: string) => { await page.waitForFunction((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open !== true, id, { timeout: 3000 }).catch(() => {}); return !(await open_(id)); };
+        const closed_ = async (id: string) => { await page.waitForFunction((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open !== true, id, { timeout: SETTLE }).catch(() => {}); return !(await open_(id)); };
         // A drawer's box is its dialog's.
         const drawerBox = (id: string) => page.evaluate((x) => { const h = document.getElementById(x)!; const r = (h.shadowRoot?.querySelector('dialog') ?? h).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, id);
         if (mobile === 'web') {
@@ -302,7 +309,7 @@ describe('site', () => {
           expect(await page.locator('#site-menu').isVisible()).toBe(false);
           await tap(page.getByRole('button', { name: 'Menu', exact: true }));
           // Open and slid in (Prismora's app sidebar as a drawer).
-          await page.waitForFunction(() => { const m = document.getElementById('site-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
+          await page.waitForFunction(() => { const m = document.getElementById('site-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
           expect(await open_('site-menu')).toBe(true);
           expect(await page.locator('pm-drawer#site-menu .pm-nav-link:not(.nav-version)').count()).toBe(4);
           expect((await drawerBox('site-menu')).x).toBe(0);
@@ -324,12 +331,12 @@ describe('site', () => {
         await tap(page.locator('#site-menu').getByRole('link', { name: 'Docs' }));
         await page.waitForURL('**/docs');
         // Closed once its exit transition has run, which takes longer in WebKit.
-        await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: 5000 }).catch(() => undefined);
+        await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: SETTLE }).catch(() => undefined);
         expect(await closed_('site-menu')).toBe(true);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await tap(page.getByRole('button', { name: 'Docs menu' }));
         // Open and slid in: a fixed pause caught slow WebKit mid-slide.
-        await page.waitForFunction(() => { const m = document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: 5000 }).catch(() => undefined);
+        await page.waitForFunction(() => { const m = document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
         expect(await open_('doc-menu')).toBe(true);
         const side = await drawerBox('doc-menu');
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
@@ -345,18 +352,28 @@ describe('site', () => {
         await page.locator('#comp-filter').fill('tree');
         await tap(page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first());
         await page.waitForURL('**/components/tree');
-        await page.waitForTimeout(300);
+        // Closed once its exit transition has run, which a slow WebKit takes seconds over.
+        await page.waitForFunction(() => (document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null)?.open !== true, undefined, { timeout: SETTLE }).catch(() => undefined);
         expect(await closed_('doc-menu')).toBe(true);
         // Settings is a bottom sheet
         await tap(page.getByRole('button', { name: 'Display settings' }));
         // Open and slid in: WebKit starts the slide later than the others, so a fixed pause caught it below the screen.
-        await page.waitForFunction(() => { const d = (document.getElementById('site-settings') as HTMLElement & { dialog?: HTMLDialogElement }).dialog; return !!d?.open && !d.getAnimations().length; });
+        await page.waitForFunction(() => { const d = (document.getElementById('site-settings') as HTMLElement & { dialog?: HTMLDialogElement }).dialog; return !!d?.open && !d.getAnimations().length; }, undefined, { timeout: SETTLE });
         await page.waitForTimeout(100);
         const box = await settingsBox(page);
         expect(Math.round(box.y + box.height)).toBe(844);
         expect(Math.round(box.width)).toBe(390);
         await page.keyboard.press('Escape');
-        // Nothing on these pages scrolls sideways on a phone.
+        expect(errors, mobile).toEqual([]);
+      } finally { await close(); }
+    }
+  }, 240_000);
+
+  test('phone: nothing scrolls sideways, on the site pages and on templates with every device and layout', async () => {
+    for (const mobile of ['web', 'native'] as const) {
+      const { page, errors, close } = await open('/components/table', true);
+      try {
+        await page.evaluate((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile);
         for (const path of ['/', '/docs', '/docs/mobile', '/components', '/components/data-table', '/components/table', '/components/tabs', '/generator', '/examples']) {
           await page.goto(base + path);
           await hydrated(page);
@@ -379,7 +396,7 @@ describe('site', () => {
         expect(errors, mobile).toEqual([]);
       } finally { await close(); }
     }
-  }, 180_000);
+  }, 240_000);
 
   test('fonts: self-hosted fonts load; pairings switch families; typography page and prose', async () => {
     const { page, errors, close } = await open('/docs/typography');
@@ -466,12 +483,14 @@ describe('site', () => {
       // Open the dialog inside the frame and measure it there.
       const sheet = () => frame.locator('pm-dialog').evaluate(async (el) => {
         (el as HTMLElement & { show(): void }).show();
-        // Until it has slid in (up to 4 s: a busy machine's WebKit runs the slide for longer), then measured.
+        // Until it has slid in and stays (up to 15 s: a busy machine's WebKit starts the slide late and runs it longer).
         const dialog = el.shadowRoot!.querySelector('dialog')!;
-        await new Promise((done) => setTimeout(done, 300));
-        for (let t = 0; t < 40 && dialog.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); t++) await new Promise((done) => setTimeout(done, 100));
-        const box = dialog.getBoundingClientRect();
-        const out = { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight };
+        const measure = () => { const box = dialog.getBoundingClientRect(); return { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight }; };
+        let out = measure();
+        for (let t = 0; t < 150 && (!out.atBottom || dialog.getAnimations({ subtree: true }).some((a) => a.playState === 'running')); t++) {
+          await new Promise((done) => setTimeout(done, 100));
+          out = measure();
+        }
         (el as HTMLElement & { close(): void }).close();
         await new Promise((done) => setTimeout(done, 500));
         return out;
@@ -504,7 +523,7 @@ describe('site', () => {
       expect(await alone.page.locator('h1').count()).toBe(1);
       expect(alone.errors).toEqual([]);
     } finally { await alone.close(); }
-  }, 60000);
+  });
 
   test('the version menu lists this version and the site of every earlier line', async () => {
     const list = versionList(VERSION);
@@ -539,7 +558,7 @@ describe('site', () => {
       expect(await phone.page.locator('.nav-version').isVisible()).toBe(true);
       expect((await phone.page.locator('.nav-version').innerText()).replace(/\s+/g, ' ')).toBe(`v${VERSION} Other versions`);
     } finally { await phone.close(); }
-  }, 30000);
+  });
 
   test('the galleries draw components and templates live, from when they come near the window, keep them, and follow the colour mode', async () => {
     const { page, errors, close } = await open('/components');
@@ -580,12 +599,14 @@ describe('site', () => {
     const gallery = await open('/examples');
     try {
       await gallery.page.locator('.card .full').first().click();
-      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: 5000 });
+      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: SETTLE });
       expect(new URL(gallery.page.url()).pathname).toBe('/examples');
       expect(await gallery.page.locator('#preview-dialog iframe').getAttribute('src')).toMatch(/^\/examples\/[\w-]+\/preview/);
       expect(await gallery.page.locator('#preview-dialog a[target="_blank"]').innerText()).toContain('Open in a new tab');
       await gallery.page.keyboard.press('Escape');
-      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open !== true, undefined, { timeout: 3000 });
+      // The template in the frame starts up on the page's own thread: on a starved CI machine it holds that thread for
+      // many seconds (18 s measured at one CPU), and the dialog's exit only runs after it.
+      await gallery.page.waitForFunction(() => (document.getElementById('preview-dialog') as HTMLElement & { open?: boolean })?.open !== true, undefined, { timeout: 45_000 });
       expect(await isOpen(gallery.page, 'preview-dialog')).toBe(false);
       expect(gallery.errors).toEqual([]);
     } finally { await gallery.close(); }
@@ -601,7 +622,7 @@ describe('site', () => {
       await page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'soft' || !document.querySelector('.demo-content pm-button')?.hasAttribute('variant'));
       await page.keyboard.press('Escape');
       await page.locator('a[aria-label="Full screen"]').first().click();
-      await page.waitForFunction(() => (document.getElementById('full-preview') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: 5000 });
+      await page.waitForFunction(() => (document.getElementById('full-preview') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: SETTLE });
       expect(new URL(page.url()).pathname).toBe('/components/button');
       expect(await page.locator('#full-preview iframe').getAttribute('src')).toMatch(/^\/components\/button\/preview\?/);
       expect(comp.errors).toEqual([]);
@@ -664,7 +685,7 @@ describe('site', () => {
     const templates = await read('/examples', 'table', 'No template');
     expect(components).toEqual(templates);
     expect(components.shape).toEqual(['label.find', 'div.pm-toggle-group cats']);
-  }, 60000);
+  });
 
   test('generator: the settings column fits the window at every scroll, and its colour fields are field-high', async () => {
     const { page, errors, close } = await open('/generator');
@@ -735,7 +756,7 @@ describe('site', () => {
       // The preview starts in the system's mode (a browser may report dark): pick the other one.
       const other = (await full.page.locator('.fs-bar pm-segmented').getAttribute('value')) === 'dark' ? 'light' : 'dark';
       await full.page.locator(`.fs-bar pm-segment[value="${other}"]`).click();
-      await full.page.waitForFunction((m) => document.documentElement.dataset.mode === m, other, { timeout: 3000 }).catch(() => {});
+      await full.page.waitForFunction((m) => document.documentElement.dataset.mode === m, other, { timeout: SETTLE }).catch(() => {});
       expect(await full.page.evaluate(() => document.documentElement.dataset.mode)).toBe(other);
       expect(full.errors).toEqual([]);
     } finally { await full.close(); }
@@ -836,13 +857,13 @@ describe('site', () => {
       expect(new URL(page.url()).hash).toBe(hash!);
       expect(errors).toEqual([]);
     } finally { await close(); }
-  }, 60000);
+  });
 
   test('light / dark / system switch sets the colour mode', async () => {
     const { page, errors, close } = await open('/');
     try {
       // The mode changes inside a view transition, which starts later in WebKit than a fixed pause allows for.
-      const mode = (want: string | undefined) => page.waitForFunction((w) => document.documentElement.dataset.mode === w, want, { timeout: 5000 }).catch(() => undefined);
+      const mode = (want: string | undefined) => page.waitForFunction((w) => document.documentElement.dataset.mode === w, want, { timeout: SETTLE }).catch(() => undefined);
       await page.getByRole('radio', { name: 'Dark' }).check();
       await mode('dark');
       expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
@@ -881,7 +902,7 @@ describe('site', () => {
       expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true);
       await page.locator('#demo-dialog').getByRole('button', { name: 'Close' }).click();
       // Closed once its exit transition has run, which takes longer in WebKit.
-      await page.waitForFunction(() => !(document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open, undefined, { timeout: 3000 }).catch(() => undefined);
+      await page.waitForFunction(() => !(document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open, undefined, { timeout: SETTLE }).catch(() => undefined);
       expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(false);
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -913,7 +934,7 @@ describe('theme generator', () => {
       expect(exported.trimEnd()).toBe(viaMcp.css.trimEnd());
       expect(errors).toEqual([]);
     } finally { await close(); }
-  }, 30000);
+  });
 
   test('randomize: icons, not emoji; one part at a time; history of the last 10 to restore or save, kept on reload', async () => {
     const { page, errors, close } = await open('/generator');
@@ -989,5 +1010,5 @@ describe('theme generator', () => {
       expect(await page.locator('.report .pm-badge').first().textContent()).toContain('pass');
       expect(errors).toEqual([]);
     } finally { await close(); }
-  }, 30000);
+  });
 });
