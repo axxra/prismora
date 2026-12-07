@@ -1,7 +1,8 @@
 /**
  * The versions this site can show. The latest version is this site; each earlier release line (0.1, 0.2, …) is a
  * frozen copy of the site at the last release of that line, built from the branch `v<line>` and served at its own
- * address. `versions.json` lists those copies; `tools/version.ts` adds a line to it when a release starts a new one.
+ * address. `versions.json` lists those copies; `tools/version.ts --keep-docs` adds a line to it, only for a version
+ * that people use (none today).
  *
  * A frozen copy cannot know what was released after it, so it asks the latest site (`/versions.json`).
  */

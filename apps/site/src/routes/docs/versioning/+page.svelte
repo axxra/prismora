@@ -73,9 +73,9 @@ console.log(VERSION); // "0.2.0"`} />
 
 <h2 id="docs">Documentation of each version</h2>
 <p>
-  This site documents <strong>v{VERSION}</strong>. Each earlier release line keeps its own copy of the whole site
-  (documentation, components, templates and the theme generator) as it was at the last release of that line, so what
-  you read matches what you have installed. The version menu in the header switches between them.
+  This site documents <strong>v{VERSION}</strong>. An earlier release line that people still use gets its own copy
+  of the whole site (documentation, components, templates and the theme generator) as it was at the last release of
+  that line, so what you read matches what you have installed; the version menu in the header switches between them.
 </p>
 <table class="pm-table">
     <thead><tr><th>Release line</th><th>Documents</th><th>Install</th><th>Site</th></tr></thead>
@@ -91,7 +91,7 @@ console.log(VERSION); // "0.2.0"`} />
     </tbody>
 </table>
 <ul>
-  <li>Before 1.0 there is one copy for each minor line (0.1, 0.2, …). From 1.0 there is one for each major version.</li>
+  <li>A copy is kept for an earlier version that people still use; until then, the docs are those of the latest version.</li>
   <li>A copy is frozen: it gets corrections to its text, not new features. It says at the top of every page that a newer version exists and links to the same page there.</li>
   <li>Copies of earlier versions are kept out of search engines, so a search leads to the latest version.</li>
   <li>What changed between versions is in the <a href="/docs/changelog">changelog</a>; what you have to do is in the <a href="/docs/upgrading">upgrade guide</a>.</li>

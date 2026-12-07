@@ -1,5 +1,6 @@
-# Publishes every public package to npm when a version tag (v1.2.3) is pushed, then creates the GitHub Release
-# from that version's section of CHANGELOG.md.
+# Publishes every public package to npm when a version tag (v1.2.3) is pushed, creates the GitHub Release from that
+# version's section of CHANGELOG.md, then moves the branch `site` to the release: Cloudflare Pages deploys `site` to
+# prismora.design, so the site always documents what is on npm (main is only a preview).
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere. Each package must list this repository and
 # this workflow file (release.yml) and the environment "npm" under Settings → Trusted publishing on npmjs.com.
 # The "npm" environment (GitHub repo → Settings → Environments) can require an approval before anything is published.
@@ -18,10 +19,12 @@ jobs:
     environment: npm
     timeout-minutes: 30
     permissions:
-      contents: write # create the GitHub Release
+      contents: write # create the GitHub Release, move the branch `site`
       id-token: write # OIDC token for npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the history, to move `site` only forward
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -52,3 +55,10 @@ jobs:
         run: |
           bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+      - name: The site documents this release (branch `site`, deployed to prismora.design)
+        run: |
+          # Forward only: a patch of an earlier line (tagged on its own branch) never takes the site back.
+          if git fetch -q origin site 2>/dev/null && ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "site already shows a later release than $GITHUB_REF_NAME: left as it is"; exit 0
+          fi
+          git push origin HEAD:refs/heads/site

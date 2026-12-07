@@ -7,8 +7,8 @@ type declarations in `.publish/<dir>/` and packs it (see the comment at the top 
 ## Normal release (GitHub Actions, no token)
 
 ```sh
-bun tools/version.ts 0.2.0            # same version in every package, dates the changelog's "Unreleased" section, refreshes bun.lock
-git commit -am "Release 0.2.0" && git tag v0.2.0
+bun tools/version.ts 0.4.0            # same version in every package, dates the changelog's "Unreleased" section, refreshes bun.lock
+git commit -am "Release 0.4.0" && git tag v0.4.0
 git push && git push --tags            # .github/workflows/release.yml builds, tests and publishes
 ```
 
@@ -17,30 +17,46 @@ The workflow first checks that every package has the tag's version and that `CHA
 The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 
-## A release that starts a new line (0.1.x to 0.2.0)
+## The live site (prismora.design) documents what is on npm
 
-The site documents the latest version. Every earlier line keeps a frozen copy of the whole site, so people on an
-earlier version can read what matches their install. The version menu in the site's header links to the copies.
+Cloudflare Pages deploys the branch **`site`** to prismora.design (its production branch); main and every other
+branch only build as previews at `<branch>.<project>.pages.dev`, never on a prismora.design address. So the site never
+shows work that is not released, and never mixes versions:
 
-1. `bun tools/version.ts 0.2.0` adds the outgoing line to `apps/site/src/lib/versions.json` (line, its last
-   version, and the address `https://v0-1.prismora.design`) and prints the two commands of step 2.
+- The release workflow moves `site` to the release commit after publishing (forward only: a patch of an earlier
+  line never takes it back).
+- A build of `site` with entries under "Unreleased" in CHANGELOG.md stops (`apps/site/vite.config.ts`), so main
+  cannot reach the live site even by mistake.
+- A correction to the live docs between releases (a typo, a wrong example, no new feature) is a commit on `site`,
+  with no changelog entry, then merged into main (`git merge origin/site`) so the next release contains it and
+  `site` keeps moving forward.
+- No other prismora.design subdomains exist.
+
+## Docs of an earlier version (only when people use it)
+
+The site documents the latest version, and by default only that: a release that starts a new line (0.3.x to 0.4.0)
+keeps no copy of the old docs. Keep one only when people use that version and cannot move yet (real installs,
+issues, a customer on it): it costs a branch and a domain on every release, and a copy nobody reads is clutter.
+
+When it is wanted:
+
+1. `bun tools/version.ts 0.4.0 --keep-docs` adds the outgoing line to `apps/site/src/lib/versions.json` (line, its
+   last version, and the address `https://v0-3.prismora.design`) and prints the two commands of step 2.
    `tools/release-check.ts` stops a release whose own line is listed there.
-2. Freeze the outgoing line as a branch named `v<line>`, from its last tag: `git branch v0.1 v0.1.3`, then
-   `git push origin v0.1`. Cloudflare Pages builds every branch; a branch named `v<major>.<minor>` is built as a
+2. Freeze the outgoing line as a branch named `v<line>`, from its last tag: `git branch v0.3 v0.3.0`, then
+   `git push origin v0.3`. Cloudflare Pages builds every branch; a branch named `v<major>.<minor>` is built as a
    frozen copy (`CF_PAGES_BRANCH`, see `isArchiveBuild` in `apps/site/src/lib/versions.ts`): every page says it
    documents an earlier version and links to the same page of the latest site, the pages are `noindex`, and the
    version menu reads the newer versions from `https://prismora.design/versions.json`.
-3. Once per line, in the Cloudflare dashboard: Workers & Pages → the project → Custom domains → add
-   `v0-1.prismora.design`, then point that DNS record (CNAME) at the branch address `v0-1.<project>.pages.dev`
-   in place of `<project>.pages.dev`. Until this is done the menu's link to that line does not open.
+3. In the Cloudflare dashboard: Workers & Pages → the project → Custom domains → add `v0-3.prismora.design`, then
+   in DNS point that record (CNAME) at the branch address `v0-3.<project>.pages.dev` in place of
+   `<project>.pages.dev` (until then the domain shows the latest site). Check that the copy shows the
+   earlier-version notice before calling it done.
 4. A correction to the documentation of an earlier line is a commit on its branch. A patch release of an earlier
-   line (0.1.4) is tagged on that branch and published by the same workflow.
+   line is tagged on that branch and published by the same workflow.
 
-Before 1.0 there is a copy per minor line; from 1.0 on, per major version (the branch name stays `v<major>.<minor>`
-of the last minor of that major).
-
-`v0.1` is a special case: 0.1.3 was released before the site knew about versions, so its branch carries one extra
-commit with the version menu and the notice.
+No copies are kept today: 0.1 and 0.2 had no users when 0.3.0 came out, so their branches were removed (their tags
+`v0.1.3` and `v0.2.0` stay; a copy can be made from a tag if it is ever needed).
 
 ## Check before releasing
 
