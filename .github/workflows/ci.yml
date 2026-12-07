@@ -82,37 +82,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: check
+    # Playwright's own image: Firefox, WebKit and the system libraries they need are in it. Installing those libraries
+    # on the runner downloads ~70 Ubuntu packages per job, and the mirror took anywhere from 12 s to over 15 minutes.
+    # The tag is the version of playwright-core in bun.lock (checked below: browsers are built for one version).
+    container:
+      image: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
+    env:
+      # Firefox will not start as root with a home directory owned by another user (the runner's, mounted here).
+      HOME: /root
     strategy:
       fail-fast: false
       matrix:
+        playwright: ['1.65.2']
         # Firefox and WebKit (the engine of Safari): the suites where engines differ.
         browser: [firefox, webkit]
         suite: [basics, components, style-controls, surfaces, ai, utils, app, mobile, rtl, templates, site]
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-        with:
-          # The version in "packageManager" of package.json: one place for CI, releases and contributors.
-          bun-version-file: package.json
+      # Bun from npm: setup-bun unpacks a zip, and the image has no unzip. The version is "packageManager" in package.json.
+      - name: Install Bun
+        run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
+      - name: The image's browsers are for the playwright-core in bun.lock
+        run: |
+          locked=$(node -p "require('playwright-core/package.json').version")
+          [ "$locked" = "${{ matrix.playwright }}" ] || { echo "::error::playwright-core is $locked: set matrix.playwright (the image tag) in ci.yml to it"; exit 1; }
       - run: bun run build
       - name: Build the reference apps and the site
         run: bun run build:apps
-      # The Ubuntu mirror can stall (once for 25 minutes). apt itself drops a download that stops for 30 s and tries it
-      # again, up to 5 times; a failed install is run again (stopping it from outside would leave apt holding its lock).
-      - name: Install ${{ matrix.browser }}
-        timeout-minutes: 15
-        run: |
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
-          for try in 1 2 3; do
-            node node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }} && exit 0
-            echo "::warning::Installing ${{ matrix.browser }} failed (try $try of 3)"
-            sleep 10
-          done
-          exit 1
       - run: bun test tests/${{ matrix.suite }}.test.ts
         env:
           BROWSER: ${{ matrix.browser }}
