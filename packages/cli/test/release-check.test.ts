@@ -21,7 +21,7 @@ test('a release stops when a package has another version or the changelog has no
 });
 
 test('a release that starts a new line makes the outgoing line an earlier version of the site', () => {
-  const site = 'https://prismora.design';
+  const site = 'https://www.prismora.design';
   const v01 = { line: '0.1', version: '0.1.3', url: 'https://v0-1.prismora.design' };
   // A patch of the same line changes nothing.
   expect(archiveOutgoing([], '0.1.2', '0.1.3', site)).toEqual([]);
@@ -42,7 +42,7 @@ test('a release stops when its own line is listed as an earlier version', () => 
 /* ---- The changelog page of the site is built from the same file (apps/site/src/lib/server/changelog.ts) ---- */
 
 test('the changelog renders: sections, lists with wrapped lines, code, bold, links, and nothing unescaped', () => {
-  const out = releases('# Changelog\n\nIntro.\n\n## Unreleased (0.3.0)\n\n### Added\n- `pm-x` with **bold** and a\n  wrapped line, see [docs](https://prismora.design/docs/x) and [file](ROADMAP.md).\n- <script>alert(1)</script>\n\nA paragraph.\n\n## 0.2.0 (2026-12-10)\n- One\n');
+  const out = releases('# Changelog\n\nIntro.\n\n## Unreleased (0.3.0)\n\n### Added\n- `pm-x` with **bold** and a\n  wrapped line, see [docs](https://www.prismora.design/docs/x) and [file](ROADMAP.md).\n- <script>alert(1)</script>\n\nA paragraph.\n\n## 0.2.0 (2026-12-10)\n- One\n');
   expect(out.map((r) => [r.id, r.title])).toEqual([['vunreleased-0-3-0', 'Unreleased (0.3.0)'], ['v0-2-0-2026-12-10', '0.2.0 (2026-12-10)']]);
   expect(out[0]!.html).toBe([
     '<h3 id="vunreleased-0-3-0-added">Added</h3>',

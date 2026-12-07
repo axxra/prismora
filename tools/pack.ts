@@ -182,7 +182,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   if (p.dir === 'css') keep.push('src');
   j.files = [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
-  j.homepage = 'https://prismora.design';
+  j.homepage = 'https://www.prismora.design';
   j.repository = { type: 'git', url: `git+${REPO}.git`, directory: `packages/${p.dir}` };
   j.bugs = { url: `${REPO}/issues` };
   j.keywords = [...new Set(['prismora', 'design-system', ...((j.keywords as string[]) ?? []), ...KEYWORDS[p.dir] ?? []])];

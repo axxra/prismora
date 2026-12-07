@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://prismora.design/sitemap.xml
+Sitemap: https://www.prismora.design/sitemap.xml

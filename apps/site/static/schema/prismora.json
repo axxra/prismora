@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://prismora.design/schema/prismora.json",
+  "$id": "https://www.prismora.design/schema/prismora.json",
   "title": "Prismora project settings",
   "description": "Written by `prismora init`; read by `prismora add`, `prismora theme build`, `prismora doctor` and `prismora update`.",
   "type": "object",

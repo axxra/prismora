@@ -26,4 +26,4 @@ Without elements: `icon(check, { label: 'Done' })` returns SVG markup.
 The stroke icons are drawn by [Lucide](https://lucide.dev) (ISC licence). Brand marks come from
 [Simple Icons](https://simpleicons.org) (CC0); each mark is a trademark of its owner. See `LICENSE`.
 
-Documentation: [prismora.design/docs/icons](https://prismora.design/docs/icons) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs/icons](https://www.prismora.design/docs/icons) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

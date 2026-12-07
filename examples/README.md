@@ -34,5 +34,5 @@ Every app has the same pieces:
 5. **Phone layout**: `mobile` on `<html>` gives native patterns (bottom sheets, swipe actions, tab bar); remove it
    for a responsive web layout.
 
-See [troubleshooting](https://prismora.design/docs/troubleshooting) for SSR, CSP, custom elements and other edge
+See [troubleshooting](https://www.prismora.design/docs/troubleshooting) for SSR, CSP, custom elements and other edge
 cases.

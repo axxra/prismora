@@ -389,7 +389,7 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
   const existingConfig = p.themeFile;
 
   const settings: Settings = {
-    $schema: 'https://prismora.design/schema/prismora.json', version: SETTINGS_VERSION, framework: o.kind, theme: existingConfig ?? configFile, css: o.css,
+    $schema: 'https://www.prismora.design/schema/prismora.json', version: SETTINGS_VERSION, framework: o.kind, theme: existingConfig ?? configFile, css: o.css,
     pages: p.settings.framework === o.kind && p.settings.pages ? p.settings.pages : defaultPagesDir(p, o.kind), font: o.font, mode: o.mode, mobile: o.mobile,
   };
   if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...p.settings, ...settings }, null, 2)}\n`, 'project settings for prismora add');
@@ -674,7 +674,7 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 
 - Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
 - Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx @prismora/cli theme build\` (writes \`${o.css}\`); never edit the generated CSS.
-- API reference: https://prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
+- API reference: https://www.prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
 - Start screens from a template: \`npx @prismora/cli list patterns\`, then \`npx @prismora/cli add <pattern> --framework ${fw.fw}\`.
 `;
 }

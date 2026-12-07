@@ -68,7 +68,7 @@ export default defineConfig({
           throw new Error(message);
         }
       },
-      paths: { origin: 'https://prismora.design' }
+      paths: { origin: 'https://www.prismora.design' }
     })
   ],
   // The browsers Prismora supports (README): light-dark() is kept as it is. Older targets made the CSS minifier rewrite

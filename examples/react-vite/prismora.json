@@ -1,5 +1,5 @@
 {
-  "$schema": "https://prismora.design/schema/prismora.json",
+  "$schema": "https://www.prismora.design/schema/prismora.json",
   "framework": "react",
   "theme": "prismora.theme.ts",
   "css": "src/prismora.theme.css",

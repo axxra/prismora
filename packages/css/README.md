@@ -14,6 +14,6 @@ import '@prismora/css/components/button.css';
 ```
 
 Works without JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`. Generate your theme with
-`npx @prismora/cli init` or the [theme generator](https://prismora.design/generator).
+`npx @prismora/cli init` or the [theme generator](https://www.prismora.design/generator).
 
-Documentation: [prismora.design/docs](https://prismora.design/docs) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs](https://www.prismora.design/docs) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

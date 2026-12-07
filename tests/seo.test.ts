@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_BUILD, sitePages } from './serve';
 
-const ORIGIN = 'https://prismora.design';
+const ORIGIN = 'https://www.prismora.design';
 const fileOf = (route: string) => {
   const base = join(SITE_BUILD, route === '/' ? 'index' : route.slice(1));
   return existsSync(`${base}.html`) ? `${base}.html` : join(base, 'index.html');

@@ -12,13 +12,13 @@ const archived = [
 
 describe('versions of the site', () => {
   test('the site of a version lists itself first, then only the earlier lines, newest first', () => {
-    expect(versionList('0.3.0', archived, 'https://prismora.design')).toEqual({
+    expect(versionList('0.3.0', archived, 'https://www.prismora.design')).toEqual({
       latest: '0.3.0',
-      versions: [{ line: '0.3', version: '0.3.0', url: 'https://prismora.design' }, archived[1]!, archived[0]!],
+      versions: [{ line: '0.3', version: '0.3.0', url: 'https://www.prismora.design' }, archived[1]!, archived[0]!],
     });
     // The line that is being released is never listed as an earlier one, and neither is a later one.
-    expect(versionList('0.1.3', archived, 'https://prismora.design').versions.map((v) => v.line)).toEqual(['0.1']);
-    expect(versionList('0.2.0', archived, 'https://prismora.design').versions.map((v) => v.line)).toEqual(['0.2', '0.1']);
+    expect(versionList('0.1.3', archived, 'https://www.prismora.design').versions.map((v) => v.line)).toEqual(['0.1']);
+    expect(versionList('0.2.0', archived, 'https://www.prismora.design').versions.map((v) => v.line)).toEqual(['0.2', '0.1']);
   });
   test('lines compare as numbers, not as text', () => {
     expect(lineOf('0.10.2')).toBe('0.10');
@@ -27,16 +27,16 @@ describe('versions of the site', () => {
     expect(compareLines('0.2', '0.2')).toBe(0);
   });
   test('a frozen copy takes the newer versions from the latest site and keeps its own address', () => {
-    const own = versionList('0.1.3', [], 'https://prismora.design');
-    const latest = versionList('0.3.0', archived, 'https://prismora.design');
+    const own = versionList('0.1.3', [], 'https://www.prismora.design');
+    const latest = versionList('0.3.0', archived, 'https://www.prismora.design');
     const merged = mergeLatest(own, latest, 'https://v0-1.example.pages.dev');
     expect(merged.latest).toBe('0.3.0');
-    expect(merged.versions.map((v) => `${v.line} ${v.url}`)).toEqual(['0.3 https://prismora.design', '0.2 https://v0-2.prismora.design', '0.1 https://v0-1.example.pages.dev']);
+    expect(merged.versions.map((v) => `${v.line} ${v.url}`)).toEqual(['0.3 https://www.prismora.design', '0.2 https://v0-2.prismora.design', '0.1 https://v0-1.example.pages.dev']);
     // A copy the latest site does not list yet is still in its own menu.
-    expect(mergeLatest(versionList('0.2.4', [], 'x'), versionList('0.3.0', [archived[0]!], 'https://prismora.design'), 'https://here.example').versions.map((v) => v.line)).toEqual(['0.3', '0.2', '0.1']);
+    expect(mergeLatest(versionList('0.2.4', [], 'x'), versionList('0.3.0', [archived[0]!], 'https://www.prismora.design'), 'https://here.example').versions.map((v) => v.line)).toEqual(['0.3', '0.2', '0.1']);
   });
   test('an answer that is not a list of versions is refused', () => {
-    expect(isVersionList(versionList('0.3.0', archived, 'https://prismora.design'))).toBe(true);
+    expect(isVersionList(versionList('0.3.0', archived, 'https://www.prismora.design'))).toBe(true);
     for (const bad of [null, {}, { latest: '0.3.0' }, { latest: '0.3.0', versions: [{ line: '0.2', version: '0.2.4', url: 'javascript:alert(1)' }] }, { latest: '0.3.0', versions: [{ line: 'x', version: '0.2.4', url: 'https://a.example' }] }, { latest: 3, versions: [] }]) {
       expect(isVersionList(bad)).toBe(false);
     }

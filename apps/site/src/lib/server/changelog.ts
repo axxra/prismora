@@ -10,7 +10,8 @@ function inline(text: string): string {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, href: string) => {
-      const local = href.startsWith('https://prismora.design') ? href.slice('https://prismora.design'.length) || '/' : href;
+      // A link to this site (older entries name it without www) opens here.
+      const local = href.replace(/^https:\/\/(www\.)?prismora\.design(?=\/|$)/, '') || '/';
       const url = /^(https:\/\/|\/|#)/.test(local) ? local : `https://github.com/axxra/prismora/blob/main/${local}`;
       return `<a href="${url}">${label}</a>`;
     });

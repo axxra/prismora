@@ -10,4 +10,4 @@ npm install @prismora/motion
 import { easings } from '@prismora/motion';
 ```
 
-Documentation: [prismora.design/docs/motion](https://prismora.design/docs/motion) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs/motion](https://www.prismora.design/docs/motion) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

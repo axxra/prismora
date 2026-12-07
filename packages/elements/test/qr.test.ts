@@ -22,7 +22,7 @@ describe('qr encoder', () => {
   const LEVELS: QrLevel[] = ['L', 'M', 'Q', 'H'];
   test('short and long texts decode at every level', () => {
     for (const level of LEVELS) {
-      for (const text of ['A', 'https://prismora.design', 'WIFI:T:WPA;S:Office;P:correct horse battery;;', 'x'.repeat(qrMaxBytes(level))]) {
+      for (const text of ['A', 'https://www.prismora.design', 'WIFI:T:WPA;S:Office;P:correct horse battery;;', 'x'.repeat(qrMaxBytes(level))]) {
         expect(decode(qrMatrix(text, level)), `${level}: ${text.slice(0, 30)} (${text.length})`).toBe(text);
       }
     }

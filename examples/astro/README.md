@@ -38,5 +38,5 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 2. In `package.json`, replace every `workspace:*` with the published version (for example `^1.0.0`).
 3. Install with your package manager, then run `npm run dev`.
 
-More: [framework setup](https://prismora.design/docs/frameworks) · [templates](https://prismora.design/examples) ·
-[theme generator](https://prismora.design/generator)
+More: [framework setup](https://www.prismora.design/docs/frameworks) · [templates](https://www.prismora.design/examples) ·
+[theme generator](https://www.prismora.design/generator)

@@ -59,7 +59,7 @@ A pull request is ready when:
 
 Write the commit subject as what changed for the user ("Date picker: keeps the typed year"). All packages share one
 version and are released together by a maintainer: see [docs/RELEASING.md](docs/RELEASING.md) and the
-[versioning policy](https://prismora.design/docs/versioning).
+[versioning policy](https://www.prismora.design/docs/versioning).
 
 By contributing you agree that your work is released under the [MIT licence](LICENSE), and that you follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).

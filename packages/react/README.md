@@ -17,4 +17,4 @@ export function Save() {
 
 Each component registers its element on import, so unused ones are tree-shaken. Server rendering (Next.js) is supported.
 
-Documentation: [prismora.design/docs/frameworks](https://prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs/frameworks](https://www.prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

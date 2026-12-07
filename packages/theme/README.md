@@ -27,12 +27,12 @@ export default defineTheme({
 
 Each one is also a custom property (`--pm-shadow-depth`, `--pm-light-angle`, …) that can be set on any element with
 `data-surface`, and `STYLE_CONTROLS` lists them all with label, range, step and default, to build your own sliders.
-[All controls](https://prismora.design/docs/surfaces#controls).
+[All controls](https://www.prismora.design/docs/surfaces#controls).
 
 A surface is a set of role tokens (`--pm-sf-page`, `--pm-sf-bg`, `--pm-sf-region-bg`, `--pm-sf-float-bg`,
 `--pm-sf-hover` and the rest), and every component and the app shell paint only with them, so one attribute
 changes the whole app. `SURFACE_TOKENS` lists the roles; `Record<SurfaceToken, string>` types a surface of your
-own. [The roles](https://prismora.design/docs/surfaces#contract).
+own. [The roles](https://www.prismora.design/docs/surfaces#contract).
 
 Build it with `npx @prismora/cli theme build`. In the browser:
 
@@ -44,4 +44,4 @@ theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tu
 theme.set({ transition: 'prism' });                  // how colour changes play out: fade, circle, wipe, prism, blur, none
 ```
 
-Documentation: [prismora.design/docs/theming](https://prismora.design/docs/theming) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs/theming](https://www.prismora.design/docs/theming) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

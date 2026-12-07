@@ -26,5 +26,5 @@ body:
     attributes:
       label: Checked first
       options:
-        - label: I searched https://prismora.design (components, templates, icons) and it is not there under another name.
+        - label: I searched https://www.prismora.design (components, templates, icons) and it is not there under another name.
           required: true

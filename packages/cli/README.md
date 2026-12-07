@@ -17,4 +17,4 @@ npx @prismora/cli update                  # move every @prismora/* package to on
 - `add` never replaces an existing file unless you pass `--force`.
 - Runs on Node 20+ and Bun. On Node older than 22.13 the theme config is written as `prismora.theme.mjs`.
 
-Documentation: [prismora.design/docs](https://prismora.design/docs) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/docs](https://www.prismora.design/docs) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

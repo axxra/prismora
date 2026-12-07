@@ -269,8 +269,8 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop" aria-label="Share">
   <header><strong>Share this page</strong><p class="pm-muted pm-text-sm">Anyone with the link can view it.</p></header>
-  <div class="pm-popover-body"><pm-input label="Link" value="https://prismora.design/s/42" readonly></pm-input></div>
-  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="https://prismora.design/s/42" size="sm" show-label></pm-copy-button></footer>
+  <div class="pm-popover-body"><pm-input label="Link" value="https://www.prismora.design/s/42" readonly></pm-input></div>
+  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="https://www.prismora.design/s/42" size="sm" show-label></pm-copy-button></footer>
 </pm-popover>
 <a id="demo-hc" href="/docs">Hover card: @ada</a>
 <pm-popover id="demo-hc-card" trigger="hover" for="demo-hc" aria-label="Ada Lovelace">
@@ -568,7 +568,7 @@ export const CATALOG: CatalogEntry[] = [
   <p class="pm-muted" style="margin: 0">Owner: <pm-inline-edit label="Owner" placeholder="Unassigned"></pm-inline-edit></p>
 </div>` },
   { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
-    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://prismora.design"></pm-share-button>
+    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://www.prismora.design"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
   { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/theme';
@@ -580,7 +580,7 @@ export default defineTheme({
   radius: 'rounded',
 });</pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
-    demo: `<pm-qr-code value="https://prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
+    demo: `<pm-qr-code value="https://www.prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
   { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled', 'readonly', 'hide-label'],

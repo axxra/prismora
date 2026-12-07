@@ -4,11 +4,11 @@
 <p align="center"><b>One seed. Every theme.</b><br>A framework-agnostic design system: OKLCH theme generation, five surface styles, motion, and accessible web components for every framework.</p>
 
 <p align="center">
-  <a href="https://prismora.design"><b>prismora.design</b></a> ·
-  <a href="https://prismora.design/docs">Docs</a> ·
-  <a href="https://prismora.design/components">Components</a> ·
-  <a href="https://prismora.design/examples">Templates</a> ·
-  <a href="https://prismora.design/generator">Theme generator</a>
+  <a href="https://www.prismora.design"><b>prismora.design</b></a> ·
+  <a href="https://www.prismora.design/docs">Docs</a> ·
+  <a href="https://www.prismora.design/components">Components</a> ·
+  <a href="https://www.prismora.design/examples">Templates</a> ·
+  <a href="https://www.prismora.design/generator">Theme generator</a>
 </p>
 <p align="center">
   <a href="https://www.npmjs.com/package/@prismora/elements"><img src="https://img.shields.io/npm/v/@prismora/elements?label=npm&color=7c5cff" alt="npm version"></a>
@@ -23,11 +23,11 @@
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
 - **Over 1,100 icons** in 23 categories, plus brand marks. One stroke style (drawn by Lucide), one named export each.
-- **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://prismora.design/docs/frameworks#supported-versions)). Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
+- **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://www.prismora.design/docs/frameworks#supported-versions)). Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
 - **33 page templates you can ship.** App pages (dashboard, analytics, orders, customer, inbox, chat, assistant, board, team, billing, settings), account, store, marketing and flows. Each comes with typed sample data and one framework-neutral behaviour file, so every control works in React, Vue, Svelte, Solid, Angular and plain HTML; with loading, empty and error states, and designed phone layouts. `npx @prismora/cli add orders --write`.
-- **AI answers as interface.** `<pm-ai-response>` draws what the model in your product writes as stats, tables, charts, steps and forms instead of plain text: a typed catalogue, the system prompt for it (`uiPrompt()`), and a renderer that is safe while the answer streams. [Guide](https://prismora.design/docs/ai-responses).
+- **AI answers as interface.** `<pm-ai-response>` draws what the model in your product writes as stats, tables, charts, steps and forms instead of plain text: a typed catalogue, the system prompt for it (`uiPrompt()`), and a renderer that is safe while the answer streams. [Guide](https://www.prismora.design/docs/ai-responses).
 - **Built for AI agents.** `components.json`, `llms.txt`, an MCP server and a CLI that validates generated markup.
 
 ## Quick start
@@ -60,7 +60,7 @@ Prototyping? `import '@prismora/css'` + `import '@prismora/elements/define'` loa
 Custom theme: `npx @prismora/cli init`, or design one in the generator and `npx @prismora/cli theme import "<link>" -o theme.css`.
 
 AI agents: `claude mcp add prismora -- npx -y @prismora/mcp` (or let `prismora init` write the MCP config).
-Having trouble? See [troubleshooting](https://prismora.design/docs/troubleshooting).
+Having trouble? See [troubleshooting](https://www.prismora.design/docs/troubleshooting).
 
 ## Packages
 | Package | |
@@ -88,11 +88,11 @@ CI runs every suite on each push and pull request. See [CONTRIBUTING.md](CONTRIB
 
 ## Status, versions and browsers
 Prismora is before 1.0. All packages share one version; patch releases only fix, minor releases may change public
-API and say how to migrate. [Versioning policy](https://prismora.design/docs/versioning) ·
-[Changelog](CHANGELOG.md) · [Upgrade guide](https://prismora.design/docs/upgrading) · [Roadmap](ROADMAP.md).
+API and say how to migrate. [Versioning policy](https://www.prismora.design/docs/versioning) ·
+[Changelog](CHANGELOG.md) · [Upgrade guide](https://www.prismora.design/docs/upgrading) · [Roadmap](ROADMAP.md).
 
 Supported browsers: Chrome and Edge 123, Firefox 128, Safari 17.5 and newer
-([what sets these](https://prismora.design/docs/browser-support)). The browser suites run in Chrome, Firefox and
+([what sets these](https://www.prismora.design/docs/browser-support)). The browser suites run in Chrome, Firefox and
 WebKit (`BROWSER=firefox bun test tests/components.test.ts`).
 
 ## Community

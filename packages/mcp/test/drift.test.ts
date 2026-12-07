@@ -322,3 +322,11 @@ describe('theme exports', () => {
     expect(CATALOG.map((e) => e.tag).filter((t) => !TAGS.has(t)), 'Edit CATALOG in packages/elements/src/catalog.ts: these tags are not in the manifest.').toEqual([]);
   });
 });
+
+describe('the site address', () => {
+  test('links name the address the site is served at (https://www.prismora.design), not the one that redirects', () => {
+    // The changelog's released sections keep the links they were written with; the site opens both.
+    const out = Bun.spawnSync(['git', 'grep', '-n', 'https://prismora\\.design', '--', '.', ':!CHANGELOG.md', ':!bun.lock'], { cwd: ROOT }).stdout.toString().trim();
+    expect(out ? out.split('\n') : [], 'Write https://www.prismora.design: the bare domain only redirects to it.').toEqual([]);
+  });
+});

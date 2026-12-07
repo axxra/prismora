@@ -31,7 +31,7 @@ advisory is published with it, and you are credited unless you ask not to be.
 - A published package that contains something that is not in this repository.
 
 Elements render the text you give them as text. Where an element accepts HTML on purpose (documented on its page),
-cleaning that HTML is the application's job; the [Content Security Policy guide](https://prismora.design/docs/troubleshooting#csp)
+cleaning that HTML is the application's job; the [Content Security Policy guide](https://www.prismora.design/docs/troubleshooting#csp)
 shows a strict policy Prismora works under.
 
 ## How releases are protected

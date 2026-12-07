@@ -47,7 +47,7 @@ When it is wanted:
    `git push origin v0.3`. Cloudflare Pages builds every branch; a branch named `v<major>.<minor>` is built as a
    frozen copy (`CF_PAGES_BRANCH`, see `isArchiveBuild` in `apps/site/src/lib/versions.ts`): every page says it
    documents an earlier version and links to the same page of the latest site, the pages are `noindex`, and the
-   version menu reads the newer versions from `https://prismora.design/versions.json`.
+   version menu reads the newer versions from `https://www.prismora.design/versions.json`.
 3. In the Cloudflare dashboard: Workers & Pages → the project → Custom domains → add `v0-3.prismora.design`, then
    in DNS point that record (CNAME) at the branch address `v0-3.<project>.pages.dev` in place of
    `<project>.pages.dev` (until then the domain shows the latest site). Check that the copy shows the

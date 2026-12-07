@@ -12,7 +12,7 @@ import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/theme';
 
-export const SITE = 'https://prismora.design';
+export const SITE = 'https://www.prismora.design';
 
 export type { ApiAttribute, ApiComponent } from '@prismora/elements/manifest';
 export { COMPONENTS };

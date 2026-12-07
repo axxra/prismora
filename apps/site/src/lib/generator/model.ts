@@ -155,7 +155,7 @@ export function aiPrompt(cfg: ThemeConfig, url: string): string {
    (or save the config below as prismora.theme.ts and run \`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css\`).
 3. Import order in the app entry: '@prismora/css' first, then './prismora.theme.css'.
 4. Add the no-flash script from @prismora/theme (\`noFlashScript\`) inline in <head>.
-5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See https://prismora.design/llms.txt.
+5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See https://www.prismora.design/llms.txt.
 
 prismora.theme.ts:
 \`\`\`ts

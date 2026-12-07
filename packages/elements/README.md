@@ -19,4 +19,4 @@ import '@prismora/elements/dialog';
 
 Without a bundler, load `dist/prismora.standalone.js` from a CDN (it includes Lit and registers every element).
 
-Documentation: [prismora.design/components](https://prismora.design/components) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [prismora.design/components](https://www.prismora.design/components) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

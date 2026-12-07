@@ -5,7 +5,7 @@
  */
 export const SITE = {
   name: 'Prismora',
-  url: 'https://prismora.design',
+  url: 'https://www.prismora.design',
   repo: 'https://github.com/axxra/prismora',
   tagline: 'One seed, every theme',
   description:
