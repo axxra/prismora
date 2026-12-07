@@ -31,11 +31,11 @@ async function open(path: string, phone = false) {
   const errors: string[] = [];
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
-  const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)/;
-  page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(e.message); });
-  // Firefox and WebKit report a module download that leaving the page cut short as an error (page and console),
-  // though nothing failed: the next page loads its own. That message alone is not counted.
-  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) errors.push(m.text()); });
+  // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
+  const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
+  // A rejection with no reason has no message: its name and stack say where it came from.
+  page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(e.message || `${e.name}: (no message) ${e.stack ?? ''}`.trim()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) errors.push(m.text() || `(empty console error) ${JSON.stringify(m.location())}`); });
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -324,7 +324,7 @@ describe('site', () => {
         await tap(page.locator('#site-menu').getByRole('link', { name: 'Docs' }));
         await page.waitForURL('**/docs');
         // Closed once its exit transition has run, which takes longer in WebKit.
-        await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: 3000 }).catch(() => undefined);
+        await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: 5000 }).catch(() => undefined);
         expect(await closed_('site-menu')).toBe(true);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await tap(page.getByRole('button', { name: 'Docs menu' }));

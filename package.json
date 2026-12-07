@@ -29,7 +29,6 @@
     "test:update-screenshots": "UPDATE_SNAPSHOTS=1 bun test tests/visual.test.ts",
     "check": "bun run build && bun run typecheck && bun run typecheck:site && bun run lint && bun run test && bun run pack && bun run build:apps && bun run test:e2e",
     "dev": "cd apps/site && bun run dev",
-    "build:thumbs": "bun tools/build-thumbs.ts",
     "build:cli": "cd packages/cli && bun run build",
     "build:theme": "cd packages/theme && bun run build",
     "pack": "bun tools/pack.ts",

@@ -115,26 +115,7 @@ describe('seo', () => {
   });
 });
 
-describe('template thumbnails', () => {
-  test('every template has current light and dark thumbnails (bun run build:thumbs)', async () => {
-    const { PATTERNS } = await import('../packages/elements/src/patterns');
-    const { THUMB_DIR, THUMB_MODES, thumbHash } = await import('../tools/build-thumbs');
-    const manifest = JSON.parse(readFileSync(join(THUMB_DIR, 'manifest.json'), 'utf8')) as Record<string, string>;
-    const stale: string[] = [];
-    for (const p of PATTERNS) {
-      for (const mode of THUMB_MODES) {
-        const file = join(THUMB_DIR, `${p.id}-${mode}.webp`);
-        if (!existsSync(file)) { stale.push(`${p.id}-${mode}: missing`); continue; }
-        const bytes = readFileSync(file);
-        // RIFF....WEBP, and small enough to keep the gallery light.
-        if (bytes.subarray(8, 12).toString() !== 'WEBP') stale.push(`${p.id}-${mode}: not WebP`);
-        if (bytes.length > 60 * 1024) stale.push(`${p.id}-${mode}: ${(bytes.length / 1024).toFixed(0)} KB`);
-      }
-      if (manifest[p.id] !== thumbHash(p.html)) stale.push(`${p.id}: template changed since its thumbnail was made`);
-    }
-    expect(stale).toEqual([]);
-    expect(Object.keys(manifest).sort()).toEqual(PATTERNS.map((p) => p.id).sort());
-  });
+describe('template gallery', () => {
   test('the gallery draws every template live, framed only once its card is in view', () => {
     const html = readFileSync(join(SITE_BUILD, 'examples.html'), 'utf8');
     // LiveTemplate makes each frame when its card comes near the window: none in the served page.
@@ -144,32 +125,16 @@ describe('template thumbnails', () => {
   });
 });
 
-describe('component thumbnails', () => {
-  test('every component has current light and dark thumbnails (bun run build:thumbs components)', async () => {
-    const { COMPONENT_THUMB_DIR, COMPONENT_THUMBS, FOUNDATION_THUMBS, THUMB_MODES, thumbHash } = await import('../tools/build-thumbs');
-    const manifest = JSON.parse(readFileSync(join(COMPONENT_THUMB_DIR, 'manifest.json'), 'utf8')) as Record<string, string>;
-    const stale: string[] = [];
-    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) {
-      for (const mode of THUMB_MODES) {
-        const file = join(COMPONENT_THUMB_DIR, `${c.name}-${mode}.webp`);
-        if (!existsSync(file)) { stale.push(`${c.name}-${mode}: missing`); continue; }
-        const bytes = readFileSync(file);
-        if (bytes.subarray(8, 12).toString() !== 'WEBP') stale.push(`${c.name}-${mode}: not WebP`);
-        // A hundred of them on one page: each stays small.
-        if (bytes.length > 30 * 1024) stale.push(`${c.name}-${mode}: ${(bytes.length / 1024).toFixed(0)} KB`);
-      }
-      if (manifest[c.name] !== thumbHash(c.demo)) stale.push(`${c.name}: demo changed since its thumbnail was made`);
-    }
-    expect(stale).toEqual([]);
-    expect(Object.keys(manifest).sort()).toEqual([...COMPONENT_THUMBS, ...FOUNDATION_THUMBS].map((c) => c.name).sort());
-  });
+describe('component gallery', () => {
   test('the components page draws every component live, and only when its card is in view', async () => {
-    const { COMPONENT_THUMBS, FOUNDATION_THUMBS } = await import('../tools/build-thumbs');
+    const { CATALOG } = await import('../packages/elements/src/catalog');
+    const { FOUNDATION_DEMOS } = await import('../apps/site/src/lib/gallery');
+    const names = [...CATALOG.filter((e) => !e.childOf).map((e) => e.tag.replace(/^pm-/, '')), ...FOUNDATION_DEMOS.map((f) => f.name)];
     const html = readFileSync(join(SITE_BUILD, 'components.html'), 'utf8');
     // The galleries draw the components themselves (LiveDemo): no screenshots, and no demo in the served page,
     // where every card would start at once.
     expect(html).not.toContain('/thumbs/');
     expect(html).not.toContain('class="stage"');
-    for (const c of [...COMPONENT_THUMBS, ...FOUNDATION_THUMBS]) expect(html, c.name).toContain(`href="/components/${c.name}"`);
+    for (const name of names) expect(html, name).toContain(`href="/components/${name}"`);
   });
 });

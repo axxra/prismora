@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import { scrollable } from '#lib/scrollable.ts';
   import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai';
   import Code from '#lib/components/Code.svelte';
 
@@ -239,7 +240,7 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
   <div class="ai-cols">
     <section aria-label="What the model writes">
       <h2 class="ai-label">What the model writes</h2>
-      <pre class="ai-source" tabindex="0" aria-label="The model's answer as text">{source}</pre>
+      <pre class="ai-source" role="region" aria-label="The model's answer as text" {@attach scrollable}>{source}</pre>
     </section>
     <section aria-label="What the reader sees">
       <h2 class="ai-label">What the reader sees</h2>
@@ -288,7 +289,7 @@ uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });
 
 <h2 id="components">Components</h2>
 <p>Props marked <code>?</code> are optional. The full kinds and choices are in the prompt (<code>uiPrompt()</code>) and in the schema (<code>uiSchema()</code>).</p>
-<div class="pm-scroll-x" tabindex="0" role="group" aria-label="Components of an answer">
+<div class="pm-scroll-x" role="group" aria-label="Components of an answer" {@attach scrollable}>
   <table class="pm-table">
     <thead><tr><th>Type</th><th>What it is</th><th>Props</th></tr></thead>
     <tbody>

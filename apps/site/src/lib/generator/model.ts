@@ -72,12 +72,15 @@ export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
     next.neutralChroma = Math.round(Math.random() * 25) / 1000;
   }
   if (!locks.secondary) delete next.secondary;
+  // A part that is randomized always changes: picking what it already has would leave the theme as it was (and put a
+  // copy of it in the history).
   if (!locks.style) {
-    next.surface = pick(SURFACES);
-    next.radius = pick(RADII);
+    do { next.surface = pick(SURFACES); next.radius = pick(RADII); }
+    while (next.surface === cfg.surface && next.radius === cfg.radius);
   }
   if (!locks.type) {
-    next.typography = { scale: pick([1.125, 1.2, 1.25, 1.333]), sans: pick(FONT_STACKS).stack };
+    do next.typography = { scale: pick([1.125, 1.2, 1.25, 1.333]), sans: pick(FONT_STACKS).stack };
+    while (next.typography.scale === cfg.typography?.scale && next.typography.sans === cfg.typography?.sans);
   }
   return next;
 }

@@ -20,10 +20,6 @@
 /site-themes/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Same address when the picture changes, so a day and no longer.
-/thumbs/*
-  Cache-Control: public, max-age=86400
-
 # The logo is on every page and changes rarely: a week, and it is asked for again in the background after that.
 /mark.svg
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

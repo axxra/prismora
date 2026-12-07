@@ -3,6 +3,7 @@
  * page paid for all of them; this loads the modules of the tags a page has, also for markup that arrives later
  * (a demo, a template's new row, a page reached without a reload).
  */
+import { on } from 'svelte/events';
 // For each tag, the import of the module that registers it: written from the elements manifest (vite.config.ts).
 import LOADERS from 'virtual:element-loaders';
 
@@ -104,3 +105,10 @@ export function registerElements(): Promise<void> {
   }
   return request();
 }
+
+/**
+ * A Prismora button's press (pm-button, pm-fab), as an attachment: `<pm-button {@attach press(fn)}>`. The button inside answers the
+ * keyboard and the click comes out of it; written as `onclick` on the tag, Svelte's checker would take it for a click
+ * on a plain element.
+ */
+export const press = (fn: () => void) => (el: Element) => on(el, 'click', fn);

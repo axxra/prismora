@@ -304,6 +304,16 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ### Site
 
+- **Menus close at the tap.** A link followed from the site menu or the docs menu closes it at once, as an app does,
+  instead of once the next page has loaded; a page change cut short no longer leaves an unhandled rejection.
+- **Randomize one part always changes it.** "Only surface & corners" or "Only typography" could pick what the theme
+  already had: nothing changed, and History gained a copy.
+- **No warnings in the build or checks.** A template page carries its own source files instead of loading every
+  template's (a 570 KB script, which Vite warned about); scrollable boxes join the tab order only while they scroll;
+  Prismora buttons take their press without the checker's accessibility warnings; Biome's config uses `preset`; the
+  Nuxt example moves Nuxt 4.7's `css.devSourcemap` to Vite 8's `dev.sourcemap.css`.
+- **Gallery screenshots removed.** Both galleries draw their cards live, so the screenshot tool
+  (`bun run build:thumbs`) and its 2.6 MB of pictures in `apps/site/static/thumbs` are gone.
 - **Theme generator on a phone.** After Randomize the action row (with History's count and the new theme's sizes) grew
   past the screen and pulled the whole page sideways. On a phone it is now a grid: Randomize takes the room left,
   History and Share are icons, Export keeps its size, and the page's column can never grow past the screen. The
@@ -329,6 +339,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   component and template toolbars) opens Prismora's full-size dialog on the same page; a new tab is a choice: the
   dialog's "Open in a new tab", or Ctrl/Cmd or the middle button on the button. In Safari the full-screen page's
   Light/Dark switch now works: its control is loaded before the bar is drawn (Safari left it plain before).
+  Escape closes the full-screen dialog also while the preview inside it has the focus (a dialog or menu open in
+  the preview closes first).
 - **Built from Prismora, end to end.** The site's own pieces are Prismora's: the hero's floating cards are glass
   cards with a real switch and swatches, the loading mark is drawn from `@prismora/brand`, the sample dashboard uses
   `pm-stat` and `pm-chart`, pricing picks its period with `pm-segmented` and lists features with `.pm-list`, sign-in
@@ -413,6 +425,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ### Navigation and tab bar
 
+- **`viewTransition()` leaves no unhandled rejection.** A transition skipped (another one started, the tab hidden)
+  rejected its `ready` promise with nothing handling it, which browsers report as an error on the page.
 - **The current link in a top nav is underlined, not marked by a dot.** The sidebar marker's rule outweighed the
   top-bar one, so the bar kept the sidebar's 3 px width and only took its 2 px height: a dot in the link's top
   corner. The marker now has no weight of its own, so each layout places it.

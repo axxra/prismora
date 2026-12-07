@@ -34,8 +34,8 @@
    * came before, so it asks the latest site what has been released since.
    */
   const own = versionList(VERSION);
-  // svelte-ignore state_referenced_locally (whether this build is a frozen copy never changes)
-  let versions = $state<VersionList>(data.archive ? { ...own, latest: '' } : own);
+  // Starts from this build (a frozen copy knows no later release); the newest list replaces it once fetched.
+  let versions = $derived<VersionList>(data.archive ? { ...own, latest: '' } : own);
   /** On a frozen site: this is not the newest release line (true until the latest site says otherwise). */
   const outdated = $derived(data.archive && (!versions.latest || lineOf(versions.latest) !== lineOf(VERSION)));
   onMount(() => {
@@ -100,7 +100,11 @@
   // that follow have their elements at once, as when every page registered all of them.
   beforeNavigate((navigation) => {
     if (navigation.shallow && navigation.type === 'goto') return;
-    if (!navigation.willUnload && navigation.to && navigation.to.url.pathname !== navigation.from?.url.pathname) registerAll();
+    if (!navigation.willUnload && navigation.to && navigation.to.url.pathname !== navigation.from?.url.pathname) {
+      registerAll();
+      // A link followed from the menus closes them at the tap, as an app does, not once the next page has loaded.
+      for (const id of ['site-menu', 'doc-menu']) closeSheet(id);
+    }
   });
 
   // Cross-fade between pages where the browser supports view transitions and motion is welcome.
@@ -118,11 +122,15 @@
     return new Promise<void>((resolve) => {
       const vt = doc.startViewTransition!(async () => {
         resolve();
-        await navigation.complete;
+        // A navigation cut short (another link, Back) rejects here: the transition then ends on what is on screen.
+        await navigation.complete.catch(() => {});
         // The new page's elements defined first, so the new picture is not taken half-built (capped: a slow
         // network must not hold the page).
         await Promise.race([registerElements(), new Promise((r) => setTimeout(r, 250))]);
-      }) as { finished: Promise<void> };
+      }) as { ready: Promise<void>; updateCallbackDone: Promise<void>; finished: Promise<void> };
+      // A transition skipped (a second one started, the tab hidden) rejects these; nothing waits on them.
+      vt.ready.catch(() => {});
+      vt.updateCallbackDone.catch(() => {});
       vt.finished.finally(() => root.removeAttribute('data-site-nav')).catch(() => {});
     });
   });

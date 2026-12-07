@@ -1,6 +1,5 @@
 /**
- * How a component's demo is laid out in a gallery card: the live preview of the components page and the
- * screenshots of tools/build-thumbs.ts. Most demos sit in a column the width of a form or a card, on a stage just wide
+ * How a component's demo is laid out in a gallery card, the live preview of the components page. Most demos sit in a column the width of a form or a card, on a stage just wide
  * enough that nothing switches to its phone layout; components that are a whole region of a page (a table, a board,
  * the app shell) get a wider stage. The card scales the stage down to its own width.
  */

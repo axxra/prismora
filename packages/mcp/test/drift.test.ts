@@ -134,7 +134,6 @@ describe('components', () => {
     const sets: [file: string, names: string[]][] = [
       ['apps/site/src/lib/api.ts', ['TONED']],
       ['apps/site/src/lib/gallery.ts', ['WIDE', 'WIDE_COLUMN', 'FIRST_ONLY']],
-      ['tools/build-thumbs.ts', ['OPEN']],
       ['tests/site-components.test.ts', ['OPENED_BY_TRIGGER']],
     ];
     for (const [file, names] of sets) {

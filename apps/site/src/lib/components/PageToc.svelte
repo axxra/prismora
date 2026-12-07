@@ -5,6 +5,8 @@
    * pages share it. Give the headings, or a selector to read them from the page (`h2[id]` inside it).
    */
   import { tick } from 'svelte';
+  import { on } from 'svelte/events';
+  import { press } from '#lib/elements.ts';
   import PanelSheet, { openSheet, closeSheet } from './PanelSheet.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { icon } from '@prismora/icons';
@@ -55,8 +57,8 @@
 
 {#if headings.length > 1}
   <PanelSheet id="doc-toc-sheet" {title} sheet={!chrome.toc}>
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (closes the sheet after a link inside is followed) -->
-    <nav class="pm-nav doc-toc" aria-label="On this page" onclick={(e) => { if ((e.target as HTMLElement).closest('a')) closeSheet('doc-toc-sheet'); }}>
+    <!-- Following a link inside closes the sheet. -->
+    <nav class="pm-nav doc-toc" aria-label="On this page" {@attach (nav) => on(nav, 'click', (e) => { if ((e.target as HTMLElement).closest('a')) closeSheet('doc-toc-sheet'); })}>
       {#if chrome.toc}<h2 class="pm-nav-heading">{title}</h2>{/if}
       <div class="pm-nav-list" role="list">
         {#each headings as h}
@@ -66,7 +68,6 @@
     </nav>
   </PanelSheet>
   {#if !chrome.toc}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
-    <pm-fab class="doc-toc-btn" label="On this page" extended position="start" variant="soft" onclick={() => openSheet('doc-toc-sheet')}><span slot="icon">{@html icon(tableOfContents)}</span></pm-fab>
+    <pm-fab class="doc-toc-btn" label="On this page" extended position="start" variant="soft" {@attach press(() => openSheet('doc-toc-sheet'))}><span slot="icon">{@html icon(tableOfContents)}</span></pm-fab>
   {/if}
 {/if}

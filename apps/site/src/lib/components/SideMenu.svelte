@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { press } from '#lib/elements.ts';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { icon } from '@prismora/icons';
   import { menu } from '#lib/site-icons.ts';
@@ -26,8 +27,7 @@
 {#if chrome.sidebar}
   {@render list()}
 {:else}
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
-  <pm-fab class="doc-menu-btn" label={button} extended onclick={() => openSheet(id)}><span slot="icon">{@html icon(menu)}</span></pm-fab>
+  <pm-fab class="doc-menu-btn" label={button} extended {@attach press(() => openSheet(id))}><span slot="icon">{@html icon(menu)}</span></pm-fab>
   <pm-drawer {id} class="side-menu" side={chrome.native ? 'bottom' : 'start'} {heading} onpm-open={onOpen}>
     {@render list()}
     {#if foot}<div slot="footer" class="side-menu-foot">{@render foot()}</div>{/if}

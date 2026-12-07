@@ -16,7 +16,7 @@ export type NavigationKind = 'push' | 'pop' | 'tab';
  * Resolves when the new page is shown.
  */
 export async function viewTransition(update: () => void | Promise<void>, kind: NavigationKind = 'push'): Promise<void> {
-  const doc = typeof document === 'undefined' ? undefined : (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void>; updateCallbackDone: Promise<void> } });
+  const doc = typeof document === 'undefined' ? undefined : (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> } });
   if (!doc?.startViewTransition || reducedMotion()) { await update(); return; }
   const root = doc.documentElement;
   root.dataset.pmNav = kind;
@@ -24,5 +24,7 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   // The marker stays until the animation ends, then goes even if the transition was skipped or failed.
   const clear = () => { if (root.dataset.pmNav === kind) delete root.dataset.pmNav; };
   transition.finished.then(clear, clear);
+  // Skipped (another transition started, the tab hidden): `ready` rejects, and nothing waits on it.
+  transition.ready.catch(() => {});
   await transition.updateCallbackDone;
 }

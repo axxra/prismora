@@ -24,7 +24,7 @@
 
   let { id = 'preview-dialog', options }: { id?: string; options?: PreviewOptions } = $props();
 
-  let dialog = $state<HTMLElement & { show(): void }>();
+  let dialog = $state<HTMLElement & { show(): void; hide(): void }>();
   let target = $state<PreviewTarget>();
   const mode = useSiteMode();
   let look = $state({ theme: '', surface: '', radius: '', density: '' });
@@ -38,6 +38,22 @@
   });
   const shown = $derived<PreviewOptions>(options ?? { mode: mode.current, theme: look.theme || 'default', surface: look.surface, radius: look.radius, density: look.density, mobile: 'web' });
 
+  /**
+   * Escape closes the dialog also while the preview has the focus: a key pressed in the frame goes to the preview's own
+   * page, which the dialog never hears. Each page the frame loads (same site) is listened to.
+   */
+  function escapeFromFrame(box: HTMLElement) {
+    const listen = (e: Event) => {
+      const win = (e.target as HTMLIFrameElement).contentWindow;
+      win?.addEventListener('keydown', (k) => {
+        // A dialog or menu open in the preview closes first.
+        if (k.key === 'Escape' && !k.defaultPrevented && !win.document.querySelector(':modal, :popover-open')) dialog?.hide();
+      });
+    };
+    box.addEventListener('load', listen, true);
+    return () => box.removeEventListener('load', listen, true);
+  }
+
   /** Show a preview in the dialog. */
   export function open(next: PreviewTarget) {
     target = next;
@@ -47,7 +63,7 @@
 
 <pm-dialog bind:this={dialog} {id} class="preview-dialog" size="full" heading={target?.title ?? 'Preview'} onpm-close={() => (target = undefined)}>
   {#if target}
-    <div class="frame"><PreviewFrame src={target.src} title="{target.title} preview" options={shown} /></div>
+    <div class="frame" {@attach escapeFromFrame}><PreviewFrame src={target.src} title="{target.title} preview" options={shown} /></div>
   {/if}
   <div slot="footer" class="pm-cluster pm-justify-end">
     {#if target}

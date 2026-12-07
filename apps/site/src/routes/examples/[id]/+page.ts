@@ -4,11 +4,10 @@ import type { EntryGenerator, PageLoad } from './$types';
 
 export const entries: EntryGenerator = () => PATTERNS.map((p) => ({ id: p.id }));
 
-export const load: PageLoad = async ({ params }) => {
+export const load: PageLoad = ({ params, data }) => {
   const pattern = patternById(params.id);
   if (!pattern) error(404, 'Unknown template');
   const i = PATTERNS.indexOf(pattern);
-  // The text of the template's data and behaviour files (only templates with working controls have them).
-  const files = pattern.source ? (await import('@prismora/elements/patterns/sources')).PATTERN_SOURCES[pattern.id] : undefined;
-  return { pattern, files, prev: PATTERNS[i - 1], next: PATTERNS[i + 1] };
+  // The template's files come from +page.server.ts: read at build time, not loaded in the browser.
+  return { pattern, files: pattern.source ? data.files : undefined, prev: PATTERNS[i - 1], next: PATTERNS[i + 1] };
 };

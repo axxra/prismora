@@ -7,6 +7,15 @@ export default defineNuxtConfig({
   css: ['@prismora/css/foundation.css', '@prismora/fonts/pairing-inter.css', '~/assets/css/prismora.theme.css'],
   // 2. <pm-*> are custom elements, not Vue components.
   vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },
+  hooks: {
+    // Nuxt 4.7 still writes Vite's old `css.devSourcemap`, which Vite 8 warns about: carry it to `dev.sourcemap.css`.
+    'vite:extendConfig': (config) => {
+      const css = config.css as { devSourcemap?: boolean } | undefined;
+      if (css?.devSourcemap === undefined) return;
+      Object.assign(config, { dev: { ...(config as { dev?: object }).dev, sourcemap: { css: css.devSourcemap } } });
+      delete css.devSourcemap;
+    },
+  },
   app: {
     head: {
       title: 'Prismora × Nuxt',

@@ -14,6 +14,7 @@
   import PanelSheet, { closeSheet, openSheet } from '#lib/components/PanelSheet.svelte';
   import StyleControls from '#lib/components/StyleControls.svelte';
   import { icon } from '@prismora/icons';
+  import { press } from '#lib/elements.ts';
   import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts';
   import type { StyleColor, StyleControl } from '@prismora/theme';
   import {
@@ -287,7 +288,7 @@
     <span class="pm-spacer"></span>
     <div class="pm-cluster">
       <pm-button-group label="Randomize" class="rand">
-        <pm-button class="rand-main" variant="soft" icon-start="shuffle" label="Randomize" title="Randomize" onclick={() => doRandom()}><span class="wide-label">Randomize</span></pm-button>
+        <pm-button class="rand-main" variant="soft" icon-start="shuffle" label="Randomize" title="Randomize" {@attach press(() => doRandom())}><span class="wide-label">Randomize</span></pm-button>
         <pm-button variant="soft" icon icon-start="chevron-down" popovertarget="rand-menu" label="Randomize only part of the theme"></pm-button>
       </pm-button-group>
       <pm-menu id="rand-menu" label="Randomize">
@@ -320,8 +321,8 @@
         {/if}
         {#if past.length}<footer><button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" onclick={() => (past = [])}>Clear history</button></footer>{/if}
       </pm-popover>
-      <pm-button class="wide-only" variant="soft" tone="neutral" onclick={copyLink}>Copy link</pm-button>
-      <pm-button class="wide-only" variant="soft" tone="neutral" onclick={copyPrompt}>Copy AI prompt</pm-button>
+      <pm-button class="wide-only" variant="soft" tone="neutral" {@attach press(copyLink)}>Copy link</pm-button>
+      <pm-button class="wide-only" variant="soft" tone="neutral" {@attach press(copyPrompt)}>Copy AI prompt</pm-button>
       <!-- A phone: both copies behind one Share button, so the actions fit one row. -->
       <pm-button class="narrow-only" variant="soft" tone="neutral" icon icon-start="share-2" popovertarget="share-menu" label="Share: copy the link or an AI prompt"></pm-button>
       <pm-menu id="share-menu" label="Share">
@@ -338,8 +339,7 @@
   <div class="gen-body">
     <!-- ======================= CONTROLS ======================= -->
     <!-- Phones: the preview comes first and the settings open as a bottom sheet from this button. -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click comes from the button inside the FAB, which keys activate too) -->
-    <pm-fab class="gen-open" label="Customise theme" extended onclick={() => openSheet('gen-controls')}>{@html icon(palette).replace('<svg', '<svg slot="icon"')}</pm-fab>
+    <pm-fab class="gen-open" label="Customise theme" extended {@attach press(() => openSheet('gen-controls'))}>{@html icon(palette).replace('<svg', '<svg slot="icon"')}</pm-fab>
     <!-- Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. -->
     <PanelSheet id="gen-controls" title="Theme settings" sheet={asSheet}>
     <aside id={asSheet ? undefined : 'gen-controls'} class="controls pm-accordion" aria-label="Theme settings">

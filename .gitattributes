@@ -12,5 +12,4 @@ packages/elements/src/styles/** linguist-generated
 packages/elements/src/patterns/sources.ts linguist-generated
 packages/icons/src/icons.ts linguist-generated
 packages/icons/src/brands.ts linguist-generated
-apps/site/static/thumbs/** linguist-generated
 tests/__screenshots__/** linguist-generated

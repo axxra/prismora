@@ -18,6 +18,8 @@ beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
   browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  // Video players are a stand-in: these tests never wait on (or fail with) a video site.
+  await ctx.route(/^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Video</title>' }));
   page = await ctx.newPage();
   page.setDefaultTimeout(4000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -2043,7 +2045,9 @@ describe('components', () => {
     await page.evaluate(() => document.getElementById('be')!.scrollIntoView({ block: 'start' }));
     const first = page.locator('#be .pm-be-doc > h1');
     await first.hover();
-    // The handle slides to the block: hover() waits until it stands still.
+    // The handle moves to the title (on a slow machine it can still stand by the block below), then slides there:
+    // hover() waits until it stands still.
+    await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Heading 1'), undefined, { timeout: 3000 }).catch(() => {});
     await page.locator('#be .pm-be-handle').hover();
     expect(await page.locator('#be .pm-be-handle').getAttribute('aria-label')).toBe('Heading 1: drag to move, or press for options');
     const handle = await page.locator('#be .pm-be-handle').boundingBox();
@@ -2140,6 +2144,7 @@ describe('components', () => {
     const box = (await video.boundingBox())!;
     await page.mouse.move(2, 2);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Video'), undefined, { timeout: 3000 }).catch(() => {});
     expect(await be.locator('.pm-be-handle').getAttribute('aria-label')).toMatch(/^Video/);
     await be.locator('.pm-be-handle').click();
     const items = (await be.locator('.pm-be-menu li').allInnerTexts()).map((t) => t.trim().split('\n')[0]);
