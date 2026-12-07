@@ -466,8 +466,11 @@ describe('site', () => {
       // Open the dialog inside the frame and measure it there.
       const sheet = () => frame.locator('pm-dialog').evaluate(async (el) => {
         (el as HTMLElement & { show(): void }).show();
-        await new Promise((done) => setTimeout(done, 700));
-        const box = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        // Until it has slid in (up to 4 s: a busy machine's WebKit runs the slide for longer), then measured.
+        const dialog = el.shadowRoot!.querySelector('dialog')!;
+        await new Promise((done) => setTimeout(done, 300));
+        for (let t = 0; t < 40 && dialog.getAnimations({ subtree: true }).some((a) => a.playState === 'running'); t++) await new Promise((done) => setTimeout(done, 100));
+        const box = dialog.getBoundingClientRect();
         const out = { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight };
         (el as HTMLElement & { close(): void }).close();
         await new Promise((done) => setTimeout(done, 500));

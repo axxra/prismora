@@ -19,7 +19,8 @@ beforeAll(async () => {
   const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
   const ctx = await browser.newContext(phone);
   page = await ctx.newPage();
-  page.setDefaultTimeout(4000);
+  // An upper bound only: a busy CI machine's WebKit can take seconds before an element is still enough to press.
+  page.setDefaultTimeout(10_000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/mobile.html`);

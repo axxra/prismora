@@ -21,7 +21,8 @@ beforeAll(async () => {
   // Video players are a stand-in: these tests never wait on (or fail with) a video site.
   await ctx.route(/^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Video</title>' }));
   page = await ctx.newPage();
-  page.setDefaultTimeout(4000);
+  // An upper bound only: a busy CI machine's WebKit can take seconds before an element is still enough to press.
+  page.setDefaultTimeout(10_000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/components.html`);
@@ -2042,12 +2043,17 @@ describe('components', () => {
     await page.locator('#be .pm-be-menu [role="option"]', { hasText: 'Heading 2' }).click();
     expect(await value()).toMatch(/<h2 style="text-align: center">/);
     // Drag the first block (the title) below the list with the handle; the drop line shows while dragging.
-    await page.evaluate(() => document.getElementById('be')!.scrollIntoView({ block: 'start' }));
+    // At once: a smooth scroll still under way moves the blocks under the pointer, and it lands on another one.
+    await page.evaluate(() => document.getElementById('be')!.scrollIntoView({ block: 'start', behavior: 'instant' }));
     const first = page.locator('#be .pm-be-doc > h1');
-    await first.hover();
-    // The handle moves to the title (on a slow machine it can still stand by the block below), then slides there:
-    // hover() waits until it stands still.
-    await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Heading 1'), undefined, { timeout: 3000 }).catch(() => {});
+    const onTitle = () => page.evaluate(() => !!document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Heading 1'));
+    // The handle moves to the block under the pointer; on a slow machine, point at the title again until it is there.
+    for (let i = 0; i < 5 && !(await onTitle()); i++) {
+      await page.mouse.move(2, 2);
+      await first.hover();
+      await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Heading 1'), undefined, { timeout: 1000 }).catch(() => {});
+    }
+    // Then it slides there: hover() waits until it stands still.
     await page.locator('#be .pm-be-handle').hover();
     expect(await page.locator('#be .pm-be-handle').getAttribute('aria-label')).toBe('Heading 1: drag to move, or press for options');
     const handle = await page.locator('#be .pm-be-handle').boundingBox();

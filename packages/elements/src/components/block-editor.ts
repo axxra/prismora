@@ -983,6 +983,9 @@ export class PmBlockEditor extends SafeHTMLElement {
   #moved = false;
 
   #onHover = (e: PointerEvent) => {
+    // A mouse moving over the editor is in it, also when it got there without an enter event (a menu over the
+    // editor closed under it): the handle then follows the pointer, not a later caret move.
+    if (e.pointerType === 'mouse') this.#pointerIn = true;
     if (this.#dragging || this.#locked) return;
     if ((e.target as HTMLElement).closest('.pm-be-handle')) return;
     const doc = this.#doc.getBoundingClientRect();

@@ -425,6 +425,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ### Navigation and tab bar
 
+- **Block editor: the handle follows the mouse after a menu closes.** With the pointer over the editor but no enter
+  event since a menu above it closed, a late caret move pulled the handle back to the caret's block.
 - **`viewTransition()` leaves no unhandled rejection.** A transition skipped (another one started, the tab hidden)
   rejected its `ready` promise with nothing handling it, which browsers report as an error on the page.
 - **The current link in a top nav is underlined, not marked by a dot.** The sidebar marker's rule outweighed the
