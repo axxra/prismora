@@ -4,6 +4,8 @@
   import { versionList } from '#lib/versions.ts';
 
   const versions = versionList(VERSION).versions;
+  // The examples name this release, so they never fall behind it.
+  const [major, minor] = VERSION.split('.').map(Number) as [number, number];
 </script>
 
 <h1>Versioning and stability</h1>
@@ -22,11 +24,11 @@ npx @prismora/cli update    # updates all of them and rebuilds your theme CSS`} 
 <table class="pm-table">
   <thead><tr><th>Release</th><th>May contain</th><th>What you do</th></tr></thead>
   <tbody>
-    <tr><td>Patch (0.2.<strong>1</strong>)</td><td>Fixes only. No change to anything public.</td><td>Update without reading.</td></tr>
-    <tr><td>Minor (0.<strong>3</strong>.0)</td><td>New features. Breaking changes are allowed, each with a <strong>Migration</strong> note in the <a href="/docs/changelog">changelog</a>.</td><td>Read the <a href="/docs/upgrading">upgrade guide</a> for that version.</td></tr>
+    <tr><td>Patch ({major}.{minor}.<strong>1</strong>)</td><td>Fixes only. No change to anything public.</td><td>Update without reading.</td></tr>
+    <tr><td>Minor ({major}.<strong>{minor + 1}</strong>.0)</td><td>New features. Breaking changes are allowed, each with a <strong>Migration</strong> note in the <a href="/docs/changelog">changelog</a>.</td><td>Read the <a href="/docs/upgrading">upgrade guide</a> for that version.</td></tr>
   </tbody>
 </table>
-<p>To stay on fixes only, pin the minor version: <code>"@prismora/elements": "~0.2.0"</code>.</p>
+<p>To stay on fixes only, pin the minor version: <code>"@prismora/elements": "~{major}.{minor}.0"</code>.</p>
 
 <h2 id="public">What counts as public</h2>
 <p>These are the things a breaking change is about. Everything else may change in any release.</p>
@@ -65,7 +67,7 @@ npx @prismora/cli update    # updates all of them and rebuilds your theme CSS`} 
 
 <h2 id="runtime">The version at run time</h2>
 <Code code={`import { VERSION } from '@prismora/elements';
-console.log(VERSION); // "0.2.0"`} />
+console.log(VERSION); // "${VERSION}"`} />
 <p>
   Two different versions of <code>@prismora/elements</code> on one page share one icon registry, id counter and
   toast stack, and the console warns about the second copy, so a page keeps working while you remove the duplicate.
