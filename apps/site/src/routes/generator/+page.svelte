@@ -126,7 +126,10 @@
     clearTimeout(persistTimer);
     persistTimer = setTimeout(async () => {
       localStorage.setItem(STORE_KEY, JSON.stringify(value));
-      history.replaceState(history.state, '', `#t=${await encodeTheme(value)}`);
+      // The share link in the address bar is a convenience: if compressing fails (WebKit stops a stream read while the
+      // page is being left), the previous link stays and the theme is still saved above.
+      const link = await encodeTheme(value).catch(() => null);
+      if (link) history.replaceState(history.state, '', `#t=${link}`);
     }, 350);
   });
 

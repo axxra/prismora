@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Site
+- The generator no longer reports an error when the share link in the address bar cannot be updated (WebKit can stop
+  the compression while the page is being left); the theme is still saved, and the previous link stays.
+
 ## 0.3.1 (2026-12-08)
 
 ### Dependencies
