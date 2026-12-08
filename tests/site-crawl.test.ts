@@ -57,17 +57,21 @@ describe('site crawl', () => {
         if (n % 8 === 7) await collectGarbage(page as never);
         // Firefox and WebKit cannot be told to free memory: a new tab every forty pages keeps them under a memory cap.
         if (BROWSER !== 'chromium' && n % 40 === 39) { await page.close(); page = await fresh(); }
+        // True once the page's start-up is through: a page that is left while it still loads its scripts reports them
+        // as failed. False when it never gets there (a dropped script fetch stops SvelteKit's start-up).
         const visit = async () => {
           errors = [];
           await page.goto(`http://localhost:${server.port}${route}`, { waitUntil: 'load' });
-          // Until its start-up is through: a page that is left while it still loads its scripts reports them as failed.
-          await hydrated(page);
+          const started = await hydrated(page).then(() => true, () => false);
           await page.waitForTimeout(250);
+          return started;
         };
-        await visit();
         // A busy CI machine can drop one fetch of a script chunk that exists (SvelteKit loads the error page's chunk on
-        // every start-up). Visit such a page once more: a chunk that is really missing or broken fails again.
-        if (errors.length && errors.every((e) => e.includes('Failed to fetch dynamically imported module'))) await visit();
+        // every start-up), after start-up or during it. Visit such a page once more: a chunk that is really missing or
+        // broken fails again, and a page that does not start twice is reported with its errors.
+        let started = await visit();
+        if (!started || (errors.length && errors.every((e) => e.includes('Failed to fetch dynamically imported module')))) started = await visit();
+        if (!started) { problems.push(`${route}: never started (${errors.join(' | ') || 'no error reported'})`); continue; }
         const r: Report = await page.evaluate(() => {
           const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')]
             .filter((a) => a.origin === location.origin && !a.hasAttribute('download'))
