@@ -36,7 +36,7 @@ const draw = (surface: string, style: Record<string, string> = {}, scope = 'scop
     const s = getComputedStyle(document.getElementById(id)!);
     return { shadow: s.boxShadow, border: `${s.borderTopWidth} ${s.borderTopColor}`, bg: s.backgroundColor, image: s.backgroundImage, backdrop: s.backdropFilter || (s as unknown as { webkitBackdropFilter: string }).webkitBackdropFilter || 'none' };
   };
-  return { card: of('card'), raised: of('raised'), field: of('field'), solid: of('solid'), soft: of('soft'), other: of('other-card'), root: of('root-card') };
+  return { card: of('card'), raised: of('raised'), field: of('field'), solid: of('solid'), soft: of('soft'), page: of('page'), other: of('other-card'), root: of('root-card') };
 }, [surface, style, scope] as const);
 
 /** The lengths of the first shadow of a computed `box-shadow`: x, y, blur, spread. */

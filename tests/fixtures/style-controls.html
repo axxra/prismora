@@ -6,7 +6,8 @@
   <title>Style controls fixture</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
-  <style>body { padding: 2rem; display: grid; gap: 2rem; }</style>
+  <!-- What is drawn is read straight after a change: no transition may stand in for the final value. -->
+  <style>body { padding: 2rem; display: grid; gap: 2rem; } *, *::before, *::after { transition: none !important; }</style>
 </head>
 <body>
   <!-- One scope per test: the surface and the controls are set on it, as an app would on a section. -->
@@ -16,6 +17,8 @@
     <input class="pm-input" id="field" aria-label="Field" />
     <button class="pm-button" id="solid">Solid</button>
     <button class="pm-button" id="soft" data-variant="soft">Soft</button>
+    <!-- The page under the surface (what glass shows through), as a section with its own surface paints it. -->
+    <div class="pm-surface-page" id="page">Page</div>
   </section>
   <!-- A second scope, to check that a control set on one does not reach the other. -->
   <section id="other" data-surface="flat"><div class="pm-card" id="other-card">Other</div></section>
