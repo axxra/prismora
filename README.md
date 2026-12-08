@@ -2,6 +2,7 @@
 
 <h1 align="center">Prismora</h1>
 <p align="center"><b>One seed. Every theme.</b><br>A framework-agnostic design system: OKLCH theme generation, five surface styles, motion, and accessible web components for every framework.</p>
+<p align="center"><b>Beta:</b> before 1.0, public APIs may change in a minor release; each change is in the <a href="CHANGELOG.md">changelog</a> with how to migrate (<a href="https://www.prismora.design/docs/versioning">versioning</a>).</p>
 
 <p align="center">
   <a href="https://www.prismora.design"><b>prismora.design</b></a> ·
@@ -14,6 +15,7 @@
   <a href="https://www.npmjs.com/package/@prismora/elements"><img src="https://img.shields.io/npm/v/@prismora/elements?label=npm&color=7c5cff" alt="npm version"></a>
   <a href="https://github.com/axxra/prismora/actions/workflows/ci.yml"><img src="https://github.com/axxra/prismora/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/axxra/prismora"><img src="https://api.scorecard.dev/projects/github.com/axxra/prismora/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 ## Features

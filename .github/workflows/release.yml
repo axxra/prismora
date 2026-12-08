@@ -1,6 +1,5 @@
 # Publishes every public package to npm when a version tag (v1.2.3) is pushed, creates the GitHub Release from that
-# version's section of CHANGELOG.md, then moves the branch `site` to the release: Cloudflare Pages deploys `site` to
-# prismora.design, so the site always documents what is on npm (main is only a preview).
+# version's section of CHANGELOG.md. The tag must be on main (Cloudflare Pages deploys main to prismora.design).
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere. Each package must list this repository and
 # this workflow file (release.yml) and the environment "npm" under Settings → Trusted publishing on npmjs.com.
 # The "npm" environment (GitHub repo → Settings → Environments) can require an approval before anything is published.
@@ -19,12 +18,20 @@ jobs:
     environment: npm
     timeout-minutes: 30
     permissions:
-      contents: write # create the GitHub Release, move the branch `site`
+      contents: write # create the GitHub Release
       id-token: write # OIDC token for npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the history, to move `site` only forward
+          fetch-depth: 0 # the history, to check that the tag is on main
+      # A release is a commit of main (a patch of an earlier line is tagged on that line's branch, v0.3, …).
+      - name: The tag is on main, or on the branch of its release line
+        run: |
+          line=$(echo "$GITHUB_REF_NAME" | sed -E 's/^v([0-9]+\.[0-9]+)\..*/v\1/')
+          for branch in main "$line"; do
+            git fetch -q origin "$branch" 2>/dev/null && git merge-base --is-ancestor HEAD FETCH_HEAD && exit 0
+          done
+          echo "::error::$GITHUB_REF_NAME is not on main"; exit 1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -55,10 +62,3 @@ jobs:
         run: |
           bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
-      - name: The site documents this release (branch `site`, deployed to prismora.design)
-        run: |
-          # Forward only: a patch of an earlier line (tagged on its own branch) never takes the site back.
-          if git fetch -q origin site 2>/dev/null && ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            echo "site already shows a later release than $GITHUB_REF_NAME: left as it is"; exit 0
-          fi
-          git push origin HEAD:refs/heads/site

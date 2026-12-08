@@ -3,6 +3,48 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
+## 0.3.1 (2026-12-08)
+
+### Dependencies
+- `@prismora/fonts` depends on the latest Fontsource builds (5.3.1, Manrope and Source Serif 4 at 5.3.2); Next.js
+  16.5.1 and SvelteKit 3.5.1 in the site and the examples, `@solidjs/web` 2.0.5 for `@prismora/solid`.
+- Each example keeps its own TypeScript: the React and Solid examples are on TypeScript 7 (Vite builds them, and
+  both type-check clean with it). The rest stays on TypeScript 6 because its tools load TypeScript as a library,
+  which TypeScript 7 does not offer yet: Angular 22.3's compiler (`>=6.0 <6.1`), Next.js's type check, Vue's
+  language tools, `svelte-check` 4.7 and `@sveltejs/package` 3 (the site, `@prismora/svelte`), and the repo's own
+  build tools (`tools/manifest.ts`, `tools/build-patterns.ts`). Solid 2 waits for a stable `vite-plugin-solid`
+  (2.11 supports Solid 1 only); `@prismora/solid` already supports Solid 1 and 2.
+
+### Project
+
+- **OpenSSF Scorecard.** A weekly and per-push check of how the repository is kept (branch protection, CI, pinned and
+  updated dependencies, signed releases, security policy), published for anyone to read; its badge is in the README.
+  Changes from contributors reach main through a pull request with green CI.
+
+### Site
+
+- **One version of the docs.** The site documents the latest version only; the copy of the 0.2 docs is gone (no one
+  used 0.2). A copy of an earlier version's docs is kept only when people use that version
+  (`bun tools/version.ts <next> --keep-docs`).
+
+- **"On this page" is nested like the docs menu.** Subsections hang from a guide line under their section, the
+  section stays marked while one of its subsections is read, and long titles wrap instead of being cut short.
+- **The site's address is www.prismora.design everywhere.** Pages told search engines `https://prismora.design`,
+  which only redirects there (canonical links, sitemap, robots.txt, share previews); package homepages, READMEs,
+  the MCP server's links and the schema address of `prismora.json` now name the real address.
+
+### Components
+
+- **Deprecation notices name the right version.** `close()` on the date, time and colour pickers and the drawer's
+  `placement` said "deprecated since 0.2.1", a version that was never released; they say 0.3.0, the release they
+  came in. A test keeps every deprecation on a released version.
+
+### Motion
+
+- **`withViewTransition()` runs the change once.** When the browser skipped the transition (another one started, the
+  tab was hidden) it ran `update` a second time and left a rejected promise unhandled; now the change is made once,
+  only the animation is lost, and an error thrown by `update` reaches the caller.
+
 ## 0.3.0 (2026-12-07)
 
 ### Dependencies

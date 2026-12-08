@@ -131,7 +131,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
    * Close the popup.
    * @deprecated Use `hide()`: `open` is the property that says whether the popup is open.
    */
-  close(focus = false) { deprecated('pm-time-picker `close()`', '0.2.1', '`hide()`'); this.hide(focus); }
+  close(focus = false) { deprecated('pm-time-picker `close()`', '0.3.0', '`hide()`'); this.hide(focus); }
 
   #shown = false;
   /** The popup opened or closed: tell the page once per change. */

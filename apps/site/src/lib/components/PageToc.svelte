@@ -34,6 +34,16 @@
     });
   });
   const headings = $derived(given ?? scanned);
+  /** Sections with their subsections, drawn as the docs menu draws a page's sections: hanging from a guide line. */
+  const tree = $derived.by(() => {
+    const out: { h: Heading; children: Heading[] }[] = [];
+    const top = Math.min(...headings.map((h) => h.level));
+    for (const h of headings) {
+      if (h.level === top || !out.length) out.push({ h, children: [] });
+      else out.at(-1)!.children.push(h);
+    }
+    return out;
+  });
 
   // The last heading above the reading line (a third down the viewport); the first before any is reached.
   $effect(() => {
@@ -61,8 +71,18 @@
     <nav class="pm-nav doc-toc" aria-label="On this page" {@attach (nav) => on(nav, 'click', (e) => { if ((e.target as HTMLElement).closest('a')) closeSheet('doc-toc-sheet'); })}>
       {#if chrome.toc}<h2 class="pm-nav-heading">{title}</h2>{/if}
       <div class="pm-nav-list" role="list">
-        {#each headings as h}
-          <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" style="--_depth: {h.level - 2}" href="#{h.id}" aria-current={active === h.id ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a></div>
+        {#each tree as { h, children } (h.id)}
+          <!-- A section holding the one being read stays marked; Prismora's nav fills only the deepest. -->
+          <div class="pm-nav-item" role="listitem">
+            <a class="pm-nav-link" href="#{h.id}" aria-current={active === h.id || children.some((c) => c.id === active) ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a>
+            {#if children.length}
+              <div class="pm-nav-children" data-guide role="list" aria-label={h.text}>
+                {#each children as c (c.id)}
+                  <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href="#{c.id}" aria-current={active === c.id ? 'location' : undefined}><span class="pm-nav-label">{c.text}</span></a></div>
+                {/each}
+              </div>
+            {/if}
+          </div>
         {/each}
       </div>
     </nav>

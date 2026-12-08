@@ -17,20 +17,11 @@ The workflow first checks that every package has the tag's version and that `CHA
 The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 
-## The live site (prismora.design) documents what is on npm
+## The live site
 
-Cloudflare Pages deploys the branch **`site`** to prismora.design (its production branch); main and every other
-branch only build as previews at `<branch>.<project>.pages.dev`, never on a prismora.design address. So the site never
-shows work that is not released, and never mixes versions:
-
-- The release workflow moves `site` to the release commit after publishing (forward only: a patch of an earlier
-  line never takes it back).
-- A build of `site` with entries under "Unreleased" in CHANGELOG.md stops (`apps/site/vite.config.ts`), so main
-  cannot reach the live site even by mistake.
-- A correction to the live docs between releases (a typo, a wrong example, no new feature) is a commit on `site`,
-  with no changelog entry, then merged into main (`git merge origin/site`) so the next release contains it and
-  `site` keeps moving forward.
-- No other prismora.design subdomains exist.
+Cloudflare Pages deploys **main** to prismora.design; every other branch only builds as a preview at
+`<branch>.<project>.pages.dev`. The release workflow stops a tag that is not on main (or on the branch of an earlier
+line, see below). No other prismora.design subdomains exist.
 
 ## Docs of an earlier version (only when people use it)
 

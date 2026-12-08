@@ -101,20 +101,27 @@ export async function withViewTransition(
   opts: { types?: string[] } = {},
 ): Promise<void> {
   const doc = document as Document & {
-    startViewTransition?: (arg: unknown) => { finished: Promise<void> };
+    startViewTransition?: (arg: unknown) => unknown;
   };
   if (!doc.startViewTransition || motionLevel() !== 'full') {
     await update();
     return;
   }
+  type VT = { ready: Promise<void>; updateCallbackDone: Promise<void>; finished: Promise<void> };
+  let vt: VT;
   try {
-    const vt = opts.types
-      ? doc.startViewTransition({ update, types: opts.types })
-      : doc.startViewTransition(update);
-    await vt.finished;
+    vt = (opts.types ? doc.startViewTransition({ update, types: opts.types }) : doc.startViewTransition(update)) as VT;
   } catch {
+    // A browser without transition types refuses the object: the change is made without one.
     await update();
+    return;
   }
+  // Skipped (another transition started, the tab hidden): the update still runs, once; only the animation is lost.
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {});
+  // An error thrown by `update` reaches the caller.
+  await vt.updateCallbackDone;
+  await vt.finished.catch(() => {});
 }
 
 /** Every preset (`data-animate` in CSS, `animate()` here). The type comes from this list. */

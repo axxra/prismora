@@ -31,7 +31,7 @@ export class PmDrawer extends PmDialog {
    */
   get placement(): 'start' | 'end' | 'top' | 'bottom' { return this.side; }
   set placement(value: 'start' | 'end' | 'top' | 'bottom') {
-    deprecated('pm-drawer `placement`', '0.2.1', '`side`');
+    deprecated('pm-drawer `placement`', '0.3.0', '`side`');
     this.side = value;
   }
   protected override get sheet() { return this.side === 'bottom'; }

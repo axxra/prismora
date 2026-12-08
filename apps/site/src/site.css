@@ -76,6 +76,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* In its sheet (under 80rem): the list, with room for a finger. */
 .panel-sheet .doc-toc { display: grid; }
 .panel-sheet .doc-toc .pm-nav-link { min-block-size: 2.75rem; }
+/* Section titles wrap instead of being cut short: the list is for finding the right one. */
+.doc-toc .pm-nav-label { white-space: normal; overflow-wrap: anywhere; }
 .prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
   .doc-shell:has(.doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }

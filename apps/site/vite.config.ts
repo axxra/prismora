@@ -7,17 +7,6 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
- * prismora.design is built from the branch `site`, which the release workflow moves to each release: it documents
- * what is on npm. A build of it with changes not yet released (a changelog "Unreleased" section with entries) stops
- * here, so unreleased work never reaches the live site. main and other branches build as previews.
- */
-if (process.env.CF_PAGES_BRANCH === 'site') {
-  const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
-  const unreleased = /^## Unreleased[^\n]*\n([\s\S]*?)(?=^## )/m.exec(changelog)?.[1] ?? '';
-  if (/^\s*[-*]\s/m.test(unreleased)) throw new Error('The live site (branch `site`) would show changes that are not released: CHANGELOG.md has entries under "Unreleased". Release them first (docs/RELEASING.md).');
-}
-
-/**
  * `virtual:element-loaders`: for each Prismora tag, the import of the module that registers it, written from the
  * elements manifest (components.json). `src/lib/elements.ts` loads the elements a page shows with it, so the table
  * always has every element and is never kept by hand.
