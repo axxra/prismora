@@ -24,7 +24,7 @@
 - **121 elements.** App shell (`pm-app`, app bar, sidebar, rail and tab-bar navigation), actions (button, copy button, toolbar, ⌘K command palette, theme switch, display settings), forms (input with clear/reveal/counter, combobox with multi-select and create, date picker with month/year views, presets and two-month ranges, calendar, time picker, colour picker with eyedropper, number, PIN/OTP, rating, segmented control, toggle group, range slider, file upload, select, checkbox, switch, radio, slider, a rich-text editor and a block editor for articles with a slash menu, drag-to-reorder blocks, images, videos, tables and Markdown output), data (advanced data table with search, column filters, multi-sort, frozen and resizable columns, header groups, pinned rows, merged cells, grouping, expandable rows, inline editing, totals and CSV export; a light basic table; list, sortable list, tree, stat, timeline, relative time, carousel), display (card, badge, tag, avatar group, alert, progress bar/ring, skeleton, empty state, icon, kbd, divider, splitter), overlays (dialog, drawer, popover, menu, context menu, tooltip, toast with toaster) and navigation (sidebar nav, tabs, accordion, breadcrumb, pagination, steps).
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
-- **Over 1,100 icons** in 23 categories, plus brand marks. One stroke style (drawn by Lucide), one named export each.
+- **Over 1,100 icons** in 23 categories, plus 3,272 brand marks. One stroke style (drawn by Lucide), one named export each.
 - **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://www.prismora.design/docs/frameworks#supported-versions)). Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
@@ -105,5 +105,5 @@ WebKit (`BROWSER=firefox bun test tests/components.test.ts`).
 
 ## Licence
 
-[MIT](LICENSE). Icons are drawn by Lucide (ISC), brand marks come from Simple Icons (CC0) and fonts are under the SIL
+[MIT](LICENSE). Icons are drawn by Lucide (ISC), brand marks come from Simple Icons (CC0, a few with their own licence listed in `packages/icons/LICENSE`) and fonts are under the SIL
 Open Font License: see [NOTICE.md](NOTICE.md).

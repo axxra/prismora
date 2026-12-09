@@ -5,7 +5,18 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ## Unreleased
 
+### Icons
+- `@prismora/icons/brands` has every Simple Icons mark released under CC0: 3,272 brand marks, up from 136. Each is
+  still its own export, so an app ships only the marks it imports. Names are the Simple Icons slug (`nike`,
+  `openai`); a slug that is already a stroke icon's name ends in `-logo` (`bitcoin-logo`, like `apple-logo`), and a
+  name that starts with a digit is exported with `_` in front (`1password` → `_1password`). Marks with another
+  licence (GPL, CC-BY-SA, non-commercial and custom terms) are not included.
+- The package's `LICENSE` now lists the 9 brand marks that are not CC0 (Git, Yarn, Deno, JavaScript, Rust, Vue.js,
+  Angular, Storybook, Android) with their licence and source. Earlier releases called every mark CC0.
+
 ### Site
+- The icons page loads brand marks on demand: a small name index when the page opens, and each mark as its own SVG
+  file only when its tile is shown, 120 at a time with "Show more". The page script carries no brand drawings.
 - The generator no longer reports an error when the share link in the address bar cannot be updated (WebKit can stop
   the compression while the page is being left); the theme is still saved, and the previous link stays.
 

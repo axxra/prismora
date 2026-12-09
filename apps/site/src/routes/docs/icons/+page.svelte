@@ -1,19 +1,38 @@
 <script lang="ts">
   import Code from '#lib/components/Code.svelte';
   import { afterNavigate } from '$app/navigation';
-  import { icon, check, listFilter, x, type IconData } from '@prismora/icons';
+  import { icon, check, listFilter, x } from '@prismora/icons';
   import PanelSheet, { openSheet, closeSheet } from '#lib/components/PanelSheet.svelte';
   import { chrome } from '#lib/chrome.svelte.ts';
   import { ICONS, ICON_NAMES } from '@prismora/icons/all';
-  import * as BRAND_EXPORTS from '@prismora/icons/brands';
-  import { BRAND_ICONS, ICON_GROUPS, ICON_WORDS, iconExportName } from '@prismora/icons/meta';
+  import { ICON_GROUPS, ICON_WORDS, iconExportName } from '@prismora/icons/meta';
+  import { onMount } from 'svelte';
 
-  const BRANDS: Record<string, IconData> = Object.fromEntries(Object.values(BRAND_EXPORTS as unknown as Record<string, IconData>).map((d) => [d.name, d]));
-  const BRAND_TITLE: Record<string, string> = Object.fromEntries(BRAND_ICONS.map((b) => [b.name, b.title]));
-  const BRAND_NAMES = BRAND_ICONS.map((b) => b.name);
-  const data = (n: string) => ICONS[n] ?? BRANDS[n]!;
+  let { data: page }: { data: { brandCount: number } } = $props();
+
+  /**
+   * Brand marks are not in this page's script: there are thousands. Their names come from brands.json (fetched once,
+   * on load), and each tile draws its mark from /docs/icons/brand/<name>.svg as a CSS mask, so only the marks on
+   * screen are downloaded and they take the text colour.
+   */
+  let BRAND_LIST = $state<[string, string][]>([]);
+  const BRAND_TITLE = $derived(Object.fromEntries(BRAND_LIST));
+  const BRAND_NAMES = $derived(BRAND_LIST.map(([n]) => n));
+  let brandsFailed = $state(false);
+  onMount(() => {
+    fetch('/docs/icons/brands.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((list: [string, string][]) => (BRAND_LIST = list))
+      .catch(() => (brandsFailed = true));
+  });
+  const brandSrc = (n: string) => `/docs/icons/brand/${encodeURIComponent(n)}.svg`;
+  /** A few well-known marks for the overview, before the list has loaded and after. */
+  const BRAND_PREVIEW = ['github', 'google', 'apple-logo', 'stripe', 'visa', 'figma', 'discord', 'youtube', 'spotify', 'notion', 'vercel', 'docker'];
   /** How many icons each category shows on the overview before "Show all". */
   const PREVIEW = 12;
+  /** How many tiles a long list (a category, the brands, search results) shows at a time. */
+  const PAGE = 120;
+  let limit = $state(PAGE);
 
   let query = $state('');
   /** '' = overview of every category, a group id, or 'brands'. */
@@ -21,6 +40,7 @@
   // /docs/icons?q=arrow (site search links here) pre-fills the filter.
   afterNavigate(({ shallow, type }) => {
     if (shallow && type === 'goto') return;
+    limit = PAGE;
 
     const p = new URLSearchParams(location.search);
     const q = p.get('q');
@@ -53,16 +73,18 @@
     return pool.filter((n) => matches(n, words)).sort((a, b) => rank(a) - rank(b));
   });
   /** The categories to choose from: all of them, each group, and the brand marks. */
-  const CATS = [{ id: '', label: 'All', n: 0 }, ...ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, n: g.icons.length })), { id: 'brands', label: 'Brands', n: BRAND_NAMES.length }];
+  const CATS = [{ id: '', label: 'All', n: 0 }, ...ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, n: g.icons.length })), { id: 'brands', label: 'Brands', n: page.brandCount }];
+  // A new search or category starts at the first page again.
+  $effect(() => { void q; void group; limit = PAGE; });
   /** What the grid shows: search results, one category, or the overview. */
   const sections = $derived.by(() => {
-    if (q) return [{ id: 'results', label: '', icons: found, total: found.length }];
-    if (group === 'brands') return [{ id: 'brands', label: 'Brands', icons: BRAND_NAMES, total: BRAND_NAMES.length }];
+    if (q) return [{ id: 'results', label: '', icons: found.slice(0, limit), total: found.length }];
+    if (group === 'brands') return [{ id: 'brands', label: 'Brands', icons: BRAND_NAMES.slice(0, limit), total: page.brandCount }];
     const one = ICON_GROUPS.find((g) => g.id === group);
-    if (one) return [{ id: one.id, label: one.label, icons: [...one.icons], total: one.icons.length }];
+    if (one) return [{ id: one.id, label: one.label, icons: one.icons.slice(0, limit), total: one.icons.length }];
     return [
       ...ICON_GROUPS.map((g) => ({ id: g.id, label: g.label, icons: g.icons.slice(0, PREVIEW), total: g.icons.length })),
-      { id: 'brands', label: 'Brands', icons: BRAND_NAMES.slice(0, PREVIEW), total: BRAND_NAMES.length },
+      { id: 'brands', label: 'Brands', icons: BRAND_PREVIEW, total: page.brandCount },
     ];
   });
   const shownCount = $derived(sections.reduce((n, s) => n + s.icons.length, 0));
@@ -71,11 +93,19 @@
   let current = $state('');
   let panel = $state<HTMLElement & { show(): void }>();
   const open = (n: string) => { current = n; void customElements.whenDefined('pm-dialog').then(() => panel?.show()); };
-  const isBrand = (n: string) => n in BRANDS;
+  const isBrand = (n: string) => !(n in ICONS);
+  /** The SVG of the brand whose dialog is open, fetched when it opens. */
+  let brandSvg = $state('');
+  $effect(() => {
+    const n = current;
+    brandSvg = '';
+    if (!n || !isBrand(n)) return;
+    fetch(brandSrc(n)).then((r) => r.text()).then((t) => { if (current === n) brandSvg = t.replace('<svg ', `<svg width="24" height="24" fill="currentColor" aria-hidden="true" `); });
+  });
   const SNIPPETS = [
     { id: 'import', label: 'Import', text: (n: string) => `import { ${iconExportName(n)} } from '@prismora/icons${isBrand(n) ? '/brands' : ''}';` },
     { id: 'tag', label: 'Element', text: (n: string) => `<pm-icon name="${n}"${isBrand(n) ? ` label="${BRAND_TITLE[n]}"` : ''}></pm-icon>` },
-    { id: 'svg', label: 'SVG', text: (n: string) => icon(data(n), { size: 24 }) },
+    { id: 'svg', label: 'SVG', text: (n: string) => (isBrand(n) ? brandSvg : icon(ICONS[n]!, { size: 24 })) },
   ];
 </script>
 
@@ -83,7 +113,7 @@
 
 <p class="pm-lead">
   <code>@prismora/icons</code>
-  has {ICON_NAMES.length.toLocaleString('en')} stroke icons on a 24×24 grid, in {ICON_GROUPS.length} categories from navigation and files to finance, health, travel and food, plus {BRAND_NAMES.length} brand marks. They inherit
+  has {ICON_NAMES.length.toLocaleString('en')} stroke icons on a 24×24 grid, in {ICON_GROUPS.length} categories from navigation and files to finance, health, travel and food, plus {page.brandCount.toLocaleString('en')} brand marks. They inherit
   <code>currentColor</code>, are
   <code>1em</code>
   by default, and every icon is its own export, so your bundle contains only the icons you import.
@@ -94,7 +124,7 @@
   <a href="https://lucide.dev" rel="noopener">Lucide</a>
   (ISC licence) and the brand marks come from
   <a href="https://simpleicons.org" rel="noopener">Simple Icons</a>
-  (CC0). Both licences are in the package.
+  (CC0, apart from a few marks with their own licence, each listed in the package's LICENSE).
 </p>
 
 <h2>Use them</h2>
@@ -138,7 +168,7 @@ registerIcons([github, stripe, visa]);
 <h2 id="browse">Browse</h2>
 {#snippet searchField(label: boolean)}
   <div class="pm-field find">
-    <label for="icon-q" class={label ? undefined : 'pm-visually-hidden'}>Search {(ICON_NAMES.length + BRAND_NAMES.length).toLocaleString('en')} icons</label>
+    <label for="icon-q" class={label ? undefined : 'pm-visually-hidden'}>Search {(ICON_NAMES.length + page.brandCount).toLocaleString('en')} icons</label>
     <input id="icon-q" class="pm-input" type="search" bind:value={query} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} />
   </div>
 {/snippet}
@@ -183,7 +213,7 @@ registerIcons([github, stripe, visa]);
     </div>
   </PanelSheet>
 {/if}
-<p class="pm-muted pm-text-sm" role="status">{#if q}{found.length} found for “{query.trim()}”{#if group} in this category{/if}.{:else}{shownCount} shown.{/if} Choose an icon for its sizes and code to copy.</p>
+<p class="pm-muted pm-text-sm" role="status">{#if q}{found.length.toLocaleString('en')} found for “{query.trim()}”{#if group} in this category{/if}{#if found.length > shownCount}, {shownCount} shown{/if}.{:else}{shownCount} shown.{/if}{#if brandsFailed} The brand marks could not be loaded.{/if} Choose an icon for its sizes and code to copy.</p>
 <div style="--pm-icon-stroke: {stroke}">
   {#each sections as sec (sec.id)}
     <section class="group" aria-label={sec.label || 'Search results'}>
@@ -197,7 +227,7 @@ registerIcons([github, stripe, visa]);
         {#each sec.icons as n (n)}
           <li>
             <button type="button" class="pm-button ic" data-variant="outline" data-tone="neutral" onclick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE[n]}>
-              {@html icon(data(n), { size })}
+              {#if isBrand(n)}<span class="brand" style="--src: url({brandSrc(n)}); --size: {size}px" aria-hidden="true"></span>{:else}{@html icon(ICONS[n]!, { size })}{/if}
               <code class="pm-text-xs">{n}</code>
             </button>
           </li>
@@ -205,6 +235,12 @@ registerIcons([github, stripe, visa]);
           <li class="pm-muted none">No icons match “{query}”. Try another word, such as what the icon does (“delete”) or shows (“bin”).</li>
         {/each}
       </ul>
+      {#if (q || group) && sec.total > sec.icons.length}
+        <div class="more">
+          <span class="pm-text-sm pm-muted">Showing {sec.icons.length.toLocaleString('en')} of {sec.total.toLocaleString('en')}</span>
+          <button type="button" class="pm-button" data-variant="outline" onclick={() => (limit += PAGE)}>Show {Math.min(PAGE, sec.total - sec.icons.length)} more</button>
+        </div>
+      {/if}
     </section>
   {/each}
 </div>
@@ -215,7 +251,7 @@ registerIcons([github, stripe, visa]);
     {#if isBrand(current)}<p class="pm-text-sm pm-muted">{BRAND_TITLE[current]}</p>{/if}
     <div class="sizes" aria-hidden="true">
       {#each [16, 20, 24, 32, 48] as px}
-        <figure>{@html icon(data(current), { size: px })}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure>
+        <figure>{#if isBrand(current)}<span class="brand" style="--src: url({brandSrc(current)}); --size: {px}px"></span>{:else}{@html icon(ICONS[current]!, { size: px })}{/if}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure>
       {/each}
     </div>
     <div class="pm-list" data-divided role="list" aria-label="Code">
@@ -257,4 +293,9 @@ registerIcons([github, stripe, visa]);
   /* Tiles are Prismora buttons (outline), the icon over its name. */
   .ic { inline-size: 100%; flex-direction: column; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2); }
   .ic code { background: none; color: var(--pm-color-fg-muted); }
+  /* A brand mark: its SVG file as a mask over the text colour, loaded only when the tile is drawn. */
+  .brand { display: inline-block; inline-size: var(--size, 24px); block-size: var(--size, 24px); background: currentColor;
+    mask: var(--src) center / contain no-repeat; }
+  @media (forced-colors: active) { .brand { background: CanvasText; } }
+  .more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4); }
 </style>

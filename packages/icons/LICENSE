@@ -24,7 +24,8 @@ SOFTWARE.
 
 Icon drawings in this package (src/icons.ts, dist/icons.js) come from Lucide (https://lucide.dev) under the
 following licence. Brand marks (src/brands.ts, dist/brands.js) come from Simple Icons (https://simpleicons.org),
-released under CC0 1.0; the marks themselves are trademarks of their respective owners.
+released under CC0 1.0, except the marks listed at the end of this file, which carry their own licence; the marks
+themselves are trademarks of their respective owners.
 
 ISC License
 
@@ -69,3 +70,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Brand marks with a licence other than CC0 (from Simple Icons' data; the source is where the mark was taken from):
+
+- Git (`git`): CC-BY-3.0, source https://git-scm.com/community/logos
+- Yarn (`yarn`): CC-BY-4.0, source https://github.com/yarnpkg/assets/blob/76d30ca2aebed5b73ea8131d972218fb860bd32d/yarn-kitten-circle.svg
+- Deno (`deno`): MIT, source https://github.com/denoland/docs/blob/5dee713844c7447f80acd4093caa9d350d80bf36/static/img/logo.svg
+- JavaScript (`javascript`): MIT, source https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/js.svg
+- Rust (`rust`): CC-BY-SA-4.0, source https://www.rust-lang.org
+- Vue.js (`vue`): CC-BY-NC-SA-4.0, source https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg
+- Angular (`angular`): CC-BY-4.0, source https://angular.dev/press-kit
+- Storybook (`storybook`): MIT, source https://github.com/storybookjs/brand/tree/6f4d67f65f8275c53c310a73a8da6c6e96c8488c
+- Android (`android`): CC-BY-3.0, source https://partnermarketinghub.withgoogle.com/brands/android/visual-identity/visual-identity/logo-lock-ups
