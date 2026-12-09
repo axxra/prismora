@@ -55,7 +55,7 @@ export function PreviewFrame(props: {
       return () => removeEventListener('message', onMessage);
     });
   return (
-    <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" aria-hidden="true"></div></>) : null}
+    <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined} aria-busy={loaded.value ? undefined : 'true'}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" role="status" aria-label="Loading preview"></div></>) : null}
 <iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={(node$: Element) => { frame.value = node$ as never }}></iframe></div></>
   )
 }

@@ -45,7 +45,7 @@ export function LiveTemplate(props: { id: string; title: string }) {
     });
     const options = computed<PreviewOptions>(() => ({ mode: mode.current, theme: look.value.theme || 'default', surface: look.value.surface, radius: look.value.radius, density: look.value.density, mobile: 'web' }));
   return (
-    <><div class="live s-live-template" aria-hidden="true" ref={(node$: Element) => { box.value = node$ as never; attach(boxSize('clientWidth', (v) => (width.value = v)))(node$) }}>{(near.value && (width.value || loaded.value)) ? (<><div class="view" inert style={{ "inline-size": `${VIEW.width}px`, "block-size": `${VIEW.height}px`, "scale": width.value / VIEW.width }}><PreviewFrame src={`/examples/${props.id}/preview`} title={`${props.title} preview`} options={options.value} placeholder={false} loaded={lens(() => loaded.value, (v) => (loaded.value = v as never))} /></div></>) : null}
+    <><div class="live s-live-template" aria-busy={near.value && loaded.value ? undefined : 'true'} aria-hidden="true" ref={(node$: Element) => { box.value = node$ as never; attach(boxSize('clientWidth', (v) => (width.value = v)))(node$) }}>{(near.value && (width.value || loaded.value)) ? (<><div class="view" inert style={{ "inline-size": `${VIEW.width}px`, "block-size": `${VIEW.height}px`, "scale": width.value / VIEW.width }}><PreviewFrame src={`/examples/${props.id}/preview`} title={`${props.title} preview`} options={options.value} placeholder={false} loaded={lens(() => loaded.value, (v) => (loaded.value = v as never))} /></div></>) : null}
 <GallerySkeleton kind="page" done={near.value && loaded.value} /></div></>
   )
 }

@@ -72,7 +72,7 @@ export function LiveDemo(props: { html: string; stage: { width: number; height: 
       return () => { gone = true; };
     });
   return (
-    <><div class="live s-live-demo" data-ready={ready.value ? '' : undefined} aria-hidden="true" ref={(node$: Element) => { box.value = node$ as never; attach(boxSize('clientWidth', (v) => (width.value = v)))(node$); attach(boxSize('clientHeight', (v) => (height.value = v)))(node$) }}><GallerySkeleton kind="demo" done={ready.value} />
+    <><div class="live s-live-demo" data-ready={ready.value ? '' : undefined} aria-busy={ready.value ? undefined : 'true'} aria-hidden="true" ref={(node$: Element) => { box.value = node$ as never; attach(boxSize('clientWidth', (v) => (width.value = v)))(node$); attach(boxSize('clientHeight', (v) => (height.value = v)))(node$) }}><GallerySkeleton kind="demo" done={ready.value} />
 {(near.value) ? (<><div class="stage" inert style={{ "inline-size": `${props.stage.width}px`, "block-size": `${props.stage.height}px`, "transform": transform.value }} ref={(node$: Element) => { stageEl.value = node$ as never }}><div class={`pm-cluster site-demo-content${props.stage.firstOnly ? ' first-only' : ''}`.trim()} style={{ "max-inline-size": props.stage.column }} ref={(node$: Element) => { content.value = node$ as never }} innerHTML={props.html} /></div></>) : null}</div></>
   )
 }
