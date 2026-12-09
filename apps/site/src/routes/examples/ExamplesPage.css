@@ -10,5 +10,5 @@
   :is(:scope, :scope *):is(.full) { position: absolute; inset-block-start: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1; }
   :is(:scope, :scope *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-1); }
   :is(:scope, :scope *):is(.name) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
-  :is(:scope, :scope *):is(.help ol) { padding-inline-start: 1.25rem; }
+  :is(:scope, :scope *):is(.help ol) { padding-inline-start: var(--pm-space-5); }
 }

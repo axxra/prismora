@@ -3,7 +3,7 @@
   :is(:scope, :scope *):is(.ai-demo) { display: grid; gap: var(--pm-space-4); }
   :is(:scope, :scope *):is(.ai-cols) { display: grid; gap: var(--pm-space-4); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
   @media (max-width: 60rem) { :is(:scope, :scope *):is(.ai-cols) { grid-template-columns: minmax(0, 1fr); } }
-  :is(:scope, :scope *):is(.ai-label) { margin: 0 0 var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); color: var(--pm-color-fg-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  :is(:scope, :scope *):is(.ai-label) { margin: 0 0 var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); color: var(--pm-color-fg-muted); text-transform: uppercase; letter-spacing: var(--pm-tracking-wider); }
   :is(:scope, :scope *):is(.ai-source) {
     margin: 0; padding: var(--pm-space-3); block-size: 30rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs); line-height: 1.6;

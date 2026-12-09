@@ -1,5 +1,5 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-color-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-color-page)) {
-  :is(:scope, :scope *):is(.scales) { display: grid; grid-template-columns: 6rem repeat(12, 1fr); gap: 4px; align-items: center; padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); }
+  :is(:scope, :scope *):is(.scales) { display: grid; grid-template-columns: var(--pm-space-24) repeat(12, 1fr); gap: 4px; align-items: center; padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); }
   :is(:scope, :scope *):is(.role) { text-transform: capitalize; }
 }

@@ -12,7 +12,7 @@
   :is(:scope, :scope *):is(.filter-btn) { flex: none; block-size: var(--pm-control-height-md); inline-size: var(--pm-control-height-md); }
   :is(:scope, :scope *):is(.chosen) { justify-self: start; }
   :is(:scope, :scope *):is(.cat-list) { display: grid; gap: 2px; }
-  :is(:scope, :scope *):is(.cat-list .pm-nav-link) { min-block-size: 2.75rem; }
+  :is(:scope, :scope *):is(.cat-list .pm-nav-link) { min-block-size: var(--pm-touch-min, 2.75rem); }
   :is(:scope, :scope *):is(.tick) { display: inline-flex; color: var(--pm-color-accent-text); }
   :is(:scope, :scope *):is(.cats .n) { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
   :is(:scope, :scope *):is(.group) { margin-block-end: var(--pm-space-6); }

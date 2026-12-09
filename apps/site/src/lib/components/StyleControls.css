@@ -1,10 +1,10 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-style-controls) to (:is([class^="s-"], [class*=" s-"]):not(.s-style-controls)) {
   :is(:scope, :scope *):is(.style-controls) { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-  :is(:scope, :scope *):is(.style-controls legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-wide, .04em); text-transform: uppercase; color: var(--pm-color-fg-muted); }
-  :is(:scope, :scope *):is(.tune) { gap: var(--pm-space-1-5, .375rem); }
+  :is(:scope, :scope *):is(.style-controls legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.tune) { gap: var(--pm-space-1-5); }
   /* Label | value | reset, the value flush right until a change brings its reset in beside it. */
-  :is(:scope, :scope *):is(.tune-head) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: 1.5rem; }
+  :is(:scope, :scope *):is(.tune-head) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: var(--pm-space-6); }
   :is(:scope, :scope *):is(.tune-head label) { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
   :is(:scope, :scope *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
   :is(:scope, :scope *):is(.tune .pm-slider) { inline-size: 100%; }

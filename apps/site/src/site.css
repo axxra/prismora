@@ -75,13 +75,13 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-doc-toc { display: none; }
 /* In its sheet (under 80rem): the list, with room for a finger. */
 .s-panel-sheet .site-doc-toc { display: grid; }
-.s-panel-sheet .site-doc-toc .pm-nav-link { min-block-size: 2.75rem; }
+.s-panel-sheet .site-doc-toc .pm-nav-link { min-block-size: var(--pm-touch-min, 2.75rem); }
 /* Section titles wrap instead of being cut short: the list is for finding the right one. */
 .site-doc-toc .pm-nav-label { white-space: normal; overflow-wrap: anywhere; }
 .site-prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
   .site-doc-shell:has(.site-doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
-  .site-doc-toc { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto; }
+  .site-doc-toc { position: sticky; inset-block-start: var(--pm-space-20); align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto; }
   .site-doc-toc .pm-nav-link { min-block-size: 1.875rem; font-size: var(--pm-font-size-sm); }
 }
 /* Beside the page (wide screens) it stays in view while the page scrolls. */
@@ -96,7 +96,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 }
 @media (width >= 52rem) { .site-doc-nav { position: sticky; inset-block-start: var(--site-side-top); align-self: start; display: grid; gap: var(--pm-space-0-5); } }
 /* Links and headings are Prismora's own nav (pm-nav-link, pm-nav-heading): the same sidebar as the app templates. */
-.site-doc-nav .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
+.site-doc-nav .pm-nav-link { min-block-size: var(--pm-space-8); font-size: var(--pm-font-size-sm); }
 .site-doc-nav .pm-nav-group { display: grid; gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-3); }
 .site-doc-nav h2 { margin: 0; }
 /* The menus' search fields (docs, components), and what the docs one says when nothing matches. */
@@ -201,7 +201,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-bar { gap: var(--pm-space-2); }
   /* The header's controls closer together, so all of them fit beside the brand at full height. */
   .site-controls { gap: var(--pm-space-1); }
-  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: 2.5rem; min-inline-size: 2.5rem; block-size: 2.5rem; }
+  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-space-10); min-inline-size: var(--pm-space-10); block-size: var(--pm-space-10); }
 }
 @media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 @media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }

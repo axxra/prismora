@@ -99,7 +99,7 @@
     /* A Prismora button (soft, neutral, icon only), round and quiet until pointed at. */
     border-radius: 50%;
     opacity: .7;
-    transition: opacity var(--pm-duration-fast, .15s);
+    transition: opacity var(--pm-duration-fast);
     &:hover, &:focus-visible { opacity: 1; }
   }
   @media (prefers-reduced-motion: no-preference) {
