@@ -132,8 +132,12 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
      * Start-up: the elements this page shows (and the icons they name), the saved theme and the sheets. The page
      * answers to input once it is through.
      */
+    // Which step of the start-up is under way: a test that waits for `data-hydrated` names it when it never comes.
+    const step = (name: string) => { document.documentElement.dataset.startup = name; };
     async function start() {
+      step('elements');
       await registerElements();
+      step('theme');
       try { if (!props.bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
       if (props.bare) return;
       const { ThemeController } = await import('@prismora/theme');
@@ -150,7 +154,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     // includes the other pairings' fonts, which are asked for at once and held up by nothing else.
     onMount(() => {
       const fonts = loadOtherFonts();
-      void start().then(() => fonts).finally(() => { document.documentElement.dataset.hydrated = ''; });
+      void start().then(() => { step('fonts'); return fonts; }).finally(() => { step('done'); document.documentElement.dataset.hydrated = ''; });
     });
 
     // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.
