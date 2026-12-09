@@ -197,6 +197,7 @@
       <pm-wizard-step label="Profile"><pm-input id="wz-email" name="wzemail" label="Email" type="email"></pm-input></pm-wizard-step>
       <pm-wizard-step label="Done"><p>Ready</p></pm-wizard-step>
     </pm-wizard></form>
+    <pm-notification-center id="nc"></pm-notification-center>
   </section>
   </main>
   <script type="module">
@@ -226,6 +227,13 @@
     bt.columns = [{ key: 'plan', label: 'Plan', sortable: true }, { key: 'price', label: 'Price', type: 'currency', sortable: true }];
     bt.rows = [{ plan: 'Team', price: 240 }, { plan: 'Business', price: 1450 }, { plan: 'Starter', price: 0 }];
     Prismora.registerIcons([{ name: 'star', body: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19l1-5.8-4.3-4.1 5.9-.8z"/>' }]);
+    const nc = document.getElementById('nc');
+    const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
+    nc.notifications = [
+      { id: 'a', title: 'Ada replied', body: 'Looks good', time: new Date().toISOString() },
+      { id: 'b', title: 'Invoice paid', time: ago(0.01) },
+      { id: 'c', title: 'Old news', time: ago(24 * 9), read: true },
+    ];
     window.__ready = true;
   </script>
 </body>

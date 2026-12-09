@@ -2939,6 +2939,44 @@ describe('components', () => {
     expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
   });
 
+  test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {
+    const trigger = page.locator('#nc [part="trigger"]');
+    expect(await trigger.getAttribute('aria-label')).toBe('Notifications, 2 unread');
+    expect(await page.locator('#nc [part="badge"]').textContent()).toBe('2');
+    await listen('nc', 'pm-open');
+    await trigger.click();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-open'] === true);
+    expect(await prop('nc', 'open')).toBe(true);
+    expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(true);
+    expect(await page.locator('#nc .pm-notify-day').allTextContents()).toEqual(['Today', expect.any(String)]);
+    // Newest first, and focus on the first one.
+    expect(await page.locator('#nc .pm-notify-item-title').allTextContents()).toEqual(['Ada replied', 'Invoice paid', 'Old news']);
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.textContent)).toContain('Ada replied');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.textContent)).toContain('Invoice paid');
+    await listen('nc', 'pm-select');
+    await listen('nc', 'pm-read');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toMatchObject({ id: 'b' });
+    expect(await got('pm-read')).toEqual({ ids: ['b'] });
+    expect(await page.locator('#nc [part="badge"]').textContent()).toBe('1');
+    await listen('nc', 'pm-read');
+    await page.locator('#nc header .pm-button').click();
+    expect(await got('pm-read')).toEqual({ ids: ['a'] });
+    expect(await page.locator('#nc [part="badge"]').count()).toBe(0);
+    expect(await trigger.getAttribute('aria-label')).toBe('Notifications');
+    expect(await page.locator('#nc header .pm-button').isDisabled()).toBe(true);
+    await listen('nc', 'pm-close');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-close'] === true);
+    expect(await prop('nc', 'open')).toBe(false);
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.getAttribute('part'))).toBe('trigger');
+    await page.evaluate(() => { const el = document.getElementById('nc') as HTMLElement & { notifications: unknown[]; open: boolean }; el.notifications = []; el.open = true; });
+    expect(await page.locator('#nc .pm-empty-state-title').textContent()).toBe('You are all caught up');
+    await page.evaluate(() => { (document.getElementById('nc') as HTMLElement & { open: boolean }).open = false; });
+    expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });
