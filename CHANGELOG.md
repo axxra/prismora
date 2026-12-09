@@ -11,6 +11,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   well as the pointer; it is focusable only while its content overflows, a named region with `label`, scrolls one
   way or both (`orientation`), and fires `pm-scroll-end` when the reader reaches the end. The class moved from
   `components/helpers.css` to its own `components/scroll-area.css` (still in `prismora.css` and `core.css`).
+- `<pm-filter-bar>`: the `.pm-filter-bar` block as an element, with its own search field (`pm-search` a moment
+  after typing stops, at once on Enter), your filters in its default slot, view switches and actions in `end`, and a
+  "Clear all" button while the search has text or `active` says filters are applied (`pm-clear`). The search takes
+  the first row on a phone. Migration: `.pm-filter-bar` and `.pm-filter-group` moved from the page layout
+  (`layout.css`, part of `foundation.css`) to `components/filter-bar.css` (still in `prismora.css` and `core.css`):
+  a page that pairs `foundation.css` with the plain class imports `@prismora/css/components/filter-bar.css` too.
 
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it

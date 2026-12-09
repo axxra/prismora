@@ -87,15 +87,6 @@
   .pm-page-header > :first-child { flex: 1 1 16rem; display: grid; gap: var(--pm-space-1); min-inline-size: 0; }
   .pm-page-title { margin: 0; font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); line-height: 1.2; letter-spacing: -0.015em; }
   .pm-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
-  /* Search, filters and view switches above a list or table. The search field takes the free space up to a limit. */
-  .pm-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
-  .pm-filter-bar > :where([type="search"], .pm-filter-search) { flex: 1 1 14rem; max-inline-size: 24rem; }
-  /* A long row of status tabs scrolls sideways instead of pushing the page wider. */
-  .pm-filter-bar > :where(pm-segmented, pm-tabs) { max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
-  /* Controls that stay together: at the end of the row while there is room (--pm-filter-min, the width they need
-     side by side), on their own row when there is not. */
-  .pm-filter-group { display: flex; flex: 1 1 var(--pm-filter-min, 26rem); flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2); min-inline-size: 0; }
-  .pm-filter-group > :where([type="search"], .pm-filter-search) { flex: 1 1 12rem; max-inline-size: 20rem; }
   /* A titled part of a page. */
   .pm-section { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); min-inline-size: 0; }
   .pm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2) var(--pm-space-3); }

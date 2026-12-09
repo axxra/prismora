@@ -55,6 +55,7 @@ export { PmStat } from './components/stat';
 export { PmBanner, type PmBannerEvents } from './components/banner';
 export { PmMarquee } from './components/marquee';
 export { PmScrollArea, type PmScrollAreaEvents } from './components/scroll-area';
+export { PmFilterBar, type PmFilterBarEvents } from './components/filter-bar';
 export { PmCompare, type PmCompareEvents } from './components/compare';
 export { PmTypewriter, type PmTypewriterEvents } from './components/typewriter';
 export { PmAiResponse, type PmAiResponseEvents, type UiActionDetail } from './components/ai-response';

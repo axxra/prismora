@@ -8707,6 +8707,188 @@
       "examples": []
     },
     {
+      "tag": "pm-filter-bar",
+      "className": "PmFilterBar",
+      "module": "@prismora/elements/filter-bar",
+      "description": "Filter bar: a search field, your filters and view switches in one row above a list or table.\n\nIt is the `.pm-filter-bar` block as an element, with what the block leaves to you: its own search field, which\nfires `pm-search` a moment after typing stops (at once on Enter), and a \"Clear all\" button that shows while the\nsearch has text or `active` says filters are applied. Clear all empties the search and fires `pm-clear`: reset\nyour filters there and set `active` back to 0 (cancel the event to keep the search). Put filters (selects, a\nsegmented control, chips) in it and view switches or actions in the `end` slot. The row wraps on narrow screens,\nwith the search on a row of its own on a phone.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "default": "",
+          "description": "The search text."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Text in the empty search field (default: the label)."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the bar and its search field (default \"Search\")."
+        },
+        {
+          "name": "active",
+          "property": "active",
+          "type": "number",
+          "default": "0",
+          "description": "How many filters are applied: above 0, \"Clear all\" shows even with an empty search."
+        },
+        {
+          "name": "debounce",
+          "property": "debounce",
+          "type": "number",
+          "default": "250",
+          "description": "Milliseconds after the last key press before `pm-search` fires (default 250)."
+        },
+        {
+          "name": "clear-label",
+          "property": "clearLabel",
+          "type": "string",
+          "description": "Text of the clear button (default \"Clear all\")."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "The search field and the clear button cannot be used."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-search",
+          "description": "The search text changed (after `debounce` ms, or at once on Enter).",
+          "detail": "{ value: string }"
+        },
+        {
+          "name": "pm-clear",
+          "description": "Clear all was pressed: reset your filters. Cancel it to keep the search text.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "Filters: selects, a segmented control, toggle chips."
+        },
+        {
+          "name": "end",
+          "description": "View switches and actions, kept at the end of the row."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The row."
+        },
+        {
+          "name": "search",
+          "description": "The search field."
+        },
+        {
+          "name": "clear",
+          "description": "The \"Clear all\" button."
+        }
+      ],
+      "methods": [
+        "clear"
+      ],
+      "types": [
+        "PmFilterBarEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-form",
       "className": "PmForm",
       "module": "@prismora/elements/form",

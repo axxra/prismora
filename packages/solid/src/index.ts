@@ -43,6 +43,7 @@ import type { PmEditor } from '@prismora/elements/editor';
 import type { PmEmptyState } from '@prismora/elements/empty-state';
 import type { PmFab } from '@prismora/elements/fab';
 import type { PmFileUpload } from '@prismora/elements/file-upload';
+import type { PmFilterBar } from '@prismora/elements/filter-bar';
 import type { PmForm } from '@prismora/elements/form';
 import type { PmFormatNumber } from '@prismora/elements/format-number';
 import type { PmIcon } from '@prismora/elements/icon';
@@ -113,7 +114,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -1781,6 +1782,38 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'onPm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
         'on:pm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+      };
+      'pm-filter-bar': HTMLAttributes<PmFilterBar> & {
+        'value'?: string;
+        'placeholder'?: string;
+        'label'?: string;
+        'active'?: number | string;
+        'debounce'?: number | string;
+        'clear-label'?: string;
+        'disabled'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: string;
+        'prop:placeholder'?: string;
+        'prop:label'?: string;
+        'prop:active'?: number;
+        'prop:debounce'?: number;
+        'prop:clearLabel'?: string;
+        'prop:disabled'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-search'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-search'>>) => void;
+        'on:pm-search'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-search'>>) => void;
+        'onPm-clear'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => void;
+        'on:pm-clear'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => void;
       };
       'pm-form': HTMLAttributes<PmForm> & {
         'no-summary'?: boolean;
@@ -5736,6 +5769,38 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'onPm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
         'on:pm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+      };
+      'pm-filter-bar': HTMLAttributes<PmFilterBar> & {
+        'value'?: string;
+        'placeholder'?: string;
+        'label'?: string;
+        'active'?: number | string;
+        'debounce'?: number | string;
+        'clear-label'?: string;
+        'disabled'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:value'?: string;
+        'prop:placeholder'?: string;
+        'prop:label'?: string;
+        'prop:active'?: number;
+        'prop:debounce'?: number;
+        'prop:clearLabel'?: string;
+        'prop:disabled'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-search'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-search'>>) => void;
+        'on:pm-search'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-search'>>) => void;
+        'onPm-clear'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => void;
+        'on:pm-clear'?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => void;
       };
       'pm-form': HTMLAttributes<PmForm> & {
         'no-summary'?: boolean;

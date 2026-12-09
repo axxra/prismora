@@ -204,6 +204,12 @@ export const CATALOG: CatalogEntry[] = [
 <pm-scroll-area label="Topics" orientation="horizontal" edges="shadow" style="inline-size: min(100%, 22rem)">
   <div class="pm-cluster" style="flex-wrap: nowrap; padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
 </pm-scroll-area>` },
+  { tag: 'pm-filter-bar', category: 'Data', playground: ['active', 'disabled'],
+    demo: `<pm-filter-bar label="Search orders" placeholder="Search orders" active="1" style="inline-size: 100%">
+  <pm-select label="Status" hide-label placeholder="Any status" value="paid"><option value="paid">Paid</option><option value="pending">Pending</option><option value="refunded">Refunded</option></pm-select>
+  <pm-segmented label="Period" value="30"><pm-segment value="7">7 days</pm-segment><pm-segment value="30">30 days</pm-segment><pm-segment value="all">All</pm-segment></pm-segmented>
+  <pm-button slot="end" variant="outline" tone="neutral" icon-start="download">Export</pm-button>
+</pm-filter-bar>` },
   { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
     demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
 <pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },

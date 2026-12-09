@@ -50,6 +50,7 @@ import { Editor } from './components/Editor';
 import { EmptyState } from './components/EmptyState';
 import { Fab } from './components/Fab';
 import { FileUpload } from './components/FileUpload';
+import { FilterBar } from './components/FilterBar';
 import { Form } from './components/Form';
 import { FormatNumber } from './components/FormatNumber';
 import { Icon } from './components/Icon';
@@ -176,6 +177,7 @@ export const Prismora = {
     app.component('PmEmptyState', EmptyState);
     app.component('PmFab', Fab);
     app.component('PmFileUpload', FileUpload);
+    app.component('PmFilterBar', FilterBar);
     app.component('PmForm', Form);
     app.component('PmFormatNumber', FormatNumber);
     app.component('PmIcon', Icon);
@@ -304,6 +306,7 @@ declare module 'vue' {
     PmEmptyState: typeof EmptyState;
     PmFab: typeof Fab;
     PmFileUpload: typeof FileUpload;
+    PmFilterBar: typeof FilterBar;
     PmForm: typeof Form;
     PmFormatNumber: typeof FormatNumber;
     PmIcon: typeof Icon;
