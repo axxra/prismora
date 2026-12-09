@@ -154,6 +154,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     ...(selector === ':root' ? ['color-scheme: light dark;'] : []),
     ...primitiveDeclarations({
       ...(typo.scale !== undefined && { typeRatio: typo.scale }),
+      ...(typo.growth !== undefined && { rootGrowth: typo.growth }),
       ...pairingOptions(typo.font),
       ...(typo.sans !== undefined && { fontSans: typo.sans }),
       ...(typo.display !== undefined && { fontDisplay: typo.display }),

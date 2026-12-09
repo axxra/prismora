@@ -6,17 +6,18 @@
     background-image: var(--pm-sf-page-image, none);
     background-attachment: fixed;
     font-family: var(--pm-font-sans);
-    font-size: 100%;
+    /* The root size (the user's, growing on large screens) times the user's text size. */
+    font-size: calc(var(--pm-root-size, 1rem) * var(--pm-text-scale, 1));
     line-height: var(--pm-line-height-normal);
     accent-color: var(--pm-color-accent-solid);
     scrollbar-color: var(--pm-color-border-strong) transparent;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  /* User text size: every rem-based token (type, space, controls) scales with the root size. */
-  :where(html[data-text-size="sm"]) { font-size: 93.75%; }
-  :where(html[data-text-size="lg"]) { font-size: 112.5%; }
-  :where(html[data-text-size="xl"]) { font-size: 125%; }
+  /* User text size: every rem-based token (type, space, controls, widths) scales with the root size. */
+  :where(html[data-text-size="sm"]) { --pm-text-scale: 0.9375; }
+  :where(html[data-text-size="lg"]) { --pm-text-scale: 1.125; }
+  :where(html[data-text-size="xl"]) { --pm-text-scale: 1.25; }
   :where(h1, h2, h3, h4) {
     font-family: var(--pm-font-display);
     line-height: var(--pm-line-height-tight);

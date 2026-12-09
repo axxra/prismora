@@ -49,7 +49,7 @@
      them, so they join cleanly instead of shading each other (the bar is above, and covers their shadows under it).
      Below, it still falls on the page. */
   :where(.pm-app-main) > :where(pm-app-bar, .pm-app-bar) { clip-path: inset(0 0 -100vmax 0); }
-  :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding: var(--pm-space-6) var(--pm-space-4); inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; }
+  :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding: var(--pm-space-6) var(--pm-gutter); inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   :where(.pm-app-content) > * { min-inline-size: 0; }
   /* Menu button for the drawer in class-only markup: <pm-button class="pm-app-menu" popovertarget="app-side">. */
   :where(.pm-app-menu) { display: none; }

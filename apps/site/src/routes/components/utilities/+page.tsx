@@ -61,7 +61,7 @@ export default function UtilitiesPage() {
         code: `<div class="pm-split" style="--pm-side: 12rem">\n  ${box('Sidebar')}\n  ${box('Main content')}\n</div>` },
       { group: 'Layout', id: 'switcher', title: 'Switcher', note: 'A row of equal parts that turns into a column all at once when the container is narrow (never two-plus-one).',
         code: `<div class="pm-switcher">\n  ${box('Plan')}\n  ${box('Usage')}\n  ${box('Billing')}\n</div>` },
-      { group: 'Layout', id: 'container', title: 'Container and centre', note: '`pm-container` centres page content with side padding (`--pm-container` sets the width). `pm-center` centres one child both ways.',
+      { group: 'Layout', id: 'container', title: 'Container and centre', note: '`pm-container` centres page content with side padding (`--pm-width-page` by default; `--pm-container` sets another width). `pm-center` centres one child both ways.',
         code: `<div class="pm-center" style="min-block-size: 8rem">\n  ${box('Centred')}\n</div>` },
       { group: 'Layout', id: 'scroll-x', title: 'Horizontal scroll', note: 'Wide content scrolls inside its box instead of widening the page. Add `tabindex="0"` so keyboard users can scroll it.',
         code: `<div class="pm-scroll-x" tabindex="0" role="region" aria-label="Weekly numbers">\n  <div class="pm-cluster" style="flex-wrap: nowrap; inline-size: max-content">\n    ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(box).join('\n    ')}\n  </div>\n</div>` },

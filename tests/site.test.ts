@@ -127,6 +127,10 @@ describe('site', () => {
       expect(regions.after).toEqual(regions.before);
       expect(regions.resetBottom).toBeLessThanOrEqual(regions.height);
       await page.setViewportSize({ width: 1440, height: 1000 });
+      // The root size here: wider than 1280px it has grown past the browser's 16px, and the text size multiplies it.
+      // Compared to a tenth of a pixel: Firefox keeps font sizes in sixtieths of a pixel.
+      const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+      expect(root).toBeGreaterThan(16);
       const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
       for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
       await panel.getByRole('radio', { name: 'Dark' }).check();
@@ -134,9 +138,9 @@ describe('site', () => {
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
         return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
-          textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: getComputedStyle(d).fontSize };
+          textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: Math.round(parseFloat(getComputedStyle(d).fontSize) * 10) / 10 };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: '18px' };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
       expect(await attrs()).toEqual(applied);
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
       expect((await settingsBox(page)).backdrop).toContain('blur');
@@ -155,7 +159,7 @@ describe('site', () => {
       expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await page.waitForTimeout(400);
-      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: '16px' });
+      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 });
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

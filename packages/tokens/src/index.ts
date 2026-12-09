@@ -35,7 +35,33 @@ export type RadiusPreset = keyof typeof RADIUS_PRESETS;
 export const DENSITY_PRESETS = { compact: 0.85, comfortable: 1, spacious: 1.18 } as const;
 export type Density = keyof typeof DENSITY_PRESETS;
 
-/** Fluid type scale: min at 360px viewport, max at 1280px. */
+/**
+ * The screen widths (CSS px) the system is designed between. From `min` (a small phone) to `base` (a laptop) headings,
+ * gutters and section spacing grow step by step; from `base` to `max` (a large desktop monitor) the whole system grows
+ * evenly with the root size (`ROOT_GROWTH`), as if zoomed, so a big screen is not a small page in a wide margin.
+ */
+export const VIEWPORT = { min: 360, base: 1280, max: 1920 } as const;
+
+/** How much the root size, and so everything in rem, grows from `VIEWPORT.base` to `VIEWPORT.max`. 1 turns it off. */
+export const ROOT_GROWTH = 1.125;
+
+const rem = (px: number) => px / 16;
+
+/** The root font size: the browser's (the user's) size up to `VIEWPORT.base`, then growing to `growth` times it. */
+export function rootSize(growth = ROOT_GROWTH): string {
+  return fluid(1, growth, rem(VIEWPORT.base), rem(VIEWPORT.max));
+}
+
+/**
+ * Layout widths. `page` is the one column a site or app lines up on (header, sections, content, footer); the others
+ * are for narrower or wider content. Being in rem, they grow with the root size on large screens.
+ */
+export const width: TokenGroup = { form: '24rem', dialog: '26rem', narrow: '32rem', prose: '46rem', media: '72rem', page: '80rem', wide: '96rem' };
+
+/** Space that grows with the screen: the gutter at the page's edges, the space around page sections and the hero. */
+export const fluidSpace: TokenGroup = { gutter: fluid(1, 2), 'section-space': fluid(3, 5.5), 'section-space-sm': fluid(1.5, 2.5), 'hero-space': fluid(3, 6.5) };
+
+/** Fluid type scale: min at `VIEWPORT.min`, max at `VIEWPORT.base`. */
 export function typeScale(ratio = 1.2, base = 1): TokenGroup {
   const steps: Record<string, number> = { xs: -2, sm: -1, md: 0, lg: 1, xl: 2, '2xl': 3, '3xl': 4, '4xl': 5, '5xl': 6 };
   const out: TokenGroup = {};
@@ -48,8 +74,8 @@ export function typeScale(ratio = 1.2, base = 1): TokenGroup {
   return out;
 }
 
-function fluid(minRem: number, maxRem: number, minVw = 22.5, maxVw = 80): string {
-  const r = (v: number) => Math.round(v * 1000) / 1000;
+function fluid(minRem: number, maxRem: number, minVw = rem(VIEWPORT.min), maxVw = rem(VIEWPORT.base)): string {
+  const r = (v: number) => Math.round(v * 10000) / 10000;
   if (Math.abs(maxRem - minRem) < 0.001) return `${r(maxRem)}rem`;
   const slope = (maxRem - minRem) / (maxVw - minVw);
   const intercept = minRem - slope * minVw;
@@ -195,7 +221,7 @@ export const controlHeight: Record<string, number> = { xs: 1.5, sm: 2, md: 2.5, 
 export const blur: TokenGroup = { sm: '6px', md: '12px', lg: '20px', xl: '32px' };
 
 /** Emit primitive (non-colour) tokens as CSS declarations (without selector). */
-export function primitiveDeclarations(opts: { typeRatio?: number; fontSans?: string; fontDisplay?: string; fontMono?: string; fontSerif?: string; fontBody?: 'sans' | 'serif' } = {}): string[] {
+export function primitiveDeclarations(opts: { typeRatio?: number; rootGrowth?: number; fontSans?: string; fontDisplay?: string; fontMono?: string; fontSerif?: string; fontBody?: 'sans' | 'serif' } = {}): string[] {
   const d: string[] = [];
   for (const [k, v] of Object.entries(space)) d.push(`--pm-space-${k}: ${v};`);
   for (const [k, v] of Object.entries(radiusBase))
@@ -211,6 +237,9 @@ export function primitiveDeclarations(opts: { typeRatio?: number; fontSans?: str
   d.push(`--pm-font-body: var(--pm-font-${opts.fontBody ?? 'sans'});`);
   for (const [k, v] of Object.entries(tracking)) d.push(`--pm-tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(measure)) d.push(`--pm-measure-${k}: ${v};`);
+  for (const [k, v] of Object.entries(width)) d.push(`--pm-width-${k}: ${v};`);
+  for (const [k, v] of Object.entries(fluidSpace)) d.push(`--pm-${k}: ${v};`);
+  d.push(`--pm-root-size: ${rootSize(opts.rootGrowth)};`);
   d.push(...shadowDeclarations());
   for (const [k, v] of Object.entries(zIndex)) d.push(`--pm-z-${k}: ${v};`);
   for (const [k, v] of Object.entries(blur)) d.push(`--pm-blur-${k}: ${v};`);

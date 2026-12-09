@@ -29,7 +29,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.2.1, light glass and narrow tables): glass's own muted text, a theme's fixed colour scheme, the narrow data
   // table (rows first: sort and filter behind a toolbar button, labelled filters), the pin separator text and the
   // number-input press.
-  ['packages/css/dist/foundation.css', 12.4], // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/css/dist/foundation.css', 12.6], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
@@ -39,7 +39,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.2 (0.2.1): joined pieces, chart marks and tracks on neumorphic (--pm-sf-joined-shadow, --pm-sf-mark-filter,
   // --pm-sf-track-min), and color-scheme set only on :root so a scoped theme follows the page's mode.
   // +0.1 (0.2.1): --pm-sf-modal-shadow, so a dialog or sheet keeps a lit rim on neumorphic instead of a glow.
-  ['packages/css/dist/theme.css', 6.7],
+  // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
+  ['packages/css/dist/theme.css', 6.9],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -82,7 +83,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.2.1, editors): the editors' toolbars carved in on neumorphic (groove lines, pressed tools) and the block
   // handle at touch size.
   // +0.1 (0.2.1): picker lists as titled bottom sheets with thumb-sized rows; the button-group seam; the skeleton band.
-  ['packages/css/dist/prismora.css', 42.2],
+  // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
+  ['packages/css/dist/prismora.css', 42.4],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options

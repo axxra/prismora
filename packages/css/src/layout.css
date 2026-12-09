@@ -76,11 +76,11 @@
 
   /* ---------- Page blocks ---------- */
   /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */
-  .pm-page { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, 72rem)); margin-inline: auto; padding: var(--pm-space-8) var(--pm-space-4); }
+  .pm-page { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding: var(--pm-space-8) var(--pm-gutter); }
   .pm-page > * { min-inline-size: 0; }
-  .pm-page[data-width="narrow"] { --pm-container: 32rem; }
-  .pm-page[data-width="prose"] { --pm-container: 46rem; }
-  .pm-page[data-width="wide"] { --pm-container: 90rem; }
+  .pm-page[data-width="narrow"] { --pm-container: var(--pm-width-narrow); }
+  .pm-page[data-width="prose"] { --pm-container: var(--pm-width-prose); }
+  .pm-page[data-width="wide"] { --pm-container: var(--pm-width-wide); }
   .pm-page[data-width="full"] { --pm-container: 100%; }
   /* Title and description at the start, actions at the end; the actions move under the title when there is no room. */
   .pm-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--pm-space-3) var(--pm-space-4); }
@@ -132,7 +132,7 @@
   .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
   @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
-  .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, 26rem)); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
+  .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
   /* Loading, empty and error states: set data-state on a region; inside it, data-show="ready | loading | empty | error"
      (one or more) marks what each state shows. */
   :where([data-state="ready"]) [data-show]:not([data-show~="ready"]),
@@ -152,8 +152,9 @@
       position: sticky;
       inset-block-end: max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px));
       z-index: var(--pm-z-sticky);
-      margin-inline: calc(-1 * var(--pm-space-4));
-      padding: var(--pm-space-3) var(--pm-space-4) max(var(--pm-space-3), var(--pm-safe-bottom, 0px) - var(--pm-bottom-inset, 0px));
+      /* Out to the page's edges: through the gutter the content is padded with. */
+      margin-inline: calc(-1 * var(--pm-gutter));
+      padding: var(--pm-space-3) var(--pm-gutter) max(var(--pm-space-3), var(--pm-safe-bottom, 0px) - var(--pm-bottom-inset, 0px));
       border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
       background: var(--pm-sf-image), var(--pm-sf-region-bg);
       box-shadow: var(--pm-sf-region-shadow);

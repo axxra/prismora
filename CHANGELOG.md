@@ -3,6 +3,21 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Layout and screen size
+- Layout widths are tokens: `--pm-width-page` (80rem, was 72rem written into five rules), `-wide` (96rem, was 90rem),
+  `-prose`, `-narrow`, `-media`, `-dialog` and `-form`. The site header, sections, footer, `.pm-page`,
+  `.pm-container` and app content all use `--pm-width-page`, so setting it once moves every edge together;
+  `--pm-container` still sets one block's width.
+- Large screens are no longer a small page in a wide margin: from 1280px to 1920px wide the root size grows from the
+  user's size to 1.125 times it (`--pm-root-size`), and everything in rem (type, space, controls, widths) follows.
+  `typography.growth` in the theme sets how much (1 keeps it fixed). The user's text size (`data-text-size`) still
+  applies on top; it now sets `--pm-text-scale` instead of the root `font-size`.
+- The page gutter (`--pm-gutter`, 1rem on a phone to 2rem on a laptop), section spacing (`--pm-section-space`,
+  `--pm-section-space-sm`) and hero spacing (`--pm-hero-space`) are fluid tokens instead of values in each rule.
+  Migration: CSS that set `font-size` on `html` for the text size should set `--pm-text-scale` instead.
+
 ## 0.4.0 (2026-12-09)
 
 ### Frameworks
