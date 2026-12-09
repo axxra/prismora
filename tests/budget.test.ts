@@ -32,6 +32,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.8.0, 2026-12-10): print rules in layout.css (the shell prints its content only, data-print="hide").
+  // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
+  // branch raised this alone against the same base, so their raises overlap in one number here.
   ['packages/css/dist/foundation.css', 13.2],
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
@@ -97,7 +99,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // and scale, gauge track and sweep), the line swatch and the marks fading in.
   // The 0.7 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
   // +0.4 (0.8.0, 2026-12-10): the scheduler's month view (day cells, date and more buttons) and the print rules.
-  ['packages/css/dist/prismora.css', 44.1],
+  // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
+  // branch raised this alone against the same base, so their raises overlap in one number here.
+  ['packages/css/dist/prismora.css', 44.5],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -130,7 +134,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (2026-12-09, 0.7): the same chart rules as prismora.css above (0.1 of it was already over on this branch).
   // The 0.7 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
   // +0.3 (0.8.0, 2026-12-10): the same month view and print rules as prismora.css above.
-  ['packages/css/dist/core.css', 36.9],
+  // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
+  // branch raised this alone against the same base, so their raises overlap in one number here.
+  ['packages/css/dist/core.css', 37.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -176,7 +182,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +7.2 (2026-12-09, 0.7): <pm-chart> draws combo, scatter and bubble, radar, funnel, heat map and gauge charts (one
   // module each in src/chart/), with their tooltips, keys, tables and legends, and the AI catalogue describes them.
   // +0.9 (0.8.0, 2026-12-10): pm-scheduler's month view (its grid, month steps, per-day lists and counts) and CSS.
-  ['packages/elements/dist/prismora.standalone.js', 237.8],
+  // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
+  // branch raised this alone against the same base, so their raises overlap in one number here.
+  ['packages/elements/dist/prismora.standalone.js', 238.1],
 ];
 
 describe('size budgets (gzip KB)', () => {
