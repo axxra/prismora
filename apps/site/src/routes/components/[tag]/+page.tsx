@@ -138,7 +138,7 @@ The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it doe
 <Code code={code.value} label={`${FW_LABEL[fw.value]} code`} />
 {each(examples.value, (set) => (<><h2 id={set.id}>{set.title}</h2>
 <p class="pm-muted" innerHTML={inlineMd(set.note)} />
-<div class="site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
+<div class="pm-grid site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
 {(doc.value.details) ? (<><h2 id="overview">Overview</h2>
 <div class="desc" innerHTML={blockMd(doc.value.details)} /></>) : null}
 <ApiTables api={api.value} />

@@ -77,9 +77,9 @@ export default function ComponentsPage(props: { data: PageData }) {
 <p class="pm-muted pm-measure">Every component supports every surface, tone, radius, density and motion level. Each page has a live playground and code for HTML, React, Vue, Svelte and Solid, all generated from{' '}<code>components.json</code>.</p></div>
 <GalleryFilter query={lens(() => query.value, (v) => (query.value = v as never))} category={lens(() => category.value, (v) => (category.value = v as never))} categories={props.data.categories} count={count} shown={total.value} noun={['component', 'components']} placeholder="Search: button, date, table, upload…" />
 {(foundations.value.length) ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
-<ul class="grid" role="list">{each(foundations.value, (f) => (<>{card(f.name, f.title, f.code, f.about, props.data.foundations[f.name] ?? '', FOUNDATION_STAGE, false)}</>))}</ul></section></>) : null}
+<ul class="pm-grid grid" role="list">{each(foundations.value, (f) => (<>{card(f.name, f.title, f.code, f.about, props.data.foundations[f.name] ?? '', FOUNDATION_STAGE, false)}</>))}</ul></section></>) : null}
 {each(shown.value, (g) => (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
-<ul class="grid" role="list">{each(g.items, (e) => (<>{card(e.tag.replace(/^pm-/, ''), e.title, `<${e.tag}>`, e.about, e.demo, e.stage)}</>))}</ul></section></>))}
+<ul class="pm-grid grid" role="list">{each(g.items, (e) => (<>{card(e.tag.replace(/^pm-/, ''), e.title, `<${e.tag}>`, e.about, e.demo, e.stage)}</>))}</ul></section></>))}
 {(!total.value && !foundations.value.length) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['component', 'components']} reset={reset}>Try one word, such as “date”, “table” or “menu”. The search in the header (Ctrl K) also finds docs and templates.</GalleryEmpty></>) : null}</div>
 <PreviewDialog /></>
   )

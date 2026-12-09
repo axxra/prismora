@@ -1,6 +1,6 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-tag-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-tag-page)) {
-  :is(:scope, :scope *):is(.ex-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--pm-space-5) var(--pm-space-4); align-items: end; }
+  :is(:scope, :scope *):is(.ex-grid) { --pm-grid-min: 13rem; --pm-gap: var(--pm-space-5) var(--pm-space-4); align-items: end; }
   :is(:scope, :scope *):is(.ex) { display: grid; gap: var(--pm-space-2); margin: 0; min-inline-size: 0; justify-items: start; }
   :is(:scope, :scope *):is(.ex-demo) { inline-size: 100%; min-inline-size: 0; }
   :is(:scope, :scope *):is(.ex figcaption) { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }

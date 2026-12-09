@@ -128,7 +128,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
 .site-prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
 .site-prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
-.site-prose :where(ul:not(.pm-prose *)) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
+.site-prose :where(ul:not(.pm-prose *, [role="list"])) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
 /* A page of reference (a component, the CSS classes): wider than an article, for its tables. */
 .site-prose[data-wide] { max-inline-size: var(--site-reference); }
 :not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }

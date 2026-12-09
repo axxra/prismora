@@ -94,7 +94,7 @@ Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu d
 <div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-text-sm">With an AI agent (MCP)</h3>
 <Code code={`scaffold_page({ pattern: "${p.value.id}", framework: "${fw.value}" })`} label="MCP tool call" /></div></div></section>
 <section class="pm-stack" aria-labelledby="used-title" style="--pm-gap: var(--pm-space-3)"><h2 id="used-title">Components in this template</h2>
-<ul class="chips" role="list">{each(used.value, (u) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${u.page.replace(/^pm-/, '')}`}>{pascalName(u.page)}</a></li></>))}</ul></section>
+<ul class="pm-cluster chips" role="list">{each(used.value, (u) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${u.page.replace(/^pm-/, '')}`}>{pascalName(u.page)}</a></li></>))}</ul></section>
 <Pager label="More templates" prev={props.data.prev && { href: `/examples/${props.data.prev.id}`, label: props.data.prev.title }} next={props.data.next && { href: `/examples/${props.data.next.id}`, label: props.data.next.title }} /></div></>
   )
 }

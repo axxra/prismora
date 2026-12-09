@@ -1,7 +1,8 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-examples-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-examples-page)) {
   :is(:scope, :scope *):is(.page) { padding-block: var(--pm-space-10) var(--pm-space-12); }
-  :is(:scope, :scope *):is(.grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--pm-space-6); padding: 0; margin: 0; list-style: none; }
+  /* Prismora's grid (class="pm-grid"): a template needs a wider column than a component. */
+  :is(:scope, :scope *):is(.grid) { --pm-grid-min: 19rem; --pm-gap: var(--pm-space-6); }
   /* Prismora's interactive card: the screenshot on top (its media), the name and the summary under it. */
   :is(:scope, :scope *):is(.card) { position: relative; display: grid; gap: var(--pm-space-2); align-content: start; }
   /* Full screen sits over the preview's corner, above the card's stretched link. */

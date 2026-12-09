@@ -97,7 +97,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <h2>Start from a real screen</h2>
 <p class="pm-muted pm-measure">{props.data.templates}{' '}page templates in which every control works: tables that search, sort and page, forms that check what you type, wizards, chat, checkout. Each comes with typed sample data and one behaviour file that runs in every framework.</p></div>
 <a class="pm-button" data-variant="soft" data-tone="neutral" href="/examples">All templates</a></div>
-<ul class="tpl-facts pm-text-sm" role="list"><li><strong>Your data in one file.</strong>{' '}Replace{' '}<code>data.ts</code>{' '}with rows from your API; the page reads nothing else.</li>
+<ul class="pm-grid tpl-facts pm-text-sm" data-fit role="list"><li><strong>Your data in one file.</strong>{' '}Replace{' '}<code>data.ts</code>{' '}with rows from your API; the page reads nothing else.</li>
 <li><strong>Every state.</strong>{' '}Loading, empty and error are designed, and you can preview each.</li>
 <li><strong>Phone and tablet.</strong>{' '}A tab bar, sheets and large titles as a native app, or responsive web.</li>
 <li><strong>One command.</strong>{' '}<code>npx @prismora/cli add orders --write</code></li></ul>
@@ -112,7 +112,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <h2>Everything a real app needs</h2>
 <p class="pm-muted pm-measure">Forms, data, navigation and overlays — combobox, date picker, data table, command palette, tree, file upload and more. Each one is keyboard-complete, form-associated where it makes sense, and themeable.</p></div>
 <div class="cats">{each(props.data.byCategory, ({ c, items }) => (<><div class="pm-card" data-size="sm"><div class="pm-card-title">{c}{' '}<span class="pm-muted pm-text-sm">{items.length}</span></div>
-<ul class="chips">{each(items, (tag) => (<><li><a class="pm-tag chip" data-size="sm" href={`/components/${tag.replace(/^pm-/, '')}`}>{tag.replace(/^pm-/, '').replace(/-/g, ' ')}</a></li></>))}</ul></div></>))}</div></section>
+<ul class="pm-cluster chips" role="list">{each(items, (tag) => (<><li><a class="pm-tag chip" data-size="sm" href={`/components/${tag.replace(/^pm-/, '')}`}>{tag.replace(/^pm-/, '').replace(/-/g, ' ')}</a></li></>))}</ul></div></>))}</div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Ship only what you use</span>
 <h2>Import one component, bundle one component</h2>
 <p class="pm-muted pm-measure">Every element, stylesheet and icon is its own module. Bundlers drop everything you don't import — verified by real Vite builds in the test suite.</p></div>
@@ -134,7 +134,7 @@ import { check } from '@prismora/icons';`} />
 <h2>Icons that match the system</h2>
 <p class="pm-muted pm-measure">One stroke style on a 24px grid. They inherit colour and size from text, and each is a separate export.</p></div>
 <a class="pm-button" data-variant="soft" href="/docs/icons">Browse all icons</a></div>
-<ul class="icon-wall" aria-label="Icon samples">{each(props.data.showcase, (i) => (<><li title={i.name} innerHTML={i.svg} /></>))}</ul></section>
+<ul class="pm-grid icon-wall" role="list" aria-label="Icon samples">{each(props.data.showcase, (i) => (<><li title={i.name} innerHTML={i.svg} /></>))}</ul></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Any stack</span>
 <h2>Install once, use everywhere</h2></div>
 <div class="pm-cluster">{each(frameworks, (f) => (<><span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span></>))}</div>
@@ -144,7 +144,7 @@ import { check } from '@prismora/icons';`} />
 <div class="site-demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
-<div class="faq">{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>
+<div class="pm-grid faq" data-fit>{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>
 <section class="pm-container home-section s-root-page"><div class="pm-card cta" data-surface="gradient"><PrismField origin="center" intensity={0.7} />
 <h2>Pick a colour. Ship a product.</h2>
 <p class="pm-muted">Generate your theme in the browser, or set up a project in one command.</p>

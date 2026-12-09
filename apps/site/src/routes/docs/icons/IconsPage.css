@@ -21,8 +21,7 @@
   :is(:scope, :scope *):is(.snip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; background: none; box-shadow: none; }
   :is(:scope, :scope *):is(.none) { grid-column: 1 / -1; padding-block: var(--pm-space-6); }
   :is(:scope, :scope *):is(.words) { margin: var(--pm-space-3) 0 0; }
-  /* .group raises the specificity above the docs' list indent (.site-prose ul). */
-  :is(:scope, :scope *):is(.group .icons) { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.icons) { --pm-grid-min: 7.5rem; --pm-gap: var(--pm-space-2); }
   /* Tiles are Prismora buttons (outline), the icon over its name. */
   :is(:scope, :scope *):is(.ic) { inline-size: 100%; flex-direction: column; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2); }
   :is(:scope, :scope *):is(.ic code) { background: none; color: var(--pm-color-fg-muted); }
