@@ -1,7 +1,6 @@
 import { computed, onMount, signal } from 'fyrqo'
 import { attach, each, state, watch } from '#lib/reactive.ts'
-import { page } from '#lib/app-state.ts'
-import { afterNavigate, beforeNavigate } from '#lib/app-state.ts'
+import { page, afterNavigate, beforeNavigate } from '#lib/app-state.ts'
 import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'

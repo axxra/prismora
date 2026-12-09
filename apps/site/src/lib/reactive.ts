@@ -58,7 +58,7 @@ export function deep<T>(value: T): T {
 }
 
 /** The object behind a `deep` proxy. */
-export function unwrap<T>(value: T): T {
+function unwrap<T>(value: T): T {
   return value !== null && typeof value === 'object' ? ((value as { [RAW]?: T })[RAW] ?? value) : value
 }
 

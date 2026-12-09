@@ -1,9 +1,8 @@
 import './HeroScene.css'
 import { computed } from 'fyrqo'
-import { each, state } from '#lib/reactive.ts'
+import { each, state, onMount } from '#lib/reactive.ts'
 import { EDGES, FACETS, OUTLINE, SPARK } from '@prismora/brand'
 import { SITE_THEME } from '#lib/themes.ts'
-import { onMount } from '#lib/reactive.ts'
 
 export function HeroScene(props: Record<string, any>) {
   'use island';

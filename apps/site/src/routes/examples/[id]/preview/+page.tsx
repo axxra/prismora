@@ -1,10 +1,9 @@
 import { computed } from 'fyrqo'
-import { state } from '#lib/reactive.ts'
 import { afterNavigate } from '#lib/app-state.ts'
 import { PATTERN_ROUTES } from '@prismora/elements/patterns'
 import { type IncomingOptions, applyPreviewOptions, optionsFromQuery } from '#lib/preview.ts'
-import { onMount } from '#lib/reactive.ts'
-import { tick } from '#lib/reactive.ts'
+import { onMount, state, tick } from '#lib/reactive.ts'
+import { previewMessage, sendReady } from '#lib/preview-protocol.ts'
 
 import { error, type RequestContext } from 'fyrqo/server'
 import { PATTERNS, patternById } from '@prismora/elements/patterns'
@@ -55,12 +54,13 @@ export default function PreviewPage(props: { data: PageData }) {
       options = optionsFromQuery(new URLSearchParams(location.search));
       applyOptions();
       const onMessage = (e: MessageEvent) => {
-        if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'pm-preview-options') return;
-        options = e.data.options as IncomingOptions;
+        const message = previewMessage(e, parent);
+        if (message?.type !== 'pm-preview-options') return;
+        options = message.options;
         applyOptions();
       };
       addEventListener('message', onMessage);
-      if (parent !== window) parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
+      if (parent !== window) sendReady();
       // Forms are demos here: show what would happen instead of navigating to a missing endpoint.
       const onSubmit = async (e: SubmitEvent) => {
         if (e.defaultPrevented) return; // The template's own behaviour handled it.

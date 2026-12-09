@@ -1,6 +1,5 @@
-import type { JSX } from 'fyrqo'
+import { type JSX, computed } from 'fyrqo'
 import './DeviceFrame.css'
-import { computed } from 'fyrqo'
 import { state, watch } from '#lib/reactive.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { DEVICES, type Device } from '#lib/preview.ts'

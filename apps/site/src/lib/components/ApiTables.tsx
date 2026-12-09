@@ -1,6 +1,5 @@
 import { each } from '#lib/reactive.ts'
-import type { JSX } from 'fyrqo'
-import { computed } from 'fyrqo'
+import { type JSX, computed } from 'fyrqo'
 import { inlineMd, type ApiComponent } from '#lib/api.ts'
 import { ScrollRegion } from './ScrollRegion.tsx'
 

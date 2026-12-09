@@ -3,10 +3,11 @@
  * with wrapped lines, paragraphs, `code`, **bold**, [links](url)), so this is a few lines and not a dependency.
  * Everything is escaped first: nothing in the file can become markup other than what is produced here.
  */
-const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml } from '#lib/md.ts';
+import { slugify as slug } from '#lib/headings.ts';
 
 function inline(text: string): string {
-  return esc(text)
+  return escapeHtml(text)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, href: string) => {
@@ -19,8 +20,6 @@ function inline(text: string): string {
 
 /** One release: `id` is its anchor, `version` the title without the date, `sections` its "### " headings (area). */
 export interface Release { id: string; title: string; version: string; date?: string; html: string; sections: { id: string; text: string }[] }
-
-const slug = (text: string) => text.replace(/[^0-9a-z]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 
 /** One entry per "## " section: the version (and date), and its body as HTML. */
 export function releases(markdown: string): Release[] {

@@ -12,7 +12,7 @@ import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
 import { DeviceFrame } from '#lib/components/DeviceFrame.tsx'
 import { PanelSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { PageToc } from '#lib/components/PageToc.tsx'
-import { PropControls } from '#lib/components/PropControls.tsx'
+import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { sliders } from '#lib/site-icons.ts'
@@ -116,7 +116,7 @@ export default function TagPage(props: { data: PageData }) {
     const usedIn = computed(() => props.data.usedIn ?? []);
     const changedCount = computed(() => Object.keys({ ...start.value, ...values.value }).filter((k) => values.value[k] !== start.value[k]).length);
     const changedProps = computed(() => Object.keys(values.value).some((k) => values.value[k] !== start.value[k]) || Object.keys(start.value).some((k) => !(k in values.value)));
-  const resetProps = () => (<><button class="pm-button" type="button" id="pg-reset" data-variant="ghost" data-size="sm" disabled={!changedProps.value} onClick={() => (values.value = initial())}>Reset</button></>)
+  const resetProps = () => (<><ResetProps id="pg-reset" changed={changedProps.value} onReset={() => (values.value = initial())} /></>)
   return (
     <><div class="pm-container site-doc-shell s-tag-page"><ComponentNav current={currentTag.value} />
 <article class="site-prose component-doc" data-wide><div class="pm-cluster"><span class="pm-eyebrow">{entry.value.category}</span>

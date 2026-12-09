@@ -1,10 +1,9 @@
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
-import { attach, each, state, watch } from '#lib/reactive.ts'
+import { attach, each, state, watch, onMount } from '#lib/reactive.ts'
 import { scrollable } from '#lib/scrollable.ts'
 import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
-import { onMount } from '#lib/reactive.ts'
 
 export default function AiResponsesPage(props: Record<string, any>) {
   'use island';

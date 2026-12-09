@@ -1,16 +1,17 @@
 import './PreviewPage.css'
 import { computed } from 'fyrqo'
-import { attach, lens, state, watch } from '#lib/reactive.ts'
+import { attach, lens, state, watch, onMount } from '#lib/reactive.ts'
 import { loadElements } from '#lib/elements.ts'
 import { setAttrs, demoAttrs, pascalName } from '#lib/api.ts'
 import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery } from '#lib/preview.ts'
 import { PanelSheet, openSheet } from '#lib/components/PanelSheet.tsx'
-import { PropControls } from '#lib/components/PropControls.tsx'
+import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { icon } from '@prismora/icons'
 import { arrowLeft, sliders } from '#lib/site-icons.ts'
-import { onMount } from '#lib/reactive.ts'
 import { Raw } from '#lib/components/Raw.tsx'
+import { siteMode } from '#lib/site-mode.ts'
+import { previewMessage, sendReady } from '#lib/preview-protocol.ts'
 
 import { error, type RequestContext } from 'fyrqo/server'
 import { TOP_LEVEL, catalogEntry as catalogEntryOf, component as componentOf } from '#lib/api.ts'
@@ -90,24 +91,24 @@ export default function PreviewPage(props: { data: PageData }) {
       if (full) void loadElements('pm-segmented').then(() => { alone.value = true; });
       if (full) {
         shown.value = { ...start.value, ...values.value };
-        mode.value = (document.documentElement.dataset.mode as 'light' | 'dark' | undefined) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        mode.value = siteMode();
         const mq = matchMedia('(width >= 52rem)');
         const fit = () => (wide.value = mq.matches);
         fit();
         mq.addEventListener('change', fit);
       }
       const onMessage = (e: MessageEvent) => {
-        if (e.origin !== location.origin || e.source !== parent) return;
-        if (e.data?.type === 'pm-preview-options') { options = e.data.options as IncomingOptions; applyPreviewOptions(options); }
-        if (e.data?.type === 'pm-preview-props') values.value = cleanProps(controls.value, props.data.entry, e.data.props);
+        const message = previewMessage(e, parent);
+        if (message?.type === 'pm-preview-options') { options = message.options; applyPreviewOptions(options); }
+        if (message?.type === 'pm-preview-props') values.value = cleanProps(controls.value, props.data.entry, message.props);
       };
       addEventListener('message', onMessage);
-      if (!full) parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
+      if (!full) sendReady();
       return () => removeEventListener('message', onMessage);
     });
     function setMode(m: 'light' | 'dark') { mode.value = m; options = { ...(options ?? {}), mode: m } as IncomingOptions; applyPreviewOptions(options); }
   const propsForm = () => (<><form class="fs-controls s-preview-page" onSubmit={(e) => e.preventDefault()}>{(controls.value.length) ? (<><PropControls controls={controls.value} entry={props.data.entry} values={lens(() => shown.value, (v) => (shown.value = v as never))} idPrefix="fs" /></>) : (<><p class="pm-text-sm pm-muted">This component has no props to try here.</p></>)}</form></>)
-  const resetProps = () => (<><button class="pm-button s-preview-page" type="button" data-variant="ghost" data-size="sm" disabled={!changed.value} onClick={() => (shown.value = { ...start.value })}>Reset</button></>)
+  const resetProps = () => (<><ResetProps changed={changed.value > 0} onReset={() => (shown.value = { ...start.value })} /></>)
   return (
     <>
 

@@ -1,11 +1,11 @@
 import './PreviewDialog.css'
 import { computed, onMount } from 'fyrqo'
-import { attach, state, watch } from '#lib/reactive.ts'
+import { attach, state } from '#lib/reactive.ts'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
-import { useSiteMode } from '#lib/site-mode.ts'
+import { useSiteLook } from '#lib/site-mode.ts'
 import { icon } from '@prismora/icons'
 import { externalLink } from '#lib/site-icons.ts'
-import type { PreviewOptions } from '#lib/preview.ts'
+import { type PreviewOptions, lookOptions } from '#lib/preview.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 /** What the dialog shows: a preview page and its name. */
@@ -42,17 +42,8 @@ export function PreviewDialog(props: { id?: string; options?: PreviewOptions }) 
 
     const dialog = state<HTMLElement & { show(): void; hide(): void }>();
     const target = state<PreviewTarget>();
-    const mode = useSiteMode();
-    const look = state({ theme: '', surface: '', radius: '', density: '' });
-    watch(() => {
-      const root = document.documentElement;
-      const read = () => { look.value = { theme: root.dataset.theme ?? '', surface: root.dataset.surface ?? '', radius: root.dataset.radius ?? '', density: root.dataset.density ?? '' }; };
-      read();
-      const seen = new MutationObserver(read);
-      seen.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-surface', 'data-radius', 'data-density'] });
-      return () => seen.disconnect();
-    });
-    const shown = computed<PreviewOptions>(() => props.options ?? { mode: mode.current, theme: look.value.theme || 'default', surface: look.value.surface, radius: look.value.radius, density: look.value.density, mobile: 'web' });
+    const look = useSiteLook();
+    const shown = computed<PreviewOptions>(() => props.options ?? lookOptions(look.current));
 
     /**
      * Escape closes the dialog also while the preview has the focus: a key pressed in the frame goes to the preview's own

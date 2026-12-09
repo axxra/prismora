@@ -1,9 +1,8 @@
 import './LiveDemo.css'
 import { computed } from 'fyrqo'
-import { attach, boxSize, state, watch } from '#lib/reactive.ts'
+import { attach, boxSize, state, tick, watch } from '#lib/reactive.ts'
 import { GallerySkeleton } from '#lib/components/GallerySkeleton.tsx'
 import { inView } from '#lib/in-view.ts'
-import { tick } from '#lib/reactive.ts'
 
 export function LiveDemo(props: { html: string; stage: { width: number; height: number; column?: string; firstOnly: boolean } }) {
   'use island';

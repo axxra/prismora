@@ -1,7 +1,6 @@
 import './PrismField.css'
-import { each, state } from '#lib/reactive.ts'
+import { each, state, onMount } from '#lib/reactive.ts'
 import { FIELD_KEY } from './field.ts'
-import { onMount } from '#lib/reactive.ts'
 
 export function PrismField(props: {
     /** Where the light comes from: the start corner (headers) or the middle (centred sections). */

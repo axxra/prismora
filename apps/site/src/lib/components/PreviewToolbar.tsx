@@ -1,6 +1,6 @@
 import './PreviewToolbar.css'
-import { computed } from 'fyrqo'
-import { bindable, lens, state, watch, each } from '#lib/reactive.ts'
+import { computed, untrack } from 'fyrqo'
+import { bindable, lens, watch, each } from '#lib/reactive.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { Segmented } from './Segmented.tsx'
 import { PanelSheet, openSheet } from './PanelSheet.tsx'
@@ -10,6 +10,7 @@ import { icon } from '@prismora/icons'
 import { maximize2, monitor, moon, palette, smartphone, sun, tablet } from '#lib/site-icons.ts'
 import { DEVICES, type Device, type PreviewOptions } from '#lib/preview.ts'
 import { THEME_NAMES } from '#lib/themes.ts'
+import { useSiteMode } from '#lib/site-mode.ts'
 import { SURFACES } from '@prismora/theme'
 import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/tokens'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -52,15 +53,10 @@ export function PreviewToolbar(props: {
   const picked = bindable(() => props.picked, false);
 
     // The preview starts in the site's own mode and follows it until a mode is picked here.
-    const siteMode = () => (document.documentElement.dataset.mode as 'light' | 'dark' | undefined) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const site = useSiteMode();
     watch(() => {
-      const follow = () => { if (!picked.value) options.value.mode = siteMode(); };
-      follow();
-      const seen = new MutationObserver(follow);
-      seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
-      const mq = matchMedia('(prefers-color-scheme: dark)');
-      mq.addEventListener('change', follow);
-      return () => { seen.disconnect(); mq.removeEventListener('change', follow); };
+      const mode = site.current;
+      untrack(() => { if (!picked.value) options.value.mode = mode; });
     });
 
     const CONTROLS = [
@@ -72,7 +68,7 @@ export function PreviewToolbar(props: {
     /** No surface picked means the one the site is in (Display settings), so a preview matches the page around it. */
     const optionLabel = (v: string, key?: string) => (v ? v[0]!.toUpperCase() + v.slice(1) : key === 'surface' ? 'Same as the site' : 'Theme default');
     const changed = computed(() => CONTROLS.filter((c) => options.value[c.key] !== props.defaults[c.key]).length);
-    function reset() { picked.value = false; options.value = { ...props.defaults, mode: siteMode(), mobile: options.value.mobile, state: options.value.state }; }
+    function reset() { picked.value = false; options.value = { ...props.defaults, mode: site.current, mobile: options.value.mobile, state: options.value.state }; }
 
     /** Full screen opens over the page; Ctrl/Cmd or the middle button (and the dialog's own link) give a new tab. */
     function full(e: MouseEvent) {

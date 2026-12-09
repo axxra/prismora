@@ -52,10 +52,6 @@ export const toHexSafe = (c: string | Oklch | undefined, fallback = '#000000') =
   try { return toHex(typeof c === 'string' ? parseColor(c) : c); } catch { return fallback; }
 };
 
-export function isValidColor(s: string) {
-  try { parseColor(s); return true; } catch { return false; }
-}
-
 export interface Locks { seed: boolean; secondary: boolean; style: boolean; type: boolean }
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;

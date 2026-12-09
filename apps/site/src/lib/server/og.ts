@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
+import { clip } from '#lib/md.ts';
 
 export interface OgCard {
   /** Small label above the heading ("Component · Forms"). */
@@ -19,8 +20,8 @@ export interface OgCard {
   path: string;
 }
 
-export const OG_WIDTH = 1200;
-export const OG_HEIGHT = 630;
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
 
 const require = createRequire(join(process.cwd(), 'package.json'));
 const file = (spec: string) => readFileSync(require.resolve(spec));
@@ -40,7 +41,6 @@ const h = (type: string, style: Record<string, unknown>, ...children: Child[]): 
   ({ type, props: { style, children: children.filter((c) => c !== false && c !== undefined) } });
 
 const SPECTRUM = 'linear-gradient(90deg, #ff6b9a, #ffb84d, #f7e463, #4fd1a5, #3f8dff, #7c5cff)';
-const clip = (t: string, max: number) => (t.length <= max ? t : `${t.slice(0, t.lastIndexOf(' ', max - 1))}…`);
 
 function card(c: OgCard): Node {
   const size = c.heading.length > 34 ? 60 : c.heading.length > 22 ? 72 : 84;

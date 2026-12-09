@@ -6,8 +6,12 @@
  * bar). It gets the options from its frame (`postMessage`) or, opened alone, from its address.
  */
 import type { ApiAttribute } from './api';
+import type { SiteLook } from './site-mode';
 
 export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' }
+
+/** A preview drawn as the site around it is (a gallery card, its full-screen dialog): its look, the web layout. */
+export const lookOptions = (look: SiteLook): PreviewOptions => ({ ...look, theme: look.theme || 'default', mobile: 'web' });
 
 /** Real device sizes; the frame is scaled down to fit the stage, never clipped. Desktop is the page's own width. */
 export const DEVICES = [

@@ -1,10 +1,10 @@
 /**
- * Docs headings: one slug function shared by the build step that adds `id`s to <h2>/<h3> in docs pages
- * (scripts/port: ids written into the pages), the on-this-page list (docs layout) and site search, so their anchors always agree.
+ * Headings: one slug function shared by the on-this-page list (docs layout), site search and the changelog's
+ * anchors, so their anchors always agree.
  */
 
 /** Visible text of a heading's inner markup: tags and Svelte expressions removed, entities decoded. */
-export function headingText(inner: string): string {
+function headingText(inner: string): string {
   return inner
     .replace(/\{'([^']*)'\}|\{"([^"]*)"\}|\{`([^`]*)`\}/g, (_m, a?: string, b?: string, c?: string) => a ?? b ?? c ?? '')
     .replace(/\{[^}]*\}/g, '')
@@ -13,6 +13,7 @@ export function headingText(inner: string): string {
     .replace(/\s+/g, ' ').trim();
 }
 
+/** A heading's anchor: lower case words joined by hyphens (`section` when nothing is left). */
 export function slugify(text: string): string {
   return text.toLowerCase().replace(/['’"“”`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
 }
@@ -37,16 +38,4 @@ export function pageHeadings(source: string): Heading[] {
     out.push({ level: Number(m[1]), id, text });
   }
   return out;
-}
-
-/** Add the ids to headings that have none (markup only; scripts and styles are left alone). */
-export function addHeadingIds(source: string): string {
-  const ids = pageHeadings(source);
-  let i = 0;
-  const parts = source.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/);
-  return parts.map((part) => (/^<(script|style)/.test(part) ? part : part.replace(HEADING, (all: string, level: string, attrs: string = '', inner: string) => {
-    if (/\sclass="[^"]*pm-visually-hidden/.test(attrs) || !headingText(inner)) return all;
-    const h = ids[i++];
-    return /\sid=/.test(attrs) || !h ? all : `<h${level} id="${h.id}"${attrs}>${inner}</h${level}>`;
-  }))).join('');
 }

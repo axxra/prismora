@@ -1,11 +1,10 @@
 import { computed } from 'fyrqo'
-import { deep, each, lens, state, watch } from '#lib/reactive.ts'
+import { deep, each, lens, state, watch, tick } from '#lib/reactive.ts'
 import { shownPath } from '#lib/chrome.ts'
 import { SideMenu } from '#lib/components/SideMenu.tsx'
 import { icon } from '@prismora/icons'
 import { arrowRight, chevronRight } from '#lib/site-icons.ts'
 import { CATEGORIES, TOP_LEVEL, pascalName } from '#lib/api.ts'
-import { tick } from '#lib/reactive.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export function ComponentNav(props: { current: string }) {

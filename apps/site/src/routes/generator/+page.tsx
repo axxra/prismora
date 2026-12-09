@@ -1,6 +1,6 @@
 import './GeneratorPage.css'
 import { computed, onCleanup as onDestroy } from 'fyrqo'
-import { attach, each, lens, snapshot, state, watch } from '#lib/reactive.ts'
+import { attach, each, lens, snapshot, state, watch, onMount } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/color'
 import { decodeTheme, encodeTheme, type ThemeConfig } from '@prismora/theme'
@@ -22,7 +22,6 @@ import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
   } from '#lib/generator/model.ts'
-import { onMount } from '#lib/reactive.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 type Bag = Record<string, Record<string, unknown> | undefined>;
