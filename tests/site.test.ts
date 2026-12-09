@@ -39,6 +39,14 @@ async function open(path: string, phone = false) {
     addEventListener('unhandledrejection', (e) => { if (leaving) e.preventDefault(); });
   });
   const page = await ctx.newPage();
+  // An object logged as an error is turned into text in the page, as it is logged: Firefox hands the test only a handle
+  // to it, which is gone once the page is left.
+  await page.addInitScript(() => {
+    const log = console.error.bind(console);
+    const text = (v: unknown) => v instanceof Error ? `${v.name}: ${v.message} ${(v.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`
+      : typeof v === 'object' && v !== null ? (() => { try { return `${Object.prototype.toString.call(v)} ${JSON.stringify(v)}`; } catch { return String(v); } })() : v;
+    console.error = (...args: unknown[]) => log(...args.map(text));
+  });
   const errors: string[] = [];
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.

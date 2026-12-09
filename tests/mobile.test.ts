@@ -26,7 +26,8 @@ beforeAll(async () => {
   await page.goto(`http://localhost:${server.port}/tests/fixtures/mobile.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
   await pause(300);
-});
+  // Starting Chrome and the page can take longer than one test on a busy CI machine.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 /** A pause, then until what moves has stopped: Safari and Firefox start an overlay's transition later than Chrome. */
