@@ -15,6 +15,7 @@ import { Banner } from './components/Banner';
 import { BlockEditor } from './components/BlockEditor';
 import { Breadcrumb } from './components/Breadcrumb';
 import { BreadcrumbItem } from './components/BreadcrumbItem';
+import { BulkBar } from './components/BulkBar';
 import { Button } from './components/Button';
 import { ButtonGroup } from './components/ButtonGroup';
 import { Calendar } from './components/Calendar';
@@ -142,6 +143,7 @@ export const Prismora = {
     app.component('PmBlockEditor', BlockEditor);
     app.component('PmBreadcrumb', Breadcrumb);
     app.component('PmBreadcrumbItem', BreadcrumbItem);
+    app.component('PmBulkBar', BulkBar);
     app.component('PmButton', Button);
     app.component('PmButtonGroup', ButtonGroup);
     app.component('PmCalendar', Calendar);
@@ -271,6 +273,7 @@ declare module 'vue' {
     PmBlockEditor: typeof BlockEditor;
     PmBreadcrumb: typeof Breadcrumb;
     PmBreadcrumbItem: typeof BreadcrumbItem;
+    PmBulkBar: typeof BulkBar;
     PmButton: typeof Button;
     PmButtonGroup: typeof ButtonGroup;
     PmCalendar: typeof Calendar;

@@ -2150,6 +2150,159 @@
       "examples": []
     },
     {
+      "tag": "pm-bulk-bar",
+      "className": "PmBulkBar",
+      "module": "@prismora/elements/bulk-bar",
+      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows\nscroll under it.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "count",
+          "property": "count",
+          "type": "number",
+          "default": "0",
+          "description": "How many rows are picked: the bar shows above 0."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "The count as text; `{count}` is filled in (default \"{count} selected\")."
+        },
+        {
+          "name": "clear-label",
+          "property": "clearLabel",
+          "type": "string",
+          "description": "Accessible name of the clear button (default \"Clear selection\")."
+        },
+        {
+          "name": "sticky",
+          "property": "sticky",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay at the bottom of the scrolling list while rows scroll under it."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-clear",
+          "description": "The selection is to be cleared (the clear button, or Escape in the bar). Cancel it to keep it.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The actions: buttons for what to do with the picked rows."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The bar."
+        },
+        {
+          "name": "count",
+          "description": "The \"3 selected\" text."
+        },
+        {
+          "name": "clear",
+          "description": "The clear button."
+        }
+      ],
+      "methods": [
+        "clear"
+      ],
+      "types": [
+        "PmBulkBarEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-button",
       "className": "PmButton",
       "module": "@prismora/elements/button",

@@ -47,7 +47,7 @@ export const ORDER = [
   'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'range-slider', 'sortable',
   'sheet', 'indicator', 'pull-refresh',
   'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor', 'block-editor',
-  'chat', 'helpers', 'scroll-area', 'filter-bar', 'app', 'app-bar',
+  'chat', 'helpers', 'scroll-area', 'filter-bar', 'bulk-bar', 'app', 'app-bar',
   'marquee', 'compare', 'typewriter', 'status', 'collapsible', 'fab',
   'phone-input', 'cookie-consent', 'kanban', 'site', 'ai-response',
 ];

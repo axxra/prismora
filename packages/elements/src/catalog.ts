@@ -210,6 +210,12 @@ export const CATALOG: CatalogEntry[] = [
   <pm-segmented label="Period" value="30"><pm-segment value="7">7 days</pm-segment><pm-segment value="30">30 days</pm-segment><pm-segment value="all">All</pm-segment></pm-segmented>
   <pm-button slot="end" variant="outline" tone="neutral" icon-start="download">Export</pm-button>
 </pm-filter-bar>` },
+  { tag: 'pm-bulk-bar', category: 'Data', playground: ['count', 'sticky'],
+    demo: `<pm-bulk-bar count="3" style="inline-size: min(100%, 34rem)">
+  <pm-button size="sm" variant="soft" tone="neutral" icon-start="download">Export</pm-button>
+  <pm-button size="sm" variant="soft" tone="neutral" icon-start="archive">Archive</pm-button>
+  <pm-button size="sm" variant="soft" tone="danger" icon-start="trash">Delete</pm-button>
+</pm-bulk-bar>` },
   { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
     demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
 <pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },

@@ -2750,6 +2750,30 @@ describe('components', () => {
     expect(await page.locator('#fb-end .pm-filter-clear').count()).toBe(0);
   });
 
+  test('bulk bar: shows above 0, announces the count, clears with its button or Escape', async () => {
+    const bar = page.locator('#bb .pm-bulk-bar');
+    const status = page.locator('#bb [role="status"]');
+    expect(await bar.isVisible()).toBe(false);
+    expect(await status.textContent()).toBe('');
+    await page.evaluate(() => { (document.getElementById('bb') as HTMLElement & { count: number }).count = 1240; document.documentElement.lang = 'en-GB'; });
+    await page.waitForFunction(() => document.getElementById('bb')!.shadowRoot!.querySelector('[role="status"]')!.textContent === '1,240 picked');
+    expect(await bar.isVisible()).toBe(true);
+    expect(await bar.getAttribute('role')).toBe('group');
+    expect(await page.locator('#bb .pm-bulk-count').textContent()).toBe('1,240 picked');
+    await listen('bb', 'pm-clear');
+    await page.locator('#bb-act').focus();
+    await page.keyboard.press('Escape');
+    expect(await got('pm-clear')).toBe(true);
+    expect(await prop('bb', 'count')).toBe(0);
+    expect(await bar.isVisible()).toBe(false);
+    // Cancelled: the bar stays.
+    await page.evaluate(() => { const el = document.getElementById('bb') as HTMLElement & { count: number }; el.count = 2; el.addEventListener('pm-clear', (e) => e.preventDefault(), { once: true }); });
+    await page.locator('#bb [part="clear"]').click();
+    expect(await prop('bb', 'count')).toBe(2);
+    await page.locator('#bb [part="clear"]').click();
+    expect(await prop('bb', 'count')).toBe(0);
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });

@@ -334,6 +334,34 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
     ],
   },
+  "pm-bulk-bar": {
+    "attributes": [
+      "clear-label: string",
+      "count: number",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "sticky: boolean",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-clear",
+    ],
+    "methods": [
+      "clear",
+    ],
+    "parts": [
+      "base",
+      "clear",
+      "count",
+    ],
+    "slots": [
+      "",
+    ],
+  },
   "pm-button": {
     "attributes": [
       "command: string",
