@@ -78,7 +78,7 @@ ${siteHeader()}
 </main>
 ${siteFooter}
 </div>
-<pm-drawer heading="Role" side="end" style="--pm-drawer-size: 36rem" data-ref="detail">
+<pm-drawer heading="Role" side="end" size="lg" data-ref="detail">
   <div class="pm-stack pm-gap-5">
     <p class="pm-lead" data-ref="detail-summary"></p>
     <pm-description-list divided label="About the role">

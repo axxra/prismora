@@ -91,6 +91,25 @@ describe('mobile on (<html mobile>)', () => {
     expect((await box(inShadow('#dlg-c', 'dialog'))).sheet).toBe(false);
     await esc();
   });
+  test('a drawer follows mobile-variant: a bottom sheet by default, the whole screen, a centred dialog; mobile="false" keeps its side', async () => {
+    const look = async (id: string) => {
+      await page.evaluate((i) => (document.getElementById(i) as unknown as { show(): void }).show(), id);
+      await pause(400);
+      const r = await page.evaluate((i) => {
+        const d = document.getElementById(i)!.shadowRoot!.querySelector('dialog')!;
+        const b = d.getBoundingClientRect();
+        // A centred dialog may still be growing (it scales in on a spring): its middle is where it ends.
+        const where = d.className === 'pm-dialog' ? `middle=${Math.round(b.left + b.width / 2)}` : `${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)}`;
+        return `${d.className} sheet=${d.hasAttribute('data-sheet')} ${where}x${Math.round(b.height) === innerHeight ? 'screen' : 'less'} bottom=${Math.abs(b.bottom - innerHeight) <= 1}`;
+      }, id);
+      await esc();
+      return r;
+    };
+    expect(await look('drw')).toMatch(/^pm-drawer sheet=true 0,\d+,390xless bottom=true$/);
+    expect(await look('drw-full')).toBe('pm-drawer sheet=false 0,0,390xscreen bottom=true');
+    expect(await look('drw-c')).toBe('pm-dialog sheet=false middle=195xless bottom=false');
+    expect(await look('drw-web')).toBe('pm-drawer sheet=false 6,0,384xscreen bottom=true');
+  });
   test('menu opens as an action sheet', async () => {
     await tap(page.locator('#menu-btn'));
     await pause(300);

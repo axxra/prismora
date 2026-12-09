@@ -93,6 +93,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   `<a class="pm-page">` or `<button class="pm-page">` should write `pm-page-btn`; the old name is deprecated and
   still drawn as a page button inside a `.pm-pagination` (and only there) until the next major. `<pm-pagination>`
   needs no change (style its buttons with `::part(page)`).
+- `<pm-drawer size>` sets the width of a start or end drawer: `sm` (20rem), `md` (24rem, the default, or
+  `--pm-drawer-size`), `lg` (32rem) or `full`; a top or bottom drawer with `size="full"` fills the screen's height.
+  Before, `size` did nothing on a drawer.
+- `<pm-drawer>` follows `mobile-variant` on a phone in native mode, as `<pm-dialog>` does: a bottom sheet (the
+  default), `fullscreen` or a centred dialog (`center`). Before, only `side="bottom"` was ever a sheet and
+  `mobile-variant` did nothing. A drawer that should stay at its side on phones sets `mobile="false"`.
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

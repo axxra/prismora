@@ -7928,7 +7928,7 @@
       "tag": "pm-drawer",
       "className": "PmDrawer",
       "module": "@prismora/elements/drawer",
-      "description": "Side sheet / drawer (a modal dialog anchored to an edge). `side=\"bottom\"` is a bottom sheet with a grab handle\nthat can be swiped down to close on touch screens.",
+      "description": "Side sheet / drawer (a modal dialog anchored to an edge). `side=\"bottom\"` is a bottom sheet with a grab handle\nthat can be swiped down to close on touch screens.\n\n`size` sets the width of a start or end drawer: `sm` (20rem), `md` (24rem, the default, or `--pm-drawer-size`), `lg`\n(32rem) or `full` (the screen); a top or bottom drawer is as wide as the screen, and `full` makes it as tall too.\nWith native mobile on (`mobile` here or on an ancestor, or `setMobile(true)`), a phone shows every drawer the way\n`mobile-variant` says: a bottom sheet (`sheet`, the default), the whole screen (`fullscreen`) or a dialog in the\nmiddle (`center`). `mobile=\"false\"` keeps it at its side.",
       "formAssociated": false,
       "attributes": [
         {
