@@ -2829,7 +2829,7 @@ describe('components', () => {
     expect(await more('sa-row', '.pm-scroll-frame')).toBe('end');
     expect(await page.locator('#sa-row .pm-scroll-edge[data-side="end"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
     expect(await page.locator('#sa-row .pm-scroll-edge[data-side="start"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
-    await page.evaluate(() => document.getElementById('sa-row')!.scrollToEnd(false));
+    await page.evaluate(() => (document.getElementById('sa-row') as HTMLElement & { scrollToEnd(smooth?: boolean): void }).scrollToEnd(false));
     await page.waitForFunction(() => document.getElementById('sa-row')!.shadowRoot!.querySelector('.pm-scroll-frame')!.getAttribute('data-more') === 'start');
     // Nothing to scroll: no tab stop and no edges.
     expect(await page.locator('#sa-short .pm-scroll-area').getAttribute('tabindex')).toBeNull();
