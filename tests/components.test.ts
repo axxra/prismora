@@ -2836,6 +2836,34 @@ describe('components', () => {
     expect(await more('sa-short')).toBe('');
   });
 
+  test('filter bar: search fires after a pause and on Enter, Clear all empties it and fires pm-clear', async () => {
+    const field = page.locator('#fb input[type="search"]');
+    expect(await field.getAttribute('aria-label')).toBe('Search people');
+    expect(await page.locator('#fb .pm-filter-bar').getAttribute('role')).toBe('search');
+    expect(await page.locator('#fb .pm-filter-clear').count()).toBe(0);
+    // The end group takes no room while nothing is in it.
+    expect(await page.locator('#fb .pm-filter-end').evaluate((el) => (el as HTMLElement).hidden)).toBe(true);
+    expect(await page.locator('#fb-end .pm-filter-end').evaluate((el) => (el as HTMLElement).hidden)).toBe(false);
+    await listen('fb', 'pm-search');
+    await field.fill('ada');
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-search'] !== undefined);
+    expect(await got('pm-search')).toEqual({ value: 'ada' });
+    await listen('fb', 'pm-search');
+    await field.press('Enter');
+    expect(await got('pm-search')).toEqual({ value: 'ada' });
+    await listen('fb', 'pm-clear');
+    await page.locator('#fb .pm-filter-clear').click();
+    expect(await got('pm-clear')).toBe(true);
+    expect(await prop('fb', 'value')).toBe('');
+    expect(await page.locator('#fb .pm-filter-clear').count()).toBe(0);
+    expect(await page.evaluate(() => document.getElementById('fb')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    // Filters applied without a search: Clear all shows, and stays until the page says nothing is filtered.
+    expect(await page.locator('#fb-end .pm-filter-clear').textContent()).toBe('Clear all');
+    await page.evaluate(() => { document.getElementById('fb-end')!.addEventListener('pm-clear', (e) => { (e.target as HTMLElement & { active: number }).active = 0; }, { once: true }); });
+    await page.locator('#fb-end .pm-filter-clear').click();
+    expect(await page.locator('#fb-end .pm-filter-clear').count()).toBe(0);
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });

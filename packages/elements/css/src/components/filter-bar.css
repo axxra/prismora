@@ -1,0 +1,32 @@
+/* Filter bar: search, filters and view switches above a list or table.
+   Plain HTML: <div class="pm-filter-bar"><input type="search" class="pm-input">…filters…</div>. The search field takes
+   the free space up to a limit; `.pm-filter-group` keeps controls together at the end of the row.
+   The element <pm-filter-bar> draws the same row in its shadow root: its own search field, your filters (slotted),
+   a "Clear all" button while something is filtered, and an `end` group. */
+@layer pm.components {
+  :where(.pm-filter-bar) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); min-inline-size: 0; }
+  :where(.pm-filter-bar) > :where([type="search"], .pm-filter-search) { flex: 1 1 14rem; max-inline-size: 24rem; }
+  /* A long row of status tabs scrolls sideways instead of pushing the page wider. */
+  :where(.pm-filter-bar) > :where(pm-segmented, pm-tabs) { max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
+  /* Controls that stay together: at the end of the row while there is room (--pm-filter-min, the width they need
+     side by side), on their own row when there is not. */
+  :where(.pm-filter-group) { display: flex; flex: 1 1 var(--pm-filter-min, 26rem); flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2); min-inline-size: 0; }
+  :where(.pm-filter-group) > :where([type="search"], .pm-filter-search) { flex: 1 1 12rem; max-inline-size: 20rem; }
+
+  /* The element's parts. Its filters are slotted: they are laid out as items of the row (the slot draws no box). */
+  :where(.pm-filter-bar) > :where(slot) { display: contents; }
+  ::slotted(:is(pm-segmented, pm-tabs)) { max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
+  /* The end group (view switches, export) keeps to the end of the row, and wraps under the filters as one piece. */
+  :where(.pm-filter-end) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); margin-inline-start: auto; min-inline-size: 0; }
+  :where(.pm-filter-clear) { flex: none; }
+  /* The search field's magnifier, drawn in the field's start padding so the text never runs under it. */
+  :where(.pm-filter-field) {
+    position: relative; display: flex; flex: 1 1 14rem; max-inline-size: 24rem; min-inline-size: min(100%, 10rem);
+    & > :where(.pm-input) { inline-size: 100%; padding-inline-start: calc(var(--pm-space-3) + 1.25em); }
+    & > :where(svg) { position: absolute; inset-inline-start: var(--pm-space-3); inset-block-start: 50%; translate: 0 -50%; color: var(--pm-color-fg-muted); pointer-events: none; }
+  }
+  /* On a phone the search takes the whole first row; filters follow it. */
+  @media (width < 40rem) {
+    :where(.pm-filter-field) { flex-basis: 100%; max-inline-size: none; }
+  }
+}
