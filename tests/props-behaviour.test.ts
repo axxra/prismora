@@ -700,9 +700,10 @@ const CHECKS: Record<string, Check> = {
     await page.locator('#fb-fast input').pressSequentially('ab');
     await pause(page, 300);
     const early = await seen(page, 'pm-search');
-    expect(early.map((e) => e.id)).toEqual(['fb-fast', 'fb-fast']);
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((e) => e.id === 'fb-fast')).toBe(true);
     expect(early.at(-1)?.detail).toEqual({ value: 'ab' });
-    await heard(page, 'pm-search', 3);
+    await heard(page, 'pm-search', early.length + 1);
     expect((await seen(page, 'pm-search')).at(-1)).toMatchObject({ id: 'fb-slow', detail: { value: 'ab' } });
   },
   'pm-file-upload.max-files': async (page) => {

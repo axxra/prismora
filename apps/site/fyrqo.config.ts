@@ -32,7 +32,9 @@ export default defineConfig({
   navigation: { mode: 'client', prefetch: 'hover' },
   // The site shows every Prismora component, each loaded only by the pages that use it: the total is the library's,
   // not one page's. Prismora's stylesheet is linked as it ships and is not counted here.
-  budgets: { clientJs: 640, css: 24 },
+  // +21 (0.7.0, 2026-12-09): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center, composer
+  // mentions and the file upload's crop step.
+  budgets: { clientJs: 661, css: 24 },
   app: {
     lang: 'en',
     head: [
