@@ -50,7 +50,10 @@ async function load(): Promise<void> {
     // Back to the browser's own `define`, then everything that was held.
     delete (customElements as { define?: unknown }).define;
     for (const [tag, ...rest] of held) {
-      try { if (!customElements.get(tag)) customElements.define(tag, ...rest); } catch (error) { console.error(error); }
+      try { if (!customElements.get(tag)) customElements.define(tag, ...rest); } catch (error) {
+        // As text, so every browser's console (and the tests that read it) says which tag and why.
+        console.error(`Could not define <${tag}>: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`);
+      }
     }
   }
   // A tag the manifest does not have, or a module that did not load: register everything, as before.
