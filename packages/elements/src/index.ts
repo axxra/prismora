@@ -73,7 +73,7 @@ export { PmShareButton, type PmShareButtonEvents } from './components/share-butt
 export { PmInlineEdit, type PmInlineEditEvents } from './components/inline-edit';
 export { PmEditor, type PmEditorEvents } from './components/editor';
 export { PmBlockEditor, type PmBlockEditorEvents, type DocBlock, sanitizeBlocks, toBlocks, fromBlocks, toMarkdown, embedUrl } from './components/block-editor';
-export { PmScheduler, type SchedulerEvent, type PmSchedulerEvents } from './components/scheduler';
+export { PmScheduler, type SchedulerEvent, type SchedulerView, type PmSchedulerEvents } from './components/scheduler';
 export { PmTreeSelect, type TreeOption, type PmTreeSelectEvents } from './components/tree-select';
 export { PmCascader, type CascaderOption, type PmCascaderEvents } from './components/cascader';
 export { PmTransfer, type TransferOption, type PmTransferEvents } from './components/transfer';

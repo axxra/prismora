@@ -53461,7 +53461,7 @@
         },
         {
           "kind": "class",
-          "description": "Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
+          "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
           "name": "PmScheduler",
           "cssParts": [
             {
@@ -53522,9 +53522,9 @@
               "name": "view",
               "privacy": "public",
               "type": {
-                "text": "'week' | 'day'"
+                "text": "SchedulerView"
               },
-              "description": "week (default) or day. Narrow containers always show one day.",
+              "description": "month, week (default) or day. Narrow containers show one day instead of a week.",
               "default": "'week'",
               "attribute": "view",
               "reflects": true
@@ -53660,7 +53660,7 @@
               "name": "#mode",
               "privacy": "private",
               "type": {
-                "text": "'week' | 'day'"
+                "text": "SchedulerView"
               },
               "readonly": true
             },
@@ -53670,7 +53670,7 @@
               "type": {
                 "text": "Date[]"
               },
-              "description": "The days on screen.",
+              "description": "The days on screen (in the month view, whole weeks from the one with the 1st to the one with the last day).",
               "readonly": true
             },
             {
@@ -53702,6 +53702,25 @@
                 }
               ],
               "description": "Show the previous or next period (-1 or 1)."
+            },
+            {
+              "kind": "method",
+              "name": "#onDay",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "SchedulerEvent[]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "d",
+                  "type": {
+                    "text": "Date"
+                  }
+                }
+              ],
+              "description": "Every event on a day, all-day ones first, then by start time."
             },
             {
               "kind": "method",
@@ -53790,6 +53809,32 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#month",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "days",
+                  "type": {
+                    "text": "Date[]"
+                  }
+                },
+                {
+                  "name": "today",
+                  "type": {
+                    "text": "Date"
+                  }
+                },
+                {
+                  "name": "fmtFull",
+                  "type": {
+                    "text": "Intl.DateTimeFormat"
+                  }
+                }
+              ],
+              "description": "The month grid: a cell per day with its events, or only their number when narrow."
             },
             {
               "kind": "field",
@@ -54008,9 +54053,9 @@
             {
               "name": "view",
               "type": {
-                "text": "'week' | 'day'"
+                "text": "SchedulerView"
               },
-              "description": "week (default) or day. Narrow containers always show one day.",
+              "description": "month, week (default) or day. Narrow containers show one day instead of a week.",
               "default": "'week'",
               "fieldName": "view"
             },

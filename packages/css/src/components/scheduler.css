@@ -1,4 +1,4 @@
-/* Scheduler: week and day calendar with timed events. */
+/* Scheduler: month, week and day calendar with timed events. */
 @layer pm.components {
   :where(.pm-scheduler) {
     --_hour: 3rem; --_gutter: 3.5rem;
@@ -55,6 +55,38 @@
       & > :where(span) { display: block; overflow: hidden; text-overflow: ellipsis; opacity: 0.85; white-space: nowrap; }
     }
     & :where(.pm-scheduler-day .pm-scheduler-event) { position: absolute; box-shadow: 0 0 0 1px var(--pm-sf-opaque); }
+    /* Month view: a cell per day; days of the months around this one are dimmed. */
+    & :where(.pm-scheduler-month) {
+      /* The first column's start border would double the calendar's own: it is pulled under the edge. */
+      display: grid; grid-template-columns: repeat(var(--_days, 7), minmax(0, 1fr)); margin-inline-start: calc(-1 * var(--pm-border-width, 1px));
+      & > :where(.pm-scheduler-weekday) {
+        position: sticky; inset-block-start: 0; z-index: 1; padding: var(--pm-space-2); background: var(--pm-sf-opaque);
+        border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
+        border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
+        color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); text-align: center;
+      }
+    }
+    & :where(.pm-scheduler-cell) {
+      display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; min-block-size: 6.5rem; padding: var(--pm-space-1); cursor: cell;
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
+      &:where([data-today]) { background-color: color-mix(in oklch, var(--pm-color-accent-soft) 35%, transparent); }
+      &:where([data-outside]) :where(.pm-scheduler-date) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-normal); }
+      & > :where(h3) { margin: 0; }
+      & > :where(ul) { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+    }
+    & :where(.pm-scheduler-date, .pm-scheduler-more) {
+      display: inline-grid; place-items: center; min-inline-size: 1.75rem; block-size: 1.75rem; padding-inline: var(--pm-space-1); border: 0; border-radius: var(--pm-radius-full);
+      background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; cursor: pointer;
+      @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+      @media (pointer: coarse) { min-inline-size: 2.25rem; block-size: 2.25rem; }
+    }
+    & :where([data-today] .pm-scheduler-date) { background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); }
+    & :where(.pm-scheduler-more) { justify-self: start; border-radius: var(--pm-radius-sm); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+    & :where(.pm-scheduler-month[data-narrow]) {
+      & :where(.pm-scheduler-cell) { align-items: center; min-block-size: 4.5rem; padding-inline: 0; }
+      & :where(.pm-scheduler-more) { border-radius: var(--pm-radius-full); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
+    }
     & :where(.pm-scheduler-empty) { padding: var(--pm-space-2) var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     @container (width < 34rem) {
       & :where(.pm-scheduler-title) { flex-basis: 100%; order: -1; margin: 0; }

@@ -14660,7 +14660,7 @@
       "tag": "pm-scheduler",
       "className": "PmScheduler",
       "module": "@prismora/elements/scheduler",
-      "description": "Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
+      "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
       "formAssociated": false,
       "attributes": [
         {
@@ -14682,11 +14682,12 @@
           "property": "view",
           "type": "enum",
           "values": [
+            "month",
             "week",
             "day"
           ],
           "default": "week",
-          "description": "week (default) or day. Narrow containers always show one day."
+          "description": "month, week (default) or day. Narrow containers show one day instead of a week."
         },
         {
           "name": "start-hour",
@@ -14834,7 +14835,7 @@
         {
           "name": "pm-navigate",
           "description": "The shown period or view changed.",
-          "detail": "{ date: string | undefined; view: 'week' | 'day'; from: string; to: string }"
+          "detail": "{ date: string | undefined; view: SchedulerView; from: string; to: string }"
         }
       ],
       "slots": [],
@@ -14862,6 +14863,7 @@
       ],
       "types": [
         "SchedulerEvent",
+        "SchedulerView",
         "PmSchedulerEvents"
       ],
       "examples": []

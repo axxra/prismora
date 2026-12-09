@@ -132,6 +132,15 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - The template links now make a longer prototype: `/blog` opens the blog index (the article is
   `/blog/faster-order-list`), and the store's departments, the footer's About, Careers and Status links open their
   templates.
+### Application templates
+- `<pm-scheduler>` has a month view (`view="month"`): whole weeks from the one with the 1st to the one with the
+  last day, each day's events (all-day first) with a "+2" button when more than three, the days of the months around
+  dimmed, and Previous / Next moving a month at a time (31 January goes to 28 February). A day's number opens that
+  day. On a narrow container the month stays a month with the number of events per day, and the view switch offers
+  Day and Month (it had no switch there before). `pm-navigate` reports `view: "month"`; the type is `SchedulerView`.
+- Print rules in the page layout: the app shell prints its content only (no sidebar, bar, detail pane, toasts or
+  pinned action bar), and `data-print="hide"` leaves out anything else that has no use on paper. Cards are not split
+  across two sheets.
 
 ## 0.5.0 (2026-12-09)
 

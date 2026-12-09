@@ -215,4 +215,15 @@
   }
   .pm-step-count { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
   .pm-step-next { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+  /* Printing: the page's content only. The app's navigation, bars, detail pane, toasts and pinned action bar are
+     left out, the content takes the whole sheet, and data-print="hide" leaves out anything else that has no use on
+     paper (buttons, filters, notes for the screen). Cards are not split across two sheets. */
+  @media print {
+    :where(pm-app, .pm-app) { display: block; min-block-size: 0; }
+    :where(pm-app, .pm-app) > :where(.pm-app-side, .pm-app-detail),
+    :where(.pm-app-main) > :where(pm-app-bar, .pm-app-bar),
+    :where(pm-toaster, .pm-action-bar, [data-print="hide"]) { display: none; }
+    :where(.pm-app-content) { padding: 0; inline-size: auto; }
+    :where(pm-card, .pm-card) { break-inside: avoid; }
+  }
 }
