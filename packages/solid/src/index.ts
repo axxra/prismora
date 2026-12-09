@@ -117,7 +117,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -1205,6 +1205,8 @@ declare module 'solid-js' {
         'busy'?: boolean;
         'maxlength'?: number | string;
         'send-label'?: string;
+        'mentions'?: string;
+        'mentions-label'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1218,6 +1220,8 @@ declare module 'solid-js' {
         'prop:busy'?: boolean;
         'prop:maxlength'?: number;
         'prop:sendLabel'?: string;
+        'prop:mentions'?: NonNullable<PmComposer['mentions']>;
+        'prop:mentionsLabel'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1230,6 +1234,8 @@ declare module 'solid-js' {
         'on:pm-stop'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
         'on:pm-input'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
+        'onPm-mention'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
+        'on:pm-mention'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
       };
       'pm-context-menu': HTMLAttributes<PmContextMenu> & {
         'mobile'?: boolean;
@@ -1778,6 +1784,7 @@ declare module 'solid-js' {
         'required'?: boolean;
         'capture'?: 'user' | 'environment';
         'hide-label'?: boolean;
+        'crop'?: string;
         'readonly'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -1797,6 +1804,7 @@ declare module 'solid-js' {
         'prop:required'?: boolean;
         'prop:capture'?: 'user' | 'environment';
         'prop:hideLabel'?: boolean;
+        'prop:crop'?: string;
         'prop:readonly'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -1804,11 +1812,14 @@ declare module 'solid-js' {
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:strings'?: PmFileUpload['strings'];
         'prop:files'?: PmFileUpload['files'];
         'onPm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'onPm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
         'on:pm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+        'onPm-crop'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
+        'on:pm-crop'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
       };
       'pm-filter-bar': HTMLAttributes<PmFilterBar> & {
         'value'?: string;
@@ -5287,6 +5298,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'busy'?: boolean;
         'maxlength'?: number | string;
         'send-label'?: string;
+        'mentions'?: string;
+        'mentions-label'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5300,6 +5313,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:busy'?: boolean;
         'prop:maxlength'?: number;
         'prop:sendLabel'?: string;
+        'prop:mentions'?: NonNullable<PmComposer['mentions']>;
+        'prop:mentionsLabel'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5312,6 +5327,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-stop'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
         'on:pm-input'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
+        'onPm-mention'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
+        'on:pm-mention'?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
       };
       'pm-context-menu': HTMLAttributes<PmContextMenu> & {
         'mobile'?: boolean;
@@ -5860,6 +5877,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'required'?: boolean;
         'capture'?: 'user' | 'environment';
         'hide-label'?: boolean;
+        'crop'?: string;
         'readonly'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -5879,6 +5897,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:required'?: boolean;
         'prop:capture'?: 'user' | 'environment';
         'prop:hideLabel'?: boolean;
+        'prop:crop'?: string;
         'prop:readonly'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -5886,11 +5905,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:strings'?: PmFileUpload['strings'];
         'prop:files'?: PmFileUpload['files'];
         'onPm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
         'onPm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
         'on:pm-reject'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+        'onPm-crop'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
+        'on:pm-crop'?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
       };
       'pm-filter-bar': HTMLAttributes<PmFilterBar> & {
         'value'?: string;

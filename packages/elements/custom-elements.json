@@ -13471,8 +13471,14 @@
         },
         {
           "kind": "class",
-          "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.",
+          "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.\n\nMentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that\nnarrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in (\"@Ada Lovelace\"),\nEscape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.",
           "name": "PmComposer",
+          "cssParts": [
+            {
+              "description": "The list of people that opens on `@`.",
+              "name": "mentions"
+            }
+          ],
           "slots": [
             {
               "description": "Buttons before the text (attach, emoji).",
@@ -13577,13 +13583,123 @@
               "attribute": "send-label"
             },
             {
+              "kind": "field",
+              "name": "mentions",
+              "privacy": "public",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "description": "People who can be mentioned: typing `@` lists them.",
+              "default": "[]",
+              "attribute": "mentions"
+            },
+            {
+              "kind": "field",
+              "name": "mentionsLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the mention list (default \"People\").",
+              "attribute": "mentions-label"
+            },
+            {
+              "kind": "field",
+              "name": "_mention",
+              "privacy": "public",
+              "type": {
+                "text": "{ start: number; query: string } | null"
+              },
+              "description": "The mention being typed: where its `@` is and the text after it.",
+              "default": "null",
+              "attribute": "_mention"
+            },
+            {
+              "kind": "field",
+              "name": "_active",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_active"
+            },
+            {
+              "kind": "field",
+              "name": "#listId",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#picked",
+              "privacy": "private",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "default": "[]",
+              "description": "People chosen from the list since the box was last cleared."
+            },
+            {
+              "kind": "field",
+              "name": "#detach",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#area",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#people",
+              "privacy": "private",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#matches",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "#send",
               "privacy": "private"
             },
             {
+              "kind": "method",
+              "name": "#findMention",
+              "privacy": "private",
+              "description": "Look for a mention being typed at the caret."
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "person",
+                  "type": {
+                    "text": "MentionCandidate | undefined"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#renderMentions",
               "privacy": "private"
             },
             {
@@ -13760,7 +13876,7 @@
           ],
           "events": [
             {
-              "description": "A message was submitted. The box clears unless the event is cancelled.",
+              "description": "A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.",
               "name": "pm-send"
             },
             {
@@ -13770,6 +13886,10 @@
             {
               "description": "The text changed.",
               "name": "pm-input"
+            },
+            {
+              "description": "Someone was chosen from the mention list and written into the text.",
+              "name": "pm-mention"
             },
             {
               "name": "name",
@@ -13835,6 +13955,40 @@
               },
               "description": "Text of the send button's accessible name (default \"Send\").",
               "fieldName": "sendLabel"
+            },
+            {
+              "name": "mentions",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "description": "People who can be mentioned: typing `@` lists them.",
+              "default": "[]",
+              "fieldName": "mentions"
+            },
+            {
+              "name": "mentions-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the mention list (default \"People\").",
+              "fieldName": "mentionsLabel"
+            },
+            {
+              "name": "_mention",
+              "type": {
+                "text": "{ start: number; query: string } | null"
+              },
+              "description": "The mention being typed: where its `@` is and the text after it.",
+              "default": "null",
+              "fieldName": "_mention"
+            },
+            {
+              "name": "_active",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_active"
             },
             {
               "name": "tone",
@@ -13918,6 +14072,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "MentionCandidate",
+          "declaration": {
+            "name": "MentionCandidate",
+            "module": "src/components/chat.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "PmChat",
@@ -32077,6 +32239,15 @@
       "path": "src/components/file-upload.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "CROP_STRINGS",
+          "type": {
+            "text": "object"
+          },
+          "default": "{ title: 'Crop picture', frame: 'Picture inside the frame', hint: 'Drag the picture, or use the arrow keys, to move it. Zoom with the slider, the wheel, a pinch, or + and −.', zoom: 'Zoom', apply: 'Apply', cancel: 'Cancel', edit: 'Crop {name}', }",
+          "description": "Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in."
+        },
+        {
           "kind": "function",
           "name": "acceptsFile",
           "return": {
@@ -32103,8 +32274,14 @@
         },
         {
           "kind": "class",
-          "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.",
+          "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
           "name": "PmFileUpload",
+          "cssParts": [
+            {
+              "description": "The crop dialog.",
+              "name": "crop"
+            }
+          ],
           "slots": [
             {
               "description": "Custom drop-zone text.",
@@ -32124,6 +32301,68 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "crop",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own.",
+              "attribute": "crop"
+            },
+            {
+              "kind": "field",
+              "name": "strings",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<CropStrings>"
+              },
+              "description": "Text of the crop step; see `CROP_STRINGS`.",
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "_crop",
+              "privacy": "public",
+              "type": {
+                "text": "{ file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null"
+              },
+              "description": "The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view.",
+              "default": "null",
+              "attribute": "_crop"
+            },
+            {
+              "kind": "field",
+              "name": "#queue",
+              "privacy": "private",
+              "type": {
+                "text": "File[]"
+              },
+              "default": "[]",
+              "description": "Pictures waiting for their crop step."
+            },
+            {
+              "kind": "field",
+              "name": "#originals",
+              "privacy": "private",
+              "default": "new WeakMap<File, File>()",
+              "description": "The original of each cropped picture, to crop it again from the whole picture."
+            },
+            {
+              "kind": "field",
+              "name": "#pointers",
+              "privacy": "private",
+              "default": "new Map<number, { x: number; y: number }>()"
+            },
+            {
+              "kind": "field",
+              "name": "#image",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | undefined"
               }
             },
             {
@@ -32397,6 +32636,155 @@
             },
             {
               "kind": "method",
+              "name": "#t",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "keyof CropStrings"
+                  }
+                },
+                {
+                  "name": "name",
+                  "default": "''"
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#cropping",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#dialog",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#cropNext",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "replaces",
+                  "optional": true,
+                  "type": {
+                    "text": "File"
+                  }
+                },
+                {
+                  "name": "source",
+                  "optional": true,
+                  "type": {
+                    "text": "File"
+                  }
+                }
+              ],
+              "description": "Open the crop step for the next picture waiting for it."
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "description": "The frame as large as the dialog allows, in the shape asked for, with the picture covering it."
+            },
+            {
+              "kind": "method",
+              "name": "#setView",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "view",
+                  "type": {
+                    "text": "CropView"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#finishCrop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "apply",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onCropKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerDown",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerMove",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerUp",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onWheel",
+              "privacy": "private",
+              "type": {
+                "text": "object"
+              },
+              "default": "{ handleEvent: (e: WheelEvent) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = (e.currentTarget as HTMLElement).getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
+            },
+            {
+              "kind": "method",
+              "name": "#renderCrop",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "addFiles",
               "return": {
                 "type": {
@@ -32412,6 +32800,19 @@
                 }
               ],
               "description": "Add files (validated); returns the accepted ones. Works while `readonly` (code may add files)."
+            },
+            {
+              "kind": "method",
+              "name": "#add",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "File[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -32807,6 +33208,10 @@
               "name": "pm-reject"
             },
             {
+              "description": "A picture was cropped: the cropped `file` and the `original`.",
+              "name": "pm-crop"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -32935,6 +33340,23 @@
               "fieldName": "_message"
             },
             {
+              "name": "crop",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own.",
+              "fieldName": "crop"
+            },
+            {
+              "name": "_crop",
+              "type": {
+                "text": "{ file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null"
+              },
+              "description": "The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view.",
+              "default": "null",
+              "fieldName": "_crop"
+            },
+            {
               "name": "readonly",
               "type": {
                 "text": "boolean"
@@ -33029,6 +33451,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "CROP_STRINGS",
+          "declaration": {
+            "name": "CROP_STRINGS",
+            "module": "src/components/file-upload.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "acceptsFile",

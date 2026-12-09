@@ -34,6 +34,17 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   rest; each change is a `pm-read` event with the ids. Empty state, a `footer` slot, Up / Down between
   notifications, focus back on the bell when it closes, and a bottom sheet in native mode on a phone. The text is in
   `strings` (`NOTIFICATION_STRINGS`).
+- `<pm-composer>` mentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a
+  list of them that narrows as the name is typed (names that start with it first, accents ignored; an email address
+  is not a mention). Up / Down, Enter or Tab, Escape and the pointer work in it; the chosen name is written in
+  ("@Ada Lovelace") and fires `pm-mention`. `pm-send` now also reports the ids of the people the message still
+  mentions (`{ value, mentions }`). `mentions-label` names the list.
+- `<pm-file-upload crop>`: a crop step for pictures. Each picture opens in a dialog with a frame of the shape asked
+  for (`crop="1"`, `"16/9"`, `"4:3"`, or empty for its own shape); it is dragged, zoomed (slider, wheel, pinch, `+`
+  and `-`) and moved with the arrow keys under the frame, and Apply adds the cropped picture (drawn on a canvas, in
+  its own type, `pm-crop` with the original) instead of the original; Cancel leaves it out. A cropped picture in the
+  list can be cropped again from the original. The text is in `strings` (`CROP_STRINGS`). A file row now has a
+  column per button, so the crop button sits beside the remove button.
 
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it

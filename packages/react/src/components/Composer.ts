@@ -22,6 +22,10 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   maxlength?: number;
   /** Text of the send button's accessible name (default "Send"). */
   sendLabel?: string;
+  /** People who can be mentioned: typing `@` lists them. */
+  mentions?: NonNullable<PmComposer['mentions']>;
+  /** Accessible name of the mention list (default "People"). */
+  mentionsLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -37,6 +41,7 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmSend?: (event: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => void;
   onPmStop?: (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
+  onPmMention?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
   children?: React.ReactNode;
 }
-export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input' }, () => import('@prismora/elements/chat'), 'sendLabel');
+export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input', onPmMention: 'pm-mention' }, () => import('@prismora/elements/chat'), 'sendLabel mentionsLabel');

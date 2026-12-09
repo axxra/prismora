@@ -3720,7 +3720,8 @@
         "scrollToLatest"
       ],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -3884,7 +3885,8 @@
       "parts": [],
       "methods": [],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -5729,7 +5731,7 @@
       "tag": "pm-composer",
       "className": "PmComposer",
       "module": "@prismora/elements/chat",
-      "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.",
+      "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.\n\nMentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that\nnarrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in (\"@Ada Lovelace\"),\nEscape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.",
       "formAssociated": false,
       "attributes": [
         {
@@ -5774,6 +5776,20 @@
           "property": "sendLabel",
           "type": "string",
           "description": "Text of the send button's accessible name (default \"Send\")."
+        },
+        {
+          "name": "mentions",
+          "property": "mentions",
+          "type": "json",
+          "tsType": "MentionCandidate[]",
+          "default": "[]",
+          "description": "People who can be mentioned: typing `@` lists them."
+        },
+        {
+          "name": "mentions-label",
+          "property": "mentionsLabel",
+          "type": "string",
+          "description": "Accessible name of the mention list (default \"People\")."
         },
         {
           "name": "tone",
@@ -5863,8 +5879,8 @@
       "events": [
         {
           "name": "pm-send",
-          "description": "A message was submitted. The box clears unless the event is cancelled.",
-          "detail": "{ value: string }"
+          "description": "A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.",
+          "detail": "{ value: string; mentions: string[] }"
         },
         {
           "name": "pm-stop",
@@ -5875,6 +5891,11 @@
           "name": "pm-input",
           "description": "The text changed.",
           "detail": "{ value: string }"
+        },
+        {
+          "name": "pm-mention",
+          "description": "Someone was chosen from the mention list and written into the text.",
+          "detail": "{ id: string; label: string }"
         }
       ],
       "slots": [
@@ -5887,10 +5908,16 @@
           "description": "Content above the text (attachments, a reply preview, suggestion chips)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "mentions",
+          "description": "The list of people that opens on `@`."
+        }
+      ],
       "methods": [],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -8646,7 +8673,7 @@
       "tag": "pm-file-upload",
       "className": "PmFileUpload",
       "module": "@prismora/elements/file-upload",
-      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.",
+      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
       "formAssociated": true,
       "attributes": [
         {
@@ -8728,6 +8755,12 @@
           "type": "boolean",
           "default": "false",
           "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "crop",
+          "property": "crop",
+          "type": "string",
+          "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own."
         },
         {
           "name": "readonly",
@@ -8822,6 +8855,10 @@
       ],
       "properties": [
         {
+          "name": "strings",
+          "description": "Text of the crop step; see `CROP_STRINGS`."
+        },
+        {
           "name": "files",
           "description": "Selected files."
         }
@@ -8836,6 +8873,11 @@
           "name": "pm-reject",
           "description": "A file was refused: wrong type, too large, or more files than allowed.",
           "detail": "{ file: File; reason: 'type' | 'size' | 'count' }"
+        },
+        {
+          "name": "pm-crop",
+          "description": "A picture was cropped: the cropped `file` and the `original`.",
+          "detail": "{ file: File; original: File }"
         }
       ],
       "slots": [
@@ -8844,7 +8886,12 @@
           "description": "Custom drop-zone text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "crop",
+          "description": "The crop dialog."
+        }
+      ],
       "methods": [
         "setProgress",
         "setStatus",
@@ -8855,6 +8902,7 @@
         "validate"
       ],
       "types": [
+        "CropStrings",
         "PmFileUploadEvents"
       ],
       "examples": []

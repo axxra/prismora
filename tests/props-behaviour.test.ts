@@ -26,6 +26,7 @@ const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
+  'pm-file-upload.crop': ['components.test.ts', 'file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture'],
   'pm-carousel.autoplay': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.paused': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.pause-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
@@ -690,6 +691,19 @@ const CHECKS: Record<string, Check> = {
       await page.keyboard.press('End');
       expect(await prop<string>(page, '#probe pm-range-slider', 'value')).toBe(value);
     }
+  },
+  'pm-filter-bar.debounce': async (page) => {
+    // The fast bar (0 ms) reports each key at once; the slow one (1.5 s) waits until typing has stopped that long.
+    await listen(page, 'pm-search');
+    await mount(page, `<pm-filter-bar id="fb-slow" label="Slow" debounce="1500"></pm-filter-bar><pm-filter-bar id="fb-fast" label="Fast" debounce="0"></pm-filter-bar>`);
+    await page.locator('#fb-slow input').pressSequentially('ab');
+    await page.locator('#fb-fast input').pressSequentially('ab');
+    await pause(page, 300);
+    const early = await seen(page, 'pm-search');
+    expect(early.map((e) => e.id)).toEqual(['fb-fast', 'fb-fast']);
+    expect(early.at(-1)?.detail).toEqual({ value: 'ab' });
+    await heard(page, 'pm-search', 3);
+    expect((await seen(page, 'pm-search')).at(-1)).toMatchObject({ id: 'fb-slow', detail: { value: 'ab' } });
   },
   'pm-file-upload.max-files': async (page) => {
     const files = ['a', 'b', 'c'].map((name) => ({ name: `${name}.txt`, mimeType: 'text/plain', buffer: Buffer.from(name) }));

@@ -1580,7 +1580,7 @@ describe('components', () => {
     await page.keyboard.type('Line two');
     expect(await got('pm-send')).toBeUndefined();
     await page.keyboard.press('Enter');
-    expect(await got('pm-send')).toEqual({ value: 'Line one\nLine two' });
+    expect(await got('pm-send')).toEqual({ value: 'Line one\nLine two', mentions: [] });
     expect(await prop('comp', 'value')).toBe('');
     expect(await page.evaluate(() => (document.getElementById('comp')!.shadowRoot!.querySelector('[part="send"]') as HTMLButtonElement).disabled)).toBe(true);
   });
@@ -2861,6 +2861,100 @@ describe('components', () => {
     expect(await page.locator('#nc .pm-empty-state-title').textContent()).toBe('You are all caught up');
     await page.evaluate(() => { (document.getElementById('nc') as HTMLElement & { open: boolean }).open = false; });
     expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  });
+
+  test('composer mentions: @ opens the people, keys choose, the name is written in, pm-send reports the ids', async () => {
+    const area = page.locator('#comp-m textarea');
+    const popup = page.locator('#comp-m [part="mentions"]');
+    const options = () => page.locator('#comp-m [role="option"]').allTextContents();
+    expect(await area.getAttribute('aria-autocomplete')).toBe('list');
+    await area.click();
+    await page.keyboard.type('Thanks @');
+    await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Grace Hopper', 'Alan Turing']);
+    expect(await area.getAttribute('aria-activedescendant')).toMatch(/-0$/);
+    await page.keyboard.type('a');
+    // "a": names that start with it first.
+    expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Alan Turing', 'Grace Hopper']);
+    await page.keyboard.press('ArrowDown');
+    expect(await area.getAttribute('aria-activedescendant')).toMatch(/-1$/);
+    await listen('comp-m', 'pm-mention');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-mention')).toEqual({ id: 'u3', label: 'Alan Turing' });
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing ');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    // Escape closes the list and keeps the text; the pointer chooses too.
+    await page.keyboard.type('and @gr');
+    await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    await page.keyboard.press('Escape');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing and @gr');
+    await page.keyboard.type('a');
+    await page.locator('#comp-m [role="option"]').first().click();
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing and @Grace Hopper ');
+    // An email address is not a mention.
+    await page.keyboard.type('mail ada@x');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    await listen('comp-m', 'pm-send');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-send')).toEqual({ value: 'Thanks @Alan Turing and @Grace Hopper mail ada@x', mentions: ['u3', 'u2'] });
+    expect(await prop('comp-m', 'value')).toBe('');
+  });
+
+  test('file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture', async () => {
+    // A 400×200 picture: left half red, right half blue.
+    const add = () => page.evaluate(async () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#f00'; g.fillRect(0, 0, 200, 200); g.fillStyle = '#00f'; g.fillRect(200, 0, 200, 200);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+      (document.getElementById('fu-crop') as HTMLElement & { addFiles(f: File[]): File[] }).addFiles([new File([blob], 'photo.png', { type: 'image/png' })]);
+    });
+    const dialog = page.locator('#fu-crop .pm-crop');
+    const view = () => page.locator('#fu-crop .pm-crop-img').evaluate((el) => (el as HTMLElement).style.transform);
+    await add();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    // Not added until it is cropped; the square frame and the focus are on the picture.
+    expect(await prop<File[]>('fu-crop', 'files')).toEqual([]);
+    const frame = await page.locator('#fu-crop .pm-crop-frame').boundingBox();
+    expect(Math.round(frame!.width)).toBe(Math.round(frame!.height));
+    expect(await page.evaluate(() => document.getElementById('fu-crop')!.shadowRoot!.activeElement?.className)).toBe('pm-crop-frame');
+    const start = await view();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect(await view()).not.toBe(start);
+    // The left edge of the picture is as far as it goes: more Left changes nothing.
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
+    expect(await view()).toMatch(/translate\(0px, 0px\)/);
+    await page.keyboard.press('+');
+    expect(Number(await page.locator('#fu-crop .pm-crop-zoom input').inputValue())).toBeGreaterThan(0);
+    await page.keyboard.press('0');
+    await page.keyboard.press('Shift+ArrowLeft');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await listen('fu-crop', 'pm-crop');
+    await page.locator('#fu-crop .pm-crop footer .pm-button').nth(1).click();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-crop'] !== undefined);
+    expect(await dialog.evaluate((el) => (el as HTMLDialogElement).open)).toBe(false);
+    // The cropped picture: square, the left (red) half of the original, at its own resolution.
+    const out = await page.evaluate(async () => {
+      const f = (document.getElementById('fu-crop') as HTMLElement & { files: File[] }).files[0]!;
+      const bmp = await createImageBitmap(f);
+      const c = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+      const g = c.getContext('2d')!;
+      g.drawImage(bmp, 0, 0);
+      return { name: f.name, type: f.type, w: bmp.width, h: bmp.height, centre: [...g.getImageData(100, 100, 1, 1).data] };
+    });
+    expect(out).toEqual({ name: 'photo.png', type: 'image/png', w: 200, h: 200, centre: [255, 0, 0, 255] });
+    // Cancel (Escape) leaves a picture out; the list offers to crop one again.
+    await add();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    expect((await prop<File[]>('fu-crop', 'files')).length).toBe(1);
+    expect(await page.locator('#fu-crop .pm-file-crop').getAttribute('aria-label')).toBe('Crop photo.png');
+    await page.locator('#fu-crop .pm-file-crop').click();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    await page.keyboard.press('Escape');
   });
 
   test('no console or page errors', () => {

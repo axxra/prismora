@@ -945,6 +945,8 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "label: string",
       "maxlength: number",
+      "mentions-label: string",
+      "mentions: json",
       "motion: none | reduced | full",
       "placeholder: string",
       "radius: none | sharp | rounded | soft | pill",
@@ -955,11 +957,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-input",
+      "pm-mention",
       "pm-send",
       "pm-stop",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "mentions",
+    ],
     "slots": [
       "start",
       "top",
@@ -1430,6 +1435,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "attributes": [
       "accept: string",
       "capture: user | environment",
+      "crop: string",
       "density: compact | comfortable | spacious",
       "disabled: boolean",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
@@ -1450,6 +1456,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
+      "pm-crop",
       "pm-reject",
     ],
     "methods": [
@@ -1461,7 +1468,9 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "setStatus",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "crop",
+    ],
     "slots": [
       "",
     ],

@@ -481,7 +481,8 @@ export const CATALOG: CatalogEntry[] = [
 </pm-segmented>` },
   { tag: 'pm-segment', category: 'Forms', childOf: 'pm-segmented', demo: `<pm-segment value="list">List</pm-segment>` },
   { tag: 'pm-file-upload', category: 'Forms', playground: ['multiple', 'disabled', 'readonly', 'hide-label'],
-    demo: `<pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880" hint="PNG, JPG or PDF. You can also paste a screenshot."></pm-file-upload>` },
+    demo: `<pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880" hint="PNG, JPG or PDF. You can also paste a screenshot."></pm-file-upload>
+<pm-file-upload label="Profile picture" accept="image/*" crop="1" hint="A square picture: you can crop it before it is added."></pm-file-upload>` },
   { tag: 'pm-color-picker', category: 'Forms', playground: ['alpha', 'inline', 'size', 'disabled'],
     demo: `<pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#10b981,#f59e0b,#ef4444,#ec4899,#64748b,#111827"></pm-color-picker>` },
   { tag: 'pm-time-picker', category: 'Forms', playground: ['size', 'hour-cycle', 'disabled'],
@@ -642,7 +643,7 @@ export default defineTheme({
   <pm-chat-message from="me" time="09:42" status="Read">Almost. I am adding the last two line items now.</pm-chat-message>
   <pm-chat-message name="Ada" typing><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar></pm-chat-message>
 </pm-chat>
-<pm-composer label="Message Ada" placeholder="Write a message">
+<pm-composer label="Message Ada" placeholder="Write a message, @ to mention someone" mentions-label="People in this chat" mentions='[{"id":"u1","label":"Ada Lovelace","description":"Engineering"},{"id":"u2","label":"Grace Hopper","description":"Design"},{"id":"u3","label":"Alan Turing","description":"Research"},{"id":"u4","label":"Katherine Johnson","description":"Finance"}]'>
   <pm-tag slot="top" icon-start="paperclip" removable>invoice-march.pdf</pm-tag>
   <pm-button slot="start" size="sm" variant="ghost" tone="neutral" icon icon-start="paperclip" label="Attach a file"></pm-button>
 </pm-composer>
@@ -650,7 +651,7 @@ export default defineTheme({
   { tag: 'pm-chat-message', category: 'Display', childOf: 'pm-chat', demo: `<pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message>` },
   { tag: 'pm-ai-response', category: 'Display', playground: ['streaming', 'images'],
     demo: `<pm-ai-response value="Revenue grew **12%** this quarter, mostly from renewals.&#10;&#10;\`\`\`ui&#10;&#123;&quot;type&quot;:&quot;grid&quot;,&quot;children&quot;:[&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Revenue&quot;,&quot;value&quot;:&quot;$48,200&quot;,&quot;delta&quot;:&quot;+12%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;,&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Renewals&quot;,&quot;value&quot;:&quot;312&quot;,&quot;delta&quot;:&quot;+9%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;&#10;]&#125;&#10;\`\`\`&#10;&#10;- Churn is down to **1.8%**&#10;- [Open the report](/docs)"></pm-ai-response>` },
-  { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message"></pm-composer>` },
+  { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message, @ to mention someone" mentions='[{"id":"u1","label":"Ada Lovelace"},{"id":"u2","label":"Grace Hopper"}]'></pm-composer>` },
   { tag: 'pm-description-list', category: 'Data', playground: ['layout', 'divided', 'columns'],
     demo: `<pm-description-list divided label="Subscription">
   <pm-description-item label="Plan">Pro <pm-badge tone="success">Active</pm-badge></pm-description-item>
