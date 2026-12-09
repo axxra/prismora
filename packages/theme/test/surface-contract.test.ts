@@ -34,7 +34,7 @@ const sources = load([
   ...(readdirSync(ELEMENTS, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith('styles/')).map((f) => join(ELEMENTS, f)),
 ]);
 /** The docs site's own styles: it has a surface switch, so its header, drawers and pages follow the rule too. */
-const site = load((readdirSync(SITE, { recursive: true }) as string[]).filter((f) => /\.(css|svelte)$/.test(f)).map((f) => join(SITE, f)));
+const site = load((readdirSync(SITE, { recursive: true }) as string[]).filter((f) => /\.css$/.test(f)).map((f) => join(SITE, f)));
 
 describe('surface contract', () => {
   test('every surface defines every token, and nothing else', () => {
@@ -122,7 +122,7 @@ describe('surface contract', () => {
     expect(found).toEqual([]);
     // The exceptions, so a new one is a decision and not a habit: the bezel of the phone a preview is shown in is
     // a picture of a device, with a device's shadow.
-    expect([...new Set(kept)]).toEqual(['apps/site/src/lib/components/DeviceFrame.svelte']);
+    expect([...new Set(kept)]).toEqual(['apps/site/src/lib/components/DeviceFrame.css']);
   });
 
   test('a surface token never falls back to a fixed colour', () => {

@@ -3,7 +3,8 @@
  * are a stylesheet of their own, so a page does not wait for rules that nearly no visit uses. A page that needs
  * them for its first paint has the link in its head (hooks.server.ts); every other page adds it once it started.
  */
-import href from '@prismora/fonts/all.css?url';
+// The stylesheet is bundled with its fonts by scripts/assets.ts, under a name that carries its content hash.
+import { OTHER_FONTS_HREF as href } from '#lib/generated/assets.ts';
 
 export const OTHER_FONTS = { id: 'pm-fonts', href };
 

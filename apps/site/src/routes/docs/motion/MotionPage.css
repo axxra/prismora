@@ -1,0 +1,4 @@
+
+  :is(.s-motion-page, .s-motion-page *):is(.replay) { justify-self: start; }
+  :is(.s-motion-page, .s-motion-page *):is(.presets) { --pm-grid-min: calc(var(--pm-space-16) * 2); }
+  :is(.s-motion-page, .s-motion-page *):is(.ease-value) { word-break: break-all; }

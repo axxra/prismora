@@ -1,0 +1,356 @@
+import './AiResponsesPage.css'
+import { onCleanup as onDestroy } from 'fyrqo'
+import { attach, each, state, watch } from '#lib/reactive.ts'
+import { scrollable } from '#lib/scrollable.ts'
+import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
+import { Code } from '#lib/components/Code.tsx'
+import { onMount } from '#lib/reactive.ts'
+
+export default function AiResponsesPage(props: Record<string, any>) {
+  'use island';
+  /** A block of components, as a model writes it. */
+    const ui = (component: unknown) => `\`\`\`ui\n${JSON.stringify(component, null, 1).replace(/\n\s*/g, ' ').replace(/([[{]) | ([\]}])/g, '$1$2')}\n\`\`\``;
+
+    const SAMPLES: Record<string, { label: string; question: string; answer: string }> = {
+      sales: {
+        label: 'Sales summary',
+        question: 'How did sales go last week?',
+        answer: [
+          'Sales were **$48,210** last week, up 12% on the week before.',
+          ui({ type: 'grid', children: [
+            { type: 'stat', label: 'Revenue', value: '$48,210', delta: '+12%', trend: 'up' },
+            { type: 'stat', label: 'Orders', value: '1,284', delta: '+8%', trend: 'up' },
+            { type: 'stat', label: 'Refunds', value: '1.9%', delta: '+0.2%', trend: 'down' },
+          ] }),
+          'Most of the growth came from two countries:',
+          ui({ type: 'chart', kind: 'bar', label: 'Added revenue by country', labels: ['Germany', 'Brazil', 'France', 'Japan'], values: [2140, 1310, 620, 410], valuePrefix: '$', height: 200 }),
+          ui({ type: 'table', label: 'Top products', columns: [
+            { key: 'product', label: 'Product' }, { key: 'sold', label: 'Sold', type: 'number', align: 'end' }, { key: 'status', label: 'Stock', type: 'badge', tones: { Low: 'warning', OK: 'success' } },
+          ], rows: [{ product: 'Field backpack', sold: 412, status: 'Low' }, { product: 'Travel pouch set', sold: 388, status: 'OK' }, { product: 'Leather luggage tag', sold: 251, status: 'OK' }] }),
+          ui({ type: 'suggestions', items: ['Compare the plans', 'Book a demo'] }),
+        ].join('\n\n'),
+      },
+      plans: {
+        label: 'Compare the plans',
+        question: 'Which plan should a team of eight take?',
+        answer: [
+          'For eight people the **Team** plan is the better fit: the Starter plan stops at five seats.',
+          ui({ type: 'grid', min: 'lg', children: [
+            { type: 'card', heading: 'Starter', description: '$12 per month', children: [
+              { type: 'details', layout: 'vertical', items: [{ label: 'Seats', value: 'Up to 5' }, { label: 'History', value: '90 days' }] },
+            ] },
+            { type: 'card', heading: 'Team', description: '$49 per month', children: [
+              { type: 'badge', text: 'Fits your team', tone: 'success' },
+              { type: 'details', layout: 'vertical', items: [{ label: 'Seats', value: 'Up to 25' }, { label: 'History', value: 'Unlimited' }] },
+              { type: 'button', label: 'Choose Team', action: 'choose_plan', params: { plan: 'team' } },
+            ] },
+          ] }),
+          '> [!TIP]\n> Paying yearly takes two months off either plan.',
+          ui({ type: 'suggestions', items: ['Book a demo', 'Sales summary'] }),
+        ].join('\n\n'),
+      },
+      demo: {
+        label: 'Book a demo',
+        question: 'I would like a demo.',
+        answer: [
+          'Gladly. A demo takes 30 minutes; three steps and you are booked.',
+          ui({ type: 'steps', label: 'Booking a demo', current: 0, items: [{ label: 'Your details' }, { label: 'Confirmation' }, { label: 'The call' }] }),
+          ui({ type: 'form', action: 'book_demo', submit: 'Book the demo', children: [
+            { type: 'input', name: 'name', label: 'Your name', required: true },
+            { type: 'choice', name: 'time', label: 'Time of day', value: 'morning', options: [{ value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' }] },
+            { type: 'slider', name: 'people', label: 'People joining', min: 1, max: 12, value: 3 },
+            { type: 'checkbox', name: 'recording', label: 'Send me the recording' },
+          ] }),
+        ].join('\n\n'),
+      },
+    };
+    const booked = (values: Record<string, unknown>) => [
+      `Booked, ${String(values['name'] ?? 'thank you')}.`,
+      ui({ type: 'result', status: 'success', heading: 'Your demo is booked', description: `We will call in the ${String(values['time'] ?? 'morning')}, for ${String(values['people'] ?? 1)} of you.` }),
+      ui({ type: 'suggestions', items: ['Sales summary', 'Compare the plans'] }),
+    ].join('\n\n');
+
+    const answer = state<HTMLElementTagNameMap['pm-ai-response'] | undefined>();
+    const source = state(SAMPLES['sales']!.answer);
+    const question = state(SAMPLES['sales']!.question);
+    const streaming = state(false);
+    const last = state('');
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    // Properties, not attributes: they are also right when the element is defined after this page is drawn.
+    watch(() => { if (answer.value) Object.assign(answer.value, { value: source.value, streaming: streaming.value }); });
+
+    /** The demo's "model": the text arrives a few characters at a time, as it does from a real one. */
+    function stream(text: string, asked: string) {
+      clearInterval(timer);
+      question.value = asked;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { source.value = text; streaming.value = false; return; }
+      source.value = '';
+      streaming.value = true;
+      let at = 0;
+      timer = setInterval(() => {
+        at += 4;
+        source.value = text.slice(0, at);
+        if (at >= text.length) { clearInterval(timer); streaming.value = false; }
+      }, 14);
+    }
+    const play = (id: string) => stream(SAMPLES[id]!.answer, SAMPLES[id]!.question);
+
+    function onAction(event: Event) {
+      const detail = (event as CustomEvent<{ action: string; params?: Record<string, unknown>; values?: Record<string, unknown>; label: string; text: string }>).detail;
+      last.value = JSON.stringify(detail);
+      if (detail.action === 'book_demo') return stream(booked(detail.values ?? {}), detail.text.split('\n')[0]!);
+      if (detail.action === 'choose_plan') return stream(`The **Team** plan it is.\n\n${ui({ type: 'result', status: 'success', heading: 'Plan changed to Team', description: 'Your next invoice is $49.' })}`, detail.text);
+      const sample = Object.keys(SAMPLES).find((id) => SAMPLES[id]!.label === detail.text);
+      if (sample) play(sample);
+    }
+    onMount(() => { answer.value?.addEventListener('pm-action', onAction); });
+    onDestroy(() => clearInterval(timer));
+
+    const rows = UI_TYPES.map((type) => {
+      const spec: UiComponent = UI_CATALOG[type];
+      return { type, about: spec.about, props: Object.entries(spec.props).map(([name, field]) => `${name}${field.required ? '' : '?'}`), children: !!spec.children, within: spec.within };
+    });
+    const tokens = Math.round(uiPrompt({ actions: [{ name: 'a', about: 'b' }] }).length / 400) * 100;
+
+    const server = `import Anthropic from '@anthropic-ai/sdk';
+  import { uiPrompt } from '@prismora/elements/ai';
+
+  const client = new Anthropic();
+  // Your own instructions, then how to answer with components. Declare the actions your app handles;
+  // without any, the model is told to use neither forms nor action buttons.
+  const system = \`You are the assistant of Lumen, a shop analytics app.
+
+  \${uiPrompt({ actions: [{ name: 'book_demo', about: 'Book a product demo', params: '{ name: string; time: string }' }] })}\`;
+
+  // POST /api/chat: the answer goes to the browser as it is written.
+  export async function POST(request: Request) {
+    const { messages } = await request.json();
+    const stream = client.messages.stream({
+      model: 'claude-opus-5-5',
+      max_tokens: 64000,
+      cache_control: { type: 'ephemeral' },   // the prompt is the same in every request
+      system,
+      messages,
+    });
+    const encoder = new TextEncoder();
+    const body = new ReadableStream({
+      async start(controller) {
+        for await (const event of stream) {
+          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') controller.enqueue(encoder.encode(event.delta.text));
+        }
+        controller.close();
+      },
+    });
+    return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }`;
+    const browser = `import '@prismora/elements/ai-response';
+
+  const answer = document.querySelector('pm-ai-response');
+  const messages = [];
+
+  async function ask(text) {
+    messages.push({ role: 'user', content: text });
+    const response = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages }) });
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    answer.value = '';
+    answer.streaming = true;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      answer.write(value);                 // redraws only what changed
+    }
+    answer.streaming = false;
+    messages.push({ role: 'assistant', content: answer.value });
+  }
+
+  // A button with an action, a suggestion or a sent form. Nothing happens unless you do it here.
+  answer.addEventListener('pm-action', (event) => {
+    const { action, params, values, text } = event.detail;
+    if (action === 'book_demo') bookDemo(values);   // your own code
+    ask(text);                                      // and the model hears about it
+  });`;
+    const markup = `<pm-chat label="Conversation">
+    <pm-chat-message from="me" name="You">How did sales go last week?</pm-chat-message>
+    <pm-chat-message from="them" name="Assistant" variant="plain">
+      <pm-ai-response></pm-ai-response>
+    </pm-chat-message>
+  </pm-chat>
+  <pm-composer label="Ask the assistant"></pm-composer>`;
+    const format = `Sales were **$48,210** last week, up 12%.
+
+  \`\`\`ui
+  {"type":"grid","children":[
+    {"type":"stat","label":"Revenue","value":"$48,210","delta":"+12%","trend":"up"},
+    {"type":"stat","label":"Orders","value":"1,284","delta":"+8%","trend":"up"}
+  ]}
+  \`\`\`
+
+  - Orders rose from 1,188 to 1,284.
+  - The **Business** plan made up 61% of revenue.`;
+    const react = `import { AiResponse } from '@prismora/react';
+
+  export function Answer({ text, busy, onAsk }: { text: string; busy: boolean; onAsk: (text: string) => void }) {
+    return <AiResponse value={text} streaming={busy} onPmAction={(event) => onAsk(event.detail.text)} />;
+  }`;
+    const tool = `import { checkUi, uiTool } from '@prismora/elements/ai';
+
+  const { name, description, schema } = uiTool();     // show_ui, with the JSON Schema of every component
+  const stream = client.messages.stream({
+    model: 'claude-opus-5-5',
+    max_tokens: 64000,
+    system,
+    messages,
+    tools: [{ name, description, input_schema: schema, eager_input_streaming: true }],
+  });
+
+  // While it streams, \`input_json_delta\` events carry the tool's input in pieces (\`event.delta.partial_json\`).
+  // Send them on and give the element the JSON so far: text that is still arriving is fine.
+  //   answer.ui = jsonSoFar;
+
+  const message = await stream.finalMessage();
+  for (const block of message.content) {
+    if (block.type !== 'tool_use' || block.name !== name) continue;
+    // The same check the element runs. Report the problems in the tool_result, and the model corrects itself.
+    const { problems } = checkUi(block.input);
+  }`;
+    const limits = `<pm-ai-response images="off" heading-level="2"></pm-ai-response>
+
+  <script type="module">
+    const answer = document.querySelector('pm-ai-response');
+    // Decide about every link and picture yourself, after the built-in check.
+    answer.allowUrl = (url, kind) => kind === 'link' || new URL(url, location.href).host === 'cdn.example.com';
+    // What was left out of the last answer, and why.
+    console.log(answer.problems);
+  <\/script>`;
+    const types = `import { uiPrompt } from '@prismora/elements/ai';
+
+  // Fewer components: a shorter prompt, and nothing else is drawn even if the model writes it.
+  uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });`;
+  return (
+    <><h1 class="s-ai-responses-page">AI responses</h1>
+<p class="pm-lead s-ai-responses-page">
+Let the model in your product answer with interface instead of a wall of text: numbers as stats, results as tables and
+  charts, next steps as buttons, questions as forms. All of it in your theme, and safe to draw while it streams.
+</p>
+<div class="demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.entries(SAMPLES), ([id, sample]) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(id)}>{sample.label}</button></>))}</div>
+<div class="ai-cols"><section aria-label="What the model writes"><h2 class="ai-label" id="what-the-model-writes">What the model writes</h2>
+<pre class="ai-source" role="region" aria-label="The model's answer as text" ref={attach(scrollable)}>{source.value}</pre></section>
+<section aria-label="What the reader sees"><h2 class="ai-label" id="what-the-reader-sees">What the reader sees</h2>
+{/* A card holding the conversation: the question is Prismora's chat message (sent), the answer pm-ai-response. */}
+<div class="pm-card ai-answer"><div class="pm-message ai-question" data-from="me"><p class="pm-message-bubble">{question.value}</p></div>
+<pm-ai-response heading-level="3" ref={(node$: Element) => { answer.value = node$ as never }}></pm-ai-response></div></section></div>
+<p class="ai-event" aria-live="polite">{(last.value) ? (<><code>pm-action</code>{' '}{last.value}</>) : (<>Use a button, a suggestion or the form in an answer: the event it fires shows here.</>)}</p></div>
+<h2 class="s-ai-responses-page" id="how">How it works</h2>
+<ol class="s-ai-responses-page"><li><strong>The model learns the components.</strong>{' '}<code>uiPrompt()</code>{' '}returns instructions for your system prompt: how to add components to an answer, and the list of components with their props (about{' '}{tokens.toLocaleString('en')}{' '}tokens).</li>
+<li><strong>It answers in Markdown</strong>, and where a component is clearer than prose it adds a fenced block with the language{' '}<code>ui</code>{' '}that holds JSON.</li>
+<li><strong><code>&lt;pm-ai-response&gt;</code>{' '}draws it.</strong>{' '}Text becomes headings, lists, tables and code blocks; each{' '}<code>ui</code>{' '}block becomes Prismora elements. What the model wrote is checked first, and nothing in it ever becomes HTML.</li></ol>
+<p class="s-ai-responses-page">
+One typed list of components (<code>UI_CATALOG</code>) is the source of the prompt, the JSON Schema, the check and the
+  renderer, so they cannot disagree. This is the same idea as other typed-component formats for model output, built on
+  the Prismora elements you already use: there is nothing to map and no second design to maintain.
+</p>
+<h2 class="s-ai-responses-page" id="start">Quick start</h2>
+<p class="s-ai-responses-page">On the server, add the prompt to your system prompt and stream the model's text. This example uses the Claude API:</p>
+<Code lang="js" file="api/chat.ts" code={server} />
+<p class="s-ai-responses-page">In the browser, write the text into the element as it arrives:</p>
+<Code lang="js" file="chat.js" code={browser} />
+<Code lang="markup" code={markup} />
+<p class="s-ai-responses-page">
+The prompt is plain text. With OpenAI, Gemini or a model you host, put{' '}<code>uiPrompt()</code>{' '}into the system (or
+  developer) instruction the same way, and write the text you receive into the element. Nothing here depends on one
+  provider.
+</p>
+<h2 class="s-ai-responses-page" id="format">The format</h2>
+<Code lang="text" code={format} />
+<ul class="s-ai-responses-page"><li>A{' '}<code>ui</code>{' '}block holds one component or an array of them. A component is an object with{' '}<code>type</code>{' '}and that type's props; containers take{' '}<code>children</code>, an array of components and strings.</li>
+<li>Strings in{' '}<code>children</code>{' '}and props of the kind{' '}<em>text</em>{' '}may use inline Markdown.</li>
+<li>The Markdown around it is the Markdown models write anyway: headings, lists and task lists, tables, quotes, notes (<code>&gt; [!WARNING]</code>), code fences, links and emphasis.</li>
+<li>The fence may also be named{' '}<code>prismora</code>{' '}or{' '}<code>pm-ui</code>.</li></ul>
+<h2 class="s-ai-responses-page" id="components">Components</h2>
+<p class="s-ai-responses-page">Props marked{' '}<code>?</code>{' '}are optional. The full kinds and choices are in the prompt (<code>uiPrompt()</code>) and in the schema (<code>uiSchema()</code>).</p>
+<div class="pm-scroll-x s-ai-responses-page" role="group" aria-label="Components of an answer" ref={attach(scrollable)}><table class="pm-table"><thead><tr><th>Type</th><th>What it is</th><th>Props</th></tr></thead>
+<tbody>{each(rows, (row) => (<><tr><td><code>{row.type}</code></td>
+<td>{row.about}{(row.within) ? (<><span class="pm-muted">Inside{' '}<code>{row.within}</code>.</span></>) : null}</td>
+<td class="ai-props">{each(row.props, (prop) => (<><code>{prop}</code></>))}{(row.children) ? (<><code>children</code></>) : null}</td></tr></>))}</tbody></table></div>
+<p class="s-ai-responses-page">To give the model fewer components:</p>
+<Code lang="js" code={types} />
+<h2 class="s-ai-responses-page" id="actions">Buttons, suggestions and forms</h2>
+<p class="s-ai-responses-page">
+Components never do anything themselves. A button with an{' '}<code>action</code>, a picked suggestion and a sent form fire{' '}
+<code>pm-action</code>{' '}on the element, and your code decides. The event's detail:
+</p>
+<table class="pm-table s-ai-responses-page"><thead><tr><th>Field</th><th>Holds</th></tr></thead>
+<tbody><tr><td><code>action</code></td><td>The name of the action, one of those you declared in{' '}<code>uiPrompt({'{ actions }'})</code>. A suggestion reports{' '}<code>reply</code>.</td></tr>
+<tr><td><code>params</code></td><td>Data the model attached to the button or form.</td></tr>
+<tr><td><code>values</code></td><td>A form's values by field name: text as strings, sliders and ratings as numbers, checkboxes and switches as true or false.</td></tr>
+<tr><td><code>label</code></td><td>The text of the button or suggestion.</td></tr>
+<tr><td><code>text</code></td><td>A sentence to send to the model as the next user message.</td></tr></tbody></table>
+<p class="s-ai-responses-page">
+A form checks its required fields before it reports, and is locked once it was sent (call{' '}
+<code>event.preventDefault()</code>{' '}to keep it open). Treat{' '}<code>action</code>,{' '}<code>params</code>{' '}and{' '}
+<code>values</code>{' '}like any input from outside: the model chose them, so check them on your server before acting.
+</p>
+<h2 class="s-ai-responses-page" id="streaming">While it streams</h2>
+<ul class="s-ai-responses-page"><li>Set{' '}<code>streaming</code>{' '}while text arrives, and assign{' '}<code>value</code>{' '}(or call{' '}<code>write(chunk)</code>) as often as you like. Only the block that changed is drawn again: a finished chart does not flicker while the next paragraph is written.</li>
+<li>Containers and text appear as they arrive. A chart, a table or a stat appears once all of it is there, so readers never see half a table.</li>
+<li>Unfinished Markdown is read as what it will become: an open code fence is a code block,{' '}<code>**bol</code>{' '}is bold.</li>
+<li>The element sets{' '}<code>aria-busy</code>{' '}while it streams. Put it in a{' '}<code>pm-chat-message</code>{' '}for the announcement of a finished answer.</li></ul>
+<h2 class="s-ai-responses-page" id="safety">Safety</h2>
+<p class="s-ai-responses-page">An answer is untrusted input: the model can be wrong, and text it read (a web page, a document, an email) can try to steer it.</p>
+<ul class="s-ai-responses-page"><li><strong>No HTML, ever.</strong>{' '}The answer is parsed into data and drawn with{' '}<code>createElement</code>{' '}and text nodes.{' '}<code>&lt;script&gt;</code>{' '}or{' '}<code>&lt;img onerror&gt;</code>{' '}in an answer shows as text.</li>
+<li><strong>Only the catalogue.</strong>{' '}Unknown components and props are left out; values are checked against their kind. There is no way to set a style, a class, an event handler or an arbitrary attribute.</li>
+<li><strong>Addresses are checked.</strong>{' '}Links may be http(s), mailto, tel or paths of your site; pictures http(s) or inline PNG, JPEG, GIF and WebP. Never{' '}<code>javascript:</code>{' '}or{' '}<code>data:</code>{' '}documents. Links to other sites open in a new tab without access to yours.</li>
+<li><strong>Pictures can leak.</strong>{' '}The address of a picture is requested as soon as it is drawn, and can carry text from the conversation to another server. Set{' '}<code>images="off"</code>, or allow only your own hosts with{' '}<code>allowUrl</code>, when the model reads content you do not control.</li>
+<li><strong>Limits.</strong>{' '}At most 400 components and 12 levels of nesting in one block.</li>
+<li><strong>Actions are yours.</strong>{' '}Nothing is sent or changed until your{' '}<code>pm-action</code>{' '}handler does it.</li></ul>
+<Code lang="markup" code={limits} />
+<h2 class="s-ai-responses-page" id="frameworks">Frameworks</h2>
+<p class="s-ai-responses-page">The element has a wrapper in every framework package, like every other component:</p>
+<Code lang="js" file="Answer.tsx" code={react} />
+<Code lang="markup" file="Answer.vue" code={`<script setup lang="ts">
+import { AiResponse } from '@prismora/vue';
+defineProps<{ text: string; busy: boolean }>();
+defineEmits<{ ask: [text: string] }>();
+<\/script>
+
+<template>
+  <AiResponse :value="text" :streaming="busy" @pm-action="$emit('ask', $event.detail.text)" />
+</template>`} />
+<p class="s-ai-responses-page">
+The elements an answer uses are loaded the first time an answer needs them, so the chat costs what its answers show.
+  On a server,{' '}<code>@prismora/elements/ai</code>{' '}has no DOM: the prompt, the schema and the check run in Node, Bun,
+  Deno and edge runtimes.
+</p>
+<h2 class="s-ai-responses-page" id="tool">As a tool instead of a block</h2>
+<p class="s-ai-responses-page">
+Where you prefer tool use (or structured output) to a fenced block,{' '}<code>uiTool()</code>{' '}is a tool named{' '}
+<code>show_ui</code>{' '}whose input is{' '}<code>{'{ ui: [...] }'}</code>. Give that input to the element's{' '}
+<code>ui</code>{' '}property; it is drawn after{' '}<code>value</code>.
+</p>
+<Code lang="js" code={tool} />
+<p class="s-ai-responses-page">
+The fenced block is the default because it works with every model, streams with the text, and keeps text and
+  components in the order the model wrote them.
+</p>
+<h2 class="s-ai-responses-page" id="api">API</h2>
+<table class="pm-table s-ai-responses-page"><thead><tr><th>From{' '}<code>@prismora/elements/ai</code></th><th>Does</th></tr></thead>
+<tbody><tr><td><code>uiPrompt({'{ actions?, types? }'})</code></td><td>The instructions for the model.</td></tr>
+<tr><td><code>uiSchema(options)</code>,{' '}<code>uiTool(options)</code></td><td>JSON Schema of the components, and the{' '}<code>show_ui</code>{' '}tool that carries it.</td></tr>
+<tr><td><code>checkUi(value, limits?)</code></td><td>Cleans what a model wrote:{' '}<code>{'{ nodes, problems }'}</code>.</td></tr>
+<tr><td><code>renderMarkdown(text, options?)</code>,{' '}<code>renderUi(ui, options?)</code></td><td>Draw without the element; return a fragment.</td></tr>
+<tr><td><code>watchActions(root, report)</code></td><td>Reports the actions used inside what you drew.</td></tr>
+<tr><td><code>parseMarkdown</code>,{' '}<code>parsePartial</code>,{' '}<code>safeUrl</code></td><td>The parts, for your own renderer.</td></tr>
+<tr><td><code>UI_CATALOG</code>,{' '}<code>UI_TYPES</code></td><td>The components and their props, as data.</td></tr></tbody></table>
+<p class="s-ai-responses-page">The element's attributes, properties and event are on the{' '}<a href="/components/ai-response">component page</a>. For an assistant that writes your{' '}<em>code</em>{' '}with Prismora, see{' '}<a href="/docs/ai">AI, MCP &amp; CLI</a>.</p>
+<h2 class="s-ai-responses-page" id="others">Other formats</h2>
+<p class="s-ai-responses-page">
+Typed components for model output are becoming a shared idea: Google's{' '}<a href="https://a2ui.org/" rel="noopener">A2UI</a>{' '}
+defines a protocol of messages between an agent and a client with a component catalogue, and Vercel's{' '}
+<a href="https://github.com/vercel-labs/json-render" rel="noopener">json-render</a>{' '}renders a model's JSON through a
+  catalogue of your own components. Prismora's format is deliberately small: Markdown with JSON blocks and a fixed
+  catalogue, which any chat model can write without an agent framework. It is not compatible with those protocols
+  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md" rel="noopener">roadmap</a>.
+</p></>
+  )
+}

@@ -1,6 +1,5 @@
 import { absolute, indexablePages, ogImage } from '#lib/seo.ts';
 
-export const prerender = true;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

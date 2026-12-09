@@ -31,7 +31,7 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 
 - Named slots are snippet props (`{#snippet footer()}`): Svelte 5 does not forward `slot="…"` through components.
 - Create `ThemeController` in `onMount`; the wrappers themselves are SSR-safe.
-- The documentation site (apps/site) is a larger SvelteKit app built the same way.
+- The documentation site (apps/site) is built with Fyrqo (see examples/fyrqo for the small version).
 
 ## Use it outside this repository
 

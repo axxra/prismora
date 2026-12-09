@@ -22,7 +22,7 @@
     "icons": "bun tools/build-icons.ts",
     "manifest": "cd packages/elements && cem analyze --litelement --globs 'src/components/*.ts' --globs src/base.ts --outdir . && cd ../.. && bun tools/manifest.ts",
     "codegen": "bun tools/codegen-wrappers.ts",
-    "typecheck:site": "cd apps/site && bun run check -- --threshold error",
+    "typecheck:site": "cd apps/site && bun run check",
     "typecheck:wrappers": "tsc -p packages/react && tsc -p packages/vue && tsc -p packages/solid && tsc -p packages/angular && cd packages/svelte && bunx svelte-check --tsconfig tsconfig.json --threshold error",
     "test:e2e": "bun test tests",
     "build:apps": "for p in fyrqo react-vite vue-vite solid-vite astro sveltekit nextjs nuxt angular html; do (cd examples/$p && bun run build) || exit 1; done && cd apps/site && bun run build",

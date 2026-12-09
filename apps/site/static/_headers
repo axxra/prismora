@@ -1,6 +1,8 @@
 # Response headers for prismora.design (Cloudflare Pages reads this file from the build output).
-# The policy below does not limit scripts or styles yet: the site has an inline no-flash script and SvelteKit's
-# inline start-up script, which need hashes first (see ROADMAP.md). It does stop the site being framed by other
+# Fyrqo's build puts its own rules first (long-lived Cache-Control for /_fyrqo/*). Cloudflare joins two rules' values
+# of one header, so a rule here takes Cache-Control back (!) before setting it.
+# The policy below does not limit scripts or styles yet: the site has an inline no-flash script and Fyrqo's inline
+# island loader, which need hashes first (see ROADMAP.md). It does stop the site being framed by other
 # origins (the template previews are same-origin frames), plug-ins, and a changed <base> or form target.
 
 /*
@@ -12,18 +14,22 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'
 
-# Files with a content hash in their name never change.
-/_app/immutable/*
+# Prismora's stylesheet and fonts, with a hash of their content in their names (scripts/assets.ts).
+/_pm/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 # The showcase themes: one stylesheet with a hash of its content in its name (src/lib/server/site-themes.ts).
 /site-themes/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 # The logo is on every page and changes rarely: a week, and it is asked for again in the background after that.
 /mark.svg
+  ! Cache-Control
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /favicon.svg
+  ! Cache-Control
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /schema/*
@@ -32,4 +38,5 @@
 # The sites of earlier versions read which versions exist from here.
 /versions.json
   Access-Control-Allow-Origin: *
+  ! Cache-Control
   Cache-Control: public, max-age=3600

@@ -1,0 +1,5 @@
+
+  :is(.s-preview-frame, .s-preview-frame *):is(.preview) { position: relative; inline-size: 100%; block-size: 100%; background: var(--pm-sf-page); }
+  :is(.s-preview-frame, .s-preview-frame *):is(iframe) { display: block; inline-size: 100%; block-size: 100%; border: 0; }
+  :is(.s-preview-frame, .s-preview-frame *):is(.wait) { position: absolute; inset: 0; border-radius: 0; }
+  :is(.s-preview-frame, .s-preview-frame *):is(.preview:not([data-loaded]) iframe) { visibility: hidden; }

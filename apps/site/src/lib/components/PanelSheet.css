@@ -1,0 +1,8 @@
+
+  :is(.s-panel-sheet, .s-panel-sheet *):is(.panel-body) { display: grid; gap: var(--pm-space-3); }
+  /* Peek: the page above stays clear and usable to watch, and the sheet stops below the header and the preview. */
+  :is(.s-panel-sheet, .s-panel-sheet *):is(.panel-sheet[data-peek]) {
+    --pm-dialog-backdrop: transparent;
+    --pm-dialog-backdrop-filter: none;
+    --pm-drawer-max-size: max(14rem, 100dvh - var(--site-peek, 22rem));
+  }

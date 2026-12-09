@@ -1,0 +1,17 @@
+
+  :is(.s-style-controls, .s-style-controls *):is(.style-controls) { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  :is(.s-style-controls, .s-style-controls *):is(.style-controls legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-wide, .04em); text-transform: uppercase; color: var(--pm-color-fg-muted); }
+  :is(.s-style-controls, .s-style-controls *):is(.tune) { gap: var(--pm-space-1-5, .375rem); }
+  /* Label | value | reset, the value flush right until a change brings its reset in beside it. */
+  :is(.s-style-controls, .s-style-controls *):is(.tune-head) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: 1.5rem; }
+  :is(.s-style-controls, .s-style-controls *):is(.tune-head label) { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :is(.s-style-controls, .s-style-controls *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
+  :is(.s-style-controls, .s-style-controls *):is(.tune .pm-slider) { inline-size: 100%; }
+  :is(.s-style-controls, .s-style-controls *):is(.row) { display: flex; align-items: center; gap: var(--pm-space-2); }
+  :is(.s-style-controls, .s-style-controls *):is(.color-row .back[hidden]) { display: inline-flex; visibility: hidden; }
+  :is(.s-style-controls, .s-style-controls *):is(.color-field) { flex: 1; min-inline-size: 0; }
+  /* The picker's label is inside it: the reset button lines up with the field, not the label. */
+  :is(.s-style-controls, .s-style-controls *):is(.color-row) { align-items: end; }
+  :is(.s-style-controls, .s-style-controls *):is(.color-row .back) { margin-block-end: var(--pm-space-2); }
+  :is(.s-style-controls, .s-style-controls *):is(.style-controls +) .style-controls { margin-block-start: var(--pm-space-2); }
+  :is(.s-style-controls, .s-style-controls *):is(.back) { flex: none; }

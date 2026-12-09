@@ -1,0 +1,2 @@
+
+  :is(.s-root-error, .s-root-error *):is(.oops) { --pm-gap: var(--pm-space-5); padding-block: var(--pm-space-16); align-items: center; }

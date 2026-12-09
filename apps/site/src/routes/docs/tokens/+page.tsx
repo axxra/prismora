@@ -1,0 +1,26 @@
+import './TokensPage.css'
+import { each } from '#lib/reactive.ts'
+import { space, radiusBase, elevation, typeScale } from '@prismora/tokens'
+
+export default function TokensPage() {
+  const type = typeScale(1.2);
+  return (
+    <><h1 class="s-tokens-page">Tokens</h1>
+<p class="pm-lead s-tokens-page">Four tiers, all prefixed{' '}<code>--pm-</code>. Use the highest tier that fits: semantic and UI tokens adapt to themes, modes and surfaces automatically.</p>
+<table class="pm-table s-tokens-page"><thead><tr><th>Tier</th><th>Examples</th></tr></thead>
+<tbody><tr><td>1 · Primitive</td><td><code>--pm-accent-9</code>{' '}<code>--pm-space-4</code>{' '}<code>--pm-radius-md</code>{' '}<code>--pm-duration-fast</code></td></tr>
+<tr><td>2 · Semantic</td><td><code>--pm-color-fg</code>{' '}<code>--pm-color-accent-solid</code>{' '}<code>--pm-color-danger-text</code>{' '}<code>--pm-color-ring</code></td></tr>
+<tr><td>3 · UI</td><td><code>--pm-sf-bg</code>{' '}<code>--pm-sf-shadow</code>{' '}<code>--pm-control-height-md</code>{' '}<code>--pm-tone-solid</code></td></tr>
+<tr><td>4 · Component</td><td><code>--pm-dialog-width</code>{' '}<code>--pm-default-button-variant</code></td></tr></tbody></table>
+<h2 class="s-tokens-page" id="semantic-colours">Semantic colours</h2>
+<div class="pm-grid colours s-tokens-page">{each(['bg-canvas', 'bg-surface', 'bg-muted', 'bg-hover', 'fg', 'fg-muted', 'border', 'border-strong', 'ring', 'accent-solid', 'accent-soft', 'accent-text', 'secondary-solid', 'success-solid', 'warning-solid', 'danger-solid', 'info-solid'], (t) => (<><div class="pm-cluster colour"><span class="pm-color-swatch" style={{ "--_c": `var(--pm-color-${t})` }}></span><code class="pm-text-xs">--pm-color-{t}</code></div></>))}</div>
+<h2 class="s-tokens-page" id="space">Space</h2>
+<table class="pm-table s-tokens-page"><tbody>{each(Object.entries(space), ([k, v]) => (<><tr><td><code>--pm-space-{k}</code></td><td>{v}</td><td><span class="space-bar" style={{ "inline-size": `var(--pm-space-${k})` }}></span></td></tr></>))}</tbody></table>
+<h2 class="s-tokens-page" id="radius">Radius</h2>
+<div class="pm-cluster s-tokens-page">{each(Object.keys(radiusBase), (k) => (<><div class="radius pm-text-xs" style={{ "border-radius": `var(--pm-radius-${k})` }}>{k}</div></>))}</div>
+<h2 class="s-tokens-page" id="type-scale-fluid">Type scale (fluid)</h2>
+<div class="pm-stack type-scale s-tokens-page">{each(Object.entries(type), ([k, v]) => (<><div style={{ "font-size": `var(--pm-font-size-${k})` }}>{k}{' '}— The quick brown fox{' '}<code class="pm-text-xs pm-muted">{v}</code></div></>))}</div>
+<h2 class="s-tokens-page" id="elevation">Elevation</h2>
+<div class="pm-cluster elevations s-tokens-page">{each(Object.keys(elevation), (k) => (<><div class="pm-card" data-size="sm" data-elevation={k}>{k}</div></>))}</div></>
+  )
+}

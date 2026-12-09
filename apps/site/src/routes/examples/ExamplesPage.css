@@ -1,0 +1,16 @@
+
+  :is(.s-examples-page, .s-examples-page *):is(.page) { padding-block: var(--pm-space-10) var(--pm-space-12); }
+  :is(.s-examples-page, .s-examples-page *):is(.grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--pm-space-6); padding: 0; margin: 0; list-style: none; }
+  /* Prismora's interactive card: the screenshot on top (its media), the name and the summary under it. */
+  :is(.s-examples-page, .s-examples-page *):is(.card) { position: relative; display: grid; gap: var(--pm-space-2); align-content: start; }
+  /* Full screen sits over the preview's corner, above the card's stretched link. */
+  :is(.s-examples-page, .s-examples-page *):is(.card .pm-card-media) { position: relative; }
+  :is(.s-examples-page, .s-examples-page *):is(.full) { position: absolute; inset-block-start: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1; }
+  :is(.s-examples-page, .s-examples-page *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-1); }
+  /* The title's link covers the card, so the whole card opens the template. */
+  :is(.s-examples-page, .s-examples-page *):is(.pm-card-title) { color: inherit; text-decoration: none; }
+  :is(.s-examples-page, .s-examples-page *):is(.pm-card-title)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  :is(.s-examples-page, .s-examples-page *):is(.pm-card-title:focus-visible) { outline: none; }
+  :is(.s-examples-page, .s-examples-page *):is(.card:has(.pm-card-title:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  :is(.s-examples-page, .s-examples-page *):is(.name) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
+  :is(.s-examples-page, .s-examples-page *):is(.help ol) { padding-inline-start: 1.25rem; }

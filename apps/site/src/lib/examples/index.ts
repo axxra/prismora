@@ -1,8 +1,8 @@
-import Auth from './Auth.svelte';
-import Dashboard from './Dashboard.svelte';
-import Pricing from './Pricing.svelte';
-import Settings from './Settings.svelte';
-import Showcase from './Showcase.svelte';
+import { Auth } from './Auth.tsx';
+import { Dashboard } from './Dashboard.tsx';
+import { Pricing } from './Pricing.tsx';
+import { Settings } from './Settings.tsx';
+import { Showcase } from './Showcase.tsx';
 
 export const EXAMPLES = [
   { id: 'dashboard', label: 'Dashboard', component: Dashboard },

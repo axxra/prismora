@@ -1,0 +1,2 @@
+
+  :is(.s-settings, .s-settings *):is(.ex-two) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--pm-space-4); }
