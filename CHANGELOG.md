@@ -5,6 +5,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## 0.7.1 (2026-12-11)
 
+### Elements
+- `<pm-scroll-area>`: the `.pm-scroll-area` block as an element. Its edges fade (or, with `edges="shadow"`, shade)
+  only while content is hidden past them, following the scroll position in every browser and from the keyboard as
+  well as the pointer; it is focusable only while its content overflows, a named region with `label`, scrolls one
+  way or both (`orientation`), and fires `pm-scroll-end` when the reader reaches the end. The class moved from
+  `components/helpers.css` to its own `components/scroll-area.css` (still in `prismora.css` and `core.css`).
+
 ### Fixes
 
 - **Site: a template's preview always shows.** Opening a template (`/examples/<id>`), by its address or from the list, sometimes left the preview an empty card for good. The preview's frame is in the page as served and loads while the page's own script is still on its way; when the preview was ready and the frame loaded before that script ran, nothing was left to tell the page, and it kept the placeholder. The preview now marks itself ready, and the page asks when it starts.

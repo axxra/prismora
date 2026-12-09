@@ -2810,6 +2810,32 @@ describe('components', () => {
     expect(errors.slice(before)).toEqual([]);
   });
 
+  test('scroll area: edges follow the scroll position, keys scroll it, the end is announced once', async () => {
+    const more = (id: string, sel = '.pm-scroll-area') => page.evaluate(([i, s]) => document.getElementById(i!)!.shadowRoot!.querySelector(s!)!.getAttribute('data-more'), [id, sel]);
+    const box = page.locator('#sa .pm-scroll-area');
+    expect(await more('sa')).toBe('bottom');
+    expect(await box.getAttribute('tabindex')).toBe('0');
+    expect(await box.getAttribute('role')).toBe('region');
+    expect(await box.getAttribute('aria-label')).toBe('Log');
+    expect(await box.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient');
+    await listen('sa', 'pm-scroll-end');
+    await box.focus();
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => document.getElementById('sa')!.shadowRoot!.querySelector('.pm-scroll-area')!.getAttribute('data-more') === 'top');
+    expect(await got('pm-scroll-end')).toBe(true);
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => document.getElementById('sa')!.shadowRoot!.querySelector('.pm-scroll-area')!.getAttribute('data-more') === 'bottom');
+    // A row with shadows: the end side is shaded until the reader scrolls there.
+    expect(await more('sa-row', '.pm-scroll-frame')).toBe('end');
+    expect(await page.locator('#sa-row .pm-scroll-edge[data-side="end"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
+    expect(await page.locator('#sa-row .pm-scroll-edge[data-side="start"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+    await page.evaluate(() => document.getElementById('sa-row')!.scrollToEnd(false));
+    await page.waitForFunction(() => document.getElementById('sa-row')!.shadowRoot!.querySelector('.pm-scroll-frame')!.getAttribute('data-more') === 'start');
+    // Nothing to scroll: no tab stop and no edges.
+    expect(await page.locator('#sa-short .pm-scroll-area').getAttribute('tabindex')).toBeNull();
+    expect(await more('sa-short')).toBe('');
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });
