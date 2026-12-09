@@ -34,7 +34,8 @@ export default defineConfig({
   // not one page's. Prismora's stylesheet is linked as it ships and is not counted here.
   // +21 (0.7.0, 2026-12-09): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center, composer
   // mentions and the file upload's crop step.
-  budgets: { clientJs: 661, css: 24 },
+  // +6 (0.7.0, 2026-12-09): pm-chart's six new types (combo, scatter, radar, funnel, heat map, gauge).
+  budgets: { clientJs: 667, css: 24 },
   app: {
     lang: 'en',
     head: [
