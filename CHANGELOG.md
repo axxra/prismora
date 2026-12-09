@@ -101,6 +101,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   `mobile-variant` did nothing. A drawer that should stay at its side on phones sets `mobile="false"`.
 - `<pm-list-item tone="danger">` (or any tone) colours the row's text and leading icon; the description and trailing
   meta stay muted. Before, the tone reached nothing in the row.
+- `<pm-chart>`: a series with its own `prefix` or `suffix` uses only its own, so a "%" margin beside a chart with
+  `value-prefix="$"` reads "38%", not "$38%". Series that set neither still take the chart's.
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

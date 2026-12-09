@@ -3423,7 +3423,7 @@
       "tag": "pm-chart",
       "className": "PmChart",
       "module": "@prismora/elements/chart",
-      "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate).\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
+      "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate) in place of the chart's\n  `value-prefix` and `value-suffix`, which format the series that set neither.\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3495,13 +3495,13 @@
           "name": "value-prefix",
           "property": "valuePrefix",
           "type": "string",
-          "description": "Text before each value, e.g. \"$\"."
+          "description": "Text before each value, e.g. \"$\" (a series with its own `prefix` or `suffix` uses only its own)."
         },
         {
           "name": "value-suffix",
           "property": "valueSuffix",
           "type": "string",
-          "description": "Text after each value, e.g. \"%\"."
+          "description": "Text after each value, e.g. \"%\" (a series with its own `prefix` or `suffix` uses only its own)."
         },
         {
           "name": "min",
