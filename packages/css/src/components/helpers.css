@@ -51,22 +51,6 @@
   }
   :where(.pm-format-number) { font-variant-numeric: tabular-nums; }
 
-  /* ---------- Scroll area: thin themed scrollbars and edge fades. <div class="pm-scroll-area" tabindex="0"> ---------- */
-  :where(.pm-scroll-area) {
-    overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
-    scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  }
-  :where(.pm-scroll-area[data-fade]) {
-    @supports (animation-timeline: scroll()) {
-      mask-image: linear-gradient(to bottom, transparent, #000 var(--_top, 0px), #000 calc(100% - var(--_bottom, 1.5rem)), transparent);
-      animation: pm-scroll-fade linear both; animation-timeline: scroll(self);
-    }
-  }
-  @property --_top { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --_bottom { syntax: "<length>"; inherits: false; initial-value: 1.5rem; }
-  @keyframes pm-scroll-fade { 0% { --_top: 0px; --_bottom: 1.5rem; } 8%, 92% { --_top: 1.5rem; --_bottom: 1.5rem; } 100% { --_top: 1.5rem; --_bottom: 0px; } }
-
   /* ---------- Marquee: <div class="pm-marquee" tabindex="0" role="group" aria-label="…"><div class="pm-marquee-track">items… items again…</div></div>
      tabindex lets keyboard users scroll the row when reduced motion turns it into a scroll area. ---------- */
   :where(.pm-marquee) {

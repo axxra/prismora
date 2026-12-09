@@ -5,6 +5,13 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ## Unreleased
 
+### Elements
+- `<pm-scroll-area>`: the `.pm-scroll-area` block as an element. Its edges fade (or, with `edges="shadow"`, shade)
+  only while content is hidden past them, following the scroll position in every browser and from the keyboard as
+  well as the pointer; it is focusable only while its content overflows, a named region with `label`, scrolls one
+  way or both (`orientation`), and fires `pm-scroll-end` when the reader reaches the end. The class moved from
+  `components/helpers.css` to its own `components/scroll-area.css` (still in `prismora.css` and `core.css`).
+
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),

@@ -52172,6 +52172,509 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/scroll-area.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+          "name": "PmScrollArea",
+          "cssProperties": [
+            {
+              "description": "Highest the box grows before it scrolls (default 20rem).",
+              "name": "--pm-scroll-height"
+            },
+            {
+              "description": "Length of an edge fade (default 1.5rem).",
+              "name": "--pm-scroll-fade"
+            },
+            {
+              "description": "Depth of an edge shadow (default 0.75rem).",
+              "name": "--pm-scroll-shadow"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The box around the scrolling part, which holds the edge shadows.",
+              "name": "frame"
+            },
+            {
+              "description": "The scrolling part.",
+              "name": "base"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content that scrolls.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'scroll-area'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "orientation",
+              "privacy": "public",
+              "type": {
+                "text": "'vertical' | 'horizontal' | 'both'"
+              },
+              "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`.",
+              "default": "'vertical'",
+              "attribute": "orientation",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "edges",
+              "privacy": "public",
+              "type": {
+                "text": "'fade' | 'shadow' | 'none'"
+              },
+              "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`.",
+              "default": "'fade'",
+              "attribute": "edges",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "_more",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_more"
+            },
+            {
+              "kind": "field",
+              "name": "_overflows",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_overflows"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#mo",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#atEnd",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#box",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "scrollToStart",
+              "parameters": [
+                {
+                  "name": "smooth",
+                  "default": "true"
+                }
+              ],
+              "description": "Scroll back to the start (the top, or the start of a row)."
+            },
+            {
+              "kind": "method",
+              "name": "scrollToEnd",
+              "parameters": [
+                {
+                  "name": "smooth",
+                  "default": "true"
+                }
+              ],
+              "description": "Scroll to the end (the bottom, or the end of a row)."
+            },
+            {
+              "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#measure",
+              "privacy": "private",
+              "description": "Which edges have content past them, in logical terms (scrollLeft runs negative in a right-to-left box)."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The reader scrolled to the end of the content (once each time it is reached).",
+              "name": "pm-scroll-end"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus.",
+              "fieldName": "label"
+            },
+            {
+              "name": "orientation",
+              "type": {
+                "text": "'vertical' | 'horizontal' | 'both'"
+              },
+              "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`.",
+              "default": "'vertical'",
+              "fieldName": "orientation"
+            },
+            {
+              "name": "edges",
+              "type": {
+                "text": "'fade' | 'shadow' | 'none'"
+              },
+              "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`.",
+              "default": "'fade'",
+              "fieldName": "edges"
+            },
+            {
+              "name": "_more",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_more"
+            },
+            {
+              "name": "_overflows",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_overflows"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-scroll-area",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmScrollArea",
+          "declaration": {
+            "name": "PmScrollArea",
+            "module": "src/components/scroll-area.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/segmented.ts",
       "declarations": [
         {

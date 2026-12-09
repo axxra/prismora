@@ -6,6 +6,7 @@ import { PmAccordion, PmAccordionItem } from './components/accordion';
 import { PmBackToTop } from './components/back-to-top';
 import { PmBanner } from './components/banner';
 import { PmMarquee } from './components/marquee';
+import { PmScrollArea } from './components/scroll-area';
 import { PmCompare } from './components/compare';
 import { PmTypewriter } from './components/typewriter';
 import { PmAiResponse } from './components/ai-response';
@@ -119,6 +120,7 @@ export const TAGS = {
   'pm-back-to-top': PmBackToTop,
   'pm-banner': PmBanner,
   'pm-marquee': PmMarquee,
+  'pm-scroll-area': PmScrollArea,
   'pm-compare': PmCompare,
   'pm-typewriter': PmTypewriter,
   'pm-ai-response': PmAiResponse,

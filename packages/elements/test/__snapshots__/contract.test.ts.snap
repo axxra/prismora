@@ -2354,6 +2354,33 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "slots": [],
   },
+  "pm-scroll-area": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "edges: fade | shadow | none",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "orientation: vertical | horizontal | both",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-scroll-end",
+    ],
+    "methods": [
+      "scrollToEnd",
+      "scrollToStart",
+    ],
+    "parts": [
+      "base",
+      "frame",
+    ],
+    "slots": [
+      "",
+    ],
+  },
   "pm-segment": {
     "attributes": [
       "density: compact | comfortable | spacious",

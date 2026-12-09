@@ -1,0 +1,75 @@
+/* Scroll area: a box that scrolls, with thin themed scrollbars and edge fades.
+   Plain HTML: <div class="pm-scroll-area" tabindex="0" role="region" aria-label="…">; `data-fade` fades the top and
+   bottom edges where scroll-driven animations exist (elsewhere the edges stay sharp).
+   The element <pm-scroll-area> draws the same box and says where more content is hidden (`data-more`, a list of
+   top, bottom, start and end, worked out from the scroll position in every browser), so its fades and shadows follow
+   the reader's scrolling, by pointer and by keyboard alike. */
+@layer pm.components {
+  :where(.pm-scroll-area) {
+    overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
+    scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  }
+  :where(.pm-scroll-area[data-fade]) {
+    @supports (animation-timeline: scroll()) {
+      mask-image: linear-gradient(to bottom, transparent, #000 var(--_top, 0px), #000 calc(100% - var(--_bottom, 1.5rem)), transparent);
+      animation: pm-scroll-fade linear both; animation-timeline: scroll(self);
+    }
+  }
+  @property --_top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --_bottom { syntax: "<length>"; inherits: false; initial-value: 1.5rem; }
+  @keyframes pm-scroll-fade { 0% { --_top: 0px; --_bottom: 1.5rem; } 8%, 92% { --_top: 1.5rem; --_bottom: 1.5rem; } 100% { --_top: 1.5rem; --_bottom: 0px; } }
+
+  /* One direction only: a row of cards scrolls sideways, a column never does. */
+  :where(.pm-scroll-area[data-orientation="horizontal"]) { overflow-x: auto; overflow-y: hidden; max-block-size: none; }
+  :where(.pm-scroll-area[data-orientation="vertical"]) { overflow-x: hidden; overflow-y: auto; }
+
+  /* The element's box: the scrolling part and the shadows drawn over its edges. */
+  :where(.pm-scroll-frame) { position: relative; display: grid; min-inline-size: 0; }
+  :where(.pm-scroll-frame) > :where(.pm-scroll-area) { min-inline-size: 0; }
+
+  /* Fades: each edge fades out only while something is hidden past it. The sizes are registered lengths, so the fade
+     slides in and out instead of jumping (and jumps with reduced motion). */
+  @property --_sa-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --_sa-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --_sa-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --_sa-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  :where(.pm-scroll-area[data-edges="fade"]) {
+    --_sa-size: var(--pm-scroll-fade, 1.5rem);
+    --_sa-inline: to right;
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 var(--_sa-top), #000 calc(100% - var(--_sa-bottom)), transparent),
+      linear-gradient(var(--_sa-inline), transparent, #000 var(--_sa-start), #000 calc(100% - var(--_sa-end)), transparent);
+    mask-composite: intersect;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: --_sa-top var(--pm-duration-fast), --_sa-bottom var(--pm-duration-fast), --_sa-start var(--pm-duration-fast), --_sa-end var(--pm-duration-fast);
+    }
+    &[data-more~="top"] { --_sa-top: var(--_sa-size); }
+    &[data-more~="bottom"] { --_sa-bottom: var(--_sa-size); }
+    &[data-more~="start"] { --_sa-start: var(--_sa-size); }
+    &[data-more~="end"] { --_sa-end: var(--_sa-size); }
+    &:dir(rtl) { --_sa-inline: to left; }
+  }
+
+  /* Shadows: a soft band along each edge with more content past it. Drawn in the surface's own line colour, so on
+     neumorphic it is the shaded edge of the surface. */
+  :where(.pm-scroll-edge) {
+    position: absolute; z-index: 1; pointer-events: none; opacity: 0;
+    --_sa-band: var(--pm-scroll-shadow, 0.75rem);
+    @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
+    &[data-side="top"] { inset-block-start: 0; inset-inline: 0; block-size: var(--_sa-band); background: linear-gradient(to bottom, var(--pm-sf-groove), transparent); }
+    &[data-side="bottom"] { inset-block-end: 0; inset-inline: 0; block-size: var(--_sa-band); background: linear-gradient(to top, var(--pm-sf-groove), transparent); }
+    &[data-side="start"] { inset-inline-start: 0; inset-block: 0; inline-size: var(--_sa-band); background: linear-gradient(to right, var(--pm-sf-groove), transparent); }
+    &[data-side="end"] { inset-inline-end: 0; inset-block: 0; inline-size: var(--_sa-band); background: linear-gradient(to left, var(--pm-sf-groove), transparent); }
+    &[data-side="start"]:dir(rtl) { background: linear-gradient(to left, var(--pm-sf-groove), transparent); }
+    &[data-side="end"]:dir(rtl) { background: linear-gradient(to right, var(--pm-sf-groove), transparent); }
+  }
+  :where(.pm-scroll-frame[data-more~="top"]) > :where(.pm-scroll-edge[data-side="top"]),
+  :where(.pm-scroll-frame[data-more~="bottom"]) > :where(.pm-scroll-edge[data-side="bottom"]),
+  :where(.pm-scroll-frame[data-more~="start"]) > :where(.pm-scroll-edge[data-side="start"]),
+  :where(.pm-scroll-frame[data-more~="end"]) > :where(.pm-scroll-edge[data-side="end"]) { opacity: 0.8; }
+  @media (forced-colors: active) {
+    :where(.pm-scroll-edge) { display: none; }
+    :where(.pm-scroll-area[data-edges="fade"]) { mask-image: none; }
+  }
+}

@@ -83,6 +83,7 @@ import { Rating } from './components/Rating';
 import { RelativeTime } from './components/RelativeTime';
 import { Result } from './components/Result';
 import { Scheduler } from './components/Scheduler';
+import { ScrollArea } from './components/ScrollArea';
 import { Segment } from './components/Segment';
 import { Segmented } from './components/Segmented';
 import { Select } from './components/Select';
@@ -208,6 +209,7 @@ export const Prismora = {
     app.component('PmRelativeTime', RelativeTime);
     app.component('PmResult', Result);
     app.component('PmScheduler', Scheduler);
+    app.component('PmScrollArea', ScrollArea);
     app.component('PmSegment', Segment);
     app.component('PmSegmented', Segmented);
     app.component('PmSelect', Select);
@@ -335,6 +337,7 @@ declare module 'vue' {
     PmRelativeTime: typeof RelativeTime;
     PmResult: typeof Result;
     PmScheduler: typeof Scheduler;
+    PmScrollArea: typeof ScrollArea;
     PmSegment: typeof Segment;
     PmSegmented: typeof Segmented;
     PmSelect: typeof Select;

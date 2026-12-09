@@ -14292,6 +14292,160 @@
       "examples": []
     },
     {
+      "tag": "pm-scroll-area",
+      "className": "PmScrollArea",
+      "module": "@prismora/elements/scroll-area",
+      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus."
+        },
+        {
+          "name": "orientation",
+          "property": "orientation",
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both"
+          ],
+          "default": "vertical",
+          "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`."
+        },
+        {
+          "name": "edges",
+          "property": "edges",
+          "type": "enum",
+          "values": [
+            "fade",
+            "shadow",
+            "none"
+          ],
+          "default": "fade",
+          "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-scroll-end",
+          "description": "The reader scrolled to the end of the content (once each time it is reached).",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content that scrolls."
+        }
+      ],
+      "parts": [
+        {
+          "name": "frame",
+          "description": "The box around the scrolling part, which holds the edge shadows."
+        },
+        {
+          "name": "base",
+          "description": "The scrolling part."
+        }
+      ],
+      "methods": [
+        "scrollToStart",
+        "scrollToEnd"
+      ],
+      "types": [
+        "PmScrollAreaEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-segment",
       "className": "PmSegment",
       "module": "@prismora/elements/segmented",
