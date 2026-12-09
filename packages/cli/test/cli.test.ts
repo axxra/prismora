@@ -106,6 +106,24 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     check: (d) => expect(read(d, 'src/index.tsx')).toContain("import '@prismora/elements/define';"),
   },
   {
+    kind: 'fyrqo',
+    // What create-fyrqo writes: a root layout and a config whose app.head is a plain string.
+    files: {
+      'package.json': pkg({ fyrqo: '0.1' }),
+      'tsconfig.json': '{}',
+      'fyrqo.config.ts': "import { defineConfig } from 'fyrqo/config'\n\nexport default defineConfig({\n  app: {\n    lang: 'en',\n    head: '<link rel=\"icon\" href=\"/favicon.svg\">',\n  },\n})\n",
+      'src/routes/+layout.tsx': "export default function Layout(props) {\n  return <>{props.children}</>\n}\n",
+    },
+    expect: ['fyrqo.config.ts', 'prismora.json', 'prismora.theme.ts', 'src/prismora.theme.css', 'src/routes/+layout.tsx'],
+    check: (d) => {
+      expect(read(d, 'src/routes/+layout.tsx')).toStartWith("import '@prismora/css/foundation.css';");
+      expect(read(d, 'src/routes/+layout.tsx')).toContain("import '../prismora.theme.css';");
+      const c = read(d, 'fyrqo.config.ts');
+      expect(c).toContain("import { noFlashScript } from '@prismora/theme';");
+      expect(c).toContain('head: `<script id="pm-no-flash" data-prismora>${noFlashScript}</script><link rel="icon" href="/favicon.svg">`');
+    },
+  },
+  {
     kind: 'astro',
     files: { 'package.json': pkg({ astro: '5' }), 'tsconfig.json': '{}', 'src/layouts/Layout.astro': '---\nconst { title } = Astro.props;\n---\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <title>{title}</title>\n  </head>\n  <body><slot /></body>\n</html>\n' },
     expect: ['prismora.json', 'prismora.theme.ts', 'src/layouts/Layout.astro', 'src/prismora.theme.css'],

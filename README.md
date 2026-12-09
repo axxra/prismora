@@ -25,7 +25,7 @@
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 11 KB gzip including Lit). Verified by real Vite builds in the test suite.
 - **Over 1,100 icons** in 23 categories, plus 3,272 brand marks. One stroke style (drawn by Lucide), one named export each.
-- **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://www.prismora.design/docs/frameworks#supported-versions)). Works in Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
+- **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://www.prismora.design/docs/frameworks#supported-versions)). Works in [Fyrqo](https://www.fyrqo.com), Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
 - **Online theme generator.** Runs in the browser; exports CSS, `defineTheme()` TS, Tailwind v4, DTCG tokens, Figma variables, SCSS and JSON; the URL is the theme.
 - **33 page templates you can ship.** App pages (dashboard, analytics, orders, customer, inbox, chat, assistant, board, team, billing, settings), account, store, marketing and flows. Each comes with typed sample data and one framework-neutral behaviour file, so every control works in React, Vue, Svelte, Solid, Angular and plain HTML; with loading, empty and error states, and designed phone layouts. `npx @prismora/cli add orders --write`.
@@ -37,7 +37,7 @@
 npx @prismora/cli init                   # detects your framework, asks a few questions, wires everything up
 npx @prismora/cli add dashboard --write  # start from a page template
 ```
-`init` works for Next.js (App and Pages Router), React Router 7, TanStack Start, React, Preact, Nuxt, Vue, SvelteKit,
+`init` works for Fyrqo, Next.js (App and Pages Router), React Router 7, TanStack Start, React, Preact, Nuxt, Vue, SvelteKit,
 Svelte, SolidStart, Solid, Qwik, Astro, Angular, Lit and plain HTML. The most common ones have a complete reference app
 in [`examples/`](examples). For scripts and agents, pass the answers as flags
 (`npx @prismora/cli init --yes --framework vue --seed "#16a34a" --json`).

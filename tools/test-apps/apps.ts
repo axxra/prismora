@@ -9,7 +9,7 @@
  *   #state "Hello <name> · notifications on|off · clicks N · plan <plan>"
  *   the dashboard page written by `prismora add dashboard --write`, at templateUrl (in #template when embedded)
  */
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface App {
@@ -391,6 +391,18 @@ export const APPS: App[] = [
     id: 'nuxt', framework: 'nuxt', create: 'npx -y nuxi@latest init nuxt --template minimal --packageManager npm --gitInit=false --no-modules --force', addFramework: true, templateUrl: '/dashboard',
     build: 'npm run build', serve: { cmd: 'PORT=$PORT node .output/server/index.mjs' },
     write: (d) => { put(d, 'app/app.vue', '<template>\n  <NuxtPage />\n</template>\n'); put(d, 'app/pages/index.vue', vueApp({ dashboard: false })); },
+  },
+  {
+    // Fyrqo renders the markup on the server; one island registers the elements and wires them after it mounts.
+    id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: false, templateUrl: '/',
+    build: 'bun run build', serve: { dir: 'dist/static' },
+    write: (d) => {
+      const [imports, body] = vanillaScript(['badge', 'button', 'dialog', 'icon', 'input', 'select', 'switch'].map((e) => `import '@prismora/elements/${e}';\n`).join('')).split(/(?=registerIcons\()/);
+      mkdirSync(join(d, 'src/components'), { recursive: true });
+      put(d, 'src/components/Wire.tsx', `'use island'\n${imports}import { onMount } from 'fyrqo';\n\nexport function Wire() {\n  onMount(() => {\n${body}  });\n  return null;\n}\n`);
+      const markup = vanillaMarkup.replace(/<pm-switch id="notify" checked>/, '<pm-switch id="notify" checked={true}>').replace(/<span class="pm-spacer"><\/span>/, '<span class="pm-spacer" />');
+      put(d, 'src/routes/+page.tsx', `import { Wire } from '../components/Wire.tsx';\n\nexport default function Home() {\n  return (\n    <>\n${markup}\n<Wire client:load />\n    </>\n  );\n}\n`);
+    },
   },
   {
     id: 'astro', framework: 'astro', create: 'npm create astro@latest astro -- --template minimal --install --no-git --yes --skip-houston', addFramework: false, templateUrl: '/',

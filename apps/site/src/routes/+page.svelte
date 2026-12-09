@@ -25,7 +25,7 @@
   ];
   const surfaces = SURFACES;
   // What `prismora init` sets up (KINDS in the CLI, which a page cannot import: packages/mcp/test/drift.test.ts compares the two).
-  const frameworks = ['HTML', 'React', 'Next.js', 'React Router', 'TanStack Start', 'Preact', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'SolidStart', 'Angular', 'Astro', 'Qwik', 'Lit'];
+  const frameworks = ['Fyrqo', 'HTML', 'React', 'Next.js', 'React Router', 'TanStack Start', 'Preact', 'Vue', 'Nuxt', 'Svelte', 'SvelteKit', 'Solid', 'SolidStart', 'Angular', 'Astro', 'Qwik', 'Lit'];
   const features = [
     { t: 'One seed → every theme', d: 'An OKLCH engine generates 12-step scales for accent, secondary, neutral and status roles — light, dark and any named theme — with contrast guaranteed by tests.' },
     { t: 'Five surface styles', d: 'Flat, outline, gradient, glass and neumorphic are token sets. Every component supports every surface, globally or per component.' },

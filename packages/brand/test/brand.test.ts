@@ -23,7 +23,7 @@ test('hero illustration uses the brand geometry, not a copy', () => {
 
 test('every example app, playground and the site link the brand favicon', () => {
   const pages = ['apps/site/src/app.html', 'examples/react-vite/index.html', 'examples/vue-vite/index.html', 'examples/solid-vite/index.html',
-    'examples/astro/src/layouts/Layout.astro', 'examples/sveltekit/src/app.html', 'examples/angular/src/index.html', 'examples/html/index.html',
+    'examples/astro/src/layouts/Layout.astro', 'examples/sveltekit/src/app.html', 'examples/angular/src/index.html', 'examples/html/index.html', 'examples/fyrqo/fyrqo.config.ts',
     'playgrounds/html/index.html', 'playgrounds/html/elements.html'];
   for (const p of pages) expect({ p, ok: /rel="icon"[^>]*favicon\.svg/.test(readFileSync(join(root, p), 'utf8')) }).toEqual({ p, ok: true });
   // Next.js and Nuxt declare it in config.

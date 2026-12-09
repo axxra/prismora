@@ -9,6 +9,17 @@
   ],
   "frameworks": [
     {
+      "name": "Fyrqo",
+      "note": "The custom elements in islands, and the CSS classes in server-rendered pages (0 KB of JavaScript where nothing is interactive).",
+      "package": "fyrqo",
+      "uses": "the custom elements",
+      "example": "fyrqo", "out": "dist/static", "initial": "Hello Fyrqo",
+      "variants": [
+        { "label": "0.1", "deps": { "fyrqo": "~0.1.1", "@fyrqo/adapter-static": "~0.1.1" } },
+        { "label": "latest", "deps": { "fyrqo": "latest", "@fyrqo/adapter-static": "latest" } }
+      ]
+    },
+    {
       "name": "React",
       "note": "Works with React 18.2 and later; the wrappers set properties and listen to events themselves, so React 18 needs nothing extra.",
       "package": "react",

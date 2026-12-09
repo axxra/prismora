@@ -59,7 +59,7 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 | `bun run build` | brand → CSS → templates → elements → manifest → wrapper codegen → theme browser runtime → CLI bundle. The CSS that ships has no comments or indentation (`tools/css-minify.ts`); the standalone bundle is built with Lit's production build |
 | `bun run typecheck` | all packages, MCP/CLI, the browser tests in `tests/` (`tsconfig.tests.json`), every wrapper (svelte-check included) and the generated template pages. `bun run typecheck:site` checks the site |
 | `bun run test` | unit tests (`packages/*/test`) |
-| `bun run build:apps` | builds the 9 reference apps in `examples/` and the site |
+| `bun run build:apps` | builds the 10 reference apps in `examples/` and the site |
 | `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`). `BROWSER=firefox` or `BROWSER=webkit` runs a suite in that engine (Playwright's builds: `bunx playwright-core install firefox webkit`). Write tests for all three: open the browser with `launch()` from `tests/serve.ts`, use its `tap()`, `settle()`, `clipboardText()`, `copyText()` and `hydrated()` instead of fixed pauses and synthetic clipboard or touch events, and measure sideways overflow against `documentElement.clientWidth` (Chrome's phone emulation widens `innerWidth` to the content and hides it) |
 | `bun run lint` | Biome with a small rule set (`biome.json`): unused code, duplicate keys, unreachable code. No formatting |
 | `bun run check` | everything above, in order. Needs several GB of memory: on a small machine run the suites one at a time (`bun test tests/<suite>.test.ts`); CI (`.github/workflows/ci.yml`) runs them all on every push |

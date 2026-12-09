@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [React, Vue, Svelte, Solid, Angular, Next.js, Nuxt, Astro]
+        framework: [Fyrqo, React, Vue, Svelte, Solid, Angular, Next.js, Nuxt, Astro]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

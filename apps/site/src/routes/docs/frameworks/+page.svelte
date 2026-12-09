@@ -36,7 +36,7 @@
   <thead><tr><th>Framework</th><th>Reference app</th><th>Components</th></tr></thead>
   <tbody>
     {#each [
-      ['React + Vite', 'react-vite', '@prismora/react'], ['Next.js (App Router)', 'nextjs', '@prismora/react'],
+      ['Fyrqo', 'fyrqo', 'elements'], ['React + Vite', 'react-vite', '@prismora/react'], ['Next.js (App Router)', 'nextjs', '@prismora/react'],
       ['Vue 3 + Vite', 'vue-vite', '@prismora/vue'], ['Nuxt 4', 'nuxt', '@prismora/vue'],
       ['SvelteKit', 'sveltekit', '@prismora/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/solid'],
       ['Angular', 'angular', 'elements + @prismora/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
@@ -52,6 +52,7 @@
   <thead><tr><th>Framework</th><th>What init changes</th></tr></thead>
   <tbody>
     {#each [
+      ['Fyrqo', 'src/routes/+layout.tsx: styles; fyrqo.config.ts: no-flash script in app.head'],
       ['Next.js App Router', 'app/layout.tsx: styles, no-flash script, suppressHydrationWarning'],
       ['Next.js Pages Router', 'pages/_app.tsx: styles; pages/_document.tsx: no-flash script'],
       ['React Router 7 / Remix', 'app/root.tsx: styles and no-flash script; add --write also registers the route in app/routes.ts'],
@@ -67,6 +68,22 @@
     {/each}
   </tbody>
 </table>
+
+<h2>Fyrqo</h2>
+<p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a> renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them. <code>prismora init</code> puts the styles in the root layout and the no-flash script in <code>app.head</code>.</p>
+<Code code={`// fyrqo.config.ts
+import { noFlashScript } from '@prismora/theme';
+export default defineConfig({ app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` } });
+
+// src/components/Save.tsx
+'use island'
+import '@prismora/elements/button';
+import { toast } from '@prismora/elements/toast';
+
+export function Save() {
+  return <pm-button onClick={() => toast({ title: 'Saved', tone: 'success' })}>Save</pm-button>;
+}`} />
+<p>Static parts need no island: <code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code> and <code>&lt;article class="pm-card"&gt;</code> are plain HTML with Prismora's classes. Elements are typed in TSX like any custom element.</p>
 
 <h2>React / Next.js</h2>
 <Code code={`import '@prismora/css/foundation.css';

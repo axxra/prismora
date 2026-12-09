@@ -1,0 +1,21 @@
+{
+  "name": "@prismora/example-fyrqo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "prismora theme build",
+    "dev": "prismora theme build && fyrqo dev",
+    "build": "prismora theme build && fyrqo build",
+    "preview": "fyrqo preview"
+  },
+  "dependencies": {
+    "@fyrqo/adapter-static": "^0.1.1",
+    "@prismora/css": "workspace:*",
+    "@prismora/elements": "workspace:*",
+    "@prismora/fonts": "workspace:*",
+    "@prismora/icons": "workspace:*",
+    "@prismora/theme": "workspace:*",
+    "fyrqo": "^0.1.1"
+  },
+  "devDependencies": { "@prismora/cli": "workspace:*", "typescript": "^6.0" }
+}

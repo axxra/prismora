@@ -57,7 +57,7 @@ npx @prismora/cli list patterns            # every template`} />
 <table class="pm-table">
   <thead><tr><th>Flag</th><th>Values</th></tr></thead>
   <tbody>
-    <tr><td><code>--framework</code></td><td>next · react-router · tanstack-start · react · preact · nuxt · vue · sveltekit · svelte · solid-start · solid · qwik · astro · angular · lit · html</td></tr>
+    <tr><td><code>--framework</code></td><td>fyrqo · next · react-router · tanstack-start · react · preact · nuxt · vue · sveltekit · svelte · solid-start · solid · qwik · astro · angular · lit · html</td></tr>
     <tr><td><code>--seed</code></td><td>any CSS colour</td></tr>
     <tr><td><code>--surface</code> · <code>--radius</code> · <code>--density</code></td><td>as in the theme config</td></tr>
     <tr><td><code>--font</code></td><td>system · inter · figtree · jakarta · manrope · grotesk · friendly · editorial</td></tr>

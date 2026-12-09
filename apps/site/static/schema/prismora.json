@@ -9,7 +9,7 @@
     "version": { "description": "Format of this file. Later versions of the CLI use it to migrate older files.", "const": 1 },
     "framework": {
       "description": "Project framework; decides the code syntax and where `prismora add --write` puts pages.",
-      "enum": ["next", "react-router", "tanstack-start", "react", "preact", "nuxt", "vue", "sveltekit", "svelte", "solid-start", "solid", "qwik", "astro", "angular", "lit", "html"]
+      "enum": ["fyrqo", "next", "react-router", "tanstack-start", "react", "preact", "nuxt", "vue", "sveltekit", "svelte", "solid-start", "solid", "qwik", "astro", "angular", "lit", "html"]
     },
     "theme": { "description": "Theme config file (default-exports defineTheme({ seed, … })).", "type": "string" },
     "css": { "description": "Where `prismora theme build` writes the generated theme CSS.", "type": "string" },

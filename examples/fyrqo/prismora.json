@@ -1,0 +1,7 @@
+{
+  "$schema": "https://www.prismora.design/schema/prismora.json",
+  "framework": "fyrqo",
+  "theme": "prismora.theme.ts",
+  "css": "src/prismora.theme.css",
+  "pages": "src/routes"
+}

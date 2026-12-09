@@ -5,6 +5,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ## Unreleased
 
+### Frameworks
+- [Fyrqo](https://www.fyrqo.com) is supported: `prismora init` detects it and puts the styles in
+  `src/routes/+layout.tsx` and the no-flash script in `app.head` of `fyrqo.config.ts`. `examples/fyrqo` is its
+  reference app (elements registered by the islands that use them), browser-tested with the others, and the daily
+  version check covers Fyrqo 0.1 and latest. TSX type-checks Prismora's element attributes from Fyrqo 0.1.2.
+
 ### Icons
 - `@prismora/icons/brands` has every Simple Icons mark released under CC0: 3,272 brand marks, up from 136. Each is
   still its own export, so an app ships only the marks it imports. Names are the Simple Icons slug (`nike`,

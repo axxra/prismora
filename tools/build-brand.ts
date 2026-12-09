@@ -17,6 +17,7 @@ export const COPIES: Record<string, string[]> = {
   'packages/brand': Object.keys(ASSETS),
   'apps/site/static': ['mark.svg', 'favicon.svg', 'app-icon.svg', 'wordmark.svg', 'manifest.webmanifest'],
   'examples/react-vite/public': ['favicon.svg'],
+  'examples/fyrqo/public': ['favicon.svg'],
   'examples/nextjs/public': ['favicon.svg'],
   'examples/vue-vite/public': ['favicon.svg'],
   'examples/nuxt/public': ['favicon.svg'],

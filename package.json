@@ -25,7 +25,7 @@
     "typecheck:site": "cd apps/site && bun run check -- --threshold error",
     "typecheck:wrappers": "tsc -p packages/react && tsc -p packages/vue && tsc -p packages/solid && tsc -p packages/angular && cd packages/svelte && bunx svelte-check --tsconfig tsconfig.json --threshold error",
     "test:e2e": "bun test tests",
-    "build:apps": "for p in react-vite vue-vite solid-vite astro sveltekit nextjs nuxt angular html; do (cd examples/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
+    "build:apps": "for p in fyrqo react-vite vue-vite solid-vite astro sveltekit nextjs nuxt angular html; do (cd examples/$p && bun run build) || exit 1; done && cd apps/site && bun run build",
     "test:update-screenshots": "UPDATE_SNAPSHOTS=1 bun test tests/visual.test.ts",
     "check": "bun run build && bun run typecheck && bun run typecheck:site && bun run lint && bun run test && bun run pack && bun run build:apps && bun run test:e2e",
     "dev": "cd apps/site && bun run dev",

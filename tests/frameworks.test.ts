@@ -28,6 +28,7 @@ const cases: { name: string; initial: string; out: string; head: string }[] = [
   { name: 'angular', initial: 'Hello Katherine', out: 'dist/browser', head: 'src/index.html' },
   { name: 'astro', initial: 'Hello Margaret', out: 'dist', head: 'src/layouts/Layout.astro' },
   { name: 'html', initial: 'Hello Hopper', out: '.', head: 'index.html' },
+  { name: 'fyrqo', initial: 'Hello Fyrqo', out: 'dist/static', head: 'fyrqo.config.ts' },
 ];
 
 describe('framework reference apps', () => {

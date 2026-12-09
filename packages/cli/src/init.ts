@@ -13,10 +13,12 @@ import type { Framework } from '@prismora/elements/catalog';
 import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
 import { type Choice, Prompter } from './prompt';
 
-export type Kind = 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
+export type Kind = 'fyrqo' | 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
 export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm';
 
 export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[]; fw: Framework; wrapper?: string }> = {
+  // Fyrqo (https://www.fyrqo.com) renders TSX on the server; the custom elements register in the islands that use them.
+  fyrqo: { label: 'Fyrqo', dep: 'fyrqo', fw: 'html' },
   next: { label: 'Next.js (App or Pages Router)', dep: 'next', fw: 'react', wrapper: '@prismora/react' },
   'react-router': { label: 'React Router 7 / Remix', dep: '@react-router/dev', also: ['@remix-run/dev'], fw: 'react', wrapper: '@prismora/react' },
   'tanstack-start': { label: 'TanStack Start', dep: '@tanstack/react-start', fw: 'react', wrapper: '@prismora/react' },
@@ -36,7 +38,7 @@ export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[];
   html: { label: 'Plain HTML (no bundler)', fw: 'html' },
 };
 /** Meta-frameworks first: a Next app also depends on react. */
-export const DETECT_ORDER: Kind[] = ['sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
+export const DETECT_ORDER: Kind[] = ['fyrqo', 'sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
 export const isKind = (v: string): v is Kind => v in KINDS;
 
 /** prismora.json, written by init: what later commands (add, theme build, doctor, update) need to know. */
@@ -417,7 +419,7 @@ function defaultPagesDir(p: Project, kind: Kind) {
     case 'tanstack-start': case 'solid-start': case 'qwik': return 'src/routes';
     case 'lit': return '.';
     case 'nuxt': return join(nuxtBase(p.cwd), 'pages');
-    case 'sveltekit': return 'src/routes';
+    case 'sveltekit': case 'fyrqo': return 'src/routes';
     case 'astro': return 'src/pages';
     case 'angular': return 'src/app';
     case 'html': return '.';
@@ -591,6 +593,30 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       else create(layout, `<script${p.ts ? ' lang="ts"' : ''}>\n${lines.map((l) => `  ${l}`).join('\n')}\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`, 'root layout with Prismora styles');
       const app = first(p.cwd, ['src/app.html']);
       if (app) edit(app, patchHtml(read(app), o), 'no-flash theme script in <head>');
+      break;
+    }
+    case 'fyrqo': {
+      // Styles in the root layout, the no-flash script in fyrqo.config.ts (app.head), the elements in the islands.
+      const layout = first(p.cwd, ['src/routes/+layout.tsx']);
+      const lines = cssImports(layout ?? 'src/routes/+layout.tsx');
+      if (layout) { if (!read(layout).includes(MARK)) edit(layout, addImports(read(layout), lines), 'Prismora styles'); }
+      else create('src/routes/+layout.tsx', `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
+      const script = '<script id="pm-no-flash" data-prismora>${noFlashScript}</script>';
+      const config = first(p.cwd, ['fyrqo.config.ts']);
+      const src = config ? read(config) : '';
+      if (config && !src.includes('noFlashScript')) {
+        // create-fyrqo's config has `head: '…'` inside `app`: the script goes in front of what is there.
+        const head = /head:\s*'([^'`$\\]*)'/.exec(src);
+        const next = head
+          ? src.replace(head[0], `head: \`${script}${head[1]}\``)
+          : /app:\s*\{/.test(src) ? src.replace(/app:\s*\{/, (m) => `${m}\n    head: \`${script}\`,`)
+          : /defineConfig\(\{/.test(src) ? src.replace(/defineConfig\(\{/, (m) => `${m}\n  app: { head: \`${script}\` },`) : undefined;
+        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/theme';`]), 'no-flash theme script in app.head');
+        else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
+      } else if (!config) {
+        manual('Create fyrqo.config.ts with the no-flash script in app.head:', `import { noFlashScript } from '@prismora/theme';\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);
+      }
+      manual("Register elements in the island that uses them: a component file that starts with 'use island' and imports e.g. '@prismora/elements/button'. Pages without islands stay at 0 KB of JavaScript.");
       break;
     }
     case 'astro': {
