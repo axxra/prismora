@@ -35,6 +35,8 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'button.value checkbox.value switch.value copy-button.value command-item.value segment.value toggle.value tag.value tree-item.value list-item.value'],
   ['Which countries the list offers: it shows in the list, which opens on a click.',
     'phone-input.countries'],
+  ['What happens to a picture once it is chosen: the crop step opens then.',
+    'file-upload.crop'],
   ['The app shell at one width, or with a detail pane: tests/app.test.ts lays it out at phone, tablet and desktop widths.',
     'app.tablet-nav app.detail-open'],
 ];

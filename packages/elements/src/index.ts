@@ -34,7 +34,7 @@ export { PmDialog, type PmDialogEvents, type CloseReason } from './components/di
 export { PmDivider } from './components/divider';
 export { PmDrawer } from './components/drawer';
 export { PmEmptyState } from './components/empty-state';
-export { PmFileUpload, acceptsFile, type PmFileUploadEvents } from './components/file-upload';
+export { PmFileUpload, CROP_STRINGS, acceptsFile, type CropStrings, type PmFileUploadEvents } from './components/file-upload';
 export { PmIcon, registerIconLoader, registerIcons, type IconDefinition, type IconLoader } from './components/icon';
 export { PmInput, applyMask, passwordStrength, type PmInputEvents } from './components/input';
 export { PmKbd } from './components/kbd';
@@ -87,7 +87,7 @@ export { PmThemeSwitch, type Controller as ThemeSwitchController, type PmThemeSw
 export { PmThemeSettings, type ThemeSettingsController, type PmThemeSettingsEvents } from './components/theme-settings';
 export { THEME_SETTINGS, type ThemeSettingKey } from './theme-options';
 export { PmBackToTop } from './components/back-to-top';
-export { PmChat, PmChatMessage, PmComposer, type PmComposerEvents } from './components/chat';
+export { PmChat, PmChatMessage, PmComposer, type MentionCandidate, type PmComposerEvents } from './components/chat';
 export { PmCheckboxGroup, PmChoice, type PmCheckboxGroupEvents } from './components/checkbox-group';
 export { PmCountdown, type PmCountdownEvents } from './components/countdown';
 export { PmForm, type FormSubmitDetail, type PmFormEvents } from './components/form';
