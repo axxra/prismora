@@ -1,0 +1,26 @@
+
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar) { gap: var(--pm-space-2); }
+  /* One row: the switches are icons and never shrink. */
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar-box) { container-type: inline-size; }
+  /* As room runs out, Full screen and then the other buttons show their icon only (their aria-label names them). */
+  @container (width < 38rem) { :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar .full) .btn-label { display: none; } :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar .full) { min-inline-size: var(--pm-control-height-sm); justify-content: center; } }
+  @container (width < 31rem) {
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar) .btn-label { display: none; }
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar) .pm-button:has(.btn-label) { min-inline-size: var(--pm-control-height-sm); justify-content: center; }
+  }
+  /* A phone: the buttons are their icons, so the row fits one line. */
+  @media (width < 40rem) {
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar) .btn-label { display: none; }
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.toolbar) .pm-button:has(.btn-label) { min-inline-size: var(--pm-control-height-sm); justify-content: center; }
+  }
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.appearance) { inline-size: min(100vw - 2 * var(--pm-space-4), 17rem); }
+  /* In the sheet: each choice on its own line, as wide as the sheet. */
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.sheet-group) { display: grid; gap: var(--pm-space-3); padding-block-end: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.choice) { display: grid; gap: var(--pm-space-1-5, .375rem); }
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.choice:empty) { display: none; }
+  :is(.s-preview-toolbar, .s-preview-toolbar *):is(.layout-mode[data-device='desktop']) { display: none; }
+  /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */
+  @media (width < 52rem) {
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.layout-mode[data-device='desktop'][data-narrow]) { display: block; }
+    :is(.s-preview-toolbar, .s-preview-toolbar *):is(.devices) { display: none; }
+  }

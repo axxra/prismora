@@ -1,0 +1,3 @@
+
+  :is(.s-color-page, .s-color-page *):is(.scales) { display: grid; grid-template-columns: 6rem repeat(12, 1fr); gap: 4px; align-items: center; padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); }
+  :is(.s-color-page, .s-color-page *):is(.role) { text-transform: capitalize; }

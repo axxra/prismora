@@ -1,0 +1,2 @@
+
+  :is(.s-troubleshooting-page, .s-troubleshooting-page *):is(.toc) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }

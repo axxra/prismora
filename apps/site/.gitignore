@@ -1,0 +1,10 @@
+/static/_pm/
+/static/site-themes/
+/static/og/
+/static/app-icon-*.png
+/static/apple-touch-icon.png
+/static/docs/
+/src/lib/generated/
+/dist/
+/build/
+/.fyrqo/

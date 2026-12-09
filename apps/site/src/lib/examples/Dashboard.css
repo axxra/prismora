@@ -1,0 +1,9 @@
+
+  :is(.s-dashboard, .s-dashboard *):is(.ex-dash) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); }
+  :is(.s-dashboard, .s-dashboard *):is(.ex-head) { align-items: end; }
+  :is(.s-dashboard, .s-dashboard *):is(.ex-stats) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: var(--pm-space-3); }
+  :is(.s-dashboard, .s-dashboard *):is(.ex-split) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--pm-space-4); }
+  :is(.s-dashboard, .s-dashboard *):is(.ex-who) { flex-wrap: nowrap; }
+  /* Narrow screens: the table scrolls inside the card instead of widening the page. */
+  :is(.s-dashboard, .s-dashboard *):is(.ex-dash) .ex-scroll { overflow-x: auto; }
+  :is(.s-dashboard, .s-dashboard *):is(.ex-table) { min-inline-size: 22rem; }

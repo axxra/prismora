@@ -173,9 +173,9 @@ describe('command line', () => {
   test('the home page and llms.txt name every kind `prismora init` sets up', () => {
     expect(RULES, `Edit the "Setup" line of RULES in apps/site/src/lib/llms.ts: --framework <${kinds.join('|')}>.`).toContain(`--framework <${kinds.join('|')}>`);
     // The home page shows short names (Next.js, React Router): each kind's label holds one of them, and none is left over.
-    const names = strings(declaration(read('apps/site/src/routes/+page.svelte'), 'frameworks'));
+    const names = strings(declaration(read('apps/site/src/routes/+page.tsx'), 'frameworks'));
     const shown = kinds.map((k) => names.filter((n) => KINDS[k as keyof typeof KINDS].label.includes(n)).sort((a, b) => b.length - a.length)[0]);
-    expect(sorted(shown.map((n) => n ?? '(no name)')), 'Edit `frameworks` in apps/site/src/routes/+page.svelte: one name for every kind of KINDS in packages/cli/src/init.ts.').toEqual(sorted(names));
+    expect(sorted(shown.map((n) => n ?? '(no name)')), 'Edit `frameworks` in apps/site/src/routes/+page.tsx: one name for every kind of KINDS in packages/cli/src/init.ts.').toEqual(sorted(names));
   });
 });
 
@@ -219,7 +219,7 @@ describe('numbers in prose', () => {
     const places: [file: string, found: RegExpExecArray | null][] = [
       ['packages/icons/README.md', /over ([\d,]+) tree-shakable stroke icons on a 24 px grid in (\d+) categories/.exec(read('packages/icons/README.md').replace(/\s+/g, ' '))],
       ["apps/site/src/lib/seo.ts (DOCS['/docs/icons'])", /Over ([\d,]+) tree-shakable stroke icons in (\d+) categories/.exec(DOCS['/docs/icons']!.description)],
-      ['apps/site/src/routes/docs/upgrading/+page.svelte', /over ([\d,]+) icons now, in (\d+) categories/.exec(read('apps/site/src/routes/docs/upgrading/+page.svelte').replace(/\s+/g, ' '))],
+      ['apps/site/src/routes/docs/upgrading/+page.tsx', /over ([\d,]+) icons now, in (\d+) categories/.exec(read('apps/site/src/routes/docs/upgrading/+page.tsx').replace(/\s+/g, ' '))],
     ];
     for (const [file, found] of places) {
       expect([number(found?.[1] ?? ''), Number(found?.[2])], `Edit ${file}: over ${overIcons.toLocaleString('en')} icons (there are ${ICON_COUNT}) in ${ICON_GROUPS.length} categories.`).toEqual([overIcons, ICON_GROUPS.length]);
@@ -227,26 +227,27 @@ describe('numbers in prose', () => {
   });
 
   test('"five surfaces" is still true', () => {
-    expect(SURFACES.length, 'The number of surfaces changed. Edit the prose that says "five": README.md, AGENTS.md, apps/site/src/lib/seo.ts, apps/site/src/routes/+page.svelte, packages/brand/src/index.ts, packages/elements/src/catalog.ts. Then update this test.').toBe(5);
+    expect(SURFACES.length, 'The number of surfaces changed. Edit the prose that says "five": README.md, AGENTS.md, apps/site/src/lib/seo.ts, apps/site/src/routes/+page.tsx, packages/brand/src/index.ts, packages/elements/src/catalog.ts. Then update this test.').toBe(5);
   });
 
   test('sizes: the prose agrees with itself and with the budgets the browser tests enforce', () => {
-    const home = read('apps/site/src/routes/+page.svelte');
+    // JSX writes a space between elements as {' '}.
+    const home = read('apps/site/src/routes/+page.tsx').replaceAll("{' '}", ' ');
     const budgets = read('tests/budget.test.ts');
     const treeshake = read('tests/treeshake.test.ts');
     const kb = (found: RegExpExecArray | null) => Number(found?.[1]);
     const claims: [what: string, budget: number, said: [file: string, kb: number][]][] = [
       ['foundation.css', kb(/\['packages\/css\/dist\/foundation\.css', ([\d.]+)\]/.exec(budgets)), [
         ['README.md', kb(/base \(≈ ?([\d.]+) KB gzip\)/.exec(readme))],
-        ['apps/site/src/routes/+page.svelte', kb(/<code>foundation\.css<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
-        ['apps/site/src/routes/docs/+page.svelte', kb(/base styles \(≈ ?([\d.]+) KB gzip\)/.exec(read('apps/site/src/routes/docs/+page.svelte')))],
+        ['apps/site/src/routes/+page.tsx', kb(/<code>foundation\.css<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
+        ['apps/site/src/routes/docs/+page.tsx', kb(/base styles \(≈ ?([\d.]+) KB gzip\)/.exec(read('apps/site/src/routes/docs/+page.tsx')))],
       ]],
       ['one button', kb(/entry: 'elements-button',[^}]*maxGzipKB: ([\d.]+)/.exec(treeshake)), [
         ['README.md', kb(/one button ≈ ?([\d.]+) KB gzip/.exec(readme))],
-        ['apps/site/src/routes/+page.svelte', kb(/<code>@prismora\/elements\/button<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
+        ['apps/site/src/routes/+page.tsx', kb(/<code>@prismora\/elements\/button<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
       ['the React button', kb(/entry: 'react-button',[^}]*maxGzipKB: ([\d.]+)/.exec(treeshake)), [
-        ['apps/site/src/routes/+page.svelte', kb(/<code>Button<\/code> from <code>@prismora\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
+        ['apps/site/src/routes/+page.tsx', kb(/<code>Button<\/code> from <code>@prismora\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
     ];
     for (const [what, budget, said] of claims) {
@@ -263,9 +264,9 @@ describe('numbers in prose', () => {
 describe('docs site', () => {
   test('the docs sidebar, the page metadata and the route folders list the same pages', () => {
     const nav = DOC_NAV.flatMap((g) => g.items.map((i) => i.href));
-    const routes = ['/docs', ...folders('apps/site/src/routes/docs').filter((d) => existsSync(join(ROOT, 'apps/site/src/routes/docs', d, '+page.svelte'))).map((d) => `/docs/${d}`)];
+    const routes = ['/docs', ...folders('apps/site/src/routes/docs').filter((d) => existsSync(join(ROOT, 'apps/site/src/routes/docs', d, '+page.tsx'))).map((d) => `/docs/${d}`)];
     expect(sorted(nav), 'Edit DOC_NAV in apps/site/src/lib/docs.ts: one entry for every page of DOCS in apps/site/src/lib/seo.ts.').toEqual(sorted(Object.keys(DOCS)));
-    expect(sorted(Object.keys(DOCS)), 'Edit DOCS in apps/site/src/lib/seo.ts: one entry for every folder with a +page.svelte in apps/site/src/routes/docs.').toEqual(sorted(routes));
+    expect(sorted(Object.keys(DOCS)), 'Edit DOCS in apps/site/src/lib/seo.ts: one entry for every folder with a +page.tsx in apps/site/src/routes/docs.').toEqual(sorted(routes));
   });
 
   test('the MCP tools named in the docs are the tools of the server', () => {
@@ -273,9 +274,9 @@ describe('docs site', () => {
     expect(tools.length).toBeGreaterThan(5);
     const index = /MCP server: .*\(tools: ([^)]+)\)/.exec(llmsIndex())?.[1]?.split(', ') ?? [];
     expect(sorted(index), 'Edit the "MCP server" line of llmsIndex() in apps/site/src/lib/llms.ts: it lists the tools registered in packages/mcp/src/server.ts.').toEqual(sorted(tools));
-    const page = read('apps/site/src/routes/docs/ai/+page.svelte');
-    const table = [...page.slice(page.indexOf('<h2>MCP server</h2>'), page.indexOf('<h2>CLI</h2>')).matchAll(/<tr><td><code>([a-z_]+)<\/code>/g)].map((m) => m[1]!);
-    expect(sorted(table), 'Edit the tool table in apps/site/src/routes/docs/ai/+page.svelte: one row for every tool registered in packages/mcp/src/server.ts.').toEqual(sorted(tools));
+    const page = read('apps/site/src/routes/docs/ai/+page.tsx');
+    const table = [...page.slice(page.search(/<h2[^>]*>MCP server<\/h2>/), page.search(/<h2[^>]*>CLI<\/h2>/)).matchAll(/<tr><td><code>([a-z_]+)<\/code>/g)].map((m) => m[1]!);
+    expect(sorted(table), 'Edit the tool table in apps/site/src/routes/docs/ai/+page.tsx: one row for every tool registered in packages/mcp/src/server.ts.').toEqual(sorted(tools));
   });
 
   test('llms.txt: the wrapper packages that register their element are the ones with a component per element', () => {
@@ -290,9 +291,9 @@ describe('docs site', () => {
     // data-animate: `fade` is the rule without a value, the others have one each.
     const css = read('packages/css/src/utilities.css');
     const inCss = new Set(['fade', ...[...css.matchAll(/\[data-animate="([a-z-]+)"\]/g)].map((m) => m[1]!)]);
-    const scriptOnly = strings(declaration(read('apps/site/src/routes/docs/motion/+page.svelte'), 'SCRIPT_ONLY'));
+    const scriptOnly = strings(declaration(read('apps/site/src/routes/docs/motion/+page.tsx'), 'SCRIPT_ONLY'));
     expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/css/src/utilities.css is missing from PRESETS in packages/motion/src/index.ts.').toEqual([]);
-    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.svelte: the presets of PRESETS (packages/motion) without a [data-animate="…"] rule in packages/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
+    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/motion) without a [data-animate="…"] rule in packages/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
   });
 
   test('the generator shows every harmony and every motion level, and starts from the default theme', () => {

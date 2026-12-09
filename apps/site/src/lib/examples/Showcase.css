@@ -1,0 +1,8 @@
+
+  :is(.s-showcase, .s-showcase *):is(.ex-show) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--pm-space-6) var(--pm-space-8); }
+  :is(.s-showcase, .s-showcase *):is(.ex-show section) { display: grid; gap: var(--pm-space-3); align-content: start; }
+  :is(.s-showcase, .s-showcase *):is(.ex-show .wide) { grid-column: 1 / -1; }
+  :is(.s-showcase, .s-showcase *):is(.ex-show h4) { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: var(--pm-tracking-wider); color: var(--pm-color-fg-muted); }
+  :is(.s-showcase, .s-showcase *):is(.ex-tight) { --pm-gap: var(--pm-space-2-5); }
+  :is(.s-showcase, .s-showcase *):is(.ex-panel) { padding-block: var(--pm-space-2); }
+  :is(.s-showcase, .s-showcase *):is(.ex-form) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--pm-space-4); align-items: start; }

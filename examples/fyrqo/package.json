@@ -9,13 +9,13 @@
     "preview": "fyrqo preview"
   },
   "dependencies": {
-    "@fyrqo/adapter-static": "^0.1.1",
+    "@fyrqo/adapter-static": "^0.1.6",
     "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
     "@prismora/theme": "workspace:*",
-    "fyrqo": "^0.1.1"
+    "fyrqo": "^0.1.6"
   },
   "devDependencies": { "@prismora/cli": "workspace:*", "typescript": "^6.0" }
 }

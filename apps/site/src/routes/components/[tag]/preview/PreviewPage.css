@@ -1,0 +1,17 @@
+
+  :is(.s-preview-page, .s-preview-page *):is(.component-preview) {
+    box-sizing: border-box; min-block-size: 100dvh; display: grid; place-items: center;
+    padding: var(--pm-space-6) var(--pm-space-4); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); background-attachment: fixed; color: var(--pm-color-fg);
+  }
+  /* Full screen: a bar along the top, the demo in the space left, the props beside it on a wide screen. */
+  :is(.s-preview-page, .s-preview-page *):is(.alone) { --fs-top: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1) + 2 * var(--pm-space-3)); padding-block-start: var(--fs-top); }
+  :is(.s-preview-page, .s-preview-page *):is(.with-panel) { padding-inline-end: calc(var(--fs-panel) + var(--pm-space-4)); }
+  :is(.s-preview-page, .s-preview-page *):is(.component-preview) { --fs-panel: 17rem; }
+  /* Prismora's toolbar, floating along the top. */
+  :is(.s-preview-page, .s-preview-page *):is(.fs-bar) { position: fixed; inset: var(--pm-space-3) var(--pm-space-3) auto; z-index: var(--pm-z-sticky); }
+  /* Prismora's card, beside the demo under the bar. */
+  :is(.s-preview-page, .s-preview-page *):is(.fs-panel) {
+    position: fixed; inset-block: var(--fs-top) var(--pm-space-3); inset-inline-end: var(--pm-space-3); z-index: var(--pm-z-raised); inline-size: var(--fs-panel); box-sizing: border-box;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--pm-space-3); padding: var(--pm-space-4);
+  }
+  :is(.s-preview-page, .s-preview-page *):is(.fs-controls) { display: grid; gap: var(--pm-space-3); align-content: start; overflow-y: auto; }

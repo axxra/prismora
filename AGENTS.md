@@ -26,7 +26,7 @@ What is planned next is in `ROADMAP.md`; what changed in each release is in `CHA
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
 | `packages/cli` | `@prismora/cli` (bin `prismora`) | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor, update. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
-| `apps/site` | — | SvelteKit (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
+| `apps/site` | — | Fyrqo (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
 | `examples/*` | — | Reference apps, one per framework (react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |
 | `playgrounds/*` | — | Test fixtures: `html` (kitchen sink for a11y/visual tests), `treeshake` |
 | `tests/` | — | Browser tests: frameworks, a11y (axe), visual, site/generator, site-wide crawl, size budgets |

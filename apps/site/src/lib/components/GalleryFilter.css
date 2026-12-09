@@ -1,0 +1,11 @@
+
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.gallery-filter) { justify-content: space-between; align-items: center; gap: var(--pm-space-4); }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.find) { flex: 1 1 16rem; max-inline-size: 26rem; }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.find input) { inline-size: 100%; }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow) { display: grid; gap: var(--pm-space-2); }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow .row) { display: flex; gap: var(--pm-space-2); align-items: center; }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow .find) { flex: 1; max-inline-size: none; }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.chosen) { justify-self: start; }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.cat-list) { display: grid; gap: var(--pm-space-0-5); }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.cat-list) .tick { color: var(--pm-color-accent-text); }
+  :is(.s-gallery-filter, .s-gallery-filter *):is(.n) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular); }

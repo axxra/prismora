@@ -155,7 +155,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. */
 .prose .pm-table :is(th, td) { vertical-align: top; }
 .prose .pm-table td > code:first-child { white-space: nowrap; }
-@media (width < 52rem) { .prose > table { display: block; overflow-x: auto; max-inline-size: 100%; } }
+/* Fyrqo puts a page in <fyrqo-outlet>, and a page that is an island in <fyrqo-island> (both display: contents). */
+@media (width < 52rem) { :is(.prose, .prose > fyrqo-outlet, .prose > fyrqo-outlet > fyrqo-island) > table { display: block; overflow-x: auto; max-inline-size: 100%; } }
 
 /* ---------------- Site chrome follows the display settings ----------------
    Panels use the surface tokens (flat, outline, gradient, glass, neumorphic) and the corner style, like components. */

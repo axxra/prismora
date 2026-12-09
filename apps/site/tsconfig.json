@@ -1,14 +1,23 @@
 {
-  "extends": "$app/tsconfig",
   "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["bun"],
     "strict": true,
-    "checkJs": false
+    "noImplicitAny": true,
+    "exactOptionalPropertyTypes": false,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "jsxImportSource": "fyrqo"
   },
-  "include": [
-    "src",
-    "vite.config.ts"
-  ],
-  "exclude": [
-    "src/service-worker"
-  ]
+  "include": ["src", "scripts", "fyrqo.config.ts", ".fyrqo/types"],
+  "exclude": ["src/**/*.svelte.ts", "src/service-worker"]
 }

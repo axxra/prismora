@@ -3,11 +3,15 @@ import { PATTERNS } from '@prismora/elements/patterns';
 import { ICON_NAMES } from '@prismora/icons/all';
 import { COMPONENTS, pascalName } from '#lib/api.ts';
 import { DOC_NAV } from '#lib/docs.ts';
-import { pageHeadings } from '#lib/headings.js';
+import { pageHeadings } from '#lib/headings.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-export const prerender = true;
-
-const DOC_SOURCES = import.meta.glob('/src/routes/docs/**/+page.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+/** A docs page's source, read when the site is built (from the site's folder, where builds run). */
+const docSource = (href: string) => {
+  const file = join(process.cwd(), 'src/routes', href, '+page.tsx');
+  return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+};
 
 /** Site search index (fetched when the ⌘K palette first opens): components, templates, docs pages and sections, icons. */
 export const GET = () => {
@@ -22,7 +26,7 @@ export const GET = () => {
   for (const p of PATTERNS) items.push({ value: `t:${p.id}`, label: `${p.title}`, group: 'Templates', href: `/examples/${p.id}`, keywords: [p.category, 'template', ...p.description.split(/[^a-zA-Z]+/).filter((w) => w.length > 3)] });
   for (const page of DOC_NAV.flatMap((g) => g.items)) {
     items.push({ value: `d:${page.href}`, label: page.label, group: 'Docs', href: page.href });
-    const src = DOC_SOURCES[`/src/routes${page.href}/+page.svelte`];
+    const src = docSource(page.href);
     for (const h of src ? pageHeadings(src) : []) items.push({ value: `d:${page.href}#${h.id}`, label: `${page.label} › ${h.text}`, group: 'Docs', href: `${page.href}#${h.id}` });
   }
   items.push({ value: 'p:generator', label: 'Theme generator', group: 'Pages', href: '/generator', keywords: ['colour', 'color', 'palette', 'export', 'tailwind', 'figma'] });

@@ -15,14 +15,14 @@ test('every brand copy matches the generated source (run `bun run build:brand`)'
 });
 
 test('hero illustration uses the brand geometry, not a copy', () => {
-  const hero = readFileSync(join(root, 'apps/site/src/lib/hero/HeroScene.svelte'), 'utf8');
+  const hero = readFileSync(join(root, 'apps/site/src/lib/hero/HeroScene.tsx'), 'utf8');
   expect(hero).toContain("from '@prismora/brand'");
   expect(hero).not.toContain(OUTLINE);
   expect(hero).not.toContain(FACETS.left);
 });
 
 test('every example app, playground and the site link the brand favicon', () => {
-  const pages = ['apps/site/src/app.html', 'examples/react-vite/index.html', 'examples/vue-vite/index.html', 'examples/solid-vite/index.html',
+  const pages = ['apps/site/fyrqo.config.ts', 'examples/react-vite/index.html', 'examples/vue-vite/index.html', 'examples/solid-vite/index.html',
     'examples/astro/src/layouts/Layout.astro', 'examples/sveltekit/src/app.html', 'examples/angular/src/index.html', 'examples/html/index.html', 'examples/fyrqo/fyrqo.config.ts',
     'playgrounds/html/index.html', 'playgrounds/html/elements.html'];
   for (const p of pages) expect({ p, ok: /rel="icon"[^>]*favicon\.svg/.test(readFileSync(join(root, p), 'utf8')) }).toEqual({ p, ok: true });

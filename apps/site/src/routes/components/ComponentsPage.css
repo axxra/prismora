@@ -1,0 +1,15 @@
+
+  :is(.s-components-page, .s-components-page *):is(.grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-6) var(--pm-space-5); padding: 0; margin: 0; list-style: none; }
+  /* Prismora's interactive card: the live demo on top (its media), the name and the summary under it. */
+  :is(.s-components-page, .s-components-page *):is(.card) { position: relative; display: grid; gap: var(--pm-space-1); align-content: start; }
+  /* Full screen sits over the preview's corner, above the card's stretched link. */
+  :is(.s-components-page, .s-components-page *):is(.card .pm-card-media) { position: relative; }
+  :is(.s-components-page, .s-components-page *):is(.full) { position: absolute; inset-block-start: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1; }
+  :is(.s-components-page, .s-components-page *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-2); }
+  :is(.s-components-page, .s-components-page *):is(.card code) { justify-self: start; }
+  :is(.s-components-page, .s-components-page *):is(.about) { --pm-lines: 3; }
+  /* The title's link covers the card, so the whole card opens the component. */
+  :is(.s-components-page, .s-components-page *):is(.name) { color: inherit; text-decoration: none; }
+  :is(.s-components-page, .s-components-page *):is(.name)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  :is(.s-components-page, .s-components-page *):is(.name:focus-visible) { outline: none; }
+  :is(.s-components-page, .s-components-page *):is(.card:has(.name:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
