@@ -17,6 +17,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   the first row on a phone. Migration: `.pm-filter-bar` and `.pm-filter-group` moved from the page layout
   (`layout.css`, part of `foundation.css`) to `components/filter-bar.css` (still in `prismora.css` and `core.css`):
   a page that pairs `foundation.css` with the plain class imports `@prismora/css/components/filter-bar.css` too.
+- `<pm-bulk-bar>` and the `.pm-bulk-bar` block: what can be done with the rows picked in a list or table. The bar
+  shows while `count` is above 0, screen readers hear the new count ("3 selected", `label` with `{count}`) without
+  focus moving, the actions go in its slot, and its clear button or Escape fires `pm-clear` and hides it. `sticky`
+  keeps it at the bottom of the list while rows scroll under it.
 
 ### Fixes
 

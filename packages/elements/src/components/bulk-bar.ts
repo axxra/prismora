@@ -1,0 +1,93 @@
+import { css, html, type PropertyDeclarations } from 'lit';
+import { PmElement, defineElement, nextId } from '../base';
+import { elementLocale } from '../locale';
+import buttonCss from '../styles/button';
+import bulkBarCss from '../styles/bulk-bar';
+
+export interface PmBulkBarEvents {
+  'pm-clear': void;
+}
+
+/**
+ * Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.
+ *
+ * It is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and
+ * goes away at 0, and screen readers hear the new count ("3 selected") without moving focus. Put the actions
+ * (buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your
+ * selection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows
+ * scroll under it.
+ * @tag pm-bulk-bar
+ * @slot - The actions: buttons for what to do with the picked rows.
+ * @csspart base - The bar.
+ * @csspart count - The "3 selected" text.
+ * @csspart clear - The clear button.
+ * @fires pm-clear - The selection is to be cleared (the clear button, or Escape in the bar). Cancel it to keep it.
+ * @example <pm-bulk-bar count="3"><pm-button size="sm" variant="soft">Archive</pm-button><pm-button size="sm" variant="soft" tone="danger">Delete</pm-button></pm-bulk-bar>
+ */
+export class PmBulkBar extends PmElement<PmBulkBarEvents> {
+  static override componentName = 'bulk-bar';
+  static override styles = [...PmElement.styles, buttonCss, bulkBarCss, css`
+    :host { display: block; }
+    :host([sticky]) { position: sticky; inset-block-end: var(--pm-space-4); z-index: 2; }
+  `];
+  static override properties: PropertyDeclarations = {
+    count: { type: Number, reflect: true }, label: {}, clearLabel: { attribute: 'clear-label' }, sticky: { type: Boolean, reflect: true },
+    _said: { state: true },
+  };
+  /** How many rows are picked: the bar shows above 0. */
+  declare count: number;
+  /** The count as text; `{count}` is filled in (default "{count} selected"). */
+  declare label?: string;
+  /** Accessible name of the clear button (default "Clear selection"). */
+  declare clearLabel?: string;
+  /** Stay at the bottom of the scrolling list while rows scroll under it. */
+  declare sticky: boolean;
+  declare _said: string;
+  #id = nextId('bulk');
+
+  constructor() { super(); this.count = 0; this.sticky = false; this._said = ''; }
+
+  /** Fire `pm-clear` and, unless it is cancelled, hide the bar (`count` 0). */
+  clear() {
+    if (!this.emit('pm-clear')) return;
+    // Focus was in the bar, which goes away: hand it back to the page rather than lose it.
+    const inside = this.matches(':focus-within');
+    this.count = 0;
+    if (inside) (document.activeElement as HTMLElement | null)?.blur?.();
+  }
+
+  get #text() {
+    const n = Number.isFinite(this.count) ? Math.max(0, Math.floor(this.count)) : 0;
+    let shown = String(n);
+    try { shown = new Intl.NumberFormat(elementLocale(this)).format(n); } catch { /* a locale Intl cannot read: digits */ }
+    return (this.label || '{count} selected').replace(/\{count\}/g, shown);
+  }
+
+  protected override updated() {
+    // The live region is always there and changes after the bar is drawn, so the new count is announced once.
+    const said = this.count > 0 ? this.#text : '';
+    if (said !== this._said) requestAnimationFrame(() => { this._said = said; });
+  }
+
+  override render() {
+    const open = this.count > 0;
+    return html`<div class="pm-bulk-bar" part="base" role="group" aria-labelledby=${`${this.#id}-n`} ?hidden=${!open} ?data-sticky=${this.sticky}
+      @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); this.clear(); } }}>
+      <span class="pm-bulk-count" part="count" id=${`${this.#id}-n`}>${this.#text}</span>
+      <div class="pm-bulk-actions"><slot></slot></div>
+      <button type="button" class="pm-button" part="clear" data-icon data-variant="ghost" data-tone="neutral" data-size="sm"
+        aria-label=${this.clearLabel || 'Clear selection'} title=${this.clearLabel || 'Clear selection'} @click=${() => this.clear()}>
+        <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <span class="pm-visually-hidden" role="status">${this._said}</span>`;
+  }
+}
+
+defineElement('pm-bulk-bar', PmBulkBar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'pm-bulk-bar': PmBulkBar;
+  }
+}
