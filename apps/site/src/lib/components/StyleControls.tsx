@@ -61,16 +61,16 @@ export function StyleControls(props: {
     const text = (c: StyleControl) => (c.unit === '' ? `${shown(c)}×` : `${shown(c)}${UNIT[c.unit]}`);
   return (
     <>{each(sections.value, (s) => (<><fieldset class="style-controls s-style-controls"><legend>{s.title}</legend>
-{each(s.controls, (c) => { const isSet = props.get(c) !== undefined; return (<>
+{each(s.controls, (c) => (<>
 {/* Label, value and reset on one line, the slider under them at full width. The reset shows once the value is
            changed. */}
 <div class="pm-field tune"><div class="tune-head"><label for={`${(props.id ?? 'sc')}-${c.group}-${c.key}`} title={c.about}>{c.label}</label>{' '}
 <output class="pm-muted pm-tabular" for={`${(props.id ?? 'sc')}-${c.group}-${c.key}`}>{text(c)}</output>{' '}
-<button class="pm-button back" type="button" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={!isSet} aria-label={`${c.label}: back to the theme's value`} title="Back to the theme's value" onClick={() => props.set(c, null)} innerHTML={icon(rotateCcw)} /></div>
-<input class="pm-slider" id={`${(props.id ?? 'sc')}-${c.group}-${c.key}`} type="range" min={c.min} max={c.max} step={c.step} value={shown(c)} data-control={c.id} onInput={(e) => props.set(c, +(e.currentTarget as HTMLInputElement).value)} style={`--pm-value: ${((shown(c) - c.min) / (c.max - c.min)) * 100}%`} /></div></>) })}
-{each(s.colors, ({ color: c, access }) => { const value = access.getColor(c); return (<>
+<button class="pm-button back" type="button" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={props.get(c) === undefined} aria-label={`${c.label}: back to the theme's value`} title="Back to the theme's value" onClick={() => props.set(c, null)} innerHTML={icon(rotateCcw)} /></div>
+<input class="pm-slider" id={`${(props.id ?? 'sc')}-${c.group}-${c.key}`} type="range" min={c.min} max={c.max} step={c.step} value={shown(c)} data-control={c.id} onInput={(e) => props.set(c, +(e.currentTarget as HTMLInputElement).value)} style={`--pm-value: ${((shown(c) - c.min) / (c.max - c.min)) * 100}%`} /></div></>))}
+{each(s.colors, ({ color: c, access }) => (<>
 <div class="pm-field"><div class="row color-row">{/* Prismora's colour picker; empty until chosen (the theme's own colour applies). */}
-<pm-color-picker class="color-field" id={`${(props.id ?? 'sc')}-${c.group}-${c.key}`} label={c.label} title={c.about} placeholder={`From the theme: ${c.default}`} value={value ?? ''} data-control={c.id} onPm-input={(e: CustomEvent<{ value: string }>) => e.detail.value && access.setColor(c, e.detail.value)} onPm-change={(e: CustomEvent<{ value: string }>) => access.setColor(c, e.detail.value || null)}></pm-color-picker>{' '}
-<button class="pm-button back" type="button" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={value === undefined} aria-label={`${c.label}: back to the theme's value`} title="Back to the theme's value" onClick={() => access.setColor(c, null)} innerHTML={icon(rotateCcw)} /></div></div></>) })}</fieldset></>))}</>
+<pm-color-picker class="color-field" id={`${(props.id ?? 'sc')}-${c.group}-${c.key}`} label={c.label} title={c.about} placeholder={`From the theme: ${c.default}`} value={access.getColor(c) ?? ''} data-control={c.id} onPm-input={(e: CustomEvent<{ value: string }>) => e.detail.value && access.setColor(c, e.detail.value)} onPm-change={(e: CustomEvent<{ value: string }>) => access.setColor(c, e.detail.value || null)}></pm-color-picker>{' '}
+<button class="pm-button back" type="button" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={access.getColor(c) === undefined} aria-label={`${c.label}: back to the theme's value`} title="Back to the theme's value" onClick={() => access.setColor(c, null)} innerHTML={icon(rotateCcw)} /></div></div></>))}</fieldset></>))}</>
   )
 }

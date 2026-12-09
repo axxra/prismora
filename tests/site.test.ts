@@ -697,7 +697,7 @@ describe('site', () => {
             shape: [...bar.children].map((c) => `${c.localName}.${c.className.replace(/ s-\S+| svelte-\S+/g, '')}`),
             field: getComputedStyle(bar.querySelector('input')!).height, chip: chips[0]!.className.replace(/ s-\S+| svelte-\S+/g, '') + '/' + chips[0]!.dataset.size,
             all: number(chips[0]!), parts: chips.slice(1).map(number).reduce((a, b) => a + b, 0),
-            pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild!.textContent!.trim()),
+            pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => [...c.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!.textContent!.trim()),
             cards: cards.reduce((n, g) => n + g.children.length, 0),
             groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
             heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .pm-lead')!.textContent!.match(/\d+/)![0]),
@@ -718,7 +718,7 @@ describe('site', () => {
         expect([found.parts, found.cards]).toEqual([found.all, found.all]);
         // A category narrows it; one that has nothing for the search cannot be chosen.
         const chip = page.locator('search.gallery-filter .cats button:not([disabled])').nth(1);
-        const name = (await chip.evaluate((c) => c.firstChild!.textContent!)).trim();
+        const name = (await chip.evaluate((c) => [...c.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!.textContent!)).trim();
         await chip.click();
         const one = await state();
         expect(one.pressed).toEqual([name]);
