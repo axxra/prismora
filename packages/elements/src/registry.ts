@@ -9,6 +9,7 @@ import { PmMarquee } from './components/marquee';
 import { PmScrollArea } from './components/scroll-area';
 import { PmFilterBar } from './components/filter-bar';
 import { PmBulkBar } from './components/bulk-bar';
+import { PmWizard, PmWizardStep } from './components/wizard';
 import { PmCompare } from './components/compare';
 import { PmTypewriter } from './components/typewriter';
 import { PmAiResponse } from './components/ai-response';
@@ -125,6 +126,8 @@ export const TAGS = {
   'pm-scroll-area': PmScrollArea,
   'pm-filter-bar': PmFilterBar,
   'pm-bulk-bar': PmBulkBar,
+  'pm-wizard': PmWizard,
+  'pm-wizard-step': PmWizardStep,
   'pm-compare': PmCompare,
   'pm-typewriter': PmTypewriter,
   'pm-ai-response': PmAiResponse,

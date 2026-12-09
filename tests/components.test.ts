@@ -2888,6 +2888,57 @@ describe('components', () => {
     expect(await prop('bb', 'count')).toBe(0);
   });
 
+  test('wizard: Next checks the step, Enter moves on, focus goes to the title, Finish checks all and submits', async () => {
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('#wz pm-wizard-step')].map((s) => !(s as HTMLElement).hidden));
+    const inShadow = (sel: string) => page.locator(`#wz ${sel}`);
+    expect(await shown()).toEqual([true, false, false]);
+    expect(await inShadow('.pm-wizard-back').count()).toBe(0);
+    expect(await inShadow('.pm-wizard-next').textContent()).toBe('Next');
+    expect(await inShadow('.pm-wizard-count').textContent()).toBe('Step 1 of 3');
+    await listen('wz', 'pm-invalid');
+    await inShadow('.pm-wizard-next').click();
+    expect(await got('pm-invalid')).toEqual({ index: 0 });
+    expect(await shown()).toEqual([true, false, false]);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('wz-name');
+    expect(await page.evaluate(() => document.getElementById('wz')!.shadowRoot!.querySelector('pm-step')!.getAttribute('status'))).toBe('error');
+    // Fixed fields clear the mark.
+    await page.locator('#wz-name input').fill('Ada');
+    await page.locator('#wz-code').fill('12');
+    await page.waitForFunction(() => !document.getElementById('wz')!.shadowRoot!.querySelector('pm-step')!.hasAttribute('status'));
+    await listen('wz', 'pm-change');
+    await page.locator('#wz-code').press('Enter');
+    expect(await got('pm-change')).toEqual({ index: 1, previous: 0 });
+    expect(await shown()).toEqual([false, true, false]);
+    expect(await page.evaluate(() => document.getElementById('wz')!.shadowRoot!.activeElement?.className)).toBe('pm-wizard-title');
+    expect(await inShadow('.pm-wizard-title').textContent()).toBe('Profile');
+    expect(await inShadow('.pm-wizard-count').textContent()).toBe('Step 2 of 3');
+    await inShadow('.pm-wizard-back').click();
+    expect(await shown()).toEqual([true, false, false]);
+    await inShadow('.pm-wizard-next').click();
+    await inShadow('.pm-wizard-next').click();
+    expect(await shown()).toEqual([false, false, true]);
+    expect(await inShadow('.pm-wizard-next').textContent()).toBe('Finish');
+    // The indicator goes back to a completed step.
+    await page.locator('#wz pm-step').nth(1).locator('.pm-step-hit').click();
+    expect(await shown()).toEqual([false, true, false]);
+    await inShadow('.pm-wizard-next').click();
+    await page.evaluate(() => {
+      const w = window as unknown as { wzSubmits: number };
+      w.wzSubmits = 0;
+      document.getElementById('wz-form')!.addEventListener('submit', (e) => { e.preventDefault(); w.wzSubmits += 1; });
+    });
+    await listen('wz', 'pm-finish');
+    await inShadow('.pm-wizard-next').click();
+    expect(await got('pm-finish')).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
+    // Finish with an earlier step made invalid goes back to it.
+    await page.locator('#wz-code').evaluate((el) => { (el as HTMLInputElement).value = 'x'; });
+    await inShadow('.pm-wizard-next').click();
+    expect(await shown()).toEqual([true, false, false]);
+    await page.waitForFunction(() => document.activeElement?.id === 'wz-code');
+    expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });

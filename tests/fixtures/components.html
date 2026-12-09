@@ -192,6 +192,11 @@
     <pm-filter-bar id="fb" label="Search people" debounce="50"><select aria-label="Role"><option>Any</option><option>Admin</option></select></pm-filter-bar>
     <pm-filter-bar id="fb-end" label="Search files" active="2"><button slot="end">Grid</button></pm-filter-bar>
     <pm-bulk-bar id="bb" label="{count} picked"><button id="bb-act">Archive</button></pm-bulk-bar>
+    <form id="wz-form"><pm-wizard id="wz" label="Sign up">
+      <pm-wizard-step label="Account"><pm-input id="wz-name" name="wzname" label="Name" required></pm-input><input id="wz-code" name="wzcode" aria-label="Code" required pattern="[0-9]+"></pm-wizard-step>
+      <pm-wizard-step label="Profile"><pm-input id="wz-email" name="wzemail" label="Email" type="email"></pm-input></pm-wizard-step>
+      <pm-wizard-step label="Done"><p>Ready</p></pm-wizard-step>
+    </pm-wizard></form>
   </section>
   </main>
   <script type="module">
