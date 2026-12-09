@@ -4,7 +4,7 @@ import { each, state, onMount } from '#lib/reactive.ts'
 import { EDGES, FACETS, OUTLINE, SPARK } from '@prismora/brand'
 import { SITE_THEME } from '#lib/themes.ts'
 
-export function HeroScene(props: Record<string, any>) {
+export function HeroScene() {
   'use island';
   /**
      * Illustrated hero: white light enters the crystal and leaves as a spectrum that "becomes" UI.

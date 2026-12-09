@@ -1,5 +1,5 @@
 import { computed } from 'fyrqo'
-import { deep, each, lens, state, watch, tick } from '#lib/reactive.ts'
+import { deep, each, state, watch, tick, bindTo } from '#lib/reactive.ts'
 import { shownPath } from '#lib/chrome.ts'
 import { SideMenu } from '#lib/components/SideMenu.tsx'
 import { icon } from '@prismora/icons'
@@ -41,7 +41,7 @@ export function ComponentNav(props: { current: string }) {
 <div class="pm-nav-children" data-guide role="list" hidden={!shown}>{each(links, (l) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={l.href} aria-current={l.current ? 'page' : undefined}><span class="pm-nav-label">{l.label}</span></a></div></>))}</div></div></>) }
   return (
     <>
-<SideMenu id="doc-menu" label="Components" heading="Components" button="Components" navEl={lens(() => navEl.value, (v) => (navEl.value = v as never))} head={() => (<><a class="pm-nav-link" href="/components"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{TOP_LEVEL.length}</span></span></a>{' '}
+<SideMenu id="doc-menu" label="Components" heading="Components" button="Components" navEl={bindTo(navEl)} head={() => (<><a class="pm-nav-link" href="/components"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{TOP_LEVEL.length}</span></span></a>{' '}
 <label class="pm-visually-hidden" for="comp-filter">Filter components</label>{' '}
 <input class="pm-input site-doc-search" id="comp-filter" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" value={filter.value} onInput={(e: Event) => (filter.value = (e.currentTarget as HTMLInputElement).value)} /></>)} foot={() => (<><a class="pm-button" href="/examples" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>{' '}
 <a class="pm-button" href="/generator" data-variant="soft" data-size="sm">Theme generator{' '}<Raw html={icon(arrowRight)} /></a></>)}>

@@ -1,6 +1,6 @@
 import './IdPage.css'
 import { computed } from 'fyrqo'
-import { each, lens, state } from '#lib/reactive.ts'
+import { each, state, bindTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { Pager } from '#lib/components/Pager.tsx'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
@@ -70,7 +70,7 @@ export default function IdPage(props: { data: PageData }) {
 <h1>{p.value.title}</h1>
 <p class="pm-lead">{p.value.description}</p></header>
 <section class="pm-stack" aria-labelledby="preview-title" style="--pm-gap: max(var(--pm-space-3), var(--pm-sf-reach))"><h2 class="pm-visually-hidden" id="preview-title">Live preview</h2>
-<PreviewToolbar device={lens(() => device.value, (v) => (device.value = v as never))} options={lens(() => options.value, (v) => (options.value = v as never))} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!chrome.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
+<PreviewToolbar device={bindTo(device)} options={bindTo(options)} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!chrome.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
 <Segmented name="state" label="State" value={options.value.state ?? 'ready'} onchange={(value: string) => (options.value.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.value.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} /></>) : null}</>)} />
 <div class="stage" data-peek-target data-device={device.value}>{(device.value === 'desktop') ? (<><div class="browser"><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></div></>) : (<><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></DeviceFrame></>)}</div>
 <p class="pm-text-xs pm-muted hint">{(device.value === 'desktop') ? (<>
@@ -85,7 +85,7 @@ Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu d
 <section class="pm-stack" aria-labelledby="code-title"><h2 id="code-title">Code</h2>
 <p class="pm-muted">Copy it into a page of your app. Load the CSS and register the components once (see{' '}<a href="/docs/frameworks">framework setup</a>); links point at routes like{' '}<code>/orders</code>{' '}that you replace with your own.</p>
 {(files.value.length > 1) ? (<><p class="pm-muted">This template works: the page renders from{' '}<code>data.ts</code>{' '}(sample rows, replace them with your API) and{' '}<code>behavior.ts</code>{' '}makes its controls work. The behaviour file is the same in every framework.</p></>) : null}
-<Segmented value={lens(() => fw.value, (v) => (fw.value = v as never))} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
+<Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
 {(files.value.length > 1) ? (<><Segmented value={shown.value} onchange={(v: string) => (file.value = v as typeof file.value)} options={files.value.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" /></>) : null}
 <Code code={code.value} label={`${p.value.title} template, ${shown.value === 'page' ? FW_LABEL[fw.value] : files.value.find((f) => f.id === shown.value)?.name}`} />
 <div class="pm-grid tips"><div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-text-sm">With the CLI</h3>

@@ -1,6 +1,6 @@
 import './PreviewPage.css'
 import { computed } from 'fyrqo'
-import { attach, lens, state, watch, onMount } from '#lib/reactive.ts'
+import { attach, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { loadElements } from '#lib/elements.ts'
 import { setAttrs, demoAttrs, pascalName } from '#lib/api.ts'
 import { type IncomingOptions, type PropValues, applyPreviewOptions, cleanProps, optionsFromQuery, playgroundControls, propsFromQuery, propsToQuery } from '#lib/preview.ts'
@@ -107,7 +107,7 @@ export default function PreviewPage(props: { data: PageData }) {
       return () => removeEventListener('message', onMessage);
     });
     function setMode(m: 'light' | 'dark') { mode.value = m; options = { ...(options ?? {}), mode: m } as IncomingOptions; applyPreviewOptions(options); }
-  const propsForm = () => (<><form class="fs-controls s-preview-page" onSubmit={(e) => e.preventDefault()}>{(controls.value.length) ? (<><PropControls controls={controls.value} entry={props.data.entry} values={lens(() => shown.value, (v) => (shown.value = v as never))} idPrefix="fs" /></>) : (<><p class="pm-text-sm pm-muted">This component has no props to try here.</p></>)}</form></>)
+  const propsForm = () => (<><form class="fs-controls s-preview-page" onSubmit={(e) => e.preventDefault()}>{(controls.value.length) ? (<><PropControls controls={controls.value} entry={props.data.entry} values={bindTo(shown)} idPrefix="fs" /></>) : (<><p class="pm-text-sm pm-muted">This component has no props to try here.</p></>)}</form></>)
   const resetProps = () => (<><ResetProps changed={changed.value > 0} onReset={() => (shown.value = { ...start.value })} /></>)
   return (
     <>

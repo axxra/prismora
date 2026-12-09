@@ -7,9 +7,11 @@ import type { IconData } from '@prismora/icons';
 import * as brands from '@prismora/icons/brands';
 import * as copies from '#lib/site-icons.ts';
 
-const real = { ...(stroke as unknown as Record<string, IconData>), ...(brands as Record<string, IconData>) };
+const real: Record<string, unknown> = { ...stroke, ...brands };
+const isIcon = (v: unknown): v is IconData => typeof v === 'object' && v !== null && 'name' in v && 'body' in v;
 for (const [key, copy] of Object.entries(copies)) {
-  if (real[key]?.name !== copy.name || real[key]?.body !== copy.body) {
+  const icon = real[key];
+  if (!isIcon(icon) || icon.name !== copy.name || icon.body !== copy.body) {
     throw new Error(`apps/site/src/lib/site-icons.ts: "${key}" is not the icon in @prismora/icons any more. Copy it again from packages/icons/src.`);
   }
 }

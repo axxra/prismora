@@ -1,6 +1,6 @@
 import './PreviewDialog.css'
 import { computed, onMount } from 'fyrqo'
-import { attach, state } from '#lib/reactive.ts'
+import { attach, state, refTo } from '#lib/reactive.ts'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
 import { useSiteLook } from '#lib/site-mode.ts'
 import { icon } from '@prismora/icons'
@@ -73,7 +73,7 @@ export function PreviewDialog(props: { id?: string; options?: PreviewOptions }) 
     });
   return (
     <>{' '}
-<pm-dialog class="preview-dialog s-preview-dialog" id={(props.id ?? 'preview-dialog')} size="full" heading={target.value?.title ?? 'Preview'} onPm-close={() => (target.value = undefined)} ref={(node$: Element) => { dialog.value = node$ as never }}>{(target.value) ? (<><div class="frame" ref={attach(escapeFromFrame)}><PreviewFrame src={target.value.src} title={`${target.value.title} preview`} options={shown.value} /></div></>) : null}
+<pm-dialog class="preview-dialog s-preview-dialog" id={(props.id ?? 'preview-dialog')} size="full" heading={target.value?.title ?? 'Preview'} onPm-close={() => (target.value = undefined)} ref={refTo(dialog)}>{(target.value) ? (<><div class="frame" ref={attach(escapeFromFrame)}><PreviewFrame src={target.value.src} title={`${target.value.title} preview`} options={shown.value} /></div></>) : null}
 <div class="pm-cluster pm-justify-end" slot="footer">{(target.value) ? (<><a class="pm-button" data-variant="soft" data-tone="neutral" href={target.value.src} target="_blank" rel="noopener"><Raw html={icon(externalLink)} />Open in a new tab</a></>) : null}</div></pm-dialog></>
   )
 }

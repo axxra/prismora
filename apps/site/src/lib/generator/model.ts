@@ -54,6 +54,27 @@ export const toHexSafe = (c: string | Oklch | undefined, fallback = '#000000') =
 
 export interface Locks { seed: boolean; secondary: boolean; style: boolean; type: boolean }
 
+/** A theme kept under a name (Save). */
+export interface SavedTheme { name: string; config: ThemeConfig }
+/** A theme a change replaced, and when (History). */
+export interface PastTheme { at: number; config: ThemeConfig }
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A theme config as the generator stores it: an object of options (each is optional). */
+export const isThemeConfig = (v: unknown): v is ThemeConfig => isRecord(v);
+export const isSavedTheme = (v: unknown): v is SavedTheme => isRecord(v) && typeof v.name === 'string' && isThemeConfig(v.config);
+export const isPastTheme = (v: unknown): v is PastTheme => isRecord(v) && typeof v.at === 'number' && isThemeConfig(v.config);
+
+/** What localStorage holds under `key`, parsed: undefined when there is nothing, it is not JSON or storage is blocked. */
+export function storedJson(key: string): unknown {
+  try {
+    const text = localStorage.getItem(key);
+    return text === null ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
 /** Random but tasteful theme; locked groups keep their current values. */

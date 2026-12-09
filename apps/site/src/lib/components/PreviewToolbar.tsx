@@ -1,6 +1,6 @@
 import './PreviewToolbar.css'
 import { computed, untrack } from 'fyrqo'
-import { bindable, lens, watch, each } from '#lib/reactive.ts'
+import { bindable, lens, watch, each, bindTo } from '#lib/reactive.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { Segmented } from './Segmented.tsx'
 import { PanelSheet, openSheet } from './PanelSheet.tsx'
@@ -78,20 +78,20 @@ export function PreviewToolbar(props: {
     }
   const appearance = (withLayout = false) => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`tp-${c.key}`}>{c.label}</label>
-<select class="pm-select" id={`tp-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => ((options.value as unknown as Record<string, string>)[c.key] = (e.currentTarget as HTMLInputElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
+<select class="pm-select" id={`tp-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={reset} disabled={!changed.value}>Reset</button></div></>)
   const layout = () => (<>{/* Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. */}
-<div class="layout-mode s-preview-toolbar" data-device={device.value} data-narrow={(props.layoutOnNarrow ?? true) ? '' : undefined}><Segmented name="mobile" label="Layout" full value={lens(() => options.value.mobile, (v) => (options.value.mobile = v as never))} options={[
+<div class="layout-mode s-preview-toolbar" data-device={device.value} data-narrow={(props.layoutOnNarrow ?? true) ? '' : undefined}><Segmented name="mobile" label="Layout" full value={lens(() => options.value.mobile, (v) => (options.value.mobile = v))} options={[
       { value: 'native', label: 'Native app', title: 'Tab bar or rail, back button, bottom sheets, pinned actions and swipe gestures' },
       { value: 'web', label: 'Responsive web', title: 'Menu drawer or icon sidebar, breadcrumbs and centred dialogs' },
     ]} /></div></>)
-  const mode = (icons = false) => (<><Segmented name="mode" label="Colour mode" full={!icons} value={lens(() => options.value.mode, (v) => (options.value.mode = v as never))} onchange={() => (picked.value = true)} options={[
+  const mode = (icons = false) => (<><Segmented name="mode" label="Colour mode" full={!icons} value={lens(() => options.value.mode, (v) => (options.value.mode = v))} onchange={() => (picked.value = true)} options={[
     { value: 'light', label: 'Light', icon: icons ? icon(sun) : undefined }, { value: 'dark', label: 'Dark', icon: icons ? icon(moon) : undefined }]} /></>)
   return (
     <>
 
 
-{(chrome.sidebar) ? (<><div class="toolbar-box s-preview-toolbar"><div class="pm-toolbar toolbar" data-plain role="toolbar" aria-label="Preview"><div class="devices"><Segmented name="device" label="Device" value={lens(() => device.value, (v) => (device.value = v as never))} options={DEVICES.map((d) => ({ value: d.value, label: d.label, icon: icon(DEVICE_ICONS[d.value]) }))} /></div>
+{(chrome.sidebar) ? (<><div class="toolbar-box s-preview-toolbar"><div class="pm-toolbar toolbar" data-plain role="toolbar" aria-label="Preview"><div class="devices"><Segmented name="device" label="Device" value={bindTo(device)} options={DEVICES.map((d) => ({ value: d.value, label: d.label, icon: icon(DEVICE_ICONS[d.value]) }))} /></div>
 {props.extras?.()}{' '}
 <span class="pm-toolbar-spacer"></span>{' '}
 {mode(true)}{' '}

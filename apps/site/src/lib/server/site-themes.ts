@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { DEFAULT_THEME, buildThemeCss, surfaceDeclarations } from '@prismora/theme';
 import stockText from '@prismora/css/theme.css' with { type: 'text' };
 
-// Imported as text (Bun), typed by the CSS module declaration.
-const stock = stockText as unknown as string;
+// Imported as text (Bun).
+const stock: string = stockText;
 import { SITE_SURFACE, SITE_THEME } from '#lib/themes.ts';
 
 const squeeze = (text: string) => text.replace(/\s+/g, '');

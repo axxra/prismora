@@ -1,6 +1,6 @@
 import './TagPage.css'
 import { computed } from 'fyrqo'
-import { attach, each, lens, state, watch } from '#lib/reactive.ts'
+import { attach, each, state, watch, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
 import { ApiTables } from '#lib/components/ApiTables.tsx'
@@ -123,18 +123,18 @@ export default function TagPage(props: { data: PageData }) {
 {(api.value.formAssociated) ? (<><span class="pm-badge" data-tone="info" data-size="md">Form-associated</span></>) : null}</div>
 <h1>{pascalName(api.value.tag)}{' '}<code class="pm-text-lg pm-muted">&lt;{api.value.tag}&gt;</code></h1>
 <p class="pm-lead" innerHTML={inlineMd(doc.value.summary)} />
-<PreviewToolbar device={lens(() => device.value, (v) => (device.value = v as never))} options={lens(() => options.value, (v) => (options.value = v as never))} picked={lens(() => modePicked.value, (v) => (modePicked.value = v as never))} defaults={DEFAULTS} fullScreen={fullScreen.value} title={pascalName(api.value.tag)} layoutOnNarrow={false} actions={() => (<>{(controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={chrome.sidebar ? 'pg-props' : undefined} onClick={chrome.sidebar ? undefined : () => openSheet('pg-props')} aria-haspopup={chrome.sidebar ? undefined : 'dialog'} id="pg-props-btn" aria-label={changedCount.value ? `Props, ${changedCount.value} changed` : 'Props'}><Raw html={icon(sliders)} /><span class="btn-label">Props</span>{(changedCount.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changedCount.value}</span></>) : null}</button></>) : null}</>)} />
+<PreviewToolbar device={bindTo(device)} options={bindTo(options)} picked={bindTo(modePicked)} defaults={DEFAULTS} fullScreen={fullScreen.value} title={pascalName(api.value.tag)} layoutOnNarrow={false} actions={() => (<>{(controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={chrome.sidebar ? 'pg-props' : undefined} onClick={chrome.sidebar ? undefined : () => openSheet('pg-props')} aria-haspopup={chrome.sidebar ? undefined : 'dialog'} id="pg-props-btn" aria-label={changedCount.value ? `Props, ${changedCount.value} changed` : 'Props'}><Raw html={icon(sliders)} /><span class="btn-label">Props</span>{(changedCount.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changedCount.value}</span></>) : null}</button></>) : null}</>)} />
 <section class="playground" aria-label="Live playground">{(device.value === 'desktop') ? (<><div class="site-demo-box stage" data-peek-target data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{/* Drawn once per component; a changed prop is set on the drawn elements (setAttrs), never a new demo. */}
 <div class="pm-cluster site-demo-content" ref={attach((el) => setAttrs(el, api.value.tag, changedValues.value))} innerHTML={entry.value.demo} /></div></>) : (<><div class="device-stage" data-peek-target><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/components/${slug.value}/preview`} title={`${pascalName(api.value.tag)} on a ${device.value}`} options={options.value} values={changedValues.value} /></DeviceFrame></div></>)}
 
 {/* The preview keeps the whole width (a data table, a scheduler need it). Props open from the toolbar: a
            dropdown under the button on a wide screen, a sheet that leaves the preview in sight on a phone. */}
 {(controls.value.length && chrome.sidebar) ? (<><pm-popover class="props-pop" id="pg-props" aria-label="Props"><header><div class="pm-cluster"><strong>Props</strong><span class="pm-spacer"></span>{resetProps()}</div></header>
-<form class="controls pm-popover-body" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={lens(() => values.value, (v) => (values.value = v as never))} /></form></pm-popover></>) : (controls.value.length) ? (<><PanelSheet id="pg-props" title="Props" sheet peek actions={resetProps}><form class="controls" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={lens(() => values.value, (v) => (values.value = v as never))} /></form></PanelSheet></>) : null}</section>
+<form class="controls pm-popover-body" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={bindTo(values)} /></form></pm-popover></>) : (controls.value.length) ? (<><PanelSheet id="pg-props" title="Props" sheet peek actions={resetProps}><form class="controls" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={bindTo(values)} /></form></PanelSheet></>) : null}</section>
 {(device.value !== 'desktop') ? (<><p class="pm-text-xs pm-muted device-hint">
 The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it does there. Native app: bottom sheets, larger touch targets and swipe to close. Responsive web: the desktop patterns at that width.
 </p></>) : null}
-<Segmented value={lens(() => fw.value, (v) => (fw.value = v as never))} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
+<Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
 <Code code={code.value} label={`${FW_LABEL[fw.value]} code`} />
 {each(examples.value, (set) => (<><h2 id={set.id}>{set.title}</h2>
 <p class="pm-muted" innerHTML={inlineMd(set.note)} />

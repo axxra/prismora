@@ -1,6 +1,6 @@
 import './PreviewFrame.css'
 import { computed } from 'fyrqo'
-import { bindable, state, watch } from '#lib/reactive.ts'
+import { bindable, state, watch, refTo } from '#lib/reactive.ts'
 import type { PreviewOptions, PropValues } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
 import { previewMessage, sendOptions, sendProps } from '#lib/preview-protocol.ts'
@@ -57,6 +57,6 @@ export function PreviewFrame(props: {
     });
   return (
     <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined} aria-busy={loaded.value ? undefined : 'true'}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" role="status" aria-label="Loading preview"></div></>) : null}
-<iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={(node$: Element) => { frame.value = node$ as never }}></iframe></div></>
+<iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={refTo(frame)}></iframe></div></>
   )
 }

@@ -1,11 +1,11 @@
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
-import { attach, each, state, watch, onMount } from '#lib/reactive.ts'
+import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
 import { scrollable } from '#lib/scrollable.ts'
 import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
 
-export default function AiResponsesPage(props: Record<string, any>) {
+export default function AiResponsesPage() {
   'use island';
   /** A block of components, as a model writes it. */
     const ui = (component: unknown) => `\`\`\`ui\n${JSON.stringify(component, null, 1).replace(/\n\s*/g, ' ').replace(/([[{]) | ([\]}])/g, '$1$2')}\n\`\`\``;
@@ -238,7 +238,7 @@ Let the model in your product answer with interface instead of a wall of text: n
 <section aria-label="What the reader sees"><h2 class="ai-label" id="what-the-reader-sees">What the reader sees</h2>
 {/* A card holding the conversation: the question is Prismora's chat message (sent), the answer pm-ai-response. */}
 <div class="pm-card ai-answer"><div class="pm-message ai-question" data-from="me"><p class="pm-message-bubble">{question.value}</p></div>
-<pm-ai-response heading-level="3" ref={(node$: Element) => { answer.value = node$ as never }}></pm-ai-response></div></section></div>
+<pm-ai-response heading-level="3" ref={refTo(answer)}></pm-ai-response></div></section></div>
 <p class="ai-event" aria-live="polite">{(last.value) ? (<><code>pm-action</code>{' '}{last.value}</>) : (<>Use a button, a suggestion or the form in an answer: the event it fires shows here.</>)}</p></div>
 <h2 class="s-ai-responses-page" id="how">How it works</h2>
 <ol class="s-ai-responses-page"><li><strong>The model learns the components.</strong>{' '}<code>uiPrompt()</code>{' '}returns instructions for your system prompt: how to add components to an answer, and the list of components with their props (about{' '}{tokens.toLocaleString('en')}{' '}tokens).</li>

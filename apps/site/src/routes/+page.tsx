@@ -1,5 +1,5 @@
 import './RootPage.css'
-import { each, lens, state } from '#lib/reactive.ts'
+import { each, state, bindTo } from '#lib/reactive.ts'
 import { LiveTemplate } from '#lib/components/LiveTemplate.tsx'
 import { Code } from '#lib/components/Code.tsx'
 import { HeroScene } from '#lib/hero/HeroScene.tsx'
@@ -139,7 +139,7 @@ import { check } from '@prismora/icons';`} />
 <h2>Install once, use everywhere</h2></div>
 <div class="pm-cluster">{each(frameworks, (f) => (<><span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span></>))}</div>
 <p class="pm-muted pm-measure"><code>prismora init</code>{' '}sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
-<div class="fw-demo"><div class="pm-stack fw-copy"><Segmented value={lens(() => fw.value, (v) => (fw.value = v as never))} options={props.data.frameworks.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
+<div class="fw-demo"><div class="pm-stack fw-copy"><Segmented value={bindTo(fw)} options={props.data.frameworks.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
 <Code code={props.data.code[fw.value]} label={`${FW_LABEL[fw.value]} example`} /></div>
 <div class="site-demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>

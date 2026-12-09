@@ -1,6 +1,7 @@
 /**
- * Rules for the site's own code that no type check catches: how its stylesheets are scoped, and that every selector in
- * them is one a browser keeps. Each failure says which file to edit.
+ * Rules for the site's own code that no type check catches: how its stylesheets are scoped, that every selector in
+ * them is one a browser keeps, and that its TypeScript does not switch the type check off. Each failure says which
+ * file to edit.
  */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -37,5 +38,17 @@ describe('site stylesheets', () => {
     const other = classes.filter((c) => !/^(site|pm|s)-/.test(c));
     // A global `.wide-only` hid the generator's own `.wide-only` buttons between 40 and 60rem.
     expect(other, `${relative(process.cwd(), join(SRC, 'site.css'))}: prefix global classes with site-`).toEqual([]);
+  });
+});
+
+describe('site code', () => {
+  test('no type is switched off: no any, no as never, no as unknown as', () => {
+    // A typed helper says what a value is (refTo, bindTo, a type guard for what comes from storage or a message);
+    // these casts only silence the check, and the next change behind them goes unchecked too.
+    // `: any` as a type (before `,` `;` `)` `=` `|` `&` `[` `>` or the line's end), not in prose ("CSS: any subtree").
+    const loose = /\bas never\b|\bas unknown as\b|:\s*any(?=\s*(?:[,;)=|&[\]>]|$))|<any>|Record<string, any>/g;
+    const files = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].filter((f) => !f.startsWith('lib/generated/')).sort();
+    const found = files.flatMap((rel) => read(rel).split('\n').flatMap((line, i) => [...line.matchAll(loose)].map((m) => `${rel}:${i + 1}: ${m[0]}`)));
+    expect(found, 'Give these a real type (see src/lib/reactive.ts for refTo and bindTo)').toEqual([]);
   });
 });

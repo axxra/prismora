@@ -1,6 +1,6 @@
 import './ComponentsPage.css'
 import { computed } from 'fyrqo'
-import { lens, state, each } from '#lib/reactive.ts'
+import { state, each, bindTo } from '#lib/reactive.ts'
 import { PrismField } from '#lib/hero/PrismField.tsx'
 import { inlineMd } from '#lib/md.ts'
 import { GalleryEmpty } from '#lib/components/GalleryEmpty.tsx'
@@ -75,7 +75,7 @@ export default function ComponentsPage(props: { data: PageData }) {
 <div class="pm-container pm-stack s-components-page" style="--pm-gap: var(--pm-space-8); padding-block: var(--pm-space-10)"><div class="pm-stack" style="--pm-gap: var(--pm-space-2)"><span class="pm-eyebrow">Components</span>
 <h1>{props.data.components.length}{' '}components, one API</h1>
 <p class="pm-muted pm-measure">Every component supports every surface, tone, radius, density and motion level. Each page has a live playground and code for HTML, React, Vue, Svelte and Solid, all generated from{' '}<code>components.json</code>.</p></div>
-<GalleryFilter query={lens(() => query.value, (v) => (query.value = v as never))} category={lens(() => category.value, (v) => (category.value = v as never))} categories={props.data.categories} count={count} shown={total.value} noun={['component', 'components']} placeholder="Search: button, date, table, upload…" />
+<GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={total.value} noun={['component', 'components']} placeholder="Search: button, date, table, upload…" />
 {(foundations.value.length) ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
 <ul class="pm-grid grid" role="list">{each(foundations.value, (f) => (<>{card(f.name, f.title, f.code, f.about, props.data.foundations[f.name] ?? '', FOUNDATION_STAGE, false)}</>))}</ul></section></>) : null}
 {each(shown.value, (g) => (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>

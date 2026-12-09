@@ -2,11 +2,11 @@ import { computed } from 'fyrqo'
 import { afterNavigate } from '#lib/app-state.ts'
 import { PATTERN_ROUTES } from '@prismora/elements/patterns'
 import { type IncomingOptions, applyPreviewOptions, optionsFromQuery } from '#lib/preview.ts'
-import { onMount, state, tick } from '#lib/reactive.ts'
+import { onMount, state, tick, refTo } from '#lib/reactive.ts'
 import { previewMessage, sendReady } from '#lib/preview-protocol.ts'
 
 import { error, type RequestContext } from 'fyrqo/server'
-import { PATTERNS, patternById } from '@prismora/elements/patterns'
+import { PATTERNS, type Pattern, patternById } from '@prismora/elements/patterns'
 
 export const entries = () => PATTERNS.map((p) => ({ id: p.id }))
 
@@ -19,6 +19,18 @@ export const loader = ({ params }: RequestContext) => {
 }
 
 type PageData = ReturnType<typeof loader>
+
+/**
+ * A template's behaviour, started on its own sample data. definePattern() pairs the two, so they always match; `Pattern`
+ * cannot say so (its behaviour takes `never`), but a method signature takes the pair as it is, its parameters being
+ * compared both ways.
+ */
+interface Behaviour { setup(root: HTMLElement, data: Pattern['data']): () => void }
+function startBehaviour(pattern: Pattern, root: HTMLElement): (() => void) | undefined {
+  if (!pattern.behavior) return undefined
+  const behaviour: Behaviour = { setup: pattern.behavior }
+  return behaviour.setup(root, pattern.data)
+}
 
 export default function PreviewPage(props: { data: PageData }) {
   'use island';
@@ -37,7 +49,7 @@ export default function PreviewPage(props: { data: PageData }) {
     let stop: (() => void) | undefined;
     function start() {
       stop?.();
-      stop = root.value && pattern.behavior ? pattern.behavior(root.value, pattern.data as never) : undefined;
+      stop = root.value ? startBehaviour(pattern, root.value) : undefined;
     }
     // A prototype link swaps the template markup (fresh `mobile` on its shell): start the new page and apply the options.
     afterNavigate(({ shallow, type }) => {
@@ -82,6 +94,6 @@ export default function PreviewPage(props: { data: PageData }) {
       return () => { stop?.(); document.removeEventListener('submit', onSubmit); document.removeEventListener('click', onClick); removeEventListener('message', onMessage); };
     });
   return (
-    <><div class="pm-contents" data-pm-preview ref={(node$: Element) => { root.value = node$ as never }} innerHTML={html.value} /></>
+    <><div class="pm-contents" data-pm-preview ref={refTo(root)} innerHTML={html.value} /></>
   )
 }

@@ -2,7 +2,7 @@ import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import SUPPORT from '../../../../../../frameworks.json'
 
-export default function FrameworksPage(props: Record<string, any>) {
+export default function FrameworksPage() {
   // frameworks.json is where the versions are tested (tests/framework-versions.test.ts) and where the wrappers take
     // their peer ranges, so this table cannot claim a version that is not tested.
     const versions = SUPPORT.frameworks.map((f) => ({

@@ -1,6 +1,6 @@
 import './IconsPage.css'
 import { computed, onMount } from 'fyrqo'
-import { each, state, watch } from '#lib/reactive.ts'
+import { each, state, watch, refTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { afterNavigate } from '#lib/app-state.ts'
 import { icon, check, listFilter, x } from '@prismora/icons'
@@ -187,7 +187,7 @@ registerIcons([github, stripe, visa]);
 {((q.value || group.value) && sec.total > sec.icons.length) ? (<><div class="more"><span class="pm-text-sm pm-muted">Showing{' '}{sec.icons.length.toLocaleString('en')}{' '}of{' '}{sec.total.toLocaleString('en')}</span>{' '}
 <button class="pm-button" type="button" data-variant="outline" onClick={() => (limit.value += PAGE)}>Show{' '}{Math.min(PAGE, sec.total - sec.icons.length)}{' '}more</button></div></>) : null}</section></>))}</div>
 {/* Prismora's dialog: its title and close button in the header, Esc and a click outside dismiss it. */}
-<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={(node$: Element) => { panel.value = node$ as never }}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
+<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={refTo(panel)}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
 <div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={icon(ICONS[current.value]!, { size: px })} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
 <div class="pm-list" data-divided role="list" aria-label="Code">{each(SNIPPETS, (sn) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current.value)}</code></span>{' '}
 <span class="pm-list-end"><pm-copy-button value={sn.text(current.value)} label={`Copy ${sn.label}`} variant="soft" size="sm" show-label></pm-copy-button></span></div></>))}</div>
