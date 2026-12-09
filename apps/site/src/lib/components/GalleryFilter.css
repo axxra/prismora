@@ -1,11 +1,13 @@
-
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.gallery-filter) { justify-content: space-between; align-items: center; gap: var(--pm-space-4); }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.find) { flex: 1 1 16rem; max-inline-size: 26rem; }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.find input) { inline-size: 100%; }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow) { display: grid; gap: var(--pm-space-2); }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow .row) { display: flex; gap: var(--pm-space-2); align-items: center; }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.narrow .find) { flex: 1; max-inline-size: none; }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.chosen) { justify-self: start; }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.cat-list) { display: grid; gap: var(--pm-space-0-5); }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.cat-list) .tick { color: var(--pm-color-accent-text); }
-  :is(.s-gallery-filter, .s-gallery-filter *):is(.n) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-gallery-filter) to (:is([class^="s-"], [class*=" s-"]):not(.s-gallery-filter)) {
+  :is(:scope, :scope *):is(.gallery-filter) { justify-content: space-between; align-items: center; gap: var(--pm-space-4); }
+  :is(:scope, :scope *):is(.find) { flex: 1 1 16rem; max-inline-size: 26rem; }
+  :is(:scope, :scope *):is(.find input) { inline-size: 100%; }
+  :is(:scope, :scope *):is(.narrow) { display: grid; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.narrow .row) { display: flex; gap: var(--pm-space-2); align-items: center; }
+  :is(:scope, :scope *):is(.narrow .find) { flex: 1; max-inline-size: none; }
+  :is(:scope, :scope *):is(.chosen) { justify-self: start; }
+  :is(:scope, :scope *):is(.cat-list) { display: grid; gap: var(--pm-space-0-5); }
+  :is(:scope, :scope *):is(.cat-list) .tick { color: var(--pm-color-accent-text); }
+  :is(:scope, :scope *):is(.n) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular); }
+}

@@ -1,2 +1,4 @@
-
-  :is(.s-troubleshooting-page, .s-troubleshooting-page *):is(.toc) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-troubleshooting-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-troubleshooting-page)) {
+  :is(:scope, :scope *):is(.toc) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-2); font-size: var(--pm-font-size-sm); color: var(--pm-color-fg-muted); }
+}

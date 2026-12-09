@@ -57,11 +57,11 @@ export default function TypographyPage(props: Record<string, any>) {
     <blockquote>One seed, every theme.</blockquote>
   </article>`;
   return (
-    <><div class="pm-container doc-shell s-typography-page"><ComponentNav current="typography" />
-<article class="prose" data-wide><div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
+    <><div class="pm-container site-doc-shell s-typography-page"><ComponentNav current="typography" />
+<article class="site-prose" data-wide><div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
 <h1>Typography</h1>
 <p class="pm-lead">Text styles as plain CSS classes: display and heading looks, lead, eyebrow and caption text, a fluid size scale, weights, wrapping and number utilities, and{' '}<code>pm-prose</code>{' '}for long-form content. Everything reads the theme's font tokens, so one{' '}<code>data-font</code>{' '}attribute restyles it all.</p>
-<section class="specimen" aria-label="Type specimen"><div class="demo-box spec-stage" data-font={font.value || undefined}><p class="pm-heading spec-text" id="spec-text" style={`font-size: var(--pm-font-size-${size.value})`}>{sample.value || 'Type something'}</p>
+<section class="specimen" aria-label="Type specimen"><div class="site-demo-box spec-stage" data-font={font.value || undefined}><p class="pm-heading spec-text" id="spec-text" style={`font-size: var(--pm-font-size-${size.value})`}>{sample.value || 'Type something'}</p>
 <p class="pm-caption"><code>--pm-font-size-{size.value}</code>{(font.value) ? (<>·{' '}<code>data-font="{font.value}"</code></>) : null}</p></div>
 <form class="spec-controls" onSubmit={(e) => e.preventDefault()}><div class="pm-field"><label class="pm-label" for="spec-sample">Sample text</label><input class="pm-input" id="spec-sample" data-size="sm" value={sample.value} onInput={(e: Event) => (sample.value = (e.currentTarget as HTMLInputElement).value)} /></div>
 <div class="pm-field"><label class="pm-label" for="spec-font">Font pairing</label>
@@ -77,17 +77,17 @@ export default function TypographyPage(props: Record<string, any>) {
 <p class="pm-muted">Nine steps,{' '}<code>pm-text-xs</code>{' '}to{' '}<code>pm-text-5xl</code>. Larger steps are fluid: they shrink a little on small screens. The whole scale follows the user's Text size setting.</p>
 <div class="pm-card rows">{each([...SIZES].reverse(), (s) => (<><div class="row scale"><code>pm-text-{s}</code><span class={`pm-text-${s} pm-truncate`}>Design with one seed</span></div></>))}</div>
 <h2 id="weights">Weights, leading and tracking</h2>
-<div class="demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{w[0]!.toUpperCase() + w.slice(1)}{' '}<code class="pm-text-xs pm-muted">pm-weight-{w}</code></p></>))}
+<div class="site-demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{w[0]!.toUpperCase() + w.slice(1)}{' '}<code class="pm-text-xs pm-muted">pm-weight-{w}</code></p></>))}
 <p class="pm-leading-tight">Tight leading for headings that wrap onto more than one line in a narrow column.{' '}<code class="pm-text-xs pm-muted">pm-leading-tight</code></p>
 <p class="pm-leading-relaxed">Relaxed leading for long paragraphs that need more room between lines to read well.{' '}<code class="pm-text-xs pm-muted">pm-leading-relaxed</code></p>
 <p class="pm-uppercase pm-text-sm">Uppercase with wider tracking{' '}<code class="pm-text-xs pm-muted">pm-uppercase</code></p></div>
 {each(UTILS, (u) => (<><h2 id={u.id}>{u.title}</h2>
 <p class="pm-muted" innerHTML={u.note.replace(/`([^`]+)`/g, '<code>$1</code>')} />
-<div class="demo-box util" innerHTML={u.code} />
+<div class="site-demo-box util" innerHTML={u.code} />
 <Code code={u.code} lang="markup" label={u.title} /></>))}
 <h2 id="prose">Prose</h2>
 <p class="pm-muted">For content you do not control (Markdown, CMS, user-written text). Options:{' '}<code>data-size="sm | lg"</code>{' '}and{' '}<code>data-measure="narrow | wide | none"</code>.</p>
-<div class="demo-box util" innerHTML={PROSE} />
+<div class="site-demo-box util" innerHTML={PROSE} />
 <Code code={PROSE} lang="markup" label="Prose" />
 <h2 id="tokens">Tokens and fonts</h2>
 <p>Sizes, weights, line heights, tracking and families are tokens (<code>--pm-font-size-lg</code>,{' '}<code>--pm-font-weight-semibold</code>,{' '}<code>--pm-line-height-snug</code>,{' '}<code>--pm-tracking-tight</code>,{' '}<code>--pm-font-display</code>) that you can use in your own CSS. Choosing fonts, pairings and the scale ratio is covered in{' '}<a href="/docs/typography">Typography &amp; fonts</a>.</p></article></div></>

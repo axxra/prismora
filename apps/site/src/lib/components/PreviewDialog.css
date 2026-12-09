@@ -1,3 +1,5 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-preview-dialog) to (:is([class^="s-"], [class*=" s-"]):not(.s-preview-dialog)) {
   /* The frame fills the dialog's body. */
-  :is(.s-preview-dialog, .s-preview-dialog *):is(.frame) { block-size: calc(100dvh - var(--pm-space-24) * 2); min-block-size: 20rem; border-radius: var(--pm-radius-md); overflow: hidden; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  :is(:scope, :scope *):is(.frame) { block-size: calc(100dvh - var(--pm-space-24) * 2); min-block-size: 20rem; border-radius: var(--pm-radius-md); overflow: hidden; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+}

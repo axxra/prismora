@@ -103,6 +103,9 @@
   /* Bento: twelve columns measured against the grid's own width. Children take data-span="3 | 4 | 6 | 8 | 9 | 12";
      below 64rem thirds and quarters pair up, below 40rem everything is one column (quarters stay in pairs: KPI tiles). */
   .pm-bento { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--pm-gap, var(--pm-space-4)); }
+  /* A grid of cards is never closer than the cards' shadows reach (neumorphic), so neighbours' shadows do not run
+     together. Only cards: a grid of swatches or rows keeps its own gap. */
+  :is(.pm-grid, .pm-bento):has(> :is(.pm-card, pm-card)) { gap: max(var(--pm-gap, var(--pm-space-4)), var(--pm-sf-reach, 0px)); }
   .pm-bento > * { grid-column: span 12; min-inline-size: 0; }
   @container (inline-size >= 20rem) {
     .pm-bento > [data-span="3"] { grid-column: span 6; }

@@ -1,2 +1,4 @@
-
-  :is(.s-export-panel, .s-export-panel *):is(.exp) { display: grid; gap: var(--pm-space-3); min-inline-size: 0; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-export-panel) to (:is([class^="s-"], [class*=" s-"]):not(.s-export-panel)) {
+  :is(:scope, :scope *):is(.exp) { display: grid; gap: var(--pm-space-3); min-inline-size: 0; }
+}

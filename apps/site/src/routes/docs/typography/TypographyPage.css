@@ -1,11 +1,13 @@
-
-  :is(.s-typography-page, .s-typography-page *):is(.size-sample) { line-height: var(--pm-line-height-tight); }
-  :is(.s-typography-page, .s-typography-page *):is(.pairs) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
-  :is(.s-typography-page, .s-typography-page *):is(.pair) { --_pad: var(--pm-space-4); gap: var(--pm-space-2); margin: 0; }
-  :is(.s-typography-page, .s-typography-page *):is(.pair p) { margin: 0; }
-  :is(.s-typography-page, .s-typography-page *):is(.pair code) { background: none; padding: 0; font-size: var(--pm-font-size-sm); overflow-wrap: anywhere; }
-  :is(.s-typography-page, .s-typography-page *):is(.scale) { display: grid; gap: var(--pm-space-2); }
-  :is(.s-typography-page, .s-typography-page *):is(.row) { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; gap: var(--pm-space-3); overflow: hidden; }
-  :is(.s-typography-page, .s-typography-page *):is(.row span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (width < 40rem) { :is(.s-typography-page, .s-typography-page *):is(.row) { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-  :is(.s-typography-page, .s-typography-page *):is(.sample) { padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-typography-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-typography-page)) {
+  :is(:scope, :scope *):is(.size-sample) { line-height: var(--pm-line-height-tight); }
+  :is(:scope, :scope *):is(.pairs) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.pair) { --_pad: var(--pm-space-4); gap: var(--pm-space-2); margin: 0; }
+  :is(:scope, :scope *):is(.pair p) { margin: 0; }
+  :is(:scope, :scope *):is(.pair code) { background: none; padding: 0; font-size: var(--pm-font-size-sm); overflow-wrap: anywhere; }
+  :is(:scope, :scope *):is(.scale) { display: grid; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.row) { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; gap: var(--pm-space-3); overflow: hidden; }
+  :is(:scope, :scope *):is(.row span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (width < 40rem) { :is(:scope, :scope *):is(.row) { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  :is(:scope, :scope *):is(.sample) { padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg); }
+}

@@ -123,5 +123,13 @@ export async function settle(page: Page): Promise<void> {
 
 /** The docs site answers to input: its script has taken over the prerendered page. WebKit and Firefox need longer than Chrome. */
 export async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => 'hydrated' in document.documentElement.dataset);
+  await page.waitForFunction(() => 'hydrated' in document.documentElement.dataset).catch(async (e: unknown) => {
+    // Say which page never started up, at which step, and what it still waited for: a timeout alone names only the line.
+    const state = await page.evaluate(() => ({
+      step: document.documentElement.dataset.startup ?? '(not started)',
+      undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
+      unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
+    })).catch(() => undefined);
+    throw new Error(`${page.url()} never started up (no data-hydrated on <html>): ${JSON.stringify(state)}`, { cause: e });
+  });
 }

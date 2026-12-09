@@ -1,8 +1,10 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-site-search) to (:is([class^="s-"], [class*=" s-"]):not(.s-site-search)) {
   /* A Prismora button (soft, neutral) like the others in the bar: the word and the shortcut where there is room. */
-  :is(.s-site-search, .s-site-search *):is(.search-text) { min-inline-size: var(--pm-space-20); text-align: start; }
+  :is(:scope, :scope *):is(.search-text) { min-inline-size: var(--pm-space-20); text-align: start; }
   /* Narrow headers: the icon alone, a square button (its name is the hidden word). */
   @media (width < 68rem) {
-    :is(.s-site-search, .s-site-search *):is(.search-btn) { padding-inline: 0; min-inline-size: var(--pm-control-height-md); font-size: var(--pm-font-size-lg); }
-    :is(.s-site-search, .s-site-search *):is(.search-btn kbd), :is(.s-site-search, .s-site-search *):is(.search-text) { display: none; }
+    :is(:scope, :scope *):is(.search-btn) { padding-inline: 0; min-inline-size: var(--pm-control-height-md); font-size: var(--pm-font-size-lg); }
+    :is(:scope, :scope *):is(.search-btn kbd), :is(:scope, :scope *):is(.search-text) { display: none; }
   }
+}

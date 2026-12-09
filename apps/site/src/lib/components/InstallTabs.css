@@ -1,3 +1,5 @@
-
-  :is(.s-install-tabs, .s-install-tabs *):is(.install) { display: grid; gap: var(--pm-space-2); max-inline-size: 30rem; }
-  :is(.s-install-tabs, .s-install-tabs *):is(.install p) { margin: 0; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-install-tabs) to (:is([class^="s-"], [class*=" s-"]):not(.s-install-tabs)) {
+  :is(:scope, :scope *):is(.install) { display: grid; gap: var(--pm-space-2); max-inline-size: 30rem; }
+  :is(:scope, :scope *):is(.install p) { margin: 0; }
+}

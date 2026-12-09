@@ -1,32 +1,34 @@
-
-  :is(.s-icons-page, .s-icons-page *):is(.sizes) { display: flex; align-items: end; justify-content: space-around; gap: var(--pm-space-4); margin-block: var(--pm-space-4); padding: var(--pm-space-5) var(--pm-space-3);
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-icons-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-icons-page)) {
+  :is(:scope, :scope *):is(.sizes) { display: flex; align-items: end; justify-content: space-around; gap: var(--pm-space-4); margin-block: var(--pm-space-4); padding: var(--pm-space-5) var(--pm-space-3);
     border-radius: var(--pm-radius-lg); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
-  :is(.s-icons-page, .s-icons-page *):is(.sizes figure) { display: grid; justify-items: center; gap: var(--pm-space-2); margin: 0; }
-  :is(.s-icons-page, .s-icons-page *):is(.controls) { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
-  @media (width < 40rem) { :is(.s-icons-page, .s-icons-page *):is(.controls) { grid-template-columns: 1fr; } }
-  :is(.s-icons-page, .s-icons-page *):is(.cats) { gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
-  :is(.s-icons-page, .s-icons-page *):is(.narrow-find) { display: grid; gap: var(--pm-space-2); margin-block: var(--pm-space-3); }
-  :is(.s-icons-page, .s-icons-page *):is(.narrow-find .row) { display: flex; gap: var(--pm-space-2); align-items: end; }
-  :is(.s-icons-page, .s-icons-page *):is(.narrow-find .find) { flex: 1; }
-  :is(.s-icons-page, .s-icons-page *):is(.filter-btn) { flex: none; block-size: var(--pm-control-height-md); inline-size: var(--pm-control-height-md); }
-  :is(.s-icons-page, .s-icons-page *):is(.chosen) { justify-self: start; }
-  :is(.s-icons-page, .s-icons-page *):is(.cat-list) { display: grid; gap: 2px; }
-  :is(.s-icons-page, .s-icons-page *):is(.cat-list .pm-nav-link) { min-block-size: 2.75rem; }
-  :is(.s-icons-page, .s-icons-page *):is(.tick) { display: inline-flex; color: var(--pm-color-accent-text); }
-  :is(.s-icons-page, .s-icons-page *):is(.cats .n) { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
-  :is(.s-icons-page, .s-icons-page *):is(.group) { margin-block-end: var(--pm-space-6); }
-  :is(.s-icons-page, .s-icons-page *):is(.group-head) { margin-block-end: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.sizes figure) { display: grid; justify-items: center; gap: var(--pm-space-2); margin: 0; }
+  :is(:scope, :scope *):is(.controls) { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--pm-space-4); align-items: end; margin-block-end: var(--pm-space-2); }
+  @media (width < 40rem) { :is(:scope, :scope *):is(.controls) { grid-template-columns: 1fr; } }
+  :is(:scope, :scope *):is(.cats) { gap: var(--pm-space-1-5); margin-block: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.narrow-find) { display: grid; gap: var(--pm-space-2); margin-block: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.narrow-find .row) { display: flex; gap: var(--pm-space-2); align-items: end; }
+  :is(:scope, :scope *):is(.narrow-find .find) { flex: 1; }
+  :is(:scope, :scope *):is(.filter-btn) { flex: none; block-size: var(--pm-control-height-md); inline-size: var(--pm-control-height-md); }
+  :is(:scope, :scope *):is(.chosen) { justify-self: start; }
+  :is(:scope, :scope *):is(.cat-list) { display: grid; gap: 2px; }
+  :is(:scope, :scope *):is(.cat-list .pm-nav-link) { min-block-size: 2.75rem; }
+  :is(:scope, :scope *):is(.tick) { display: inline-flex; color: var(--pm-color-accent-text); }
+  :is(:scope, :scope *):is(.cats .n) { font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
+  :is(:scope, :scope *):is(.group) { margin-block-end: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.group-head) { margin-block-end: var(--pm-space-2); }
   /* The line of code itself, cut short where it runs past the dialog (the button copies all of it). */
-  :is(.s-icons-page, .s-icons-page *):is(.snip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; background: none; box-shadow: none; }
-  :is(.s-icons-page, .s-icons-page *):is(.none) { grid-column: 1 / -1; padding-block: var(--pm-space-6); }
-  :is(.s-icons-page, .s-icons-page *):is(.words) { margin: var(--pm-space-3) 0 0; }
-  /* .group raises the specificity above the docs' list indent (.prose ul). */
-  :is(.s-icons-page, .s-icons-page *):is(.group .icons) { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.snip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; background: none; box-shadow: none; }
+  :is(:scope, :scope *):is(.none) { grid-column: 1 / -1; padding-block: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.words) { margin: var(--pm-space-3) 0 0; }
+  /* .group raises the specificity above the docs' list indent (.site-prose ul). */
+  :is(:scope, :scope *):is(.group .icons) { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
   /* Tiles are Prismora buttons (outline), the icon over its name. */
-  :is(.s-icons-page, .s-icons-page *):is(.ic) { inline-size: 100%; flex-direction: column; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2); }
-  :is(.s-icons-page, .s-icons-page *):is(.ic code) { background: none; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.ic) { inline-size: 100%; flex-direction: column; gap: .6rem; min-block-size: 6.5rem; padding: var(--pm-space-4) var(--pm-space-2); }
+  :is(:scope, :scope *):is(.ic code) { background: none; color: var(--pm-color-fg-muted); }
   /* A brand mark: its SVG file as a mask over the text colour, loaded only when the tile is drawn. */
-  :is(.s-icons-page, .s-icons-page *):is(.brand) { display: inline-block; inline-size: var(--size, 24px); block-size: var(--size, 24px); background: currentColor;
+  :is(:scope, :scope *):is(.brand) { display: inline-block; inline-size: var(--size, 24px); block-size: var(--size, 24px); background: currentColor;
     mask: var(--src) center / contain no-repeat; }
-  @media (forced-colors: active) { :is(.s-icons-page, .s-icons-page *):is(.brand) { background: CanvasText; } }
-  :is(.s-icons-page, .s-icons-page *):is(.more) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4); }
+  @media (forced-colors: active) { :is(:scope, :scope *):is(.brand) { background: CanvasText; } }
+  :is(:scope, :scope *):is(.more) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4); }
+}

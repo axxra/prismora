@@ -117,7 +117,7 @@ export default function PreviewPage(props: { data: PageData }) {
 <Segmented name="fs-mode" label="Colour mode" value={mode.value} onchange={(m: 'light' | 'dark') => setMode(m)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
 {(!wide.value && controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" onClick={() => openSheet('fs-props')} aria-haspopup="dialog" id="fs-props-btn"><Raw html={icon(sliders)} /><span>Props</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button></>) : null}</div></>) : null}
 {/* Drawn once; a changed prop is set on the drawn elements (setAttrs), never a new demo. */}
-<div class="pm-cluster demo-content" ref={attach((el) => setAttrs(el, props.data.api.tag, values.value))} innerHTML={props.data.entry.demo} />
+<div class="pm-cluster site-demo-content" ref={attach((el) => setAttrs(el, props.data.api.tag, values.value))} innerHTML={props.data.entry.demo} />
 {(alone.value && controls.value.length) ? (<>{(wide.value) ? (<><aside class="pm-card fs-panel" aria-labelledby="fs-props-title"><div class="pm-section-header"><h2 class="pm-card-title" id="fs-props-title">Props</h2>{resetProps()}</div>
 {propsForm()}</aside></>) : (<><PanelSheet id="fs-props" title="Props" sheet actions={resetProps}>{propsForm()}</PanelSheet></>)}</>) : null}</main></>
   )

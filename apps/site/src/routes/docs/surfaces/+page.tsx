@@ -42,7 +42,7 @@ export default function SurfacesPage(props: Record<string, any>) {
 <p class="pm-lead s-surfaces-page">A surface is a set of inherited UI tokens (<code>--pm-sf-*</code>). Components only read these tokens, so every component supports every surface automatically.</p>
 {each(surfaces, ([s, d]) => (<><h2 class="surface-name s-surfaces-page">{s}</h2>
 <p class="s-surfaces-page">{d}</p>
-<div class="demo-box s-surfaces-page" data-surface={s === 'neumorphic' ? s : undefined} style={{ "background": s === 'neumorphic' ? 'var(--pm-sf-page)' : undefined }}><div class="pm-card specimen" data-surface={s}><div class="pm-card-title">Invite teammates</div>
+<div class="site-demo-box s-surfaces-page" data-surface={s === 'neumorphic' ? s : undefined} style={{ "background": s === 'neumorphic' ? 'var(--pm-sf-page)' : undefined }}><div class="pm-card specimen" data-surface={s}><div class="pm-card-title">Invite teammates</div>
 <div class="pm-field"><label for={`inv-${s}`}>Email</label><input class="pm-input" id={`inv-${s}`} placeholder="name@company.com" /></div>
 <div class="pm-cluster"><label class="pm-check-label"><input class="pm-switch" type="checkbox" switch role="switch" checked />{' '}Admin</label>{' '}
 <span class="pm-spacer"></span>{' '}

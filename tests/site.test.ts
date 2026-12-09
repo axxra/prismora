@@ -39,6 +39,14 @@ async function open(path: string, phone = false) {
     addEventListener('unhandledrejection', (e) => { if (leaving) e.preventDefault(); });
   });
   const page = await ctx.newPage();
+  // An object logged as an error is turned into text in the page, as it is logged: Firefox hands the test only a handle
+  // to it, which is gone once the page is left.
+  await page.addInitScript(() => {
+    const log = console.error.bind(console);
+    const text = (v: unknown) => v instanceof Error ? `${v.name}: ${v.message} ${(v.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`
+      : typeof v === 'object' && v !== null ? (() => { try { return `${Object.prototype.toString.call(v)} ${JSON.stringify(v)}`; } catch { return String(v); } })() : v;
+    console.error = (...args: unknown[]) => log(...args.map(text));
+  });
   const errors: string[] = [];
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
@@ -47,7 +55,15 @@ async function open(path: string, phone = false) {
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
-  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) { const at = m.location(); errors.push(`${m.text() || '(empty console error)'} [on ${where()}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim()); } });
+  page.on('console', async (m) => {
+    if (m.type() !== 'error' || cutShort.test(m.text())) return;
+    const at = m.location(), on = where();
+    // Firefox gives a logged object as `JSHandle@object`: say what it holds instead.
+    const text = m.text().includes('JSHandle@')
+      ? (await Promise.all(m.args().map((a) => a.evaluate((v: unknown) => (v instanceof Error ? `${v.name}: ${v.message}` : (() => { try { return JSON.stringify(v); } catch { return String(v); } })())).catch(() => '(gone)')))).join(' ')
+      : m.text();
+    errors.push(`${text || '(empty console error)'} [on ${on}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim());
+  });
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -113,7 +129,7 @@ describe('site', () => {
       const regions = await panel.evaluate((el) => {
         const root = el.shadowRoot!;
         const body = root.querySelector<HTMLElement>('.pm-dialog-body')!;
-        const reset = el.querySelector<HTMLElement>('.reset')!;
+        const reset = el.querySelector<HTMLElement>('.site-reset')!;
         const at = () => [root.querySelector('.pm-dialog-title')!, reset].map((node) => Math.round(node.getBoundingClientRect().top));
         const before = at();
         body.scrollTop = body.scrollHeight;
@@ -261,7 +277,7 @@ describe('site', () => {
   test('display settings, fine-tune: a style control changes what is drawn, is saved, survives a reload and resets', async () => {
     const { page, errors, close } = await open('/docs/surfaces');
     try {
-      const shadow = () => page.locator('.demo-box .pm-card[data-surface="flat"]').first().evaluate((e) => getComputedStyle(e).boxShadow);
+      const shadow = () => page.locator('.site-demo-box .pm-card[data-surface="flat"]').first().evaluate((e) => getComputedStyle(e).boxShadow);
       const tuned = () => page.evaluate(() => [...document.documentElement.style].filter((p) => p.startsWith('--pm-')).map((p) => `${p}: ${document.documentElement.style.getPropertyValue(p)}`).sort());
       const usual = await shadow();
       await page.getByRole('button', { name: 'Display settings' }).click();
@@ -524,11 +540,11 @@ describe('site', () => {
     // The preview alone: props from the address, and only values a control could have produced.
     const alone = await open('/components/button/preview?mode=dark&theme=forest&p.variant=outline&p.loading=1&p.size=%22%3E%3Cimg%20src%3Dx%3E&p.onclick=alert(1)');
     try {
-      const button = alone.page.locator('.demo-content pm-button').first();
+      const button = alone.page.locator('.site-demo-content pm-button').first();
       expect(await button.getAttribute('variant')).toBe('outline');
       expect(await button.evaluate((el) => el.hasAttribute('loading'))).toBe(true);
       expect(await button.evaluate((el) => [el.getAttribute('size'), el.hasAttribute('onclick')])).toEqual([null, false]);
-      expect(await alone.page.locator('.demo-content img').count()).toBe(0);
+      expect(await alone.page.locator('.site-demo-content img').count()).toBe(0);
       expect(await alone.page.evaluate(() => [document.documentElement.dataset.mode, document.documentElement.dataset.theme])).toEqual(['dark', 'forest']);
       // No site chrome around it, one heading for assistive technology.
       expect(await alone.page.locator('.site-header, .site-footer').count()).toBe(0);
@@ -555,7 +571,7 @@ describe('site', () => {
       // A link as a menu item stays inside the menu (it used to be wider by its padding).
       expect(rows.every((r) => r.inside)).toBe(true);
       // The latest site has no "earlier version" notice and is indexed.
-      expect(await page.locator('.old-version').count()).toBe(0);
+      expect(await page.locator('.site-old-version').count()).toBe(0);
       expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('index, follow');
       expect(await page.locator('.site-footer a[href="/docs/versioning#docs"]').count()).toBe(1);
       expect(await page.locator('#docs + p').innerText()).toContain(`v${VERSION}`);
@@ -565,7 +581,7 @@ describe('site', () => {
     const phone = await open('/', true);
     try {
       expect(await phone.page.locator('.version-btn').isVisible()).toBe(false);
-      await phone.page.click('.menu-btn');
+      await phone.page.click('.site-menu-btn');
       await phone.page.waitForTimeout(500);
       expect(await phone.page.locator('.nav-version').isVisible()).toBe(true);
       expect((await phone.page.locator('.nav-version').innerText()).replace(/\s+/g, ' ')).toBe(`v${VERSION} Other versions`);
@@ -606,6 +622,32 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('a template card\'s skeleton stays inside the card while its preview loads (one animation name per sweep)', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      // Previews that never answer: the skeletons stay up to be measured.
+      await page.route(/\/examples\/[^/]+\/preview/, () => {});
+      // The previews never answer, so the page's load event never comes: wait for the document only.
+      await page.goto(base + '/examples', { waitUntil: 'domcontentloaded' });
+      await hydrated(page);
+      const card = page.locator('.s-live-template').first();
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      const blocks = await card.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...el.querySelectorAll<HTMLElement>('.pm-skeleton')].map((b) => {
+          const r = b.getBoundingClientRect();
+          return { translate: getComputedStyle(b).translate, inside: r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1, height: r.height };
+        });
+      });
+      expect(blocks.length).toBeGreaterThan(5);
+      // The sweep moves a band of light over each block, never the block (a utility's keyframes of the same name did).
+      for (const b of blocks) expect(b).toMatchObject({ translate: 'none', inside: true });
+      // Nothing of the site's own chrome reaches in: the top bar is a thin line, not the header's height.
+      expect(blocks[0]!.height).toBeLessThan(24);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
   test('full screen opens a dialog on the same page (a new tab only when asked), and a changed prop keeps the drawn demo', async () => {
     const isOpen = (page: Page, id: string) => page.evaluate((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open === true, id);
     const gallery = await open('/examples');
@@ -625,13 +667,13 @@ describe('site', () => {
     const comp = await open('/components/button');
     try {
       const page = comp.page;
-      await page.evaluate(() => { (window as unknown as { drawn: Element }).drawn = document.querySelector('.demo-content pm-button')!; });
+      await page.evaluate(() => { (window as unknown as { drawn: Element }).drawn = document.querySelector('.site-demo-content pm-button')!; });
       await page.locator('#pg-props-btn').click();
       await page.locator('#pg-variant').selectOption('outline');
-      await page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'outline');
-      expect(await page.evaluate(() => (window as unknown as { drawn: Element }).drawn === document.querySelector('.demo-content pm-button'))).toBe(true);
+      await page.waitForFunction(() => document.querySelector('.site-demo-content pm-button')?.getAttribute('variant') === 'outline');
+      expect(await page.evaluate(() => (window as unknown as { drawn: Element }).drawn === document.querySelector('.site-demo-content pm-button'))).toBe(true);
       await page.locator('#pg-reset').click();
-      await page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'soft' || !document.querySelector('.demo-content pm-button')?.hasAttribute('variant'));
+      await page.waitForFunction(() => document.querySelector('.site-demo-content pm-button')?.getAttribute('variant') === 'soft' || !document.querySelector('.site-demo-content pm-button')?.hasAttribute('variant'));
       await page.keyboard.press('Escape');
       await page.locator('a[aria-label="Full screen"]').first().click();
       await page.waitForFunction(() => (document.getElementById('full-preview') as HTMLElement & { open?: boolean })?.open === true, undefined, { timeout: SETTLE });
@@ -742,7 +784,7 @@ describe('site', () => {
   test('component pages: On this page (a column when wide, a button and sheet on a phone); full screen keeps its controls', async () => {
     const wide = await open('/components/button');
     try {
-      const links = await wide.page.locator('.doc-toc .pm-nav-link').allInnerTexts();
+      const links = await wide.page.locator('.site-doc-toc .pm-nav-link').allInnerTexts();
       expect(links).toContain('Variants');
       expect(links).toContain('Attributes');
       // Only the page's own sections, never the title of a sheet or a popover.
@@ -763,7 +805,7 @@ describe('site', () => {
       expect(await full.page.locator('.fs-bar a', { hasText: 'Button' }).getAttribute('href')).toBe('/components/button?variant=soft');
       expect(await full.page.locator('#fs-variant').inputValue()).toBe('soft');
       await full.page.locator('#fs-variant').selectOption('outline');
-      await full.page.waitForFunction(() => document.querySelector('.demo-content pm-button')?.getAttribute('variant') === 'outline');
+      await full.page.waitForFunction(() => document.querySelector('.site-demo-content pm-button')?.getAttribute('variant') === 'outline');
       expect(new URL(full.page.url()).searchParams.get('p.variant')).toBe('outline');
       // The preview starts in the system's mode (a browser may report dark): pick the other one.
       const other = (await full.page.locator('.fs-bar pm-segmented').getAttribute('value')) === 'dark' ? 'light' : 'dark';
@@ -909,7 +951,7 @@ describe('site', () => {
   test('dialog opens from a pm-button invoker and closes with its close button', async () => {
     const { page, errors, close } = await open('/components/dialog');
     try {
-      await page.locator('.demo-content pm-button', { hasText: 'Open dialog' }).click();
+      await page.locator('.site-demo-content pm-button', { hasText: 'Open dialog' }).click();
       await page.waitForTimeout(400);
       expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true);
       await page.locator('#demo-dialog').getByRole('button', { name: 'Close' }).click();

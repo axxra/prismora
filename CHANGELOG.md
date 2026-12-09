@@ -3,6 +3,22 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixes
+- A skeleton's shimmer no longer moves the skeleton: the `pm-shimmer` effect utility and the skeleton both named
+  their keyframes `pm-shimmer`, so on a page with both, whichever stylesheet loaded last won and the skeleton blocks
+  slid sideways by their own width. They are now `pm-skeleton-sweep` and `pm-shimmer-sweep`, and the CSS build
+  refuses two different `@keyframes` of one name.
+- A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
+  (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
+
+### Surfaces
+- `--pm-sf-reach`: how far a container's shadow reaches towards the light (about 24px on neumorphic, `0px` on the
+  others), and `--pm-sf-raise-reach`: how far a raised piece's shadow reaches on any side. A `.pm-grid` or
+  `.pm-bento` of cards keeps its gap at least `--pm-sf-reach`, so the shadows of neighbouring neumorphic cards no
+  longer run together (a grid of anything else keeps its own gap).
+
 ## 0.5.0 (2026-12-09)
 
 ### Layout and screen size

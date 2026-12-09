@@ -1,9 +1,11 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-tokens-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-tokens-page)) {
   /* Specimens of the tokens, drawn with the tokens themselves. */
-  :is(.s-tokens-page, .s-tokens-page *):is(.colours) { --pm-grid-min: calc(var(--pm-space-20) * 2.75); --pm-gap: var(--pm-space-2); }
-  :is(.s-tokens-page, .s-tokens-page *):is(.colour) { flex-wrap: nowrap; }
-  :is(.s-tokens-page, .s-tokens-page *):is(.space-bar) { display: block; block-size: var(--pm-space-2-5); border-radius: var(--pm-radius-xs); background: var(--pm-color-accent-solid); }
-  :is(.s-tokens-page, .s-tokens-page *):is(.radius) { display: grid; place-items: center; inline-size: var(--pm-space-16); aspect-ratio: 1; border: calc(var(--pm-border-width, 1px) * 2) solid var(--pm-color-accent-border-strong); }
-  :is(.s-tokens-page, .s-tokens-page *):is(.type-scale) { --pm-gap: var(--pm-space-1); line-height: var(--pm-line-height-tight); }
-  :is(.s-tokens-page, .s-tokens-page *):is(.elevations) { --pm-gap: var(--pm-space-6); }
-  :is(.s-tokens-page, .s-tokens-page *):is(.elevations .pm-card) { inline-size: var(--pm-space-24); }
+  :is(:scope, :scope *):is(.colours) { --pm-grid-min: calc(var(--pm-space-20) * 2.75); --pm-gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.colour) { flex-wrap: nowrap; }
+  :is(:scope, :scope *):is(.space-bar) { display: block; block-size: var(--pm-space-2-5); border-radius: var(--pm-radius-xs); background: var(--pm-color-accent-solid); }
+  :is(:scope, :scope *):is(.radius) { display: grid; place-items: center; inline-size: var(--pm-space-16); aspect-ratio: 1; border: calc(var(--pm-border-width, 1px) * 2) solid var(--pm-color-accent-border-strong); }
+  :is(:scope, :scope *):is(.type-scale) { --pm-gap: var(--pm-space-1); line-height: var(--pm-line-height-tight); }
+  :is(:scope, :scope *):is(.elevations) { --pm-gap: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.elevations .pm-card) { inline-size: var(--pm-space-24); }
+}

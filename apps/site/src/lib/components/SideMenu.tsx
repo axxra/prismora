@@ -22,7 +22,7 @@ export function SideMenu(props: {
 
     /** Opened: the current item in the middle of the list. */
     const onOpen = (e: Event) => (e.currentTarget as HTMLElement).querySelector('[aria-current="location"], [aria-current="true"], [aria-current="page"]')?.scrollIntoView({ block: 'center' });
-  const list = () => (<><nav class="pm-nav doc-nav s-side-menu" aria-label={props.label} id={chrome.sidebar ? props.id : undefined} ref={(node$: Element) => { navEl.value = node$ as never }}>{props.head?.()}{props.children}</nav></>)
+  const list = () => (<><nav class="pm-nav site-doc-nav s-side-menu" aria-label={props.label} id={chrome.sidebar ? props.id : undefined} ref={(node$: Element) => { navEl.value = node$ as never }}>{props.head?.()}{props.children}</nav></>)
   return (
     <>
 {(chrome.sidebar) ? (<>{list()}</>) : (<><pm-fab class="doc-menu-btn s-side-menu" label={props.button} extended ref={attach(press(() => openSheet(props.id)))}><span slot="icon" innerHTML={icon(menu)} /></pm-fab>{' '}

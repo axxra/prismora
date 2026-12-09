@@ -1,2 +1,4 @@
-
-  :is(.s-root-error, .s-root-error *):is(.oops) { --pm-gap: var(--pm-space-5); padding-block: var(--pm-space-16); align-items: center; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-root-error) to (:is([class^="s-"], [class*=" s-"]):not(.s-root-error)) {
+  :is(:scope, :scope *):is(.oops) { --pm-gap: var(--pm-space-5); padding-block: var(--pm-space-16); align-items: center; }
+}

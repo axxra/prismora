@@ -1,4 +1,6 @@
-
-  :is(.s-pager, .s-pager *):is(.pager) { margin-block-start: var(--pm-space-10); }
-  :is(.s-pager, .s-pager *):is(.pager-link) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-4); color: inherit; text-decoration: none; }
-  :is(.s-pager, .s-pager *):is(.next) { text-align: end; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-pager) to (:is([class^="s-"], [class*=" s-"]):not(.s-pager)) {
+  :is(:scope, :scope *):is(.pager) { margin-block-start: var(--pm-space-10); }
+  :is(:scope, :scope *):is(.pager-link) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-4); color: inherit; text-decoration: none; }
+  :is(:scope, :scope *):is(.next) { text-align: end; }
+}

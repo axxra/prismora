@@ -1,8 +1,10 @@
-
-  :is(.s-panel-sheet, .s-panel-sheet *):is(.panel-body) { display: grid; gap: var(--pm-space-3); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-panel-sheet) to (:is([class^="s-"], [class*=" s-"]):not(.s-panel-sheet)) {
+  :is(:scope, :scope *):is(.panel-body) { display: grid; gap: var(--pm-space-3); }
   /* Peek: the page above stays clear and usable to watch, and the sheet stops below the header and the preview. */
-  :is(.s-panel-sheet, .s-panel-sheet *):is(.panel-sheet[data-peek]) {
+  :is(:scope, :scope *):is(.panel-sheet[data-peek]) {
     --pm-dialog-backdrop: transparent;
     --pm-dialog-backdrop-filter: none;
     --pm-drawer-max-size: max(14rem, 100dvh - var(--site-peek, 22rem));
   }
+}

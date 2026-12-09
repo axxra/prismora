@@ -1,6 +1,8 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-version-menu) to (:is([class^="s-"], [class*=" s-"]):not(.s-version-menu)) {
   /* A Prismora button (soft, neutral): raised where the surface raises. */
-  :is(.s-version-menu, .s-version-menu *):is(.version-btn) { gap: var(--pm-space-1); padding-inline: var(--pm-space-2-5) var(--pm-space-2); border-radius: var(--pm-radius-full); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
-  :is(.s-version-menu, .s-version-menu *):is(.v-name) { font-weight: var(--pm-font-weight-medium); }
-  :is(.s-version-menu, .s-version-menu *):is(.v-note) { margin-inline-start: auto; white-space: nowrap; padding-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
-  :is(.s-version-menu, .s-version-menu *):is(.v-here) { display: inline-flex; color: var(--pm-color-accent-text); }
+  :is(:scope, :scope *):is(.version-btn) { gap: var(--pm-space-1); padding-inline: var(--pm-space-2-5) var(--pm-space-2); border-radius: var(--pm-radius-full); font-weight: var(--pm-font-weight-medium); font-variant-numeric: tabular-nums; }
+  :is(:scope, :scope *):is(.v-name) { font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.v-note) { margin-inline-start: auto; white-space: nowrap; padding-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+  :is(:scope, :scope *):is(.v-here) { display: inline-flex; color: var(--pm-color-accent-text); }
+}

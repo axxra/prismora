@@ -1,11 +1,13 @@
-
-  :is(.s-live-demo, .s-live-demo *):is(.live) { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-live-demo) to (:is([class^="s-"], [class*=" s-"]):not(.s-live-demo)) {
+  :is(:scope, :scope *):is(.live) { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
   /* The stage is a page column at its real size, moved and scaled so its demo fills the card. */
-  :is(.s-live-demo, .s-live-demo *):is(.stage) {
+  :is(:scope, :scope *):is(.stage) {
     /* Physical left and top: the transform that fits it is worked out in screen coordinates (both directions). */
     position: absolute; top: 0; left: 0; transform-origin: 0 0;
     display: grid; place-items: center; padding: var(--pm-space-6); box-sizing: border-box; overflow: hidden;
     opacity: 0; transition: opacity var(--pm-duration-normal) var(--pm-ease-standard);
   }
-  :is(.s-live-demo, .s-live-demo *):is([data-ready] > .stage) { opacity: 1; }
-  :is(.s-live-demo, .s-live-demo *):is(.first-only >) :not(:first-child) { display: none; }
+  :is(:scope, :scope *):is([data-ready] > .stage) { opacity: 1; }
+  :is(:scope, :scope *):is(.first-only > :not(:first-child)) { display: none; }
+}
