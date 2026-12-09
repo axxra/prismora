@@ -51,7 +51,7 @@ async function open(path: string, phone = false) {
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
   // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
-  const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
+  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });

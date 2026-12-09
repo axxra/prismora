@@ -112,7 +112,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // handle at touch size.
   // +0.1 (0.2.1): the seam between joined buttons of a button group.
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
-  ['packages/css/dist/core.css', 35.4],
+  // +0.1 (0.6.0, 2026-12-10): .pm-card-link, a title link that opens the whole card.
+  ['packages/css/dist/core.css', 35.5],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
