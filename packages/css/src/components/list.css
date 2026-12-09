@@ -17,6 +17,9 @@
     &[data-selected]:not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
     &[data-disabled] { opacity: 0.55; }
+    /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.
+       The description and the trailing meta stay muted; a tone set on the whole list does not reach here. */
+    &[data-tone] { color: var(--pm-tone-text); & :where(.pm-list-start) { color: inherit; } }
   }
   :where(.pm-list-main) {
     flex: 1 1 12rem;

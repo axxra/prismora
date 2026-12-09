@@ -99,6 +99,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - `<pm-drawer>` follows `mobile-variant` on a phone in native mode, as `<pm-dialog>` does: a bottom sheet (the
   default), `fullscreen` or a centred dialog (`center`). Before, only `side="bottom"` was ever a sheet and
   `mobile-variant` did nothing. A drawer that should stay at its side on phones sets `mobile="false"`.
+- `<pm-list-item tone="danger">` (or any tone) colours the row's text and leading icon; the description and trailing
+  meta stay muted. Before, the tone reached nothing in the row.
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

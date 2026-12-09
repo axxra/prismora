@@ -43,7 +43,7 @@ const page = `<header class="pm-page-header">
   <pm-button variant="outline" tone="neutral" data-action="clear-search">Clear the search</pm-button>
 </pm-empty-state>
 <pm-list label="Sign out" bordered data-ref="account">
-  <pm-list-item class="pm-text-danger" interactive tone="danger" heading="Sign out" icon-start="log-out" data-action="sign-out"></pm-list-item>
+  <pm-list-item interactive tone="danger" heading="Sign out" icon-start="log-out" data-action="sign-out"></pm-list-item>
 </pm-list>`;
 
 const after = `<pm-dialog mobile heading="Choose" data-ref="choice">

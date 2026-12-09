@@ -34,6 +34,9 @@ export interface PmListItemEvents {
 /**
  * One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.
  *
+ * `tone` colours the row's text and leading icon (`tone="danger"` for "Sign out" or "Delete account"); the
+ * description and the trailing meta stay muted.
+ *
  * Swipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens
  * the row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on
  * swiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /
@@ -163,7 +166,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;
-    const row = html`<div class="pm-list-item" part="base" ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+    const row = html`<div class="pm-list-item" part="base" data-tone=${this.tone ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
     const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);

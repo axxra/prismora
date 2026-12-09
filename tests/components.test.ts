@@ -1130,6 +1130,30 @@ describe('components', () => {
     expect(r.pageHeight).toBeGreaterThanOrEqual(36);
   });
 
+  test('list item: its own tone colours the row (text and leading icon), not the description; a list tone does not', async () => {
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<p class="pm-text-danger" id="ref">x</p>
+        <pm-list label="Account"><pm-list-item id="lt1" interactive tone="danger" heading="Sign out" description="On this phone" icon-start="log-out"></pm-list-item>
+        <pm-list-item id="lt2" interactive heading="Profile" icon-start="user"></pm-list-item></pm-list>
+        <pm-list label="Toned" tone="danger"><pm-list-item id="lt3" heading="Plain"></pm-list-item></pm-list>`;
+      document.body.append(host);
+      await Promise.all(['lt1', 'lt2', 'lt3'].map((id) => (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+      const color = (id: string, sel: string) => getComputedStyle(document.getElementById(id)!.shadowRoot!.querySelector(sel)!).color;
+      const danger = getComputedStyle(document.getElementById('ref')!).color;
+      const out = {
+        heading: color('lt1', '.pm-list-heading') === danger,
+        icon: color('lt1', '.pm-list-start') === danger,
+        description: color('lt1', '.pm-list-desc') === danger,
+        plain: color('lt2', '.pm-list-heading') === danger,
+        listTone: color('lt3', '.pm-list-heading') === danger,
+      };
+      host.remove();
+      return out;
+    });
+    expect(r).toEqual({ heading: true, icon: true, description: false, plain: false, listTone: false });
+  });
+
   test('drawer: size sets the width of a side drawer; full makes a bottom drawer as tall as the screen', async () => {
     const r = await page.evaluate(async () => {
       const host = document.createElement('div');

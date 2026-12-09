@@ -10745,7 +10745,7 @@
       "tag": "pm-list-item",
       "className": "PmListItem",
       "module": "@prismora/elements/list",
-      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /\n`close()` control it from code.",
+      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\n`tone` colours the row's text and leading icon (`tone=\"danger\"` for \"Sign out\" or \"Delete account\"); the\ndescription and the trailing meta stay muted.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /\n`close()` control it from code.",
       "formAssociated": false,
       "attributes": [
         {
