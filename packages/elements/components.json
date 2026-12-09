@@ -21015,6 +21015,293 @@
         "PmVirtualListEvents"
       ],
       "examples": []
+    },
+    {
+      "tag": "pm-wizard",
+      "className": "PmWizard",
+      "module": "@prismora/elements/wizard",
+      "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "current",
+          "property": "current",
+          "type": "number",
+          "default": "0",
+          "description": "Index (0-based) of the step on show."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the wizard, e.g. \"New project\"."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "strings",
+          "description": "UI text (Back, Next, Finish, \"Step {n} of {total}\"); see `WIZARD_STRINGS`."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "The current step changed (`index`, and the `previous` one). Cancel it to stay.",
+          "detail": "{ index: number; previous: number }"
+        },
+        {
+          "name": "pm-invalid",
+          "description": "Next or Finish found an invalid field in step `index`.",
+          "detail": "{ index: number }"
+        },
+        {
+          "name": "pm-finish",
+          "description": "Finish was pressed and every step is valid. Cancel it to keep the form from being submitted.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "`<pm-wizard-step>` elements, one per step."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The whole wizard."
+        },
+        {
+          "name": "steps",
+          "description": "The step indicator (`<pm-steps>`)."
+        },
+        {
+          "name": "body",
+          "description": "The current step: its count, title and fields."
+        },
+        {
+          "name": "title",
+          "description": "The current step's title."
+        },
+        {
+          "name": "footer",
+          "description": "The row of buttons."
+        }
+      ],
+      "methods": [
+        "validate",
+        "goTo",
+        "next",
+        "back",
+        "finish"
+      ],
+      "types": [
+        "WizardStrings",
+        "PmWizardEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-wizard-step",
+      "className": "PmWizardStep",
+      "module": "@prismora/elements/wizard",
+      "description": "One step of a `<pm-wizard>`: its title in the step indicator and the fields it holds.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Title of the step, in the indicator and above its fields."
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "type": "string",
+          "description": "A line under the title in the indicator."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The step's fields and text."
+        }
+      ],
+      "parts": [],
+      "methods": [],
+      "types": [
+        "WizardStrings",
+        "PmWizardEvents"
+      ],
+      "examples": []
     }
   ]
 }

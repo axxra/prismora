@@ -3460,6 +3460,58 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "parts": [],
     "slots": [],
   },
+  "pm-wizard": {
+    "attributes": [
+      "current: number",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-change",
+      "pm-finish",
+      "pm-invalid",
+    ],
+    "methods": [
+      "back",
+      "finish",
+      "goTo",
+      "next",
+      "validate",
+    ],
+    "parts": [
+      "base",
+      "body",
+      "footer",
+      "steps",
+      "title",
+    ],
+    "slots": [
+      "",
+    ],
+  },
+  "pm-wizard-step": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "description: string",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [],
+    "methods": [],
+    "parts": [],
+    "slots": [
+      "",
+    ],
+  },
 }
 `;
 

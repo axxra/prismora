@@ -125,6 +125,8 @@ import { TreeItem } from './components/TreeItem';
 import { TreeSelect } from './components/TreeSelect';
 import { Typewriter } from './components/Typewriter';
 import { VirtualList } from './components/VirtualList';
+import { Wizard } from './components/Wizard';
+import { WizardStep } from './components/WizardStep';
 
 /** Vue plugin: registers every wrapper globally as Pm<Name>. Convenient, but ships every component; prefer named imports. */
 export const Prismora = {
@@ -253,6 +255,8 @@ export const Prismora = {
     app.component('PmTreeSelect', TreeSelect);
     app.component('PmTypewriter', Typewriter);
     app.component('PmVirtualList', VirtualList);
+    app.component('PmWizard', Wizard);
+    app.component('PmWizardStep', WizardStep);
   },
 };
 
@@ -383,5 +387,7 @@ declare module 'vue' {
     PmTreeSelect: typeof TreeSelect;
     PmTypewriter: typeof Typewriter;
     PmVirtualList: typeof VirtualList;
+    PmWizard: typeof Wizard;
+    PmWizardStep: typeof WizardStep;
   }
 }

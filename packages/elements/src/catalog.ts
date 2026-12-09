@@ -736,6 +736,21 @@ export default defineTheme({
   { tag: 'pm-breadcrumb-item', category: 'Navigation', childOf: 'pm-breadcrumb', demo: `<pm-breadcrumb-item href="#">Projects</pm-breadcrumb-item>` },
   { tag: 'pm-pagination', category: 'Navigation', playground: ['variant', 'siblings', 'size', 'disabled'],
     demo: `<pm-pagination pages="24" page="7"></pm-pagination>` },
+  { tag: 'pm-wizard', category: 'Forms', playground: ['current'],
+    demo: `<pm-wizard label="New project" style="inline-size: min(100%, 36rem)">
+  <pm-wizard-step label="Project" description="Name and address">
+    <pm-input label="Project name" name="name" required></pm-input>
+    <pm-input label="Address" name="url" type="url" placeholder="https://"></pm-input>
+  </pm-wizard-step>
+  <pm-wizard-step label="Team" description="Who works on it">
+    <pm-input label="Invite by email" name="invite" type="email" hint="We send them a link."></pm-input>
+    <pm-radio-group label="Visibility" name="visibility" value="team"><pm-radio value="team">Team only</pm-radio><pm-radio value="public">Anyone with the link</pm-radio></pm-radio-group>
+  </pm-wizard-step>
+  <pm-wizard-step label="Review">
+    <p>Check the details, then create the project. You can change them later in its settings.</p>
+  </pm-wizard-step>
+</pm-wizard>` },
+  { tag: 'pm-wizard-step', category: 'Forms', childOf: 'pm-wizard', demo: `<pm-wizard-step label="Team" description="Who works on it"><pm-input label="Invite by email" type="email"></pm-input></pm-wizard-step>` },
   { tag: 'pm-steps', category: 'Navigation', playground: ['orientation', 'clickable'],
     demo: `<pm-steps current="1" label="Checkout">
   <pm-step label="Cart" description="3 items"></pm-step>

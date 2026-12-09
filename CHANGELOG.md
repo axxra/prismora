@@ -21,6 +21,13 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   shows while `count` is above 0, screen readers hear the new count ("3 selected", `label` with `{count}`) without
   focus moving, the actions go in its slot, and its clear button or Escape fires `pm-clear` and hides it. `sticky`
   keeps it at the bottom of the list while rows scroll under it.
+- `<pm-wizard>` and `<pm-wizard-step>`: a form in steps. The step indicator is `<pm-steps>`; Next checks the current
+  step's fields with the browser's constraint validation (native controls and Prismora's form controls alike), keeps
+  an invalid step, shows its messages, focuses the first invalid field and marks the step in the indicator; Back
+  never checks; Enter in a text field moves on; completed steps can be revisited from the indicator. Finish checks
+  every step, fires `pm-finish` and submits the form around the wizard unless that is cancelled. Focus moves to the
+  new step's title ("Step 2 of 3"). Events `pm-change` (cancelable) and `pm-invalid`; the text is in `strings`
+  (`WIZARD_STRINGS`).
 
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
