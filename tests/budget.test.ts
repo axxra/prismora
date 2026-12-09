@@ -101,7 +101,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (0.8.0, 2026-12-10): the scheduler's month view (day cells, date and more buttons) and the print rules.
   // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
   // branch raised this alone against the same base, so their raises overlap in one number here.
-  ['packages/css/dist/prismora.css', 44.5],
+  // +0.1 (0.8.0, 2026-12-10, library fixes): drawer sizes and its full-screen phone layout, a list row's own tone, and the
+  // deprecated .pm-page page button kept inside a pagination only.
+  ['packages/css/dist/prismora.css', 44.6],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -136,7 +138,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (0.8.0, 2026-12-10): the same month view and print rules as prismora.css above.
   // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
   // branch raised this alone against the same base, so their raises overlap in one number here.
-  ['packages/css/dist/core.css', 37.4],
+  // +0.1 (0.8.0, 2026-12-10, library fixes): the same drawer, list and pagination rules as prismora.css above.
+  ['packages/css/dist/core.css', 37.5],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -184,7 +187,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.9 (0.8.0, 2026-12-10): pm-scheduler's month view (its grid, month steps, per-day lists and counts) and CSS.
   // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
   // branch raised this alone against the same base, so their raises overlap in one number here.
-  ['packages/elements/dist/prismora.standalone.js', 238.1],
+  // +0.2 (0.8.0, 2026-12-10, library fixes): a drawer following mobile-variant on phones with its size and full-screen
+  // rules, a list row's tone, a chart series' own prefix and suffix (affixes) and the renamed page button.
+  ['packages/elements/dist/prismora.standalone.js', 238.3],
 ];
 
 describe('size budgets (gzip KB)', () => {
