@@ -35,6 +35,9 @@ import { customer } from './customer';
 import { billing } from './billing';
 import { survey } from './survey';
 import { team } from './team';
+import { food } from './food';
+import { groupedSettings } from './grouped-settings';
+import { usage } from './usage';
 import type { Pattern } from './types';
 
 export { shellLayout } from './shell';
@@ -46,6 +49,7 @@ export const PATTERNS: Pattern[] = [
   pricing, product, cart, checkout,
   landing, article, changelog, help, contact, comingSoon, notFound, serverError,
   onboarding, booking, survey,
+  usage, food, groupedSettings,
 ];
 
 export const patternById = (id: string): Pattern | undefined => PATTERNS.find((p) => p.id === id);
@@ -59,4 +63,5 @@ export const PATTERN_ROUTES: Record<string, string> = {
   '/profile': 'profile', '/settings': 'settings', '/sign-in': 'sign-in', '/sign-up': 'sign-up', '/verify': 'verify', '/forgot-password': 'forgot-password', '/reset-password': 'reset-password',
   '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
   '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'article', '/onboarding': 'onboarding', '/bookings': 'booking',
+  '/usage': 'usage', '/food': 'food', '/account': 'grouped-settings',
 };

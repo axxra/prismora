@@ -47,5 +47,5 @@ export function definePattern<D extends Record<string, unknown>>(p: Omit<Pattern
   return { ...p, behavior: p.behavior as PatternSetup<never> | undefined, html: expand(p.source, p.data) };
 }
 
-export const PATTERN_CATEGORIES = ['Application', 'Account', 'Commerce', 'Marketing', 'Flows'] as const;
+export const PATTERN_CATEGORIES = ['Application', 'Account', 'Commerce', 'Marketing', 'Flows', 'Phone'] as const;
 export type PatternCategory = (typeof PATTERN_CATEGORIES)[number];
