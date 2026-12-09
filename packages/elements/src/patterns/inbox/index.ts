@@ -107,7 +107,7 @@ export const inbox = definePattern({
   app: true,
   tags: ['mail', 'list', 'master-detail', 'search', 'swipe'],
   description: 'Mail with folders, search, a reading pane, reply and compose, star, archive and delete with undo, swipe actions and pull to refresh on phones.',
-  source: shell('inbox', page, { search: 'Search…', after: dialogs }),
+  source: shell('inbox', page, { after: dialogs }),
   data,
   behavior: setup,
 });

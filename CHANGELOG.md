@@ -46,6 +46,37 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   list can be cropped again from the original. The text is in `strings` (`CROP_STRINGS`). A file row now has a
   column per button, so the crop button sits beside the remove button.
 
+### App shell
+- A workspace switcher at the top of the shell's sidebar: the open workspace's avatar and name, opening a menu of
+  the workspaces (each with its plan and number of members, a tick on the open one) and "Create workspace". In an
+  icon sidebar or a rail only the avatar shows, its name still the button's name for screen readers; beside a
+  phone's tab bar, where the sidebar is not drawn, an avatar in the bar opens the same menu as a bottom sheet.
+  Plain HTML: `.pm-workspace`, `.pm-workspace-name`, `.pm-workspace-chevron` and `.pm-tab-bar-only` (shown only
+  while the navigation is a tab bar).
+- A command palette (`pm-command`) in the shell, opened with ⌘K / Ctrl+K or from the search field in the bar, which
+  is now a button (`.pm-app-search`) with the shortcut as the reader's keyboard writes it. It lists every page of
+  the shell, recent items, actions (new project, invite people, copy the link, display settings, sign out) and the
+  other workspaces. Actions run once the palette has closed, so focus lands where they put it. The field says
+  "Search or jump to…" on every page.
+- Both work in every framework and in plain HTML from one behaviour module, `prismora/app-shell/behavior.ts`, with
+  the workspaces and palette entries as typed sample data in `prismora/app-shell/data.ts`. Every application
+  template starts it from its own behaviour; `prismora add <template>` and the MCP `scaffold_page` hand both files
+  over with the page (a copy that is already there is kept, with your changes), and `prismora add app-shell` and
+  `scaffold_app_shell` give the layout with them, started in its mount hook.
+- `pm-menu` `data-tick="end"`: the tick of a checked radio or checkbox item is a check mark after its text.
+
+### Native phone layouts without the shell
+- `.pm-action-bar` outside the app shell (no tab bar under it) is fixed to the bottom edge of the screen on a phone
+  in native mode (or with `data-pinned`), over the whole width, even inside a card; the page ends above it. Icon
+  buttons and `.pm-shrink-0` in a pinned bar keep their size. The checkout, onboarding, cart and product templates
+  pin their main actions there.
+- `data-lane` on a grid: on a phone in native mode its cards become a lane that snaps card by card, one card to the
+  screen with the next one showing at the edge, out to the screen's edges. The pricing template's plans are such a
+  lane, and it opens on the most popular plan.
+- `.pm-step-header` ("Step 2 of 4", what comes next, and a progress bar): on a phone in native mode it stands in for
+  the step indicator after it (`.pm-step-count`, `.pm-step-next`). The checkout and onboarding templates have one,
+  kept up to date by their behaviour.
+
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),

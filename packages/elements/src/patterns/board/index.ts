@@ -112,7 +112,7 @@ export const board = definePattern({
   tags: ['kanban', 'drag and drop', 'filters', 'detail pane', 'table', 'states'],
   description: 'Kanban board from data: drag cards with mouse, touch or keyboard, filter by owner and label, switch to a sortable list, open a task pane, add and finish tasks.',
   states: ['loading', 'empty'],
-  source: shell('projects', page, { search: 'Search tasks…', back: '/dashboard', detail: { label: 'Task', content: detail }, after }),
+  source: shell('projects', page, { back: '/dashboard', detail: { label: 'Task', content: detail }, after }),
   data,
   behavior: setup,
 });

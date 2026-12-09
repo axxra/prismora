@@ -7,6 +7,11 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
   <a href="/" class="pm-brand pm-justify-center"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
   <h1 class="pm-visually-hidden">Set up your workspace</h1>
   <div class="pm-stack" data-ref="flow">
+    <div class="pm-step-header">
+      <span class="pm-step-count" data-ref="step-count">Step 1 of 4</span>
+      <span class="pm-step-next" data-ref="step-next">Next: Team</span>
+      <pm-progress label="Set-up progress" hide-label size="sm" value="1" max="4" data-ref="step-progress"></pm-progress>
+    </div>
     <pm-steps label="Set-up steps" current="0" clickable data-ref="steps">
       <pm-step label="Workspace"></pm-step>
       <pm-step label="Team"></pm-step>
@@ -29,7 +34,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
             </template>
           </pm-segmented>
         </div>
-        <div class="pm-cluster pm-justify-end"><pm-button type="submit" icon-end="arrow-right" data-ref="next-0">Continue</pm-button></div>
+        <div class="pm-action-bar pm-justify-end"><pm-button type="submit" icon-end="arrow-right" data-ref="next-0">Continue</pm-button></div>
       </form>
       <form class="pm-stack" novalidate data-step="1" hidden>
         <div class="pm-stack pm-gap-1">
@@ -43,7 +48,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
         </div>
         <pm-list bordered divided label="People to invite" data-ref="invites" hidden></pm-list>
         <p class="pm-text-sm pm-muted" data-ref="no-invites">Nobody yet. You can also do this later.</p>
-        <div class="pm-cluster pm-justify-between">
+        <div class="pm-action-bar pm-justify-between">
           <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" data-action="back">Back</pm-button>
           <pm-button type="submit" icon-end="arrow-right" data-ref="next-1">Skip for now</pm-button>
         </div>
@@ -64,7 +69,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
           </template>
         </pm-radio-group>
         <pm-switch label="Send me a summary every Monday" checked data-ref="summary"></pm-switch>
-        <div class="pm-cluster pm-justify-between">
+        <div class="pm-action-bar pm-justify-between">
           <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" data-action="back">Back</pm-button>
           <pm-button type="submit" icon-end="arrow-right">Continue</pm-button>
         </div>
@@ -83,7 +88,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
           <pm-description-item label="Appearance"><span data-ref="sum-theme"></span></pm-description-item>
           <pm-description-item label="Monday summary"><span data-ref="sum-summary"></span></pm-description-item>
         </pm-description-list>
-        <div class="pm-cluster pm-justify-between">
+        <div class="pm-action-bar pm-justify-between">
           <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" data-action="back">Back</pm-button>
           <pm-button type="submit" size="lg" icon-start="check" data-ref="create">Create workspace</pm-button>
         </div>

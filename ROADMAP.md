@@ -26,8 +26,8 @@ Moved here from 0.2, so that 0.2 could ship with everything in it finished:
   tickets, reports, printable invoice, two-factor set-up, invitation, storefront home and catalogue with filters,
   order tracking, features, about, careers, blog index, docs page, status page, and phone-first screens (feed,
   wallet, food order, grouped settings). A template without the app shell for projects that already have one.
-- **App shell**: workspace switcher and a ⌘K command palette in the shell template; native-phone layouts for pages
-  that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
+- **App shell** (done, shipping in 0.8): workspace switcher and a ⌘K command palette in the shell template;
+  native-phone layouts for pages that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
 - **Elements**: `pm-scroll-area`, `pm-filter-bar` and `pm-bulk-bar` as elements (they are CSS blocks today),
   `pm-notification-center`, `pm-wizard`, mentions in the composer, image upload with crop, and more chart types
   (stacked area, bar with line, scatter, radar, funnel, heat map, gauge).

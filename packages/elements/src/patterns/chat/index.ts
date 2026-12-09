@@ -44,7 +44,7 @@ export const chat = definePattern({
   app: true,
   tags: ['chat', 'messages', 'master-detail', 'search'],
   description: 'Conversations beside a thread: search, unread counts, messages you send with their delivery status, replies that arrive, mute.',
-  source: shell('chat', page, { search: 'Search messages…' }),
+  source: shell('chat', page),
   data,
   behavior: setup,
 });

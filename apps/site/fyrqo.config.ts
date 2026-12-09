@@ -35,7 +35,9 @@ export default defineConfig({
   // +21 (0.7.0, 2026-12-09): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center, composer
   // mentions and the file upload's crop step.
   // +7 (0.7.0, 2026-12-09): pm-chart's six new types (combo, scatter, radar, funnel, heat map, gauge).
-  budgets: { clientJs: 668, css: 24 },
+  // +3 (0.8.0, 2026-12-10): the app shell's workspace switcher and command palette, and the native phone layouts of
+  // the checkout, onboarding and pricing templates.
+  budgets: { clientJs: 671, css: 24 },
   app: {
     lang: 'en',
     head: [

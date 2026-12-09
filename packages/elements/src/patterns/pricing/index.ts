@@ -19,7 +19,7 @@ ${siteHeader('pricing')}
     <pm-slider class="pm-measure" label="People on your team" min="1" max="100" value="{{seats}}" show-value data-ref="seats"></pm-slider>
   </section>
   <section class="pm-site-section" data-space="sm" aria-label="Plans">
-    <div class="pm-grid pm-items-stretch" data-min="lg" data-fit>
+    <div class="pm-grid pm-items-stretch" data-min="lg" data-fit data-lane data-ref="plans">
       <template each="plans" as="plan">
         <pm-card elevation="{{plan.elevation}}" data-plan="{{plan.id}}">
           <div class="pm-stack pm-gap-5">

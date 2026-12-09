@@ -44,6 +44,36 @@
     &:where([popover]) { inset: auto; inset-block-start: 0; margin: 0; border-block: 0; border-inline-start: 0; color: inherit; }
   }
   :where(.pm-app-side-footer) { display: grid; gap: var(--pm-space-2); margin-block-start: auto; }
+  /* Workspace switcher at the top of the sidebar: a full-width button with the workspace's avatar and name, opening
+     a menu of workspaces.
+     <pm-button class="pm-workspace" variant="ghost" tone="neutral" popovertarget="ws" aria-haspopup="menu">
+       <pm-avatar slot="start" name="…" size="sm" shape="square"></pm-avatar><span class="pm-workspace-name">…</span>
+       <pm-icon slot="end" class="pm-workspace-chevron" name="chevrons-up-down"></pm-icon></pm-button>
+     In an icon sidebar or a rail only the avatar shows (the name stays its accessible name). */
+  :where(.pm-app-side) > :where(.pm-workspace) {
+    display: flex;
+    flex: none;
+    &::part(base) { inline-size: 100%; justify-content: flex-start; padding-inline: var(--pm-space-2); }
+  }
+  :where(.pm-workspace-name) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-workspace-chevron) { flex: none; color: var(--pm-color-fg-muted); }
+  /* Its menu: each workspace on two lines (name, then plan and members). */
+  :where(.pm-workspace-menu) :where([role="menuitemradio"]) { padding-block: var(--pm-space-1-5); }
+  /* Shown only while the sidebar is a tab bar (native phones), where the sidebar itself is not drawn: the
+     workspace switcher's avatar in the bar's start. */
+  :where(.pm-tab-bar-only) { display: none; }
+  :where(pm-app, .pm-app):where([data-nav="bar"]) :where(.pm-tab-bar-only) { display: inline-flex; }
+  /* The switcher in the bar is its avatar alone (the name is there for screen readers only). */
+  :where(pm-app-bar, .pm-app-bar) > :where(.pm-workspace)::part(base) { padding-inline: var(--pm-space-1); }
+  /* The search field of the bar as a button that opens the command palette, with its shortcut at the end:
+     <pm-button slot="search" class="pm-app-search" variant="outline" tone="neutral" icon-start="search"
+       commandfor="palette" command="--open"><span class="pm-app-search-text">Search…</span><pm-kbd slot="end">⌘K</pm-kbd></pm-button> */
+  :where(.pm-app-search) {
+    display: flex;
+    inline-size: 100%;
+    &::part(base) { inline-size: 100%; justify-content: flex-start; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
+  }
+  :where(.pm-app-search-text) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
   :where(.pm-app-main) { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-inline-size: 0; }
   /* The bar, the sidebar and the detail pane are all raised: the bar's shadow stops at its sides, where it meets
      them, so they join cleanly instead of shading each other (the bar is above, and covers their shadows under it).
@@ -62,10 +92,12 @@
     align-items: center;
     padding-inline: 0;
     scrollbar-width: none;
-    & > :where(:not(pm-nav, .pm-brand, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full) { display: none; }
+    & > :where(:not(pm-nav, .pm-brand, .pm-workspace, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full) { display: none; }
     & > :where(.pm-brand) { padding-inline: 0; justify-content: center; }
-    /* The brand name is still the link's name for assistive technology. */
-    & :where(.pm-brand-name) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    & > :where(.pm-workspace)::part(base) { justify-content: center; padding-inline: var(--pm-space-1); }
+    & :where(.pm-workspace-chevron) { display: none; }
+    /* The brand and workspace names are still the names of their controls for assistive technology. */
+    & :where(.pm-brand-name, .pm-workspace-name) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   :where(pm-app, .pm-app):where([data-nav="icons"]) > :where(.pm-app-side:not(:popover-open)) > :where(pm-nav) { inline-size: 2.5rem; }
   /* No sidebar column: drawer, tab bar, none. */
@@ -122,7 +154,8 @@
       border-inline-end: 0;
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
       & > :where(pm-nav) { flex: 1; min-inline-size: 0; }
-      & > :where(.pm-spacer, :not(pm-nav, .pm-brand, .pm-app-side-footer)), & :where(.pm-app-full) { display: none; }
+      & > :where(.pm-spacer, :not(pm-nav, .pm-brand, .pm-workspace, .pm-app-side-footer)), & :where(.pm-app-full) { display: none; }
+      & > :where(.pm-workspace) { flex: 0 1 14rem; min-inline-size: 0; }
     }
     /* One sticky row is enough: the app bar scrolls with the page under the navigation row. */
     & :where(pm-app-bar, .pm-app-bar) { position: static; }

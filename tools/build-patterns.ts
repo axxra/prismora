@@ -16,14 +16,23 @@ const dir = join(root, 'src/patterns');
 const out = join(dir, 'sources.ts');
 const exported = Object.keys((JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports);
 
-/** `../../toast` → `@prismora/elements/toast`; type imports → `@prismora/elements`; files of the same template stay relative. */
+/** The app shell's files: an app gets them in `prismora/app-shell/`, beside the folders of its templates. */
+const SHELL = '../app-shell/';
+
+/** A subpath an app can import: listed in the package's exports, directly or through a `*` pattern. */
+const importable = (name: string) => exported.some((e) => e === `./${name}` || (e.endsWith('/*') && `./${name}`.startsWith(e.slice(0, -1)) && !name.slice(e.length - 2).includes('/')));
+
+/**
+ * `../../toast` → `@prismora/elements/toast`; type imports → `@prismora/elements`; files of the same template, and
+ * the app shell's (`../app-shell/…`, which every application template starts), stay relative.
+ */
 function rewriteImports(code: string, file: string): string {
   return code.replace(/^(import\s+(type\s+)?[^'"\n]*from\s+)(['"])([^'"\n]+)\3/gm, (all, head: string, typeOnly: string | undefined, quote: string, spec: string) => {
     if (!spec.startsWith('.')) return all;
-    if (spec.startsWith('./')) return all;
+    if (spec.startsWith('./') || spec.startsWith(SHELL)) return all;
     if (typeOnly) return `${head}${quote}@prismora/elements${quote}`;
     const name = spec.replace(/^(\.\.\/)+/, '').replace(/^components\//, '');
-    if (!exported.includes(`./${name}`) && !existsSync(join(root, 'src/components', `${name}.ts`))) {
+    if (!importable(name) && !existsSync(join(root, 'src/components', `${name}.ts`))) {
       throw new Error(`${file}: "${spec}" is not something an app can import. Use a module listed in packages/elements/package.json exports.`);
     }
     return `${head}${quote}@prismora/elements/${name}${quote}`;
@@ -53,7 +62,7 @@ export function build(): string {
       const file = join(dir, id, `${name}.ts`);
       if (!existsSync(file)) continue;
       const code = rewriteImports(readFileSync(file, 'utf8'), `patterns/${id}/${name}.ts`);
-      if (/from\s+['"]\.\.\//.test(code)) throw new Error(`patterns/${id}/${name}.ts still imports from the repo after rewriting.`);
+      if (/from\s+['"]\.\.\/(?!app-shell\/)/.test(code)) throw new Error(`patterns/${id}/${name}.ts still imports from the repo after rewriting.`);
       files.push(`    ${name}: { ts: ${JSON.stringify(code)}, js: ${JSON.stringify(toJs(code))} },`);
     }
     if (files.length) entries.push(`  ${JSON.stringify(id)}: {\n${files.join('\n')}\n  },`);

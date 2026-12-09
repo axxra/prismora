@@ -9,8 +9,11 @@
  */
 import { toast } from '../../toast';
 import type { ChatData, Message } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 export function setup(root: HTMLElement, data: ChatData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -115,5 +118,5 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
   if (matchMedia('(width >= 48rem)').matches) customElements.whenDefined('pm-list-item').then(() => { if (!off.signal.aborted) open(data.open); });
   else openId = data.open;
 
-  return () => { off.abort(); for (const t of timers) clearTimeout(t); };
+  return () => { off.abort(); for (const t of timers) clearTimeout(t); stopShell(); };
 }

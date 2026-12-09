@@ -12,6 +12,7 @@ import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type BillingData, type Invoice, type Period, cost, invoiceText } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
@@ -32,6 +33,8 @@ function save(name: string, content: string, type: string): void {
 }
 
 export function setup(root: HTMLElement, data: BillingData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -182,5 +185,5 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
     if (button) void actions[button.dataset['action']!]?.();
   }, on);
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

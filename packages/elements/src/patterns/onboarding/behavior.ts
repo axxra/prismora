@@ -1,7 +1,8 @@
 /**
  * Behaviour of the onboarding wizard: each step is checked before the next opens and earlier steps can be opened
  * again; the address follows the name until it is edited and is checked for being free; people are added to and
- * removed from the invitations; the last step shows everything before the workspace is created.
+ * removed from the invitations; the last step shows everything before the workspace is created. On a phone in
+ * native mode a "Step 2 of 4" header stands in for the step indicator.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, `data-step` and `data-action`.
@@ -74,9 +75,18 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   invite.addEventListener('pm-input', () => { if (invite.error) invite.error = ''; }, on);
 
   /* ---- Moving between the steps ---- */
+  /* ---- "Step 2 of 4": the phone's header in native mode, in place of the step indicator ---- */
+  const names = [...steps.querySelectorAll('pm-step')].map((s) => s.getAttribute('label') ?? '');
+  const header = (to: number) => {
+    ref('step-count').textContent = `Step ${to + 1} of ${names.length}`;
+    ref('step-next').textContent = names[to + 1] ? `Next: ${names[to + 1]}` : 'Last step';
+    ref<HTMLElement & { value: number }>('step-progress').value = to + 1;
+  };
+
   const go = (to: number) => {
     step = to;
     steps.current = to;
+    header(to);
     forms.forEach((form, i) => { form.hidden = i !== to; });
     if (to === 3) {
       const use = (ref<Field>('use').value || '').split(',').filter(Boolean).map((value) => labelOf(data.uses, value));

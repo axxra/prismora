@@ -418,7 +418,8 @@ const rel = (fromFile: string, toFile: string) => {
 const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
 /** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
 const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '')
-  .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;');
+  .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;')
+  .replace('let stop: (() => void) | undefined;', 'let stop;').replace('(root: HTMLDivElement) =>', '(root) =>');
 
 /**
  * A Qwik route from the HTML page: the markup is rendered as is (the elements are custom elements, registered by
@@ -480,6 +481,31 @@ function astroPage(code: string, title: string, layout: string | undefined, them
   return `---\n${front.join('\n')}\n\n// The page is plain HTML: Prismora components are custom elements, so Astro renders the markup as it is.\nconst html = \`\n${html}\n\`;\n---\n${page}\n\n<script>\n${scriptBody}\n</script>\n`;
 }
 
+/**
+ * Writes the data and behaviour files a page imports. Every file is checked before any is written (a half-written
+ * template is worse than none). A file several templates share (the app shell's) is kept when it is there already.
+ */
+function writeSupport(support: { file: string; code: string; shared?: boolean | undefined }[]) {
+  const write = support.filter((f) => !(f.shared && existsSync(f.file) && !flags.force));
+  const changed = write.filter((f) => existsSync(f.file) && readFileSync(f.file, 'utf8').replaceAll('\r\n', '\n') !== f.code);
+  if (changed.length && !flags.force) throw new CliError(`${changed.map((f) => f.file).join(' and ')} already exist${changed.length === 1 ? 's' : ''} with other content; pass --force to replace ${changed.length === 1 ? 'it' : 'them'}.`);
+  for (const f of write) {
+    if (existsSync(f.file) && !changed.includes(f)) continue;
+    mkdirSync(dirname(resolve(f.file)), { recursive: true });
+    writeFileSync(f.file, f.code);
+    info(`✓ wrote ${f.file} (${(f.code.length / 1024).toFixed(1)} KB)`);
+  }
+}
+
+/**
+ * Where a template's data and behaviour files go: `<source folder>/prismora/<id>/`, not beside the page (routers
+ * treat every file in a pages folder as a route). The app shell's go to `prismora/app-shell/` in the same place.
+ */
+function templateBase(pages = 'src/pages'): string {
+  const top = pages.split(/[\\/]/)[0]!;
+  return top === 'src' || top === 'app' ? top : existsSync('src') ? 'src' : '.';
+}
+
 function addCmd(name: string | undefined) {
   if (!name) throw new CliError('Usage: prismora add <component|pattern|app-shell>');
   const s = settings();
@@ -490,20 +516,28 @@ function addCmd(name: string | undefined) {
   // Projects without TypeScript get .jsx pages.
   const x = project.ts ? 'tsx' : 'jsx';
   if (name === 'app-shell') {
-    const p = scaffoldShell(fw);
-    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code).replace(/\((\{ children \}|props): \{[^)]*\}\)/, '($1)');
-    // Icons register in the browser: in the Next App Router the shell is a client component (its children need not be).
-    if (kind === 'next' && fw === 'react') p.code = `'use client';\n\n${p.code}`;
-    if (flags.json) return emit(p, () => '');
-    info(`${p.title} (${fw}) — ${p.description}\n${p.usage}\n`);
+    const base = existsSync('src') ? 'src' : kind === 'react-router' || (kind === 'nuxt' && existsSync('app')) ? 'app' : '.';
     let file = flags.out;
     if (!file && flags.write) {
-      const base = existsSync('src') ? 'src' : kind === 'react-router' || (kind === 'nuxt' && existsSync('app')) ? 'app' : '.';
       const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
       file = fw === 'angular' ? join(base, 'app', 'app-shell', 'app-shell.component.ts')
         : fw === 'svelte' ? join(base, kind === 'sveltekit' ? 'lib' : 'components', 'AppShell.svelte')
           : fw === 'html' ? 'app-shell.html' : join(base, 'components', `AppShell.${ext}`);
     }
+    // The workspace switcher and the command palette run from prismora/app-shell/, the folder application templates use.
+    const supportBase = templateBase(s.pages);
+    const supportDir = join(supportBase, 'prismora', 'app-shell');
+    const p = scaffoldShell(fw, { js: !project.ts, from: file ? rel(file, supportDir) : './prismora/app-shell' });
+    if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code).replace(/\((\{ children \}|props): \{[^)]*\}\)/, '($1)');
+    // Icons register in the browser: in the Next App Router the shell is a client component (its children need not be).
+    if (kind === 'next' && fw === 'react' && !p.code.startsWith("'use client'")) p.code = `'use client';\n\n${p.code}`;
+    const support = p.files.map((f) => ({ file: join(supportBase, f.path), code: f.code, shared: f.shared }));
+    if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
+    info(`${p.title} (${fw}) — ${p.description}\n${p.usage}\n`);
+    if (file) {
+      if (existsSync(file) && !flags.force) throw new CliError(`${file} already exists. Pass --force to replace it, or -o <file> to write somewhere else.`);
+      writeSupport(support);
+    } else info(`The shell imports ${support.map((f) => f.file).join(', ')}. Run with --write to create the shell and both files.\n`);
     return writeOrPrint(p.code, file, { keep: true });
   }
   if (PATTERN_IDS.includes(name)) {
@@ -525,31 +559,19 @@ function addCmd(name: string | undefined) {
       file = KINDS[kind].fw === fw ? byKind[kind] : join(dir, `${pascal}.${ext}`);
     }
     if (file && existsSync(file) && !flags.force) throw new CliError(`${file} already exists; pass --force to replace it, or -o <file> to choose another path.`);
-    // The template's data and behaviour files go into <source folder>/prismora/<id>/, not beside the page:
-    // routers treat every file in a pages folder as a route.
-    const top = dir.split(/[\\/]/)[0]!;
-    const base = top === 'src' || top === 'app' ? top : existsSync('src') ? 'src' : '.';
+    const base = templateBase(dir);
     const supportDir = join(base, 'prismora', name);
     const p = scaffoldPage(name, fw, { js: !project.ts, from: file ? rel(file, supportDir) : `./prismora/${name}` });
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
     // Preact has its own hooks; the React wrappers work through the preset's compat alias.
     if (kind === 'preact' && fw === 'react') p.code = p.code.replace("import { useEffect, useRef } from 'react';", "import { useEffect, useRef } from 'preact/hooks';").replace("'use client';\n", '');
-    const support = p.files.map((f) => ({ file: join(base, f.path), code: f.code }));
+    const support = p.files.map((f) => ({ file: join(base, f.path), code: f.code, shared: f.shared }));
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
     // The setup hint is for projects that have not run init yet (init writes prismora.json).
     info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
-    if (file) {
-      // Check every file before writing any: a half-written template is worse than none.
-      const changed = support.filter((f) => existsSync(f.file) && readFileSync(f.file, 'utf8').replaceAll('\r\n', '\n') !== f.code);
-      if (changed.length && !flags.force) throw new CliError(`${changed.map((f) => f.file).join(' and ')} already exist${changed.length === 1 ? 's' : ''} with other content; pass --force to replace ${changed.length === 1 ? 'it' : 'them'}.`);
-      for (const f of support) {
-        if (existsSync(f.file) && !changed.includes(f)) continue;
-        mkdirSync(dirname(resolve(f.file)), { recursive: true });
-        writeFileSync(f.file, f.code);
-        info(`✓ wrote ${f.file} (${(f.code.length / 1024).toFixed(1)} KB)`);
-      }
-    } else if (support.length) {
-      info(`This page imports ${support.map((f) => f.file).join(' and ')}. Run with --write to create the page and both files, or --json to get all three.\n`);
+    if (file) writeSupport(support);
+    else if (support.length) {
+      info(`This page imports ${support.map((f) => f.file).join(', ')}. Run with --write to create the page and ${support.length === 1 ? 'that file' : 'those files'}, or --json to get them all.\n`);
     }
     const keep = { keep: true };
     if (file && KINDS[kind].fw === fw && kind === 'qwik' && /index\.[jt]sx$/.test(file)) {

@@ -147,7 +147,8 @@ describe('components', () => {
   });
 
   test('templates: one folder each', () => {
-    expect(folders('packages/elements/src/patterns'), 'A folder in packages/elements/src/patterns without an entry in PATTERNS (patterns/index.ts), or the other way round.').toEqual(sorted(PATTERNS.map((p) => p.id)));
+    // app-shell holds the shell's data and behaviour, which the application templates share: it is not a template.
+    expect(folders('packages/elements/src/patterns'), 'A folder in packages/elements/src/patterns without an entry in PATTERNS (patterns/index.ts), or the other way round.').toEqual(sorted(['app-shell', ...PATTERNS.map((p) => p.id)]));
   });
 });
 
