@@ -40,7 +40,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // --pm-sf-track-min), and color-scheme set only on :root so a scoped theme follows the page's mode.
   // +0.1 (0.2.1): --pm-sf-modal-shadow, so a dialog or sheet keeps a lit rim on neumorphic instead of a glow.
   // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
-  ['packages/css/dist/theme.css', 6.9],
+  // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
+  ['packages/css/dist/theme.css', 7.0],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -84,7 +85,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // handle at touch size.
   // +0.1 (0.2.1): picker lists as titled bottom sheets with thumb-sized rows; the button-group seam; the skeleton band.
   // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
-  ['packages/css/dist/prismora.css', 42.4],
+  // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
+  ['packages/css/dist/prismora.css', 42.5],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -109,7 +111,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.2.1, editors): the editors' toolbars carved in on neumorphic (groove lines, pressed tools) and the block
   // handle at touch size.
   // +0.1 (0.2.1): the seam between joined buttons of a button group.
-  ['packages/css/dist/core.css', 35.3],
+  // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
+  ['packages/css/dist/core.css', 35.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -149,7 +152,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.2 (0.2.1): the seam between the buttons of `<pm-button-group>`; `pm-change` with `{ value }` in select, slider, number input.
   // +2.1 (0.2.1): rows that overflow (segmented, tabs: arrows, fades, the choice brought into view); native mobile
   // sheets for pm-select (its list, title, search) and pm-popover; every picker sheet swiped down to close.
-  ['packages/elements/dist/prismora.standalone.js', 218.2],
+  // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
+  ['packages/elements/dist/prismora.standalone.js', 218.3],
 ];
 
 describe('size budgets (gzip KB)', () => {

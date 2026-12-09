@@ -611,7 +611,8 @@ describe('site', () => {
     try {
       // Previews that never answer: the skeletons stay up to be measured.
       await page.route(/\/examples\/[^/]+\/preview/, () => {});
-      await page.goto(base + '/examples');
+      // The previews never answer, so the page's load event never comes: wait for the document only.
+      await page.goto(base + '/examples', { waitUntil: 'domcontentloaded' });
       await hydrated(page);
       const card = page.locator('.s-live-template').first();
       await card.scrollIntoViewIfNeeded();
