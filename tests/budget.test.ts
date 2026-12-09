@@ -90,7 +90,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
   // +0.6 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
-  ['packages/css/dist/prismora.css', 43.1],
+  // +0.8 (0.7.0, 2026-12-09): .pm-bulk-bar, the element versions of the scroll area (edge fades and shadows from the
+  // scroll position) and the filter bar (search field, Clear all, end group; moved out of layout.css).
+  ['packages/css/dist/prismora.css', 43.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -119,7 +121,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.6.0, 2026-12-10): .pm-card-link, a title link that opens the whole card.
   // +0.3 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
-  ['packages/css/dist/core.css', 35.8],
+  // +0.8 (0.7.0, 2026-12-09): the same bulk bar, scroll area and filter bar as prismora.css above.
+  ['packages/css/dist/core.css', 36.3],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -160,7 +163,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +2.1 (0.2.1): rows that overflow (segmented, tabs: arrows, fades, the choice brought into view); native mobile
   // sheets for pm-select (its list, title, search) and pm-popover; every picker sheet swiped down to close.
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
-  ['packages/elements/dist/prismora.standalone.js', 218.3],
+  // +11.4 (0.7.0, 2026-12-09): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center, the
+  // composer's @ mentions and the file upload's crop step, with their stylesheets.
+  ['packages/elements/dist/prismora.standalone.js', 229.7],
 ];
 
 describe('size budgets (gzip KB)', () => {
