@@ -6,28 +6,32 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmChart } from '@prismora/elements/chart';
 import { createComponent } from '../create-component';
 
-/** Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles, — `<pm-chart>` */
+/** Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies. — `<pm-chart>` */
 export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** bar (default), line, area or donut. */
-  type?: 'bar' | 'line' | 'area' | 'donut';
+  /** bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge. */
+  type?: 'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge';
   /** Accessible name and table caption, e.g. "Revenue by month". */
   label?: string;
-  /** Category names along the x axis (or donut slices): `labels="Jan,Feb,Mar"` or an array. */
+  /** Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels="Jan,Feb,Mar"` or an array. */
   labels?: NonNullable<PmChart['labels']>;
-  /** One or more data series: `[{ name, values, tone? }]`. */
+  /** One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`. */
   series?: NonNullable<PmChart['series']>;
   /** Shorthand for a single series. */
   values?: NonNullable<PmChart['values']>;
-  /** Plot height in pixels (default 240; 200 for a donut). */
+  /** Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map). */
   height?: number;
   /** Stack bars or areas instead of placing them side by side. */
   stacked?: boolean;
-  /** Hide the legend (shown by default for two or more series and for donuts). */
+  /** Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale). */
   hideLegend?: boolean;
   /** Text before each value, e.g. "$". */
   valuePrefix?: string;
   /** Text after each value, e.g. "%". */
   valueSuffix?: string;
+  /** Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set. */
+  min?: number;
+  /** Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set. */
+  max?: number;
   /** Show a placeholder while data loads. */
   loading?: boolean;
   /** Message when there is no data (default "No data"). */

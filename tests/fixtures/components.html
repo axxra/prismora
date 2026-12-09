@@ -85,6 +85,13 @@
     <pm-chart id="ch" type="bar" label="Orders per day" labels="Mon,Tue,Wed,Thu" series='[{"name":"Web","values":[10,20,30,40]},{"name":"App","values":[5,15,10,20]}]' style="inline-size: 30rem"></pm-chart>
     <pm-chart id="ch-donut" type="donut" label="Traffic" labels="Search,Direct,Social" values="50,30,20" style="inline-size: 16rem"></pm-chart>
     <pm-chart id="ch-empty" label="Nothing yet" style="inline-size: 16rem"></pm-chart>
+    <pm-chart id="ch-stack" type="area" stacked label="Sessions" labels="Mon,Tue,Wed" series='[{"name":"Desktop","values":[10,20,30]},{"name":"Phone","values":[5,5,10]}]' style="inline-size: 24rem"></pm-chart>
+    <pm-chart id="ch-combo" type="combo" label="Orders and rate" labels="Jan,Feb,Mar" series='[{"name":"Orders","values":[300,400,500]},{"name":"Rate","values":[2,3,4],"suffix":"%"}]' style="inline-size: 28rem"></pm-chart>
+    <pm-chart id="ch-scatter" type="scatter" label="Products" labels="Price,Rating,Reviews" series='[{"name":"A","points":[{"x":30,"y":4,"size":100,"label":"Mini"},{"x":10,"y":3,"size":400,"label":"Cheap"}]},{"name":"B","points":[{"x":20,"y":5,"size":25,"label":"Mid"}]}]' style="inline-size: 24rem"></pm-chart>
+    <pm-chart id="ch-radar" type="radar" label="Plans" labels="Speed,Storage,Support,Price" series='[{"name":"Starter","values":[3,2,2,5]},{"name":"Business","values":[4,4,5,3]}]' style="inline-size: 22rem"></pm-chart>
+    <pm-chart id="ch-funnel" type="funnel" label="Checkout" labels="Visited,Cart,Paid" values="1000,400,100" style="inline-size: 24rem"></pm-chart>
+    <pm-chart id="ch-heat" type="heatmap" label="Deploys" labels="W1,W2,W3" series='[{"name":"Mon","values":[0,5,10]},{"name":"Tue","values":[2,4]}]' style="inline-size: 22rem"></pm-chart>
+    <pm-chart id="ch-gauge" type="gauge" label="Storage used" values="72" value-suffix="%" style="inline-size: 16rem"></pm-chart>
     <pm-sparkline id="sp" values="1,4,2,8" label="Trend"></pm-sparkline>
     <pm-meter id="mt" label="Storage" value="90" low="60" high="85" optimum="20"></pm-meter>
     <pm-description-list id="dl" label="Order"><pm-description-item label="Status">Paid</pm-description-item><pm-description-item label="Total">$40</pm-description-item></pm-description-list>

@@ -58,6 +58,25 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
   (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
 
+### Charts
+- `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its
+  series; a series sets `kind` and `axis`, and its own `prefix` and `suffix`), `scatter` (series of `points`,
+  `[{ x, y, size?, label? }]`; with `size` they are bubbles whose area follows it, and `labels` names the axes),
+  `radar` (one spoke per label, one outline per series, anticlockwise in right-to-left pages), `funnel` (one stage
+  per label, with each stage's share of the first and of the one before), `heatmap` (one row per series and one
+  column per label, shaded in five steps of the tone, with its scale as the legend; a calendar is weekdays by weeks)
+  and `gauge` (one value on an arc). A stacked area chart is `type="area" stacked`; its tooltip now gives the total.
+- `min` and `max` fix the value axis (the y axis, a radar's centre and rim, a heat map's lightest and darkest step,
+  a gauge's ends) instead of working it out from the data.
+- Every type is read with the arrow keys (up and down move between the rows of a heat map and the stages of a
+  funnel), has a tooltip and a table for screen readers laid out the way it reads, and `pm-select` gives the point's
+  series as `detail.series` for heat maps and scatter charts. Marks fade in, and a gauge sweeps to its value, unless
+  motion is reduced.
+- The AI catalogue's `chart` takes the new kinds, series fields, `min` and `max`.
+- The chart is split into modules per type (`packages/elements/src/chart/`), with the arithmetic in a DOM-free,
+  unit-tested `logic.ts`. `ChartPoint` and `ChartType` are exported; `ChartSeries.values` is optional (a scatter
+  series may have `points` only).
+
 ### Cards
 - `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
   the keyboard and screen readers get one named link; other controls in the card stay above it, and the focus ring

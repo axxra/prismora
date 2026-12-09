@@ -1,0 +1,72 @@
+/** Public types of `<pm-chart>` (series, points) and the context its drawing modules share. */
+import type { TemplateResult } from 'lit';
+import type { Tone } from '../base';
+
+/** The kinds of chart `<pm-chart type>` draws (a string-literal union, so the manifest lists them). */
+export type ChartType = 'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge';
+
+/** One point of a scatter or bubble chart. */
+export interface ChartPoint {
+  x: number;
+  y: number;
+  /** Bubble size: the circle's area follows it. Leave it out on every point for a plain scatter. */
+  size?: number;
+  /** Name of the point, shown in its tooltip and read aloud. */
+  label?: string;
+}
+
+export interface ChartSeries {
+  name: string;
+  /** One value per label (bar, line, area, combo, radar, funnel, donut; a row of a heat map; the first is a gauge's value). */
+  values?: number[];
+  /** Colour role; defaults cycle through accent, secondary, info, success, warning, danger. */
+  tone?: Tone;
+  /** In a combo chart, how this series is drawn (default: the first series bars, the others lines). */
+  kind?: 'bar' | 'line' | 'area';
+  /** In a combo chart, the value axis it is read against: `secondary` is drawn on the other side (default for lines next to bars). */
+  axis?: 'primary' | 'secondary';
+  /** Scatter and bubble charts: the points of this series. */
+  points?: ChartPoint[];
+  /** Text before this series' values, in place of the chart's `value-prefix` (a combo of money and a rate). */
+  prefix?: string;
+  /** Text after this series' values, in place of the chart's `value-suffix`. */
+  suffix?: string;
+}
+
+/** A series as the drawing modules see it: `values` always there. */
+export type Series = ChartSeries & { values: number[] };
+
+/** One row of the tooltip and of what is read aloud. */
+export interface Reading { name: string; value: string; color?: string; line?: boolean }
+
+/** What every drawing module is given: size, data, formatting and the active item. */
+export interface ChartContext {
+  W: number;
+  H: number;
+  type: ChartType;
+  data: Series[];
+  /** Number of categories (labels or the longest series). */
+  n: number;
+  labels: string[];
+  labelAt(i: number): string;
+  /** A value with the series' (or the chart's) prefix and suffix; `compact` for axis ticks. */
+  fmt(v: number, compact?: boolean, s?: Series): string;
+  /** A plain number (scatter x values, bubble sizes). */
+  num(v: number): string;
+  /** Colour of series `si`. */
+  color(si: number, s?: Series): string;
+  /** Colour of category `i` (donut slices). */
+  slice(i: number): string;
+  active: number;
+  setActive(i: number): void;
+  select(i: number): void;
+  stacked: boolean;
+  min: number | undefined;
+  max: number | undefined;
+  /** Id of this chart's well filter (the neumorphic slot marks sit in). */
+  well: string;
+  rtl: boolean;
+}
+
+/** What a drawing module returns: the SVG, and where the active item's tooltip points. */
+export interface Drawn { svg: TemplateResult; at?: { x: number; y: number } }

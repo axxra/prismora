@@ -92,7 +92,7 @@ export { PmCheckboxGroup, PmChoice, type PmCheckboxGroupEvents } from './compone
 export { PmCountdown, type PmCountdownEvents } from './components/countdown';
 export { PmForm, type FormSubmitDetail, type PmFormEvents } from './components/form';
 export { PmFormatNumber } from './components/format-number';
-export { PmChart, niceTicks, type ChartSeries, type PmChartEvents } from './components/chart';
+export { PmChart, niceTicks, type ChartPoint, type ChartSeries, type ChartType, type PmChartEvents } from './components/chart';
 export { PmDescriptionItem, PmDescriptionList } from './components/description-list';
 export { PmImage, type PmImageEvents } from './components/image';
 export { PmMeter } from './components/meter';

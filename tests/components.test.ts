@@ -1469,6 +1469,95 @@ describe('components', () => {
     expect(d).toEqual({ slices: 3, total: '100', empty: 'No data' });
   });
 
+  /** Shadow-root query helpers for the chart fixtures. */
+  const chart = <T>(id: string, fn: (root: ShadowRoot) => T) => page.evaluate(([i, f]) => new Function('root', `return (${f})(root)`)(document.getElementById(i!)!.shadowRoot!), [id, fn.toString()]) as Promise<T>;
+  const keys = async (id: string, ...pressed: string[]) => {
+    await page.evaluate((i) => (document.getElementById(i)!.shadowRoot!.querySelector('.pm-chart-plot') as HTMLElement).focus(), id);
+    for (const k of pressed) await page.keyboard.press(k);
+    return chart(id, (root) => root.querySelector('[aria-live]')!.textContent);
+  };
+
+  test('chart: a stacked area chart stacks its series and totals them in the tooltip', async () => {
+    const r = await chart('ch-stack', (root) => ({ areas: root.querySelectorAll('.pm-chart-area').length, ticks: [...root.querySelectorAll('svg text')].map((t) => t.textContent) }));
+    expect(r.areas).toBe(2);
+    expect(r.ticks).toContain('40');
+    expect(await keys('ch-stack', 'End')).toBe('Wed: Desktop 30, Phone 10, Total 40');
+    expect(await chart('ch-stack', (root) => root.querySelector('.pm-chart-tip')!.textContent)).toContain('Total');
+  });
+
+  test('chart: combo draws bars and a line on a second, captioned axis with its own suffix', async () => {
+    const r = await chart('ch-combo', (root) => ({
+      bars: root.querySelectorAll('rect.pm-chart-mark').length, lines: root.querySelectorAll('.pm-chart-line').length,
+      captions: [...root.querySelectorAll('.pm-chart-caption')].map((t) => t.textContent), ticks: [...root.querySelectorAll('svg text')].map((t) => t.textContent),
+      legend: [...root.querySelectorAll('.pm-chart-legend li')].map((l) => [l.textContent!.trim(), l.querySelector('[data-line]') !== null]),
+    }));
+    expect(r.bars).toBe(3);
+    expect(r.lines).toBe(1);
+    expect(r.captions).toEqual(['Orders', 'Rate']);
+    expect(r.ticks).toContain('4%');
+    expect(r.ticks).toContain('500');
+    expect(r.legend).toEqual([['Orders', false], ['Rate (right axis)', true]]);
+    expect(await keys('ch-combo', 'ArrowRight')).toBe('Jan: Orders 300, Rate 2%');
+  });
+
+  test('chart: scatter sizes bubbles by area, names its axes and reads points left to right', async () => {
+    const r = await chart('ch-scatter', (root) => ({
+      radii: [...root.querySelectorAll('.pm-chart-point')].map((c) => Math.round(Number(c.getAttribute('r')))),
+      captions: [...root.querySelectorAll('.pm-chart-caption')].map((t) => t.textContent),
+      head: [...root.querySelectorAll('thead th')].map((t) => t.textContent),
+    }));
+    expect(r.radii[1]).toBe(r.radii[0]! * 2);
+    expect(r.captions).toEqual(['Rating', 'Price']);
+    expect(r.head).toEqual(['Series', 'Point', 'Price', 'Rating', 'Reviews']);
+    await listen('ch-scatter', 'pm-select');
+    expect(await keys('ch-scatter', 'ArrowRight')).toBe('Cheap, A: Price 10, Rating 3, Reviews 400');
+    expect(await keys('ch-scatter', 'ArrowRight')).toBe('Mid, B: Price 20, Rating 5, Reviews 25');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toEqual({ index: 0, label: 'Mid', values: [20, 5, 25], series: 1 });
+    expect(await chart('ch-scatter', (root) => root.querySelectorAll('.pm-chart-point[data-active]').length)).toBe(1);
+  });
+
+  test('chart: radar draws a ring per tick, an outline per series and reads each spoke', async () => {
+    const r = await chart('ch-radar', (root) => ({ outlines: root.querySelectorAll('.pm-chart-line').length, rings: root.querySelectorAll('.pm-chart-ring').length, spokes: [...root.querySelectorAll('svg > text')].map((t) => t.textContent) }));
+    expect(r.outlines).toBe(2);
+    expect(r.rings).toBeGreaterThan(1);
+    expect(r.spokes.slice(0, 4)).toEqual(['Speed', 'Storage', 'Support', 'Price']);
+    expect(await keys('ch-radar', 'ArrowRight', 'ArrowRight')).toBe('Storage: Starter 2, Business 4');
+  });
+
+  test('chart: funnel narrows by value, reads shares, and steps with up and down', async () => {
+    const w = await chart('ch-funnel', (root) => [...root.querySelectorAll('rect.pm-chart-mark')].map((b) => Number(b.getAttribute('width'))));
+    expect(w[0]! / w[1]!).toBeCloseTo(2.5, 1);
+    expect(await keys('ch-funnel', 'ArrowDown', 'ArrowDown')).toBe('Cart: 400, Of first 40%, Of previous 40%');
+    expect(await keys('ch-funnel', 'ArrowUp')).toBe('Visited: 1,000, Of first 100%');
+    expect(await chart('ch-funnel', (root) => [...root.querySelectorAll('tbody tr')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim()))).toEqual(['Visited1,000100%', 'Cart40040%', 'Paid10010%']);
+  });
+
+  test('chart: heat map shades cells in steps, marks missing ones, moves by rows and shows its scale', async () => {
+    const r = await chart('ch-heat', (root) => ({
+      cells: [...root.querySelectorAll('.pm-chart-cell')].map((c) => (c.hasAttribute('data-empty') ? 'empty' : c.getAttribute('fill')!.match(/\d+%/)![0])),
+      scale: [...root.querySelectorAll('.pm-chart-scale span')].map((s) => s.textContent || 'swatch'),
+      rows: [...root.querySelectorAll('tbody th')].map((t) => t.textContent),
+    }));
+    expect(r.cells).toEqual(['20%', '60%', '100%', '20%', '40%', 'empty']);
+    expect(r.scale).toEqual(['0', 'swatch', 'swatch', 'swatch', 'swatch', 'swatch', '10']);
+    expect(r.rows).toEqual(['Mon', 'Tue']);
+    await listen('ch-heat', 'pm-select');
+    expect(await keys('ch-heat', 'ArrowRight', 'ArrowRight', 'ArrowDown')).toBe('Tue, W2: 4');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toEqual({ index: 1, label: 'W2', values: [4], series: 1 });
+  });
+
+  test('chart: gauge fills its arc to the value and names the range', async () => {
+    const r = await chart('ch-gauge', (root) => ({ dash: root.querySelector('.pm-chart-gauge')!.getAttribute('stroke-dasharray'), text: [...root.querySelectorAll('svg text')].map((t) => t.textContent), cells: [...root.querySelectorAll('tbody td')].map((t) => t.textContent) }));
+    expect(r.dash).toBe('72.00 200');
+    expect(r.text).toEqual(['72%', '0%', '100%']);
+    expect(r.cells).toEqual(['72%', '0%', '100%']);
+    expect(await keys('ch-gauge', 'ArrowRight')).toBe('Storage used: 72% (0% to 100%)');
+    await page.evaluate(() => { const g = document.getElementById('ch-gauge') as HTMLElement & { max: number }; g.max = 80; });
+    await page.waitForFunction(() => document.getElementById('ch-gauge')!.shadowRoot!.querySelector('.pm-chart-gauge')!.getAttribute('stroke-dasharray') === '90.00 200');
+  });
+
   test('sparkline, meter and description list expose their meaning', async () => {
     const r = await page.evaluate(() => {
       const sp = document.getElementById('sp')!.shadowRoot!.querySelector('svg')!;

@@ -575,10 +575,22 @@ export const CATALOG: CatalogEntry[] = [
   <pm-timeline-item heading="Delivered" time="Tomorrow">Estimated before noon.</pm-timeline-item>
 </pm-timeline>` },
   { tag: 'pm-timeline-item', category: 'Data', childOf: 'pm-timeline', demo: `<pm-timeline-item heading="Shipped" time="14:02">Handed to the courier.</pm-timeline-item>` },
-  { tag: 'pm-chart', category: 'Data', playground: ['type', 'stacked', 'hide-legend', 'loading', 'height'],
+  { tag: 'pm-chart', category: 'Data', playground: ['type', 'stacked', 'min', 'max', 'hide-legend', 'loading', 'height'],
     demo: `<pm-chart type="bar" label="Revenue and costs by month" value-prefix="$" labels="Jan,Feb,Mar,Apr,May,Jun"
   series='[{"name":"Revenue","values":[4200,5100,4800,6300,7200,8100]},{"name":"Costs","values":[2800,3000,3100,3300,3600,3900]}]'></pm-chart>
-<pm-chart type="donut" label="Traffic by source" labels="Search,Direct,Social,Referral" values="46,28,16,10" value-suffix="%"></pm-chart>` },
+<pm-chart type="donut" label="Traffic by source" labels="Search,Direct,Social,Referral" values="46,28,16,10" value-suffix="%"></pm-chart>
+<pm-chart type="area" stacked label="Sessions by device" labels="Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+  series='[{"name":"Desktop","values":[820,910,880,940,860,420,380]},{"name":"Phone","values":[540,580,610,590,640,780,820]},{"name":"Tablet","values":[120,110,130,125,140,210,230]}]'></pm-chart>
+<pm-chart type="combo" label="Orders and conversion rate by month" labels="Jan,Feb,Mar,Apr,May,Jun"
+  series='[{"name":"Orders","values":[310,342,298,401,455,502]},{"name":"Conversion","values":[2.1,2.4,2.2,2.9,3.1,3.4],"suffix":"%"}]'></pm-chart>
+<pm-chart type="scatter" label="Price, rating and reviews of products" labels="Price,Rating,Reviews"
+  series='[{"name":"Headphones","points":[{"x":59,"y":4.1,"size":320,"label":"Pulse"},{"x":129,"y":4.5,"size":890,"label":"Studio"},{"x":249,"y":4.7,"size":410,"label":"Pro"}]},{"name":"Speakers","points":[{"x":39,"y":3.8,"size":150,"label":"Mini"},{"x":99,"y":4.3,"size":620,"label":"Home"},{"x":189,"y":4.0,"size":240,"label":"Party"}]}]'></pm-chart>
+<pm-chart type="radar" label="Plans compared" labels="Speed,Storage,Support,Security,Price"
+  series='[{"name":"Starter","values":[3,2,2,3,5]},{"name":"Business","values":[4,4,5,5,3]}]'></pm-chart>
+<pm-chart type="funnel" label="Checkout funnel" labels="Visited,Added to cart,Checkout,Paid" values="12400,3720,1580,1210"></pm-chart>
+<pm-chart type="heatmap" label="Deploys per day, last 10 weeks" labels="W1,W2,W3,W4,W5,W6,W7,W8,W9,W10"
+  series='[{"name":"Mon","values":[4,6,3,7,5,8,6,9,7,10]},{"name":"Tue","values":[5,7,6,8,9,7,10,11,9,12]},{"name":"Wed","values":[3,4,5,6,4,7,8,6,9,8]},{"name":"Thu","values":[6,5,7,9,8,10,9,12,11,13]},{"name":"Fri","values":[2,3,2,4,3,5,4,3,5,4]},{"name":"Sat","values":[0,1,0,0,1,0,2,1,0,1]},{"name":"Sun","values":[0,0,1,0,0,1,0,0,1,0]}]'></pm-chart>
+<pm-chart type="gauge" label="Storage used" labels="of 2 TB plan" values="72" value-suffix="%"></pm-chart>` },
   { tag: 'pm-sparkline', category: 'Data', playground: ['type', 'tone'],
     demo: `<pm-sparkline values="4,6,5,8,7,11,12" label="Revenue, last 7 days" tone="success"></pm-sparkline>
 <pm-sparkline type="area" values="9,8,8,6,7,5,4" label="Errors, last 7 days" tone="danger"></pm-sparkline>

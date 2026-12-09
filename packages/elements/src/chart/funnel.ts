@@ -1,0 +1,52 @@
+/**
+ * Funnel: one stage per label, top to bottom, each bar as wide as its share of the widest; the band between two
+ * stages shows what was lost. Stage names on the start side, value and share of the first stage on the end side.
+ */
+import { svg } from 'lit';
+import { clamp, clip, funnelRows } from './logic';
+import { textWidth } from './parts';
+import type { ChartContext, Drawn } from './types';
+
+/** "45%" of the first stage. */
+export const share = (v: number) => `${Math.round(v * 1000) / 10}%`;
+
+export function funnel(c: ChartContext): Drawn {
+  const { n, H, active } = c;
+  const W = Math.max(c.W, 120);
+  const s = c.data[0]!;
+  const rows = funnelRows(Array.from({ length: n }, (_, i) => s.values[i]));
+  const widest = Math.max(...rows.map((r) => r.value), 1);
+  const chars = clamp(Math.floor((W * 0.3) / 7), 4, 18);
+  const names = Array.from({ length: n }, (_, i) => clip(c.labelAt(i), chars));
+  const side = Math.max(...names.map(textWidth)) + 12;
+  const values = rows.map((r) => `${c.fmt(r.value, true, s)} · ${share(r.ofFirst)}`);
+  const end = Math.max(...values.map(textWidth)) + 12;
+  const gap = 6;
+  const rh = Math.max((H - gap * (n - 1)) / n, 12);
+  const pw = Math.max(W - side - end, 20);
+  const mid = (c.rtl ? end : side) + pw / 2;
+  const half = (i: number) => Math.max((rows[i]!.value / widest) * pw, 2) / 2;
+  const top = (i: number) => i * (rh + gap);
+  const color = c.color(0, s);
+  const move = (e: PointerEvent) => {
+    const box = (e.currentTarget as Element).getBoundingClientRect();
+    const i = Math.floor((e.clientY - box.top + gap / 2) / (rh + gap));
+    c.setActive(i >= 0 && i < n ? i : -1);
+  };
+  return {
+    at: active >= 0 ? { x: mid + half(active), y: top(active) + rh / 2 } : undefined,
+    svg: svg`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" aria-hidden="true"
+      @pointermove=${move} @pointerdown=${move} @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') c.setActive(-1); }}
+      @click=${() => { if (c.active >= 0) c.select(c.active); }}>
+      ${rows.map((_, i) => svg`<text x=${c.rtl ? W : 0} y=${top(i) + rh / 2} dominant-baseline="middle" text-anchor=${c.rtl ? 'end' : 'start'} ?data-active=${i === active}>${names[i]}</text>
+        <text x=${c.rtl ? 0 : W} y=${top(i) + rh / 2} dominant-baseline="middle" text-anchor=${c.rtl ? 'start' : 'end'}>${values[i]}</text>`)}
+      <g class="pm-chart-marks">
+        ${rows.slice(1).map((_, k) => {
+          const a = half(k); const b = half(k + 1); const y0 = top(k) + rh; const y1 = top(k + 1);
+          return svg`<path class="pm-chart-area" fill=${color} d=${`M${mid - a},${y0}L${mid + a},${y0}L${mid + b},${y1}L${mid - b},${y1}Z`}></path>`;
+        })}
+        ${rows.map((_, i) => svg`<rect class="pm-chart-mark" x=${mid - half(i)} y=${top(i)} width=${half(i) * 2} height=${rh} rx="3" fill=${color} ?data-dim=${active >= 0 && active !== i}></rect>`)}
+      </g>
+    </svg>`,
+  };
+}

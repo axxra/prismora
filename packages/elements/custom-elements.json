@@ -11908,36 +11908,8 @@
       "path": "src/components/chart.ts",
       "declarations": [
         {
-          "kind": "function",
-          "name": "niceTicks",
-          "return": {
-            "type": {
-              "text": "number[]"
-            }
-          },
-          "parameters": [
-            {
-              "name": "min",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "name": "max",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "name": "count",
-              "default": "4"
-            }
-          ],
-          "description": "Round axis steps: 1, 2 or 5 times a power of ten."
-        },
-        {
           "kind": "class",
-          "description": "Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles,\nso charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. A donut uses the first series: one slice per label.\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(Home/End jump, Escape clears). The same data is offered to screen readers as a table.",
+          "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate).\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
           "name": "PmChart",
           "members": [
             {
@@ -11959,9 +11931,9 @@
               "name": "type",
               "privacy": "public",
               "type": {
-                "text": "'bar' | 'line' | 'area' | 'donut' | undefined"
+                "text": "ChartType | undefined"
               },
-              "description": "bar (default), line, area or donut.",
+              "description": "bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge.",
               "attribute": "type",
               "reflects": true
             },
@@ -11982,7 +11954,7 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "Category names along the x axis (or donut slices): `labels=\"Jan,Feb,Mar\"` or an array.",
+              "description": "Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels=\"Jan,Feb,Mar\"` or an array.",
               "default": "[]",
               "attribute": "labels"
             },
@@ -11993,7 +11965,7 @@
               "type": {
                 "text": "ChartSeries[]"
               },
-              "description": "One or more data series: `[{ name, values, tone? }]`.",
+              "description": "One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`.",
               "default": "[]",
               "attribute": "series"
             },
@@ -12014,7 +11986,7 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Plot height in pixels (default 240; 200 for a donut).",
+              "description": "Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map).",
               "attribute": "height"
             },
             {
@@ -12034,7 +12006,7 @@
               "type": {
                 "text": "boolean | undefined"
               },
-              "description": "Hide the legend (shown by default for two or more series and for donuts).",
+              "description": "Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale).",
               "attribute": "hide-legend"
             },
             {
@@ -12056,6 +12028,26 @@
               },
               "description": "Text after each value, e.g. \"%\".",
               "attribute": "value-suffix"
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set.",
+              "attribute": "min"
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set.",
+              "attribute": "max"
             },
             {
               "kind": "field",
@@ -12116,10 +12108,19 @@
             },
             {
               "kind": "field",
+              "name": "#type",
+              "privacy": "private",
+              "type": {
+                "text": "ChartType"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#data",
               "privacy": "private",
               "type": {
-                "text": "ChartSeries[]"
+                "text": "Series[]"
               },
               "readonly": true
             },
@@ -12127,6 +12128,14 @@
               "kind": "field",
               "name": "#count",
               "privacy": "private",
+              "description": "Categories: labels, or the longest series.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "description": "What the arrow keys step through.",
               "readonly": true
             },
             {
@@ -12150,6 +12159,11 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#slice",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "#fmt",
               "privacy": "private",
@@ -12163,6 +12177,26 @@
                 {
                   "name": "compact",
                   "default": "false"
+                },
+                {
+                  "name": "s",
+                  "optional": true,
+                  "type": {
+                    "text": "ChartSeries"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#num",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": {
+                    "text": "number"
+                  }
                 }
               ]
             },
@@ -12206,6 +12240,25 @@
             },
             {
               "kind": "method",
+              "name": "#locate",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "[series: number, index: number]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where item `i` of a heat map or scatter chart is: its series and its index there."
+            },
+            {
+              "kind": "method",
               "name": "#select",
               "privacy": "private",
               "parameters": [
@@ -12219,64 +12272,73 @@
             },
             {
               "kind": "method",
-              "name": "#cartesian",
+              "name": "#reading",
               "privacy": "private",
               "return": {
                 "type": {
-                  "text": "TemplateResult"
+                  "text": "{ title: string; rows: Reading[] }"
                 }
               },
-              "parameters": [
-                {
-                  "name": "H",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#donut",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "TemplateResult"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "H",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#tip",
-              "privacy": "private",
               "parameters": [
                 {
                   "name": "i",
                   "type": {
                     "text": "number"
                   }
-                },
-                {
-                  "name": "x",
-                  "type": {
-                    "text": "number"
-                  }
-                },
+                }
+              ],
+              "description": "The title and rows of item `i`: its tooltip and what is read aloud."
+            },
+            {
+              "kind": "method",
+              "name": "#context",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ChartContext"
+                }
+              },
+              "parameters": [
                 {
                   "name": "W",
-                  "type": {
-                    "text": "number"
-                  }
+                  "default": "this._w"
+                },
+                {
+                  "name": "H",
+                  "default": "0"
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#legend",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#table",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "TemplateResult"
+                }
+              },
+              "description": "The data as a table for screen readers, laid out the way each type reads."
+            },
+            {
+              "kind": "method",
+              "name": "#height",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              }
             },
             {
               "kind": "field",
@@ -12452,7 +12514,7 @@
           ],
           "events": [
             {
-              "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series.",
+              "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.",
               "name": "pm-select"
             },
             {
@@ -12470,9 +12532,9 @@
             {
               "name": "type",
               "type": {
-                "text": "'bar' | 'line' | 'area' | 'donut' | undefined"
+                "text": "ChartType | undefined"
               },
-              "description": "bar (default), line, area or donut.",
+              "description": "bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge.",
               "fieldName": "type"
             },
             {
@@ -12488,7 +12550,7 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "Category names along the x axis (or donut slices): `labels=\"Jan,Feb,Mar\"` or an array.",
+              "description": "Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels=\"Jan,Feb,Mar\"` or an array.",
               "default": "[]",
               "fieldName": "labels"
             },
@@ -12497,7 +12559,7 @@
               "type": {
                 "text": "ChartSeries[]"
               },
-              "description": "One or more data series: `[{ name, values, tone? }]`.",
+              "description": "One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`.",
               "default": "[]",
               "fieldName": "series"
             },
@@ -12514,7 +12576,7 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Plot height in pixels (default 240; 200 for a donut).",
+              "description": "Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map).",
               "fieldName": "height"
             },
             {
@@ -12530,7 +12592,7 @@
               "type": {
                 "text": "boolean | undefined"
               },
-              "description": "Hide the legend (shown by default for two or more series and for donuts).",
+              "description": "Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale).",
               "fieldName": "hideLegend"
             },
             {
@@ -12548,6 +12610,22 @@
               },
               "description": "Text after each value, e.g. \"%\".",
               "fieldName": "valueSuffix"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set.",
+              "fieldName": "min"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set.",
+              "fieldName": "max"
             },
             {
               "name": "loading",
@@ -12668,7 +12746,31 @@
           "name": "niceTicks",
           "declaration": {
             "name": "niceTicks",
-            "module": "src/components/chart.ts"
+            "module": "../chart/logic"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartPoint",
+          "declaration": {
+            "name": "ChartPoint",
+            "module": "../chart/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartSeries",
+          "declaration": {
+            "name": "ChartSeries",
+            "module": "../chart/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartType",
+          "declaration": {
+            "name": "ChartType",
+            "module": "../chart/types"
           }
         },
         {
