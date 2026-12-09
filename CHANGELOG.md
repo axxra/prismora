@@ -28,6 +28,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   every step, fires `pm-finish` and submits the form around the wizard unless that is cancelled. Focus moves to the
   new step's title ("Step 2 of 3"). Events `pm-change` (cancelable) and `pm-invalid`; the text is in `strings`
   (`WIZARD_STRINGS`).
+- `<pm-notification-center>`: a bell with the unread count (its name says it: "Notifications, 3 unread") that opens
+  a panel of `notifications` grouped by day (Today, Yesterday, then weekdays and dates in the page's language),
+  newest first, unread ones marked. Choosing one marks it read and fires `pm-select`; "Mark all as read" marks the
+  rest; each change is a `pm-read` event with the ids. Empty state, a `footer` slot, Up / Down between
+  notifications, focus back on the bell when it closes, and a bottom sheet in native mode on a phone. The text is in
+  `strings` (`NOTIFICATION_STRINGS`).
 
 ### Fixes
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it

@@ -43338,6 +43338,554 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/notification-center.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Notification center: a bell with the unread count that opens a panel of notifications grouped by day.\n\nGive it `notifications` (a list of `{ id, title, body, time, read, href, icon, tone }`). The bell's badge shows\nhow many are unread and its name says so (\"Notifications, 3 unread\"). The panel lists them newest first under\nToday, Yesterday and earlier days, with unread ones marked; choosing one marks it read and fires `pm-select` (and\nfollows its `href`); \"Mark all as read\" marks the rest. Each change is a `pm-read` event with the ids, so the app\ncan save it. With none there is an empty state. Up and Down move between notifications, Escape or a click outside\ncloses it, and focus goes back to the bell. In native mode on a phone it opens as a bottom sheet.",
+          "name": "PmNotificationCenter",
+          "cssParts": [
+            {
+              "description": "The bell button.",
+              "name": "trigger"
+            },
+            {
+              "description": "The unread count on the bell.",
+              "name": "badge"
+            },
+            {
+              "description": "The panel.",
+              "name": "panel"
+            },
+            {
+              "description": "One notification.",
+              "name": "item"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Under the list: a \"View all\" link, settings.",
+              "name": "footer"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'notification-center'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "notifications",
+              "privacy": "public",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "description": "The notifications, in any order (they are shown newest first).",
+              "default": "[]",
+              "attribute": "notifications"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The panel is open.",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "strings",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<NotificationStrings>"
+              },
+              "description": "UI text (title, \"Mark all as read\", day names, the empty state); see `NOTIFICATION_STRINGS`.",
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "#id",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#undrag",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#t",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "keyof NotificationStrings"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#panel",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#trigger",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Open the panel."
+            },
+            {
+              "kind": "method",
+              "name": "hide",
+              "description": "Close the panel."
+            },
+            {
+              "kind": "method",
+              "name": "toggle",
+              "description": "Open or close the panel."
+            },
+            {
+              "kind": "method",
+              "name": "markRead",
+              "parameters": [
+                {
+                  "name": "ids",
+                  "type": {
+                    "text": "string[]"
+                  }
+                }
+              ],
+              "description": "Mark notifications read (fires `pm-read` with those that were unread)."
+            },
+            {
+              "kind": "method",
+              "name": "markAllRead",
+              "description": "Mark every notification read."
+            },
+            {
+              "kind": "method",
+              "name": "#wire",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBefore",
+              "privacy": "private",
+              "description": "Sheet or panel, decided before the first frame so it never jumps."
+            },
+            {
+              "kind": "field",
+              "name": "#onToggle",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "NotificationItem"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#item",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": {
+                    "text": "NotificationItem"
+                  }
+                },
+                {
+                  "name": "locale",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "A notification was chosen (it is now read).",
+              "name": "pm-select"
+            },
+            {
+              "description": "Notifications were marked read: `ids`.",
+              "name": "pm-read"
+            },
+            {
+              "description": "The panel opened.",
+              "name": "pm-open"
+            },
+            {
+              "description": "The panel closed.",
+              "name": "pm-close"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "notifications",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "description": "The notifications, in any order (they are shown newest first).",
+              "default": "[]",
+              "fieldName": "notifications"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The panel is open.",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-notification-center",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "NOTIFICATION_STRINGS",
+          "declaration": {
+            "name": "NOTIFICATION_STRINGS",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NotificationItem",
+          "declaration": {
+            "name": "NotificationItem",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NotificationStrings",
+          "declaration": {
+            "name": "NotificationStrings",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmNotificationCenter",
+          "declaration": {
+            "name": "PmNotificationCenter",
+            "module": "src/components/notification-center.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/number-input.ts",
       "declarations": [
         {

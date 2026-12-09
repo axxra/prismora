@@ -60,6 +60,7 @@ import type { PmMenu } from '@prismora/elements/menu';
 import type { PmMenubar } from '@prismora/elements/menubar';
 import type { PmMeter } from '@prismora/elements/meter';
 import type { PmNav, PmNavGroup, PmNavItem } from '@prismora/elements/nav';
+import type { PmNotificationCenter } from '@prismora/elements/notification-center';
 import type { PmNumberInput } from '@prismora/elements/number-input';
 import type { PmPagination } from '@prismora/elements/pagination';
 import type { PmPhoneInput } from '@prismora/elements/phone-input';
@@ -116,7 +117,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartSeries, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, KanbanColumn, KanbanItem, KanbanMove, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PullRefreshDetail, Row, SchedulerEvent, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -2382,6 +2383,33 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
+      };
+      'pm-notification-center': HTMLAttributes<PmNotificationCenter> & {
+        'notifications'?: string;
+        'open'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:notifications'?: NonNullable<PmNotificationCenter['notifications']>;
+        'prop:open'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:strings'?: PmNotificationCenter['strings'];
+        'onPm-select'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => void;
+        'on:pm-select'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => void;
+        'onPm-read'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => void;
+        'on:pm-read'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => void;
+        'onPm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
+        'on:pm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
+        'onPm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
+        'on:pm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
       };
       'pm-number-input': HTMLAttributes<PmNumberInput> & {
         'decrease-label'?: string;
@@ -6437,6 +6465,33 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
+      };
+      'pm-notification-center': HTMLAttributes<PmNotificationCenter> & {
+        'notifications'?: string;
+        'open'?: boolean;
+        'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'density'?: 'compact' | 'comfortable' | 'spacious';
+        'motion'?: 'none' | 'reduced' | 'full';
+        'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:notifications'?: NonNullable<PmNotificationCenter['notifications']>;
+        'prop:open'?: boolean;
+        'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+        'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
+        'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
+        'prop:density'?: 'compact' | 'comfortable' | 'spacious';
+        'prop:motion'?: 'none' | 'reduced' | 'full';
+        'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:strings'?: PmNotificationCenter['strings'];
+        'onPm-select'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => void;
+        'on:pm-select'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => void;
+        'onPm-read'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => void;
+        'on:pm-read'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => void;
+        'onPm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
+        'on:pm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
+        'onPm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
+        'on:pm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
       };
       'pm-number-input': HTMLAttributes<PmNumberInput> & {
         'decrease-label'?: string;

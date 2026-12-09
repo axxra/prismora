@@ -70,6 +70,7 @@ import { Meter } from './components/Meter';
 import { Nav } from './components/Nav';
 import { NavGroup } from './components/NavGroup';
 import { NavItem } from './components/NavItem';
+import { NotificationCenter } from './components/NotificationCenter';
 import { NumberInput } from './components/NumberInput';
 import { Pagination } from './components/Pagination';
 import { PhoneInput } from './components/PhoneInput';
@@ -200,6 +201,7 @@ export const Prismora = {
     app.component('PmNav', Nav);
     app.component('PmNavGroup', NavGroup);
     app.component('PmNavItem', NavItem);
+    app.component('PmNotificationCenter', NotificationCenter);
     app.component('PmNumberInput', NumberInput);
     app.component('PmPagination', Pagination);
     app.component('PmPhoneInput', PhoneInput);
@@ -332,6 +334,7 @@ declare module 'vue' {
     PmNav: typeof Nav;
     PmNavGroup: typeof NavGroup;
     PmNavItem: typeof NavItem;
+    PmNotificationCenter: typeof NotificationCenter;
     PmNumberInput: typeof NumberInput;
     PmPagination: typeof Pagination;
     PmPhoneInput: typeof PhoneInput;

@@ -11935,6 +11935,178 @@
       "examples": []
     },
     {
+      "tag": "pm-notification-center",
+      "className": "PmNotificationCenter",
+      "module": "@prismora/elements/notification-center",
+      "description": "Notification center: a bell with the unread count that opens a panel of notifications grouped by day.\n\nGive it `notifications` (a list of `{ id, title, body, time, read, href, icon, tone }`). The bell's badge shows\nhow many are unread and its name says so (\"Notifications, 3 unread\"). The panel lists them newest first under\nToday, Yesterday and earlier days, with unread ones marked; choosing one marks it read and fires `pm-select` (and\nfollows its `href`); \"Mark all as read\" marks the rest. Each change is a `pm-read` event with the ids, so the app\ncan save it. With none there is an empty state. Up and Down move between notifications, Escape or a click outside\ncloses it, and focus goes back to the bell. In native mode on a phone it opens as a bottom sheet.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "notifications",
+          "property": "notifications",
+          "type": "json",
+          "tsType": "NotificationItem[]",
+          "default": "[]",
+          "description": "The notifications, in any order (they are shown newest first)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The panel is open."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "strings",
+          "description": "UI text (title, \"Mark all as read\", day names, the empty state); see `NOTIFICATION_STRINGS`."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-select",
+          "description": "A notification was chosen (it is now read).",
+          "detail": "{ id: string; item: NotificationItem }"
+        },
+        {
+          "name": "pm-read",
+          "description": "Notifications were marked read: `ids`.",
+          "detail": "{ ids: string[] }"
+        },
+        {
+          "name": "pm-open",
+          "description": "The panel opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The panel closed.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "footer",
+          "description": "Under the list: a \"View all\" link, settings."
+        }
+      ],
+      "parts": [
+        {
+          "name": "trigger",
+          "description": "The bell button."
+        },
+        {
+          "name": "badge",
+          "description": "The unread count on the bell."
+        },
+        {
+          "name": "panel",
+          "description": "The panel."
+        },
+        {
+          "name": "item",
+          "description": "One notification."
+        }
+      ],
+      "methods": [
+        "show",
+        "hide",
+        "toggle",
+        "markRead",
+        "markAllRead"
+      ],
+      "types": [
+        "PmNotificationCenterEvents",
+        "NotificationItem",
+        "NotificationStrings"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-number-input",
       "className": "PmNumberInput",
       "module": "@prismora/elements/number-input",

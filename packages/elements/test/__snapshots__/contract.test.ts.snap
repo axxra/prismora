@@ -1975,6 +1975,40 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "icon",
     ],
   },
+  "pm-notification-center": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "motion: none | reduced | full",
+      "notifications: json",
+      "open: boolean",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-close",
+      "pm-open",
+      "pm-read",
+      "pm-select",
+    ],
+    "methods": [
+      "hide",
+      "markAllRead",
+      "markRead",
+      "show",
+      "toggle",
+    ],
+    "parts": [
+      "badge",
+      "item",
+      "panel",
+      "trigger",
+    ],
+    "slots": [
+      "footer",
+    ],
+  },
   "pm-number-input": {
     "attributes": [
       "decrease-label: string",
