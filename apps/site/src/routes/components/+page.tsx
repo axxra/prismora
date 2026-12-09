@@ -64,7 +64,7 @@ export default function ComponentsPage(props: { data: PageData }) {
       openPreview({ src, title });
     }
   const card = (name: string, title: string, code: string, about: string, demo: string, stage: Stage, element = true) => (<><li class="s-components-page"><article class="pm-card card" data-interactive><div class="pm-card-media"><LiveDemo html={demo} stage={stage} />{(element) ? (<><a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={`/components/${name}/preview?full=1`} onClick={(e) => preview(e, `/components/${name}/preview?full=1`, title)} aria-haspopup="dialog" aria-label={`Full screen preview of ${title}`} title="Full screen preview" innerHTML={icon(maximize2)} /></>) : null}</div>
-<a class="pm-card-title name" href={`/components/${name}`}>{title}</a>{' '}
+<a class="pm-card-title pm-card-link" href={`/components/${name}`}>{title}</a>{' '}
 <code class="pm-text-xs pm-muted">{code}</code>{' '}
 <span class="pm-text-sm pm-muted pm-line-clamp about" innerHTML={inlineMd(about)} /></article></li></>)
   return (

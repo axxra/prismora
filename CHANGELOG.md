@@ -13,6 +13,11 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
   (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
 
+### Cards
+- `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
+  the keyboard and screen readers get one named link; other controls in the card stay above it, and the focus ring
+  goes around the card.
+
 ### Surfaces
 - `--pm-sf-reach`: how far a container's shadow reaches towards the light (about 24px on neumorphic, `0px` on the
   others), and `--pm-sf-raise-reach`: how far a raised piece's shadow reaches on any side. A `.pm-grid` or

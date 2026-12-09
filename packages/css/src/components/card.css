@@ -43,4 +43,17 @@
     }
     @media (hover: hover) { &:hover { box-shadow: var(--pm-sf-lift-3); } }
   }
+  /* A link that opens the whole card (<a class="pm-card-link"> on the title): it covers the card, so the card is one
+     target for the pointer while the keyboard and screen readers get the one link with its name. Other controls in
+     the card (a button, a menu) stay above it. The focus ring goes around the card. */
+  :where(.pm-card:has(.pm-card-link)) {
+    position: relative;
+    &:has(.pm-card-link:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    & :where(a, button, pm-button, input, select, textarea, label, [tabindex]):not(.pm-card-link) { position: relative; z-index: 1; }
+  }
+  :where(.pm-card-link) {
+    color: inherit; text-decoration: none;
+    &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    &:focus-visible { outline: none; }
+  }
 }

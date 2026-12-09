@@ -101,9 +101,9 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <li><strong>Every state.</strong>{' '}Loading, empty and error are designed, and you can preview each.</li>
 <li><strong>Phone and tablet.</strong>{' '}A tab bar, sheets and large titles as a native app, or responsive web.</li>
 <li><strong>One command.</strong>{' '}<code>npx @prismora/cli add orders --write</code></li></ul>
-<ul class="tpl-strip" role="list">{each(props.data.featured, (p) => (<>{/* The template drawn live (LiveTemplate) in Prismora's card; the title's link covers the card. */}
+<ul class="tpl-strip" role="list">{each(props.data.featured, (p) => (<>{/* The template drawn live (LiveTemplate) in Prismora's card; its link (pm-card-link) opens the whole card. */}
 <li class="pm-card" data-interactive data-size="sm"><div class="pm-card-media"><LiveTemplate id={p.id} title={p.title} /></div>
-<a href={`/examples/${p.id}`}>{p.title}</a></li></>))}</ul></section>
+<a class="pm-card-link strip-title" href={`/examples/${p.id}`}>{p.title}</a></li></>))}</ul></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Why Prismora</span>
 <h2>Modern platform features, not workarounds</h2></div>
 <div class="pm-grid features" data-stagger>{each(features, (f) => (<><div class="pm-card" data-size="sm" data-reveal><div class="pm-card-title">{f.t}</div>
