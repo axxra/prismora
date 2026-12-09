@@ -39,7 +39,9 @@ export default defineConfig({
   // the checkout, onboarding and pricing templates.
   // +32 (0.8.0, 2026-12-10): fourteen templates (store, content, phone-first, usage), whose markup and behaviour the
   // template preview page carries (measured 699.8 KB).
-  budgets: { clientJs: 703, css: 24 },
+  // +23 (0.8.0, 2026-12-10): the eleven application templates of 0.8 (their markup, data and behaviour modules) and
+  // the scheduler's month view; 690.0 KB with them.
+  budgets: { clientJs: 725, css: 24 },
   app: {
     lang: 'en',
     head: [

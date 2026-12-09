@@ -2061,7 +2061,7 @@ describe('components', () => {
     // Narrow container: one day; the view switch offers Day and Month only.
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.style.inlineSize = '22rem'; });
     await page.waitForTimeout(150);
-    expect(await inShadow<(number | string)[]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']);
+    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']);
     // A narrow month keeps its grid, with the number of events on a day instead of their titles.
     await page.evaluate(() => { document.getElementById('sch')!.setAttribute('view', 'month'); });
     await page.waitForTimeout(80);
@@ -2073,7 +2073,7 @@ describe('components', () => {
   test('scheduler: month view with whole weeks, events per day, a day opens from its number, months step', async () => {
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'month'); s.setAttribute('date', '2026-12-14'); });
     await page.waitForTimeout(80);
-    const info = await inShadow<{ cells: number; outside: number; title: string; first: string; events: string[] }>('sch', `(r) => ({
+    const info = await inShadow<{ cells: number; outside: number; title: string; first: string; events: number }>('sch', `(r) => ({
       cells: r.querySelectorAll('.pm-scheduler-cell').length,
       outside: r.querySelectorAll('.pm-scheduler-cell[data-outside]').length,
       title: r.querySelector('.pm-scheduler-title').textContent.trim(),

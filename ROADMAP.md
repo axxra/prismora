@@ -29,6 +29,8 @@ Moved here from 0.2, so that 0.2 could ship with everything in it finished:
   - Done for 0.8: storefront home, catalogue with filters, order tracking, features, about, careers, blog index,
     docs page, status page, the phone-first feed, wallet, food order and grouped settings (a `Phone` category in the
     gallery), and the usage page without the app shell.
+  - Done for 0.8: the application templates (order detail, calendar and scheduler, file manager, audit log, API keys,
+    integrations, support tickets, reports, printable invoice, two-factor set-up, invitation).
 - **App shell** (done, shipping in 0.8): workspace switcher and a ⌘K command palette in the shell template;
   native-phone layouts for pages that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
 - **Elements**: `pm-scroll-area`, `pm-filter-bar` and `pm-bulk-bar` as elements (they are CSS blocks today),

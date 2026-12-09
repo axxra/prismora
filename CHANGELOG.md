@@ -138,6 +138,32 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   dimmed, and Previous / Next moving a month at a time (31 January goes to 28 February). A day's number opens that
   day. On a narrow container the month stays a month with the number of events per day, and the view switch offers
   Day and Month (it had no switch there before). `pm-navigate` reports `view: "month"`; the type is `SchedulerView`.
+- Eleven application templates, each with typed sample data, one behaviour module that runs in every framework,
+  a phone layout and browser tests of every control:
+  - Order detail (`order-detail`): one order's items and totals, customer, shipping and payment, a history with team
+    notes, shipping with a checked tracking number, a confirmed refund, and loading and error states.
+  - Calendar (`calendar`): month, week and day views of `pm-scheduler`, calendars to show or hide, upcoming events,
+    a dialog to add, edit, move (date and time fields, so no drag is needed) and delete events, .ics export, and
+    loading, empty and error states.
+  - Files (`files`): a file manager with a folder tree and breadcrumb, grid and list views, search and a kind filter,
+    bulk actions in `pm-bulk-bar` (download, move, rename, delete with confirmation), upload with `pm-file-upload`,
+    new folders, a storage meter, and empty, loading and error states.
+  - Audit log (`audit-log`): workspace events filtered with `pm-filter-bar` (who, area, result, dates), a detail pane
+    with the event's JSON in `pm-code-block`, CSV export, and loading, empty and error states.
+  - API keys (`api-keys`): create a key with permissions and an expiry, see and copy it once, open a key's details and
+    revoke it after a confirmation; loading and empty states.
+  - Integrations (`integrations`): apps searched and filtered with `pm-filter-bar`; connect one with its account and
+    permissions, configure it in a drawer, disconnect after a confirmation.
+  - Support tickets (`tickets`): filters, bulk assign and close with `pm-bulk-bar`, a detail pane with the
+    conversation, a reply box and status, priority and assignee; loading, empty and error states.
+  - Reports (`reports`): a period switch that recalculates everything; revenue and margin on two axes (combo), a
+    target gauge, a checkout funnel, channels and a heat map of order times; CSV export; loading and empty states.
+  - Printable invoice (`invoice`): prints as a light sheet without the app's navigation and bars, with lines, tax,
+    payment details, download, send and mark as paid.
+  - Two-factor set-up (`two-factor`): a `pm-wizard` from method to QR code and typed key, a checked code, recovery
+    codes to copy or download, then a summary with new codes and turning it off.
+  - Accept an invitation (`invitation`): who invited you, to which workspace and role, joining with a new account or
+    the signed-in one, a confirmed decline, and an expired-link state.
 - Print rules in the page layout: the app shell prints its content only (no sidebar, bar, detail pane, toasts or
   pinned action bar), and `data-print="hide"` leaves out anything else that has no use on paper. Cards are not split
   across two sheets.
