@@ -103,6 +103,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   meta stay muted. Before, the tone reached nothing in the row.
 - `<pm-chart>`: a series with its own `prefix` or `suffix` uses only its own, so a "%" margin beside a chart with
   `value-prefix="$"` reads "38%", not "$38%". Series that set neither still take the chart's.
+- `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a
+  `*` export (`./utils/*`) exists.
+
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

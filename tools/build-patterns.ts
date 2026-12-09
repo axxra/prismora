@@ -14,20 +14,30 @@ import ts from 'typescript';
 const root = join(import.meta.dir, '../packages/elements');
 const dir = join(root, 'src/patterns');
 const out = join(dir, 'sources.ts');
-const exported = Object.keys((JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports);
+const exportMap = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports;
 
 /** The app shell's files: an app gets them in `prismora/app-shell/`, beside the folders of its templates. */
 const SHELL = '../app-shell/';
 
-/** A subpath an app can import: listed in the package's exports, directly or through a `*` pattern. */
-const importable = (name: string) => exported.some((e) => e === `./${name}` || (e.endsWith('/*') && `./${name}`.startsWith(e.slice(0, -1)) && !name.slice(e.length - 2).includes('/')));
+/**
+ * A subpath an app can import: listed in the package's exports, directly or through a `*` pattern whose file exists
+ * (`./utils/*` takes `utils/download`; the star stands for one file name, never a deeper path).
+ */
+export const importable = (name: string) => Object.entries(exportMap).some(([key, target]) => {
+  if (key === `./${name}`) return true;
+  if (!key.endsWith('*') || typeof target !== 'string') return false;
+  const prefix = key.slice(2, -1);
+  const rest = name.slice(prefix.length);
+  return name.startsWith(prefix) && rest !== '' && !rest.includes('/') && existsSync(join(root, target.replace('*', rest)));
+});
 
 /**
  * `../../toast` → `@prismora/elements/toast`; type imports → `@prismora/elements`; files of the same template, and
  * the app shell's (`../app-shell/…`, which every application template starts), stay relative.
  */
-function rewriteImports(code: string, file: string): string {
-  return code.replace(/^(import\s+(type\s+)?[^'"\n]*from\s+)(['"])([^'"\n]+)\3/gm, (all, head: string, typeOnly: string | undefined, quote: string, spec: string) => {
+export function rewriteImports(code: string, file: string): string {
+  // `[^'";]*` lets the names run over several lines (`import {\n  a,\n  b,\n} from '…'`).
+  return code.replace(/^(import\s+(type\s+)?[^'";]*?from\s+)(['"])([^'"\n]+)\3/gm, (all, head: string, typeOnly: string | undefined, quote: string, spec: string) => {
     if (!spec.startsWith('.')) return all;
     if (spec.startsWith('./') || spec.startsWith(SHELL)) return all;
     if (typeOnly) return `${head}${quote}@prismora/elements${quote}`;
