@@ -1,9 +1,14 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { PmElement, defineElement, nextId } from '../base';
+import { attachBelow, hidePopup, showPopup } from '../floating';
+import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
+import listboxCss from '../styles/listbox';
 import { showFilled } from '../slot';
+
+export type { MentionCandidate };
 
 /**
  * Chat message list for support chat, team messaging and AI assistants.
@@ -102,9 +107,10 @@ export class PmChatMessage extends PmElement {
 }
 
 export interface PmComposerEvents {
-  'pm-send': { value: string };
+  'pm-send': { value: string; mentions: string[] };
   'pm-stop': void;
   'pm-input': { value: string };
+  'pm-mention': { id: string; label: string };
 }
 
 /**
@@ -112,21 +118,28 @@ export interface PmComposerEvents {
  *
  * Enter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button
  * becomes Stop and fires `pm-stop`.
+ *
+ * Mentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that
+ * narrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in ("@Ada Lovelace"),
+ * Escape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.
  * @tag pm-composer
  * @slot start - Buttons before the text (attach, emoji).
  * @slot top - Content above the text (attachments, a reply preview, suggestion chips).
- * @fires pm-send - A message was submitted. The box clears unless the event is cancelled.
+ * @csspart mentions - The list of people that opens on `@`.
+ * @fires pm-send - A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.
  * @fires pm-stop - Stop was pressed while busy.
  * @fires pm-input - The text changed.
+ * @fires pm-mention - Someone was chosen from the mention list and written into the text.
  * @example <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
  */
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
-    sendLabel: { attribute: 'send-label' },
+    sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },
+    _mention: { state: true }, _active: { state: true },
   };
   declare value: string;
   /** Accessible name of the text box. */
@@ -138,35 +151,124 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   declare maxlength?: number;
   /** Text of the send button's accessible name (default "Send"). */
   declare sendLabel?: string;
+  /** People who can be mentioned: typing `@` lists them. */
+  declare mentions: MentionCandidate[];
+  /** Accessible name of the mention list (default "People"). */
+  declare mentionsLabel?: string;
+  /** The mention being typed: where its `@` is and the text after it. */
+  declare _mention: { start: number; query: string } | null;
+  declare _active: number;
+  #listId = nextId('mention');
+  /** People chosen from the list since the box was last cleared. */
+  #picked: MentionCandidate[] = [];
+  #detach?: () => void;
 
-  constructor() { super(); this.value = ''; }
+  constructor() { super(); this.value = ''; this.mentions = []; this._mention = null; this._active = 0; }
+
+  get #area() { return this.renderRoot.querySelector('textarea'); }
+  get #people(): MentionCandidate[] { return Array.isArray(this.mentions) ? this.mentions.filter((m) => m && m.id != null && typeof m.label === 'string') : []; }
+  get #matches() { return this._mention ? matchMentions(this.#people, this._mention.query) : []; }
 
   #send() {
     const value = this.value.trim();
     if (!value || this.disabled || this.busy) return;
-    if (this.emit('pm-send', { value })) this.value = '';
-    this.renderRoot.querySelector('textarea')?.focus();
+    if (this.emit('pm-send', { value, mentions: mentionedIds(value, this.#picked) })) { this.value = ''; this.#picked = []; }
+    this._mention = null;
+    this.#area?.focus();
   }
+
+  /** Look for a mention being typed at the caret. */
+  #findMention() {
+    const area = this.#area;
+    const found = area && this.#people.length && area.selectionStart === area.selectionEnd ? mentionQuery(area.value, area.selectionStart) : null;
+    if (found?.start !== this._mention?.start || found?.query !== this._mention?.query) { this._mention = found; this._active = 0; }
+  }
+
+  #choose(person: MentionCandidate | undefined) {
+    const area = this.#area;
+    const at = this._mention;
+    if (!person || !area || !at) return;
+    const next = insertMention(area.value, at.start, area.selectionStart, person.label);
+    this.value = next.text;
+    area.value = next.text;
+    area.setSelectionRange(next.caret, next.caret);
+    this.#picked.push(person);
+    this._mention = null;
+    this.emit('pm-mention', { id: person.id, label: person.label }, { cancelable: false });
+    this.emit('pm-input', { value: this.value });
+  }
+
   #onKey = (e: KeyboardEvent) => {
+    if (this._mention && !e.isComposing) {
+      const list = this.#matches;
+      if (list.length) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          this._active = (this._active + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+          return;
+        }
+        if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); this.#choose(list[this._active]); return; }
+      }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._mention = null; return; }
+    }
     // Touch keyboards have no Shift+Enter habit: Enter is a new line there.
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;
     e.preventDefault();
     this.#send();
   };
 
+  override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); this.#detach = undefined; }
+
+  protected override updated(changed: PropertyValues<this>) {
+    if (changed.has('value') && !this.value) this.#picked = [];
+    const popup = this.renderRoot.querySelector<HTMLElement>(`#${this.#listId}`);
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-composer');
+    if (!popup || !box) return;
+    if (this._mention && this.#people.length) {
+      showPopup(popup);
+      this.#detach ??= attachBelow(popup, box, { matchWidth: false, gap: 6 });
+      popup.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+    } else {
+      this.#detach?.();
+      this.#detach = undefined;
+      hidePopup(popup);
+    }
+  }
+
+  #renderMentions() {
+    const list = this.#matches;
+    const open = !!this._mention && this.#people.length > 0;
+    const name = this.mentionsLabel || 'People';
+    return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.#listId} popover="manual" part="mentions"
+      @pointerdown=${(e: Event) => e.preventDefault()}>
+      <ul class="pm-listbox" role="listbox" id=${`${this.#listId}-list`} aria-label=${name}>
+        ${open ? list.map((p, i) => html`<li class="pm-option" role="option" id=${`${this.#listId}-${i}`} aria-selected=${String(i === this._active)} ?data-active=${i === this._active}
+          @pointermove=${() => { if (this._active !== i) this._active = i; }} @click=${() => this.#choose(p)}>
+          <span class="pm-option-label">${p.label}</span>${p.description ? html`<span class="pm-option-hint">${p.description}</span>` : nothing}</li>`) : nothing}
+      </ul>
+      ${open && !list.length ? html`<div class="pm-listbox-empty">No matches</div>` : nothing}
+    </div>`;
+  }
+
   override render() {
     const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
+    const mentionOpen = !!this._mention && this.#people.length > 0;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
       <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
       <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? 'Message'} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
         .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="send"
-        @input=${(e: Event) => { this.value = (e.target as HTMLTextAreaElement).value; this.emit('pm-input', { value: this.value }); }} @keydown=${this.#onKey}></textarea>
+        aria-autocomplete=${this.#people.length ? 'list' : nothing} aria-controls=${mentionOpen ? `${this.#listId}-list` : nothing}
+        aria-activedescendant=${mentionOpen && this.#matches[this._active] ? `${this.#listId}-${this._active}` : nothing}
+        @input=${(e: Event) => { this.value = (e.target as HTMLTextAreaElement).value; this.#findMention(); this.emit('pm-input', { value: this.value }); }}
+        @keydown=${this.#onKey} @click=${() => this.#findMention()} @keyup=${(e: KeyboardEvent) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) this.#findMention(); }}
+        @blur=${() => { this._mention = null; }}></textarea>
       <div class="pm-composer-end">
         ${this.busy
           ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label="Stop" @click=${() => this.emit('pm-stop')}>${icon('M7 7h10v10H7z')}</button>`
           : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? 'Send'} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${icon('M12 19V5M5 12l7-7 7 7')}</button>`}
       </div>
+      ${this.#people.length ? this.#renderMentions() : nothing}
     </div>`;
   }
 }
