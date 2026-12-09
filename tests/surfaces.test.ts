@@ -32,7 +32,10 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 const ready = async (page: Page) => {
-  await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+  await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName))).catch(async (e) => {
+    const missing = await page.evaluate(() => [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.startsWith('pm-') && !customElements.get(n)))]);
+    throw new Error(`${page.url()}: never defined: ${missing.join(', ')}`, { cause: e });
+  });
   // Every element has drawn itself: a busy machine does not turn a missing shadow root into a failure.
   await page.evaluate(() => Promise.all([...document.querySelectorAll('*')].map((el) => (el as { updateComplete?: Promise<unknown> }).updateComplete)));
   await page.waitForTimeout(250);
