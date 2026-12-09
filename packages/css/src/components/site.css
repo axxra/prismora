@@ -7,7 +7,7 @@
   :where(.pm-site-header) {
     position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky);
     display: flex; align-items: center; gap: var(--pm-space-4);
-    padding: var(--pm-space-3) max(var(--pm-space-4), (100% - var(--pm-container, 72rem)) / 2);
+    padding: var(--pm-space-3) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2);
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle);
     background: color-mix(in oklab, var(--pm-sf-page) 82%, transparent);
     backdrop-filter: blur(12px) saturate(1.4);
@@ -31,12 +31,12 @@
   /* ---------- Section: page width, generous space above and below; .pm-site-intro is its centred heading block ---------- */
   :where(.pm-site-section) {
     display: grid; gap: var(--pm-gap, var(--pm-space-10)); box-sizing: border-box;
-    inline-size: min(100% - 2 * var(--pm-space-4), var(--pm-container, 72rem)); margin-inline: auto;
-    padding-block: var(--pm-section-space, clamp(3rem, 7vw, 5.5rem));
+    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto;
+    padding-block: var(--pm-section-space);
     & > :where(*) { min-inline-size: 0; }
     /* A link to a section stops below the sticky header. */
     &, & :where([id]) { scroll-margin-block-start: 5rem; }
-    &:where([data-space="sm"]) { --pm-section-space: clamp(1.5rem, 4vw, 2.5rem); }
+    &:where([data-space="sm"]) { --pm-section-space: var(--pm-section-space-sm); }
     /* A reading-width block (questions, a form) sits in the middle. */
     & > :where(.pm-measure) { inline-size: 100%; margin-inline: auto; }
   }
@@ -50,7 +50,7 @@
   :where(.pm-hero) {
     position: relative; isolation: isolate; overflow: clip;
     display: grid; justify-items: center; gap: var(--pm-space-6); text-align: center;
-    padding: clamp(3rem, 8vw, 6.5rem) var(--pm-space-4) var(--pm-space-10);
+    padding: var(--pm-hero-space) var(--pm-gutter) var(--pm-space-10);
     & > :where(h1) { margin: 0; max-inline-size: 18ch; }
     & > :where(.pm-lead) { margin: 0; max-inline-size: 40rem; }
     /* A control under the headline (a slider, a search field) gets a comfortable width. */
@@ -65,7 +65,7 @@
     filter: blur(48px);
   }
   :where(.pm-hero-media) {
-    box-sizing: border-box; inline-size: min(100%, var(--pm-container, 68rem)); margin-block-start: var(--pm-space-6); text-align: start;
+    box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-media))); margin-block-start: var(--pm-space-6); text-align: start;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl); background: var(--pm-sf-page);
     box-shadow: var(--pm-sf-float-shadow); overflow: clip;
   }
@@ -86,7 +86,7 @@
      <div class="pm-auth"><aside class="pm-auth-aside">brand, quote</aside><main class="pm-auth-main">form</main></div> */
   :where(.pm-auth) { display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 100dvh; }
   :where(.pm-auth-main) {
-    display: grid; grid-template-columns: minmax(0, var(--pm-container, 24rem)); place-content: center; gap: var(--pm-space-6);
+    display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-form))); place-content: center; gap: var(--pm-space-6);
     box-sizing: border-box; padding: var(--pm-space-8) var(--pm-space-4);
   }
   /* Colour mode and display settings in the top corner of a page without a header (account, centred pages). */
@@ -163,7 +163,7 @@
   /* ---------- Footer: columns of links, then a bottom row ---------- */
   :where(.pm-site-footer) {
     display: grid; gap: var(--pm-space-8);
-    padding: var(--pm-space-12) max(var(--pm-space-4), (100% - var(--pm-container, 72rem)) / 2) var(--pm-space-8);
+    padding: var(--pm-space-12) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm);
     & :where(h3) { margin: 0; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }

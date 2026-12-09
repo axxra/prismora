@@ -40,6 +40,8 @@ export interface Typography {
   body?: 'sans' | 'serif';
   /** Modular type-scale ratio (1.125 – 1.5). */
   scale?: number;
+  /** How much everything in rem grows from a 1280px to a 1920px wide screen (default 1.125; 1 keeps it fixed). */
+  growth?: number;
 }
 
 export type ComponentDefaults = Record<string, Record<string, string>>;

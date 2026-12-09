@@ -9,7 +9,7 @@
     gap: var(--pm-gap, var(--pm-space-4));
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr));
   }
-  .pm-container { inline-size: min(100% - 2 * var(--pm-space-4), var(--pm-container, 72rem)); margin-inline: auto; }
+  .pm-container { inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   .pm-center { display: grid; place-items: center; }
   .pm-spacer { flex: 1; }
   .pm-divider { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin: 0; }
