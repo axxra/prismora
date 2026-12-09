@@ -119,6 +119,20 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   `.pm-bento` of cards keeps its gap at least `--pm-sf-reach`, so the shadows of neighbouring neumorphic cards no
   longer run together (a grid of anything else keeps its own gap).
 
+### Templates: store, content and phone-first
+- Fourteen new templates, each with typed sample data, one behaviour file for every framework, a test of every
+  control and a phone layout. Store: **storefront** home, **catalogue** with `pm-filter-bar`, facets, sort and
+  pagination, **order tracking**. Public pages: **features**, **about**, **careers** (roles with filters and a job
+  detail with an application form), **blog** index, **docs** page (sidebar, contents that follow the reader, prose),
+  **status** page (components with uptime drawn as a heat map, incidents). Phone-first, in a new `Phone` gallery
+  category and a shared `phone.ts` frame (native tab bar, large titles, sheets): **feed**, **wallet**, **food order**
+  (menu, search, order sheet with a smallest order) and **grouped settings** (iOS / Android-style grouped lists with
+  switches, choices in a sheet, storage and sign-out). And **usage**, an app page without the app shell for projects
+  that already have their own (meters against plan limits, a warning, a chart, cost by project, export, states).
+- The template links now make a longer prototype: `/blog` opens the blog index (the article is
+  `/blog/faster-order-list`), and the store's departments, the footer's About, Careers and Status links open their
+  templates.
+
 ## 0.5.0 (2026-12-09)
 
 ### Layout and screen size
