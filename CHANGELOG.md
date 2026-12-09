@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.4.0 (2026-12-09)
 
 ### Frameworks
 - [Fyrqo](https://www.fyrqo.com) is supported: `prismora init` detects it and puts the styles in
