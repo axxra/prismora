@@ -107,7 +107,10 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     if (report) {
       // Every invalid field shows its message; the first one is also focused and announced.
       for (const f of invalid.slice(1)) f.validate?.();
-      invalid[0]!.reportValidity();
+      // A Prismora field shows its own message and is described by it: focus it, without the browser's popup on top.
+      // A native control has only the popup.
+      const first = invalid[0]!;
+      if (first.validate) { first.validate(); (first as Element as HTMLElement).focus(); } else first.reportValidity();
       this.emit('pm-invalid', { index }, { cancelable: false });
     }
     return false;

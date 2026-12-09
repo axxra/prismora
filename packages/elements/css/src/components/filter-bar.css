@@ -21,7 +21,7 @@
   :where(.pm-filter-clear) { flex: none; }
   /* The search field's magnifier, drawn in the field's start padding so the text never runs under it. */
   :where(.pm-filter-field) {
-    position: relative; display: flex; flex: 1 1 14rem; max-inline-size: 24rem; min-inline-size: min(100%, 10rem);
+    position: relative; display: flex; flex: 1 1 10rem; max-inline-size: 24rem; min-inline-size: min(100%, 10rem);
     & > :where(.pm-input) { inline-size: 100%; padding-inline-start: calc(var(--pm-space-3) + 1.25em); }
     & > :where(svg) { position: absolute; inset-inline-start: var(--pm-space-3); inset-block-start: 50%; translate: 0 -50%; color: var(--pm-color-fg-muted); pointer-events: none; }
   }
