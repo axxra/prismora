@@ -92,19 +92,18 @@ ${[...seen].map(([name, { body }]) => `export const ${exportName(name)}: IconDat
   const info = new Map(simple.map((b) => [b.slug, b]));
   /** CC0 marks only, for everything past the curated list: other licences need terms an MIT package cannot pass on. */
   const isCc0 = (slug: string) => (info.get(slug)?.license?.type ?? 'CC0-1.0') === 'CC0-1.0';
-  const otherLicence: { name: string; title: string; type: string; source: string; url?: string }[] = [];
   const brandRows: { name: string; title: string; body: string }[] = [];
   const used = new Set<string>(); // Simple Icons slugs already drawn
   const add = (name: string, slug: string) => {
     if (seen.has(name)) throw new Error(`Brand "${name}" has the same name as a stroke icon`);
+    // Only CC0 marks: anything else (GPL, CC-BY-SA, non-commercial, custom terms) would bind every app that ships it.
+    if (!isCc0(slug)) throw new Error(`"${name}" (Simple Icons "${slug}") is ${info.get(slug)?.license?.type}, not CC0: remove it from BRANDS in packages/icons/icons.list.ts`);
     const file = join(SIMPLE, 'icons', `${slug}.svg`);
     if (!existsSync(file)) throw new Error(`Simple Icons has no "${slug}" (for "${name}")`);
     const d = /<path d="([^"]+)"\/>/.exec(readFileSync(file, 'utf8'))?.[1];
     if (!d) throw new Error(`${slug}: unexpected markup`);
     brandRows.push({ name, title: titles.get(slug) ?? name, body: `<path fill="currentColor" stroke="none" d="${d}"/>` });
     used.add(slug);
-    const l = info.get(slug)?.license;
-    if (l && l.type !== 'CC0-1.0') otherLicence.push({ name, title: titles.get(slug) ?? name, type: l.type, source: info.get(slug)!.source, ...(l.url ? { url: l.url } : {}) });
   };
   // The curated list first: its names (`apple-logo`, `nodejs`) are kept as they are.
   for (const entry of BRANDS) {
@@ -156,16 +155,11 @@ export const BRAND_ICONS: readonly { readonly name: string; readonly title: stri
 
 Icon drawings in this package (src/icons.ts, dist/icons.js) come from Lucide (https://lucide.dev) under the
 following licence. Brand marks (src/brands.ts, dist/brands.js) come from Simple Icons (https://simpleicons.org),
-released under CC0 1.0, except the marks listed at the end of this file, which carry their own licence; the marks
-themselves are trademarks of their respective owners.
+released under CC0 1.0 (the generator includes no mark under any other licence); the marks themselves are
+trademarks of their respective owners.
 
 ${readFileSync(join(LUCIDE, 'LICENSE'), 'utf8').trimEnd()}
 
----
-
-Brand marks with a licence other than CC0 (from Simple Icons' data; the source is where the mark was taken from):
-
-${otherLicence.map((o) => `- ${o.title} (\`${o.name}\`): ${o.type}${o.url ? ` (${o.url})` : ''}, source ${o.source}`).join('\n')}
 `;
   return { icons, brands, meta, license, count: { icons: seen.size, brands: brandRows.length } };
 }

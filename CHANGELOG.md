@@ -12,13 +12,16 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   version check covers Fyrqo 0.1 and latest. TSX type-checks Prismora's element attributes from Fyrqo 0.1.2.
 
 ### Icons
-- `@prismora/icons/brands` has every Simple Icons mark released under CC0: 3,272 brand marks, up from 136. Each is
+- `@prismora/icons/brands` has every Simple Icons mark released under CC0: 3,263 brand marks, up from 136. Each is
   still its own export, so an app ships only the marks it imports. Names are the Simple Icons slug (`nike`,
   `openai`); a slug that is already a stroke icon's name ends in `-logo` (`bitcoin-logo`, like `apple-logo`), and a
   name that starts with a digit is exported with `_` in front (`1password` → `_1password`). Marks with another
   licence (GPL, CC-BY-SA, non-commercial and custom terms) are not included.
-- The package's `LICENSE` now lists the 9 brand marks that are not CC0 (Git, Yarn, Deno, JavaScript, Rust, Vue.js,
-  Angular, Storybook, Android) with their licence and source. Earlier releases called every mark CC0.
+- **Removed** the 9 brand marks whose licence is not CC0: `git`, `yarn`, `deno`, `javascript`, `rust`, `vue`,
+  `angular`, `storybook` and `android` (GPL, CC-BY, CC-BY-SA and non-commercial terms, which would bind every app
+  that ships them; earlier releases called every mark CC0). The generator now refuses any mark that is not CC0.
+  Migration: an import of one of these names fails to build. Use a stroke icon instead (`code`, `package`,
+  `smartphone`, `layers`), or the brand's own artwork under its owner's terms.
 
 ### Site
 - The icons page loads brand marks on demand: a small name index when the page opens, and each mark as its own SVG

@@ -138,17 +138,17 @@ export const ICON_GROUPS: IconGroup[] = [
  */
 export const BRANDS: string[] = [
   // Code hosting, languages and tools
-  'github', 'gitlab', 'bitbucket', 'git', 'github-actions=githubactions', 'npm', 'pnpm', 'yarn', 'bun', 'deno', 'nodejs=nodedotjs',
-  'typescript', 'javascript', 'python', 'rust', 'go', 'html5', 'css', 'markdown', 'graphql', 'docker', 'kubernetes',
-  'react', 'vue=vuedotjs', 'svelte', 'angular', 'solid', 'astro', 'nextjs=nextdotjs', 'nuxt', 'qwik', 'lit', 'preact',
-  'tailwindcss', 'vite', 'storybook', 'vitest', 'eslint', 'biome',
+  'github', 'gitlab', 'bitbucket', 'github-actions=githubactions', 'npm', 'pnpm', 'bun', 'nodejs=nodedotjs',
+  'typescript', 'python', 'go', 'html5', 'css', 'markdown', 'graphql', 'docker', 'kubernetes',
+  'react', 'svelte', 'solid', 'astro', 'nextjs=nextdotjs', 'nuxt', 'qwik', 'lit', 'preact',
+  'tailwindcss', 'vite', 'vitest', 'eslint', 'biome',
   // Hosting and data
   'vercel', 'netlify', 'cloudflare', 'google-cloud=googlecloud', 'digitalocean', 'supabase', 'firebase', 'postgresql', 'mysql', 'mongodb', 'redis', 'sentry',
   // Work tools
   'figma', 'framer', 'sketch', 'webflow', 'wordpress', 'notion', 'linear', 'trello', 'jira', 'asana', 'airtable', 'zapier', 'hubspot',
   'mailchimp', 'intercom', 'zoom', 'dropbox', 'google-drive=googledrive', 'gmail', 'anthropic', 'claude',
   // Platforms and browsers
-  'google', 'apple-logo=apple', 'android', 'ios', 'linux', 'ubuntu', 'chrome=googlechrome', 'firefox', 'safari', 'brave',
+  'google', 'apple-logo=apple', 'ios', 'linux', 'ubuntu', 'chrome=googlechrome', 'firefox', 'safari', 'brave',
   // Social and media
   'twitter-x=x', 'discord', 'facebook', 'instagram', 'whatsapp', 'telegram', 'messenger', 'signal-app=signal', 'wechat', 'tiktok', 'reddit', 'twitch',
   'youtube', 'spotify', 'pinterest', 'snapchat', 'threads', 'bluesky', 'mastodon', 'medium', 'substack', 'product-hunt=producthunt',

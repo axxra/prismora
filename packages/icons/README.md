@@ -1,7 +1,7 @@
 # @prismora/icons
 
 Prismora icons: over 1,100 tree-shakable stroke icons on a 24 px grid in 23 categories (navigation, files, finance,
-charts, devices, health, travel, food and more), plus 3,272 brand marks. One named export per icon.
+charts, devices, health, travel, food and more), plus 3,263 brand marks. One named export per icon.
 
 ```sh
 npm install @prismora/icons
@@ -19,7 +19,7 @@ Without elements: `icon(check, { label: 'Done' })` returns SVG markup.
 | Entry | Holds |
 | --- | --- |
 | `@prismora/icons` | Stroke icons and `icon()`, `iconElement()`, `iconDataUrl()` |
-| `@prismora/icons/brands` | 3,272 brand marks such as `github`, `stripe`, `visa`, `nike` (filled). A name that starts with a digit is exported with `_` in front: `_1password` |
+| `@prismora/icons/brands` | 3,263 brand marks such as `github`, `stripe`, `visa`, `nike` (filled). A name that starts with a digit is exported with `_` in front: `_1password` |
 | `@prismora/icons/all` | `ICONS`, `ICON_NAMES`, `iconByName()` for lookup by a runtime string (ships the whole set) |
 | `@prismora/icons/meta` | `ICON_GROUPS`, `ICON_WORDS`, `BRAND_ICONS` for icon pickers and search |
 
