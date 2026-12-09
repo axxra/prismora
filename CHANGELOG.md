@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.5.0 (2026-12-09)
 
 ### Layout and screen size
 - Layout widths are tokens: `--pm-width-page` (80rem, was 72rem written into five rules), `-wide` (96rem, was 90rem),

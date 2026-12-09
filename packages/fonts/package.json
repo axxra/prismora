@@ -1,6 +1,6 @@
 {
   "name": "@prismora/fonts",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "description": "Self-hosted, open-licence (OFL) variable fonts and font pairings for Prismora. Import only the fonts you use.",
   "type": "module",
