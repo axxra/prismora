@@ -8,8 +8,12 @@
   :is(:scope, :scope *):is([data-done]) { opacity: 0; visibility: hidden; }
   :is(:scope, :scope *):is([data-kind='page']) { grid-template-rows: auto minmax(0, 1fr); }
   :is(:scope, :scope *):is(.bar) { block-size: var(--pm-space-4); }
-  /* The bento's rows share the card's height, however many its width makes (one column in a narrow card). */
-  :is(:scope, :scope *):is(.body) { --pm-gap: var(--pm-space-2); grid-auto-rows: minmax(0, 1fr); }
+  /* The preview it stands in for is a wide page drawn small, so the bento keeps its wide layout at any card width
+     (four figures, then a chart beside a side panel) instead of stacking as a narrow page would. */
+  :is(:scope, :scope *):is(.body) { --pm-gap: var(--pm-space-2); grid-template-rows: 1fr 3fr; }
+  :is(:scope, :scope *):is(.body > [data-span='3']) { grid-column: span 3; }
+  :is(:scope, :scope *):is(.body > [data-span='4']) { grid-column: span 4; }
+  :is(:scope, :scope *):is(.body > [data-span='8']) { grid-column: span 8; }
   :is(:scope, :scope *):is([data-kind='demo']) { place-items: center; }
   :is(:scope, :scope *):is(.fields) { --pm-gap: var(--pm-space-2); inline-size: 70%; }
   :is(:scope, :scope *):is(.label) { inline-size: 45%; }
