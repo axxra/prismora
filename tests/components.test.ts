@@ -1115,7 +1115,7 @@ describe('components', () => {
       sr('da').querySelector('summary')!.click();
       await new Promise((res) => setTimeout(res, 50));
       const accOpen = (document.getElementById('da') as HTMLElement & { open: boolean }).open;
-      const pages = [...sr('xpg').querySelectorAll<HTMLButtonElement>('button.pm-page')];
+      const pages = [...sr('xpg').querySelectorAll<HTMLButtonElement>('button.pm-page-btn')];
       pages[3]?.click();
       const out = { copyDisabled, accOpen, allPagesDisabled: pages.length > 0 && pages.every((b) => b.disabled),
         page: (document.getElementById('xpg') as HTMLElement & { page: number }).page,
@@ -1128,6 +1128,29 @@ describe('components', () => {
     expect(r.allPagesDisabled).toBe(true);
     expect(r.page).toBe(2);
     expect(r.pageHeight).toBeGreaterThanOrEqual(36);
+  });
+
+  test('the page layout class is not a pagination button; plain pagination markup still draws page buttons', async () => {
+    const r = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.innerHTML = `<div class="pm-page" id="lp"><h1>Title</h1><p>Text</p><p>More text</p></div>
+        <nav class="pm-pagination"><button class="pm-page-btn" id="pb">1</button><button class="pm-page" id="po">2</button></nav>`;
+      document.body.append(host);
+      const cs = (id: string) => getComputedStyle(document.getElementById(id)!);
+      const out = {
+        layout: `${cs('lp').display} ${cs('lp').flexDirection} ${cs('lp').alignItems} ${cs('lp').cursor}`,
+        layoutTall: document.getElementById('lp')!.getBoundingClientRect().height > 60,
+        button: `${cs('pb').display} ${cs('pb').justifyContent}`,
+        // The old name, deprecated: still a page button inside a pagination.
+        old: `${cs('po').display} ${cs('po').justifyContent} ${cs('po').blockSize === cs('pb').blockSize}`,
+      };
+      host.remove();
+      return out;
+    });
+    expect(r.layout).toBe('flex column normal auto');
+    expect(r.layoutTall).toBe(true);
+    expect(r.button).toBe('flex center'); // inline-flex, made a block by the flex row it sits in
+    expect(r.old).toBe('flex center true');
   });
 
   test('stat: the arrow follows the direction; inverse flips only the colour', async () => {

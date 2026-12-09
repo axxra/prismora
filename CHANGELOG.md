@@ -88,6 +88,11 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   refuses two different `@keyframes` of one name.
 - A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
   (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
+- A page laid out with `.pm-page` is no longer centred and cut to the height of a button: the pagination's page
+  buttons had the same class name. They are now `.pm-page-btn`. Migration: plain HTML pagination that writes
+  `<a class="pm-page">` or `<button class="pm-page">` should write `pm-page-btn`; the old name is deprecated and
+  still drawn as a page button inside a `.pm-pagination` (and only there) until the next major. `<pm-pagination>`
+  needs no change (style its buttons with `::part(page)`).
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

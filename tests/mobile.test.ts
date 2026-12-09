@@ -207,7 +207,7 @@ describe('responsive web (mobile off)', () => {
       return {
         display: getComputedStyle(root.querySelector('tbody tr')!).display,
         label: getComputedStyle(td, '::before').content,
-        numbers: [...pg.querySelectorAll('.pm-page')].filter((b) => getComputedStyle(b).display !== 'none').length,
+        numbers: [...pg.querySelectorAll('.pm-page-btn')].filter((b) => getComputedStyle(b).display !== 'none').length,
         compact: getComputedStyle(pg.querySelector('.pm-page-compact')!).display,
       };
     });
