@@ -47,7 +47,15 @@ async function open(path: string, phone = false) {
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
-  page.on('console', (m) => { if (m.type() === 'error' && !cutShort.test(m.text())) { const at = m.location(); errors.push(`${m.text() || '(empty console error)'} [on ${where()}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim()); } });
+  page.on('console', async (m) => {
+    if (m.type() !== 'error' || cutShort.test(m.text())) return;
+    const at = m.location(), on = where();
+    // Firefox gives a logged object as `JSHandle@object`: say what it holds instead.
+    const text = m.text().includes('JSHandle@')
+      ? (await Promise.all(m.args().map((a) => a.evaluate((v: unknown) => (v instanceof Error ? `${v.name}: ${v.message}` : (() => { try { return JSON.stringify(v); } catch { return String(v); } })())).catch(() => '(gone)')))).join(' ')
+      : m.text();
+    errors.push(`${text || '(empty console error)'} [on ${on}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim());
+  });
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
