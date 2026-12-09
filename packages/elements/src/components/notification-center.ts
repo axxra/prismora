@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import { countLabel, formatCount } from '../count';
 import { elementLocale } from '../locale';
@@ -27,9 +27,10 @@ export interface PmNotificationCenterEvents {
   'pm-close': void;
 }
 
-const svg = (body: TemplateResult) => html`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const BELL = svg(html`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>`);
-const CHECKS = svg(html`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>`);
+// The paths are `svg` templates: in an `html` one they would be HTML elements, which draw nothing.
+const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const BELL = icon(svg`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>`);
+const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>`);
 
 /**
  * Notification center: a bell with the unread count that opens a panel of notifications grouped by day.

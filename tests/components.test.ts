@@ -2782,8 +2782,12 @@ describe('components', () => {
     expect(await inShadow('.pm-wizard-next').textContent()).toBe('Next');
     expect(await inShadow('.pm-wizard-count').textContent()).toBe('Step 1 of 3');
     await listen('wz', 'pm-invalid');
+    // A Prismora field shows its own message: the browser's popup is not asked for on top of it.
+    await page.evaluate(() => { Object.assign(document.getElementById('wz-name')!, { reportValidity: () => { (window as unknown as Record<string, unknown>).wzPopup = true; return false; } }); });
     await inShadow('.pm-wizard-next').click();
     expect(await got('pm-invalid')).toEqual({ index: 0 });
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).wzPopup)).toBeUndefined();
+    expect(await page.locator('#wz-name').evaluate((el) => (el as HTMLElement & { validationMessage: string }).validationMessage)).not.toBe('');
     expect(await shown()).toEqual([true, false, false]);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('wz-name');
     expect(await page.evaluate(() => document.getElementById('wz')!.shadowRoot!.querySelector('pm-step')!.getAttribute('status'))).toBe('error');
@@ -2828,6 +2832,8 @@ describe('components', () => {
   test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {
     const trigger = page.locator('#nc [part="trigger"]');
     expect(await trigger.getAttribute('aria-label')).toBe('Notifications, 2 unread');
+    // The bell is drawn (its paths are SVG elements, with a size).
+    expect(await trigger.locator('svg path').first().evaluate((p) => (p as SVGPathElement).getBBox().width)).toBeGreaterThan(0);
     expect(await page.locator('#nc [part="badge"]').textContent()).toBe('2');
     await listen('nc', 'pm-open');
     await trigger.click();

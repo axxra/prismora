@@ -282,6 +282,8 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   #renderCrop() {
     const c = this._crop;
     const v = c?.view;
+    // The slider's fill follows the zoom (a plain .pm-slider paints its fill up to --pm-value).
+    const level = c && v ? zoomLevel(v, c.img, c.frame) : 0;
     return html`<dialog class="pm-dialog pm-crop" part="crop" aria-labelledby=${`${this.#id}-ct`}
       @cancel=${(e: Event) => { e.preventDefault(); this.#finishCrop(false); }}>
       <header><h2 id=${`${this.#id}-ct`}>${this.#t('title')}</h2></header>
@@ -296,7 +298,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
           </div>` : nothing}
         </div>
         <label class="pm-crop-zoom"><span>${this.#t('zoom')}</span>
-          <input type="range" class="pm-slider" min="0" max="1" step="0.01" .value=${c && v ? String(zoomLevel(v, c.img, c.frame)) : '0'}
+          <input type="range" class="pm-slider" min="0" max="1" step="0.01" .value=${String(level)} style=${`--pm-value: ${level * 100}%`}
             @input=${(e: Event) => { const cc = this._crop; if (cc) this.#setView(zoomTo(cc.view, scaleAt(Number((e.target as HTMLInputElement).value), cc.img, cc.frame), cc.img, cc.frame)); }} /></label>
         <p class="pm-crop-hint" id=${`${this.#id}-ch`}>${this.#t('hint')}</p>
       </div>
