@@ -78,7 +78,7 @@ export function PageToc(props: {
     });
   return (
     <>{(headings.value.length > 1) ? (<><PanelSheet id="doc-toc-sheet" title={(props.title ?? 'On this page')} sheet={!chrome.toc}>{/* Following a link inside closes the sheet. */}
-<nav class="pm-nav doc-toc" aria-label="On this page" ref={attach((nav) => on(nav, 'click', (e) => { if ((e.target as HTMLElement).closest('a')) closeSheet('doc-toc-sheet'); }))}>{(chrome.toc) ? (<><h2 class="pm-nav-heading">{(props.title ?? 'On this page')}</h2></>) : null}
+<nav class="pm-nav site-doc-toc" aria-label="On this page" ref={attach((nav) => on(nav, 'click', (e) => { if ((e.target as HTMLElement).closest('a')) closeSheet('doc-toc-sheet'); }))}>{(chrome.toc) ? (<><h2 class="pm-nav-heading">{(props.title ?? 'On this page')}</h2></>) : null}
 <div class="pm-nav-list" role="list">{each(tree.value, ({ h, children }) => (<>{/* A section holding the one being read stays marked; Prismora's nav fills only the deepest. */}
 <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${h.id}`} aria-current={active.value === h.id || children.some((c) => c.id === active.value) ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a>
 {(children.length) ? (<><div class="pm-nav-children" data-guide role="list" aria-label={h.text}>{each(children, (c) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${c.id}`} aria-current={active.value === c.id ? 'location' : undefined}><span class="pm-nav-label">{c.text}</span></a></div></>))}</div></>) : null}</div></>))}</div></nav></PanelSheet>

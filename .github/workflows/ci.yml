@@ -41,7 +41,7 @@ jobs:
       - name: Type-check the site
         run: bun run typecheck:site
       - run: bun run lint
-      - run: bun test packages
+      - run: bun test packages apps/site/test
         env:
           PRISMORA_NODE: node
       - name: Pack every package, import each entry in Node, type-check the declarations

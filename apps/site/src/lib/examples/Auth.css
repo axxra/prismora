@@ -1,3 +1,5 @@
-
-  :is(.s-auth, .s-auth *):is(.ex-auth) { display: grid; place-items: center; padding-block: var(--pm-space-6); }
-  :is(.s-auth, .s-auth *):is(.ex-auth >) pm-card { inline-size: min(100%, 24rem); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-auth) to (:is([class^="s-"], [class*=" s-"]):not(.s-auth)) {
+  :is(:scope, :scope *):is(.ex-auth) { display: grid; place-items: center; padding-block: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.ex-auth > pm-card) { inline-size: min(100%, 24rem); }
+}

@@ -87,7 +87,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <section class="pm-container pm-stack home-section s-root-page" data-first><div class="pm-stack section-head"><span class="pm-eyebrow">Surfaces</span>
 <h2>Same component, five materials</h2>
 <p class="pm-muted">Every card below is the same markup with a different{' '}<code>data-surface</code>.</p></div>
-<div class="demo-box surfaces">{each(surfaces, (s) => (<><div class="pm-card" data-surface={s} data-reveal><span class="pm-eyebrow">{s}</span>
+<div class="site-demo-box surfaces">{each(surfaces, (s) => (<><div class="pm-card" data-surface={s} data-reveal><span class="pm-eyebrow">{s}</span>
 <div class="pm-card-title">Monthly revenue</div>
 <div class="metric">$48.2k{' '}<span class="pm-badge" data-tone="success">+12%</span></div>
 <progress class="pm-progress" value="72" max="100" aria-label="Goal progress"></progress>
@@ -141,7 +141,7 @@ import { check } from '@prismora/icons';`} />
 <p class="pm-muted pm-measure"><code>prismora init</code>{' '}sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
 <div class="fw-demo"><div class="pm-stack fw-copy"><Segmented value={lens(() => fw.value, (v) => (fw.value = v as never))} options={props.data.frameworks.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
 <Code code={props.data.code[fw.value]} label={`${FW_LABEL[fw.value]} example`} /></div>
-<div class="demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
+<div class="site-demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
 <div class="faq">{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>

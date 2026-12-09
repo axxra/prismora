@@ -1,6 +1,8 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-palette-view) to (:is([class^="s-"], [class*=" s-"]):not(.s-palette-view)) {
   /* One row per role: its name, then its twelve steps as Prismora's colour swatches, as wide as their column. */
-  :is(.s-palette-view, .s-palette-view *):is(.pal) { display: grid; grid-template-columns: max-content repeat(12, minmax(0, 1fr)); gap: var(--pm-space-0-5) var(--pm-space-1); padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-  :is(.s-palette-view, .s-palette-view *):is(.num) { text-align: center; }
-  :is(.s-palette-view, .s-palette-view *):is(.role) { text-transform: capitalize; align-self: center; padding-inline-end: var(--pm-space-2); }
-  :is(.s-palette-view, .s-palette-view *):is(.sw) { inline-size: auto; block-size: var(--pm-control-height-sm); }
+  :is(:scope, :scope *):is(.pal) { display: grid; grid-template-columns: max-content repeat(12, minmax(0, 1fr)); gap: var(--pm-space-0-5) var(--pm-space-1); padding: var(--pm-space-3); border-radius: var(--pm-radius-lg); background: var(--pm-sf-page); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  :is(:scope, :scope *):is(.num) { text-align: center; }
+  :is(:scope, :scope *):is(.role) { text-transform: capitalize; align-self: center; padding-inline-end: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.sw) { inline-size: auto; block-size: var(--pm-control-height-sm); }
+}

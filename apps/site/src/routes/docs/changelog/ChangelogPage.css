@@ -1,9 +1,11 @@
-
-  :is(.s-changelog-page, .s-changelog-page *):is(.pick) { max-inline-size: 20rem; margin-block: var(--pm-space-6) 0; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-changelog-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-changelog-page)) {
+  :is(:scope, :scope *):is(.pick) { max-inline-size: 20rem; margin-block: var(--pm-space-6) 0; }
   /* Area (CLI, Templates, …) above kind (Added, Changed, Fixed). */
-  :is(.s-changelog-page, .s-changelog-page *):is(.release) h3 { margin-block: var(--pm-space-8) var(--pm-space-2); font-size: var(--pm-font-size-xl); scroll-margin-block-start: 5.5rem; }
-  :is(.s-changelog-page, .s-changelog-page *):is(.release) h4 {
+  :is(:scope, :scope *):is(.release) h3 { margin-block: var(--pm-space-8) var(--pm-space-2); font-size: var(--pm-font-size-xl); scroll-margin-block-start: 5.5rem; }
+  :is(:scope, :scope *):is(.release) h4 {
     margin-block: var(--pm-space-5) var(--pm-space-2); color: var(--pm-color-fg-muted);
     font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase;
   }
-  :is(.s-changelog-page, .s-changelog-page *):is(.release) li { margin-block: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.release) li { margin-block: var(--pm-space-2); }
+}

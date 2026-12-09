@@ -1,10 +1,12 @@
-
-  :is(.s-utilities-page, .s-utilities-page *):is(.jump a) { text-decoration: none; }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-classes) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); max-block-size: 9.5rem; overflow: auto; }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-classes code) { font-size: var(--pm-font-size-xs); }
-  :is(.s-utilities-page, .s-utilities-page *):is(.group) { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-demo) { display: block; }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-demo) .u-box { padding: var(--pm-space-2) var(--pm-space-4); border: 1px solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: 600; white-space: nowrap; }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-demo) .u-fill { border-radius: var(--pm-radius-md); background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-secondary-solid, var(--pm-color-accent-solid-hover))); }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-demo) .u-static { position: static; }
-  :is(.s-utilities-page, .s-utilities-page *):is(.u-demo) p { margin: 0; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-utilities-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-utilities-page)) {
+  :is(:scope, :scope *):is(.jump a) { text-decoration: none; }
+  :is(:scope, :scope *):is(.u-classes) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); max-block-size: 9.5rem; overflow: auto; }
+  :is(:scope, :scope *):is(.u-classes code) { font-size: var(--pm-font-size-xs); }
+  :is(:scope, :scope *):is(.group) { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
+  :is(:scope, :scope *):is(.u-demo) { display: block; }
+  :is(:scope, :scope *):is(.u-demo) .u-box { padding: var(--pm-space-2) var(--pm-space-4); border: 1px solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: 600; white-space: nowrap; }
+  :is(:scope, :scope *):is(.u-demo) .u-fill { border-radius: var(--pm-radius-md); background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-secondary-solid, var(--pm-color-accent-solid-hover))); }
+  :is(:scope, :scope *):is(.u-demo) .u-static { position: static; }
+  :is(:scope, :scope *):is(.u-demo) p { margin: 0; }
+}

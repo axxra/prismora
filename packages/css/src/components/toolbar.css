@@ -16,7 +16,13 @@
     & > :where(*) { flex: none; }
   }
   :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; overflow-x: visible; }
-  :where(.pm-toolbar[data-plain]) { padding: 0; border: 0; background: none; box-shadow: none; }
+  /* No box of its own: it still scrolls, so it keeps room for its pieces' shadows (--pm-sf-raise-reach) and takes the
+     same room back with its margins, so it sits where a box-less row would. The room lets the pointer through. */
+  :where(.pm-toolbar[data-plain]) {
+    padding: var(--pm-sf-raise-reach, 0px); margin: calc(-1 * var(--pm-sf-raise-reach, 0px)); border: 0; background: none; box-shadow: none;
+    pointer-events: none;
+    & > :where(*) { pointer-events: auto; }
+  }
   :where(.pm-toolbar > .pm-toolbar-spacer) { flex: 1 1 0; }
 
   @keyframes pm-toolbar-fade { 0% { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); } 2%, 98% { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); } 100% { mask-image: linear-gradient(to right, transparent, #000 2rem); } }

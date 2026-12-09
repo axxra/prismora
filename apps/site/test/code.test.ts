@@ -1,0 +1,41 @@
+/**
+ * Rules for the site's own code that no type check catches: how its stylesheets are scoped, and that every selector in
+ * them is one a browser keeps. Each failure says which file to edit.
+ */
+import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { Glob } from 'bun';
+
+const SRC = join(import.meta.dir, '../src');
+const cssFiles = [...new Glob('**/*.css').scanSync(SRC)].sort();
+const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
+const code = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+describe('site stylesheets', () => {
+  test('a component\'s stylesheet is one @scope block that stops at other components', () => {
+    for (const rel of cssFiles.filter((f) => f !== 'site.css')) {
+      const css = code(read(rel));
+      // `:is(.s-x, .s-x *)` reached into every component nested inside (a page's `.chip` styled the hero's cards).
+      expect(/:is\(\.s-[a-z0-9-]+, \.s-[a-z0-9-]+ \*\)/.test(css), `${rel}: scope it with @scope (.s-…) to (…), not :is(.s-…, .s-… *)`).toBe(false);
+      const scopes = [...css.matchAll(/@scope \((\.s-[a-z0-9-]+)\) to \(([^{]+)\) \{/g)];
+      expect(scopes.length, `${rel}: one @scope block for the component's own class`).toBe(1);
+      const [, own, limit] = scopes[0]!;
+      expect(limit!.trim(), `${rel}: the scope stops at any other component's root`).toBe(`:is([class^="s-"], [class*=" s-"]):not(${own})`);
+    }
+  });
+
+  test('no selector ends in a combinator inside :is() (the browser drops the whole rule)', () => {
+    for (const rel of cssFiles) {
+      const bad = [...code(read(rel)).matchAll(/:is\([^()]*[+>~]\s*\)/g)].map((m) => m[0]);
+      expect(bad, `${rel}: finish the selector inside :is(), e.g. :is(.a > .b)`).toEqual([]);
+    }
+  });
+
+  test('site.css names only its own classes (site-…), Prismora\'s (pm-…) and components by their scope (s-…)', () => {
+    const classes = [...new Set([...code(read('site.css')).matchAll(/\.([a-z][a-z0-9-]*)/g)].map((m) => m[1]!))];
+    const other = classes.filter((c) => !/^(site|pm|s)-/.test(c));
+    // A global `.wide-only` hid the generator's own `.wide-only` buttons between 40 and 60rem.
+    expect(other, `${relative(process.cwd(), join(SRC, 'site.css'))}: prefix global classes with site-`).toEqual([]);
+  });
+});

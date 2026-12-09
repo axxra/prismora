@@ -1,4 +1,6 @@
-
-  :is(.s-live-template, .s-live-template *):is(.live) { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--pm-sf-page); }
-  :is(.s-live-template, .s-live-template *):is(.view) { position: absolute; inset-block-start: 0; inset-inline-start: 0; transform-origin: 0 0; pointer-events: none; }
-  :is(.s-live-template, .s-live-template *):is(:dir(rtl) .view) { transform-origin: 100% 0; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-live-template) to (:is([class^="s-"], [class*=" s-"]):not(.s-live-template)) {
+  :is(:scope, :scope *):is(.live) { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--pm-sf-page); }
+  :is(:scope, :scope *):is(.view) { position: absolute; inset-block-start: 0; inset-inline-start: 0; transform-origin: 0 0; pointer-events: none; }
+  :is(:scope, :scope *):is(:dir(rtl) .view) { transform-origin: 100% 0; }
+}

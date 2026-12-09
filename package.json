@@ -11,7 +11,7 @@
     "examples/*"
   ],
   "scripts": {
-    "test": "bun test packages",
+    "test": "bun test packages apps/site/test",
     "lint": "biome lint",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/elements --noEmit && tsc -p packages/mcp && tsc -p tsconfig.tests.json && bun run typecheck:wrappers && bun tools/check-templates.ts",
     "build": "bun run build:brand && bun run build:css && bun run build:patterns && bun run build:elements && bun run manifest && bun run codegen && bun run build:theme && bun run build:cli",

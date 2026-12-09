@@ -16,7 +16,7 @@ export default function MotionPage(props: Record<string, any>) {
 <p class="pm-lead s-motion-page">Motion tokens scale with{' '}<code>--pm-motion-scale</code>{' '}(set by{' '}<code>data-motion</code>{' '}or the OS reduced-motion preference). Spatial movement only plays for users who have not asked for reduced motion, and the final state is always kept.</p>
 <h2 class="s-motion-page" id="presets">Presets</h2>
 <p class="s-motion-page">Add{' '}<code>data-animate</code>{' '}to any element. Entry plays on insertion via{' '}<code>@starting-style</code>, with no JavaScript.</p>
-<div class="demo-box pm-stack s-motion-page"><button class="pm-button replay" data-size="sm" onClick={() => key.value++}>Replay</button>{' '}
+<div class="site-demo-box pm-stack s-motion-page"><button class="pm-button replay" data-size="sm" onClick={() => key.value++}>Replay</button>{' '}
 <div class="pm-grid presets" data-stagger>{each(presets, (p) => (<><div class="pm-card" data-size="sm" data-animate={p}><code>{p}</code></div></>))}</div></div>
 <h2 class="s-motion-page" id="tokens">Tokens</h2>
 <table class="pm-table s-motion-page"><thead><tr><th>Duration</th><th>ms</th></tr></thead>

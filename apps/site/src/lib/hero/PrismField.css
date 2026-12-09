@@ -1,5 +1,6 @@
-
-  :is(.s-prism-field, .s-prism-field *):is(.pf) {
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-prism-field) to (:is([class^="s-"], [class*=" s-"]):not(.s-prism-field)) {
+  :is(:scope, :scope *):is(.pf) {
     --pf-a: var(--pm-color-accent-solid);
     --pf-b: var(--pm-color-secondary-solid, var(--pm-color-accent-solid));
     --pf-mid: color-mix(in oklch, var(--pf-a), var(--pf-b));
@@ -15,39 +16,37 @@
     &[data-origin='center'] { --pf-x: 50%; }
     &[data-band] { inset: 0 0 auto; block-size: min(36rem, 90dvh); }
   }
-  :is(.s-prism-field, .s-prism-field *):is(:root[data-field='still'] .pf) { --pf-play: paused; }
-  /* The section it sits in draws above it and keeps it to itself (a band uses #main, set in site.css). */
-  :has(> .pf:not([data-band])) { position: relative; isolation: isolate; }
+  :is(:scope, :scope *):is(:root[data-field='still'] .pf) { --pf-play: paused; }
 
-  :is(.s-prism-field, .s-prism-field *):is(.art) {
+  :is(:scope, :scope *):is(.art) {
     position: absolute;
     inset: 0;
     opacity: var(--pf-k);
     /* Melts into the page at the bottom and the far side. */
     mask-image: radial-gradient(120% 95% at var(--pf-x) 0%, #000 35%, transparent 85%);
   }
-  :is(.s-prism-field, .s-prism-field *):is(.art > *) { position: absolute; }
+  :is(:scope, :scope *):is(.art > *) { position: absolute; }
 
   /* Two pools of the theme's colours under the light. */
-  :is(.s-prism-field, .s-prism-field *):is(.pool) { inline-size: 55%; aspect-ratio: 1; border-radius: 50%; filter: blur(64px); opacity: .32; }
-  :is(.s-prism-field, .s-prism-field *):is(.pool.a) { inset-block-start: -30%; inset-inline-start: calc(var(--pf-x) - 25%); background: var(--pf-a); }
-  :is(.s-prism-field, .s-prism-field *):is(.pool.b) { inset-block-start: 5%; inset-inline-start: calc(var(--pf-x) + 18%); background: var(--pf-b); opacity: .24; }
+  :is(:scope, :scope *):is(.pool) { inline-size: 55%; aspect-ratio: 1; border-radius: 50%; filter: blur(64px); opacity: .32; }
+  :is(:scope, :scope *):is(.pool.a) { inset-block-start: -30%; inset-inline-start: calc(var(--pf-x) - 25%); background: var(--pf-a); }
+  :is(:scope, :scope *):is(.pool.b) { inset-block-start: 5%; inset-inline-start: calc(var(--pf-x) + 18%); background: var(--pf-b); opacity: .24; }
 
   /* A glow of the accent where the lattice starts, as a light above the page. */
-  :is(.s-prism-field, .s-prism-field *):is(.spot) {
+  :is(:scope, :scope *):is(.spot) {
     inset: 0;
     background: radial-gradient(42% 60% at var(--pf-x) 0%, color-mix(in oklch, var(--pf-a) 34%, transparent), transparent 70%);
   }
 
   /* One family of lattice lines, turned about the point the light comes from. */
-  :is(.s-prism-field, .s-prism-field *):is(.family) {
+  :is(:scope, :scope *):is(.family) {
     --s: 56px;
     inset-block-start: 0;
     inset-inline-start: var(--pf-x);
     inline-size: 0;
     block-size: 0;
   }
-  :is(.s-prism-field, .s-prism-field *):is(.lines) {
+  :is(:scope, :scope *):is(.lines) {
     position: absolute;
     inset-inline-start: -1600px;
     inset-block-start: calc(var(--s) * -20);
@@ -56,10 +55,10 @@
     background: repeating-linear-gradient(to bottom, var(--pf-line) 0 1px, transparent 1px var(--s));
   }
   /* The lattice is strongest near the light. */
-  :is(.s-prism-field, .s-prism-field *):is(.art) { --pf-line: color-mix(in oklch, var(--pm-color-fg, currentColor) 8%, transparent); }
+  :is(:scope, :scope *):is(.art) { --pf-line: color-mix(in oklch, var(--pm-color-fg, currentColor) 8%, transparent); }
 
   /* A pulse of light on one line: a spectrum streak with a bright head. Hidden where nothing moves. */
-  :is(.s-prism-field, .s-prism-field *):is(.pulse) {
+  :is(:scope, :scope *):is(.pulse) {
     --c: var(--pf-a);
     &[data-tone='m'] { --c: var(--pf-mid); }
     &[data-tone='b'] { --c: var(--pf-b); }
@@ -78,7 +77,7 @@
   }
   /* Motion: only when it is welcome, and not while stopped or off screen. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.s-prism-field, .s-prism-field *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pf) {
+    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pf) {
       .pulse { display: block; animation-name: s-prism-field-pf-run; animation-timing-function: linear; animation-iteration-count: infinite; }
       .pulse[data-back] { animation-direction: reverse; }
       .spot { animation: s-prism-field-pf-breathe 9s ease-in-out infinite alternate; }
@@ -88,18 +87,9 @@
       .pulse, .spot, .pool.a, .pool.b { animation-play-state: var(--pf-play); }
     }
   }
-  /* Along the line and out of sight; the run starts and ends faded. */
-  @keyframes s-prism-field-pf-run {
-    0% { translate: 0 0; opacity: 0; }
-    8%, 85% { opacity: 1; }
-    100% { translate: 2400px 0; opacity: 0; }
-  }
-  @keyframes s-prism-field-pf-breathe { from { opacity: .75; } to { opacity: 1; } }
-  @keyframes s-prism-field-pf-drift-a { from { translate: 0 0; scale: 1; } to { translate: 12% 8%; scale: 1.15; } }
-  @keyframes s-prism-field-pf-drift-b { from { translate: 0 0; scale: 1.1; } to { translate: -14% 10%; scale: .9; } }
 
   /* Stops the motion on every page. Shown only where something moves. */
-  :is(.s-prism-field, .s-prism-field *):is(.pause) {
+  :is(:scope, :scope *):is(.pause) {
     display: none;
     position: absolute;
     inset-block-end: var(--pm-space-3);
@@ -113,8 +103,20 @@
     &:hover, &:focus-visible { opacity: 1; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    :is(.s-prism-field, .s-prism-field *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pause) { display: inline-flex; }
+    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pause) { display: inline-flex; }
   }
 
-  @media (forced-colors: active) { :is(.s-prism-field, .s-prism-field *):is(.art) { display: none; } }
-  @media print { :is(.s-prism-field, .s-prism-field *):is(.pf) { display: none; } }
+  @media (forced-colors: active) { :is(:scope, :scope *):is(.art) { display: none; } }
+  @media print { :is(:scope, :scope *):is(.pf) { display: none; } }
+}
+/* The section it sits in draws above it and keeps it to itself (a band uses #main, set in site.css). */
+  :has(> .pf:not([data-band])) { position: relative; isolation: isolate; }
+  /* Along the line and out of sight; the run starts and ends faded. */
+  @keyframes s-prism-field-pf-run {
+    0% { translate: 0 0; opacity: 0; }
+    8%, 85% { opacity: 1; }
+    100% { translate: 2400px 0; opacity: 0; }
+  }
+  @keyframes s-prism-field-pf-breathe { from { opacity: .75; } to { opacity: 1; } }
+  @keyframes s-prism-field-pf-drift-a { from { translate: 0 0; scale: 1; } to { translate: 12% 8%; scale: 1.15; } }
+  @keyframes s-prism-field-pf-drift-b { from { translate: 0 0; scale: 1.1; } to { translate: -14% 10%; scale: .9; } }

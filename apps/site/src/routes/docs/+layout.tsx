@@ -40,11 +40,11 @@ export default function DocsLayout(props: LayoutProps<ReturnType<typeof loader>>
   return (
     <>
       <PrismField band intensity={0.5} pulses={false} />
-      <div class="pm-container doc-shell">
+      <div class="pm-container site-doc-shell">
         {/* At load, not when seen: on a phone the menu is hidden until this island puts its button in. */}
         <DocsMenu releases={props.data.releases} client:load />
-        <div class="doc-main">
-          <article class="prose">{props.children}</article>
+        <div class="site-doc-main">
+          <article class="site-prose">{props.children}</article>
           <Pager label="Docs pages" prev={props.data.prev} next={props.data.next} />
         </div>
         <DocsToc headings={props.data.headings} releases={props.data.releases} client:load />

@@ -1,45 +1,53 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-root-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-root-page)) {
   /* Each band of the home page: its heading block, then its content. */
-  :is(.s-root-page, .s-root-page *):is(.home-section) { --pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16); }
-  :is(.s-root-page, .s-root-page *):is(.home-section[data-first]) { margin-block-start: 0; }
-  :is(.s-root-page, .s-root-page *):is(.home-section-body) { --pm-gap: var(--pm-space-6); }
-  :is(.s-root-page, .s-root-page *):is(.section-head) { --pm-gap: var(--pm-space-2); }
-  :is(.s-root-page, .s-root-page *):is(.fw-copy) { --pm-gap: var(--pm-space-3); min-inline-size: 0; }
-  :is(.s-root-page, .s-root-page *):is(.cats) { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--pm-space-4); }
-  :is(.s-root-page, .s-root-page *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); margin: var(--pm-space-2) 0 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.home-section) { --pm-gap: var(--pm-space-6); margin-block-start: var(--pm-space-16); }
+  :is(:scope, :scope *):is(.home-section[data-first]) { margin-block-start: 0; }
+  :is(:scope, :scope *):is(.home-section-body) { --pm-gap: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.section-head) { --pm-gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.fw-copy) { --pm-gap: var(--pm-space-3); min-inline-size: 0; }
+  :is(:scope, :scope *):is(.cats) { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--pm-space-4); }
+  :is(:scope, :scope *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); margin: var(--pm-space-2) 0 0; padding: 0; list-style: none; }
   /* Prismora's tags as links: the component's name, opening its page. */
-  :is(.s-root-page, .s-root-page *):is(.chip) { text-decoration: none; text-transform: capitalize; }
-  @media (hover: hover) { :is(.s-root-page, .s-root-page *):is(.chip:hover) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); } }
-  :is(.s-root-page, .s-root-page *):is(.sizes td:last-child) { text-align: end; font-variant-numeric: tabular-nums; }
-  :is(.s-root-page, .s-root-page *):is(.icon-wall) { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
-  :is(.s-root-page, .s-root-page *):is(.icon-wall li) { display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
-  :is(.s-root-page, .s-root-page *):is(.icon-wall li:hover) { color: var(--pm-color-accent-text); border-color: var(--pm-color-accent-border); }
-  :is(.s-root-page, .s-root-page *):is(.hero) { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
-  :is(.s-root-page, .s-root-page *):is(.hero-grid) { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--pm-space-10); align-items: center; }
-  @media (width < 56rem) { :is(.s-root-page, .s-root-page *):is(.hero-grid) { grid-template-columns: 1fr; } :is(.s-root-page, .s-root-page *):is(.prism-stage) { display: none; } }
+  :is(:scope, :scope *):is(.chip) { text-decoration: none; text-transform: capitalize; }
+  @media (hover: hover) { :is(:scope, :scope *):is(.chip:hover) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); } }
+  :is(:scope, :scope *):is(.sizes td:last-child) { text-align: end; font-variant-numeric: tabular-nums; }
+  :is(:scope, :scope *):is(.icon-wall) { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.icon-wall li) { display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
+  :is(:scope, :scope *):is(.icon-wall li:hover) { color: var(--pm-color-accent-text); border-color: var(--pm-color-accent-border); }
+  :is(:scope, :scope *):is(.hero) { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
+  :is(:scope, :scope *):is(.hero-grid) { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--pm-space-10); align-items: center; }
+  @media (width < 56rem) { :is(:scope, :scope *):is(.hero-grid) { grid-template-columns: 1fr; } :is(:scope, :scope *):is(.prism-stage) { display: none; } }
   /* Prismora's display type, half as large again: the one headline of the site. */
-  :is(.s-root-page, .s-root-page *):is(.headline) { font-size: calc(var(--pm-font-size-5xl) * 1.6); line-height: var(--pm-line-height-tight); }
-  :is(.s-root-page, .s-root-page *):is(.pm-lead) { max-inline-size: var(--pm-measure-narrow); }
-  :is(.s-root-page, .s-root-page *):is(.fw-demo) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: var(--pm-space-4); align-items: start; }
-  :is(.s-root-page, .s-root-page *):is(.fw-live) { display: grid; place-items: center; align-self: stretch; }
-  :is(.s-root-page, .s-root-page *):is(.fw-live) pm-card { inline-size: min(100%, var(--pm-measure-narrow)); }
-  @media (width < 56rem) { :is(.s-root-page, .s-root-page *):is(.fw-demo) { grid-template-columns: minmax(0, 1fr); } }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--pm-space-4); margin: 0; padding: 0 0 var(--pm-space-2); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip li) { position: relative; display: grid; gap: var(--pm-space-2); scroll-snap-align: start; }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip a) { color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip a)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip a:focus-visible) { outline: none; }
-  :is(.s-root-page, .s-root-page *):is(.tpl-strip li:has(a:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  :is(.s-root-page, .s-root-page *):is(.faq) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
+  :is(:scope, :scope *):is(.headline) { font-size: calc(var(--pm-font-size-5xl) * 1.6); line-height: var(--pm-line-height-tight); }
+  :is(:scope, :scope *):is(.pm-lead) { max-inline-size: var(--pm-measure-narrow); }
+  :is(:scope, :scope *):is(.fw-demo) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: var(--pm-space-4); align-items: start; }
+  :is(:scope, :scope *):is(.fw-live) { display: grid; place-items: center; align-self: stretch; }
+  :is(:scope, :scope *):is(.fw-live) pm-card { inline-size: min(100%, var(--pm-measure-narrow)); }
+  @media (width < 56rem) { :is(:scope, :scope *):is(.fw-demo) { grid-template-columns: minmax(0, 1fr); } }
+  :is(:scope, :scope *):is(.tpl-strip) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--pm-space-4); list-style: none; overflow-x: auto; scroll-snap-type: x proximity;
+    /* It scrolls, so it keeps room for its cards' shadows (and their lift on hover) and takes it back with its margins: the
+       cards line up with the column. Sideways the room is the page's gutter, so on a phone the row scrolls edge to edge. */
+    --_room: max(var(--pm-space-6), var(--pm-sf-reach)); padding: var(--_room) var(--pm-gutter); margin: calc(-1 * var(--_room)) calc(-1 * var(--pm-gutter)); scroll-padding-inline: var(--pm-gutter);
+    scrollbar-width: thin; pointer-events: none;
+    & > li { pointer-events: auto; }
+  }
+  :is(:scope, :scope *):is(.tpl-strip li) { position: relative; display: grid; gap: var(--pm-space-2); scroll-snap-align: start; }
+  :is(:scope, :scope *):is(.tpl-strip a) { color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
+  :is(:scope, :scope *):is(.tpl-strip a)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  :is(:scope, :scope *):is(.tpl-strip a:focus-visible) { outline: none; }
+  :is(:scope, :scope *):is(.tpl-strip li:has(a:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+  :is(:scope, :scope *):is(.faq) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
   /* Each answer is Prismora's disclosure (class="pm-details"). */
-  :is(.s-root-page, .s-root-page *):is(.faq p) { margin: 0; }
-  :is(.s-root-page, .s-root-page *):is(.cta) { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
-  :is(.s-root-page, .s-root-page *):is(.cta h2), :is(.s-root-page, .s-root-page *):is(.cta p) { margin: 0; }
-  :is(.s-root-page, .s-root-page *):is(.prism-stage) { position: relative; display: grid; place-items: center; }
-  :is(.s-root-page, .s-root-page *):is(.surfaces) { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--pm-space-4); }
-  :is(.s-root-page, .s-root-page *):is(.metric) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); display: flex; align-items: center; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.faq p) { margin: 0; }
+  :is(:scope, :scope *):is(.cta) { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
+  :is(:scope, :scope *):is(.cta h2), :is(:scope, :scope *):is(.cta p) { margin: 0; }
+  :is(:scope, :scope *):is(.prism-stage) { position: relative; display: grid; place-items: center; }
+  :is(:scope, :scope *):is(.surfaces) { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--pm-space-4); }
+  :is(:scope, :scope *):is(.metric) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); display: flex; align-items: center; gap: var(--pm-space-2); }
   /* Feature cards and the bundle-size cards: three and two to a row on a wide screen. */
-  :is(.s-root-page, .s-root-page *):is(.features) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
-  :is(.s-root-page, .s-root-page *):is(.size-cards) { --pm-grid-min: calc(var(--pm-space-20) * 4); }
-  :is(.s-root-page, .s-root-page *):is(.tpl-facts) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-3) var(--pm-space-6); padding: 0; margin: 0; list-style: none; color: var(--pm-color-fg-muted); }
-  :is(.s-root-page, .s-root-page *):is(.tpl-facts strong) { display: block; color: var(--pm-color-fg); }
+  :is(:scope, :scope *):is(.features) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
+  :is(:scope, :scope *):is(.size-cards) { --pm-grid-min: calc(var(--pm-space-20) * 4); }
+  :is(:scope, :scope *):is(.tpl-facts) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-3) var(--pm-space-6); padding: 0; margin: 0; list-style: none; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.tpl-facts strong) { display: block; color: var(--pm-color-fg); }
+}

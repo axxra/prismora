@@ -1,2 +1,4 @@
-
-  :is(.s-settings, .s-settings *):is(.ex-two) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--pm-space-4); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-settings) to (:is([class^="s-"], [class*=" s-"]):not(.s-settings)) {
+  :is(:scope, :scope *):is(.ex-two) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--pm-space-4); }
+}

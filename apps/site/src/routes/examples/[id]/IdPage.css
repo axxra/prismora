@@ -1,8 +1,9 @@
-
-  :is(.s-id-page, .s-id-page *):is(.tips) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
-  :is(.s-id-page, .s-id-page *):is(.page) { padding-block: var(--pm-space-8) var(--pm-space-12); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-id-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-id-page)) {
+  :is(:scope, :scope *):is(.tips) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
+  :is(:scope, :scope *):is(.page) { padding-block: var(--pm-space-8) var(--pm-space-12); }
   /* The stage: a quiet backdrop that fills the viewport height, so the page (not the preview) scrolls. */
-  :is(.s-id-page, .s-id-page *):is(.stage) {
+  :is(:scope, :scope *):is(.stage) {
     display: grid; place-items: center; overflow: hidden;
     block-size: clamp(30rem, 100dvh - 20rem, 64rem);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl);
@@ -11,16 +12,17 @@
     background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pm-color-fg) 12%, transparent) 1px, transparent 0);
     background-size: 20px 20px;
   }
-  :is(.s-id-page, .s-id-page *):is(.stage[data-device='desktop']) { display: block; background: none; box-shadow: var(--pm-sf-shadow); }
-  :is(.s-id-page, .s-id-page *):is(.browser) { inline-size: 100%; block-size: 100%; }
-  :is(.s-id-page, .s-id-page *):is(.hint) { margin: 0; }
+  :is(:scope, :scope *):is(.stage[data-device='desktop']) { display: block; background: none; box-shadow: var(--pm-sf-shadow); }
+  :is(:scope, :scope *):is(.browser) { inline-size: 100%; block-size: 100%; }
+  :is(:scope, :scope *):is(.hint) { margin: 0; }
   /* Prismora link buttons, set in the sentence. */
-  :is(.s-id-page, .s-id-page *):is(.hint-link) { min-block-size: 0; padding: 0; font: inherit; vertical-align: baseline; }
+  :is(:scope, :scope *):is(.hint-link) { min-block-size: 0; padding: 0; font: inherit; vertical-align: baseline; }
   /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */
   @media (width < 52rem) {
-    :is(.s-id-page, .s-id-page *):is(.hint) { display: none; }
-    :is(.s-id-page, .s-id-page *):is(.stage) { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
+    :is(:scope, :scope *):is(.hint) { display: none; }
+    :is(:scope, :scope *):is(.stage) { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
   }
-  :is(.s-id-page, .s-id-page *):is(.tip) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  :is(.s-id-page, .s-id-page *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
-  :is(.s-id-page, .s-id-page *):is(.chips a) { text-decoration: none; }
+  :is(:scope, :scope *):is(.tip) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  :is(:scope, :scope *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
+  :is(:scope, :scope *):is(.chips a) { text-decoration: none; }
+}

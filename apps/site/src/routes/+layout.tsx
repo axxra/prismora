@@ -79,13 +79,13 @@ export default function RootLayout(props: LayoutProps<ReturnType<typeof loader>>
   }
   return (
     <>
-      <a class="skip pm-button pm-visually-hidden" href="#main">Skip to content</a>
+      <a class="site-skip pm-button pm-visually-hidden" href="#main">Skip to content</a>
       <SiteChrome archive={props.data.archive} bare={false} client:load />
       <main id="main">{props.children}</main>
       <NavLoading />
       <footer class="site-footer">
-        <div class="pm-container foot">
-          <div class="foot-brand">
+        <div class="pm-container site-foot">
+          <div class="site-foot-brand">
             <a class="pm-brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="26" height="26" /><span class="pm-brand-name">prismora</span></a>
             <p class="pm-muted pm-text-sm">One seed, every theme. An open-source design system for every framework. This site is built with it.</p>
             <p class="pm-text-sm"><a href="/docs/changelog">Version {VERSION}</a> <span class="pm-muted">·</span> <a href="/docs/versioning#docs">Other versions</a> <span class="pm-muted">· MIT licence</span></p>

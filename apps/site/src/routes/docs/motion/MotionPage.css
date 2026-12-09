@@ -1,4 +1,6 @@
-
-  :is(.s-motion-page, .s-motion-page *):is(.replay) { justify-self: start; }
-  :is(.s-motion-page, .s-motion-page *):is(.presets) { --pm-grid-min: calc(var(--pm-space-16) * 2); }
-  :is(.s-motion-page, .s-motion-page *):is(.ease-value) { word-break: break-all; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-motion-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-motion-page)) {
+  :is(:scope, :scope *):is(.replay) { justify-self: start; }
+  :is(:scope, :scope *):is(.presets) { --pm-grid-min: calc(var(--pm-space-16) * 2); }
+  :is(:scope, :scope *):is(.ease-value) { word-break: break-all; }
+}

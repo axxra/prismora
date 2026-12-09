@@ -1,5 +1,7 @@
-
-  :is(.s-preview-frame, .s-preview-frame *):is(.preview) { position: relative; inline-size: 100%; block-size: 100%; background: var(--pm-sf-page); }
-  :is(.s-preview-frame, .s-preview-frame *):is(iframe) { display: block; inline-size: 100%; block-size: 100%; border: 0; }
-  :is(.s-preview-frame, .s-preview-frame *):is(.wait) { position: absolute; inset: 0; border-radius: 0; }
-  :is(.s-preview-frame, .s-preview-frame *):is(.preview:not([data-loaded]) iframe) { visibility: hidden; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-preview-frame) to (:is([class^="s-"], [class*=" s-"]):not(.s-preview-frame)) {
+  :is(:scope, :scope *):is(.preview) { position: relative; inline-size: 100%; block-size: 100%; background: var(--pm-sf-page); }
+  :is(:scope, :scope *):is(iframe) { display: block; inline-size: 100%; block-size: 100%; border: 0; }
+  :is(:scope, :scope *):is(.wait) { position: absolute; inset: 0; border-radius: 0; }
+  :is(:scope, :scope *):is(.preview:not([data-loaded]) iframe) { visibility: hidden; }
+}

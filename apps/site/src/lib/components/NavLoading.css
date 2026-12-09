@@ -1,5 +1,6 @@
-
-  :is(.s-nav-loading, .s-nav-loading *):is(.nav-loading-bar) {
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-nav-loading) to (:is([class^="s-"], [class*=" s-"]):not(.s-nav-loading)) {
+  :is(:scope, :scope *):is(.nav-loading-bar) {
     position: fixed;
     inset: 0 0 auto;
     z-index: calc(var(--pm-z-sticky) + 2);
@@ -9,7 +10,7 @@
     pointer-events: none;
   }
   /* Under the header, above the tab bar (native mode): the page's own area. */
-  :is(.s-nav-loading, .s-nav-loading *):is(.nav-loading-veil) {
+  :is(:scope, :scope *):is(.nav-loading-veil) {
     position: fixed;
     inset: var(--site-header) 0 var(--pm-bottom-inset, 0px);
     z-index: var(--pm-z-sticky);
@@ -25,9 +26,9 @@
     visibility: hidden;
     transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), visibility 0s var(--pm-duration-normal);
   }
-  :is(.s-nav-loading, .s-nav-loading *):is([data-stage='veil'] .nav-loading-veil) { opacity: 1; visibility: visible; transition: opacity var(--pm-duration-moderate) var(--pm-ease-standard), visibility 0s; }
+  :is(:scope, :scope *):is([data-stage='veil'] .nav-loading-veil) { opacity: 1; visibility: visible; transition: opacity var(--pm-duration-moderate) var(--pm-ease-standard), visibility 0s; }
 
-  :is(.s-nav-loading, .s-nav-loading *):is(.nav-loading-mark) {
+  :is(:scope, :scope *):is(.nav-loading-mark) {
     inline-size: var(--pm-space-16);
     block-size: var(--pm-space-16);
     overflow: visible;
@@ -35,8 +36,8 @@
     scale: 0.9;
     transition: scale var(--pm-duration-moderate) var(--pm-ease-standard);
   }
-  :is(.s-nav-loading, .s-nav-loading *):is([data-stage='veil'] .nav-loading-mark) { scale: 1; }
-  :is(.s-nav-loading, .s-nav-loading *):is(.nav-loading-beam) {
+  :is(:scope, :scope *):is([data-stage='veil'] .nav-loading-mark) { scale: 1; }
+  :is(:scope, :scope *):is(.nav-loading-beam) {
     inline-size: calc(var(--pm-space-16) + var(--pm-space-12));
     block-size: var(--pm-space-0-5);
     border-radius: var(--pm-radius-full);
@@ -45,7 +46,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    :is(.s-nav-loading, .s-nav-loading *):is(:root:not([data-motion='none'], [data-motion='reduced']) [data-stage='veil']) {
+    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) [data-stage='veil']) {
       /* Light passes through the faces in turn: left, right, base. */
       & .face { animation: s-nav-loading-nl-face 1.5s var(--pm-ease-standard) infinite; }
       & .f2 { animation-delay: 0.25s; }
@@ -56,7 +57,8 @@
       & .nav-loading-beam { animation: s-nav-loading-nl-beam 1.5s linear infinite; }
     }
   }
-  @keyframes s-nav-loading-nl-face { 0%, 100% { opacity: 0.45; } 35% { opacity: 1; } }
+}
+@keyframes s-nav-loading-nl-face { 0%, 100% { opacity: 0.45; } 35% { opacity: 1; } }
   @keyframes s-nav-loading-nl-sheen { from { translate: 0 0; } to { translate: 96px 0; } }
   @keyframes s-nav-loading-nl-spark { 0%, 100% { scale: 0.6; rotate: 0deg; opacity: 0.6; } 50% { scale: 1.15; rotate: 90deg; opacity: 1; } }
   @keyframes s-nav-loading-nl-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(-1 * var(--pm-space-1)); } }

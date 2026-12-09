@@ -1,6 +1,8 @@
-
-  :is(.s-pricing, .s-pricing *):is(.ex-plans) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--pm-space-4); align-items: start; }
-  :is(.s-pricing, .s-pricing *):is(.ex-pricing) { --pm-gap: var(--pm-space-6); }
-  :is(.s-pricing, .s-pricing *):is(.ex-intro) { --pm-gap: var(--pm-space-2); justify-items: center; }
-  :is(.s-pricing, .s-pricing *):is(.ex-price) { font-size: var(--pm-font-size-4xl); font-weight: var(--pm-font-weight-bold); letter-spacing: var(--pm-tracking-tighter); }
-  :is(.s-pricing, .s-pricing *):is(.ex-tick) { color: var(--pm-color-success-text); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-pricing) to (:is([class^="s-"], [class*=" s-"]):not(.s-pricing)) {
+  :is(:scope, :scope *):is(.ex-plans) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--pm-space-4); align-items: start; }
+  :is(:scope, :scope *):is(.ex-pricing) { --pm-gap: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.ex-intro) { --pm-gap: var(--pm-space-2); justify-items: center; }
+  :is(:scope, :scope *):is(.ex-price) { font-size: var(--pm-font-size-4xl); font-weight: var(--pm-font-weight-bold); letter-spacing: var(--pm-tracking-tighter); }
+  :is(:scope, :scope *):is(.ex-tick) { color: var(--pm-color-success-text); }
+}

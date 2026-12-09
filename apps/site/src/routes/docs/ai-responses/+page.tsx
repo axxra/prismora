@@ -233,7 +233,7 @@ export default function AiResponsesPage(props: Record<string, any>) {
 Let the model in your product answer with interface instead of a wall of text: numbers as stats, results as tables and
   charts, next steps as buttons, questions as forms. All of it in your theme, and safe to draw while it streams.
 </p>
-<div class="demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.entries(SAMPLES), ([id, sample]) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(id)}>{sample.label}</button></>))}</div>
+<div class="site-demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.entries(SAMPLES), ([id, sample]) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(id)}>{sample.label}</button></>))}</div>
 <div class="ai-cols"><section aria-label="What the model writes"><h2 class="ai-label" id="what-the-model-writes">What the model writes</h2>
 <pre class="ai-source" role="region" aria-label="The model's answer as text" ref={attach(scrollable)}>{source.value}</pre></section>
 <section aria-label="What the reader sees"><h2 class="ai-label" id="what-the-reader-sees">What the reader sees</h2>

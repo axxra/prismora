@@ -79,8 +79,8 @@ export const UTILITY_GROUPS: UtilityGroup[] = [
       ['.pm-grid-lines', 'background-image: linear-gradient(to right, var(--pm-color-border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--pm-color-border-subtle) 1px, transparent 1px); background-size: var(--pm-pattern, 2.5rem) var(--pm-pattern, 2.5rem)'],
       ['.pm-shimmer', 'position: relative; overflow: hidden']],
     extra: `.pm-shimmer::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--pm-color-bg-surface) 55%, transparent) 50%, transparent 70%); pointer-events: none; }
-  @media (prefers-reduced-motion: no-preference) { .pm-shimmer::after { animation: pm-shimmer var(--pm-shimmer-time, 2.4s) var(--pm-ease-standard) infinite; } }
-  @keyframes pm-shimmer { 60%, 100% { translate: 100% 0; } }
+  @media (prefers-reduced-motion: no-preference) { .pm-shimmer::after { animation: pm-shimmer-sweep var(--pm-shimmer-time, 2.4s) var(--pm-ease-standard) infinite; } }
+  @keyframes pm-shimmer-sweep { 60%, 100% { translate: 100% 0; } }
   @media (forced-colors: active) { .pm-glow, .pm-gradient-border { border: 1px solid CanvasText; box-shadow: none; background: Canvas; } }` },
 ];
 

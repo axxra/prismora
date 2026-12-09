@@ -19,40 +19,40 @@
 body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); min-block-size: 100dvh; }
 
 /* The skip link is Prismora's visually hidden text until it has focus, then a button over the page's corner. */
-.skip:is(:focus, :active) { position: fixed; inset-block-start: var(--pm-space-4); inset-inline-start: var(--pm-space-4); z-index: var(--pm-z-toast); }
+.site-skip:is(:focus, :active) { position: fixed; inset-block-start: var(--pm-space-4); inset-inline-start: var(--pm-space-4); z-index: var(--pm-z-toast); }
 
 .site-header { padding-inline: 0; view-transition-name: site-header; }
-.bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: var(--site-bar); }
-.bar > .menu-btn { margin-inline-start: calc(-1 * var(--pm-space-2)); }
-@media (width < 52rem) { .bar { gap: var(--pm-space-3); } }
+.site-bar { display: flex; align-items: center; gap: var(--pm-space-6); min-block-size: var(--site-bar); }
+.site-bar > .site-menu-btn { margin-inline-start: calc(-1 * var(--pm-space-2)); }
+@media (width < 52rem) { .site-bar { gap: var(--pm-space-3); } }
 .site-controls { display: flex; gap: var(--pm-space-2); align-items: center; }
 /* Icon buttons of the chrome are Prismora buttons (class="pm-button icon-btn" data-icon): raised where the surface raises. */
-.icon-btn { position: relative; flex: none; }
+.site-icon-btn { position: relative; flex: none; }
 
 /* Main nav: a row in the bar on wide screens, the tab bar in native mode, Prismora's start drawer on the narrow web. */
 /* The brand with the version menu beside it. */
-.brand-group { display: flex; align-items: center; gap: var(--pm-space-3); }
-@media (width >= 60rem) { .menu-btn { display: none; } }
-@media (width < 60rem) { .wide-only { display: none; } }
+.site-brand-group { display: flex; align-items: center; gap: var(--pm-space-3); }
+@media (width >= 60rem) { .site-menu-btn { display: none; } }
+@media (width < 60rem) { .site-wide-only { display: none; } }
 
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
    the fields scroll and Reset sits in its footer; on phones it is a bottom sheet (side="bottom", set in +layout). */
-.settings { --pm-drawer-size: 22rem; }
+.site-settings { --pm-drawer-size: 22rem; }
 /* The page behind stays readable: every choice here shows on it at once. */
-.settings { --pm-color-overlay: var(--pm-shadow-color-soft); --pm-blur-sm: 0px; }
-.settings-fields { display: grid; gap: var(--pm-space-3); }
-.settings .pm-select { inline-size: 100%; }
+.site-settings { --pm-color-overlay: var(--pm-shadow-color-soft); --pm-blur-sm: 0px; }
+.site-settings-fields { display: grid; gap: var(--pm-space-3); }
+.site-settings .pm-select { inline-size: 100%; }
 /* One Reset for every choice: the drawer's footer button. */
-.settings pm-theme-settings::part(reset) { display: none; }
+.site-settings pm-theme-settings::part(reset) { display: none; }
 /* The title on one line and what it covers under it: side by side, a long list squeezed the title into "Fine-/tune". */
-.settings .fine-title { flex: 1; min-inline-size: 0; display: grid; gap: var(--pm-space-0-5); }
-.settings .fine-title > span { white-space: nowrap; }
-.settings .fine-title > small { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); }
-.settings .fine[open] { display: grid; gap: var(--pm-space-4); }
+.site-settings .site-fine-title { flex: 1; min-inline-size: 0; display: grid; gap: var(--pm-space-0-5); }
+.site-settings .site-fine-title > span { white-space: nowrap; }
+.site-settings .site-fine-title > small { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); }
+.site-settings .site-fine[open] { display: grid; gap: var(--pm-space-4); }
 /* The controls inside the box get the box's padding (each group otherwise clears its own fieldset padding). */
-.settings .fine > .style-controls { padding: 0 var(--pm-space-4); }
-.settings .fine > .style-controls:last-of-type { padding-block-end: var(--pm-space-4); }
-.settings .reset { margin-inline-end: auto; }
+.site-settings .site-fine > .s-style-controls { padding: 0 var(--pm-space-4); }
+.site-settings .site-fine > .s-style-controls:last-of-type { padding-block-end: var(--pm-space-4); }
+.site-settings .site-reset { margin-inline-end: auto; }
 
 /* The footer is the bar at the other edge of the page: a region too. */
 .site-footer {
@@ -60,29 +60,29 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
   background: var(--pm-sf-image), var(--pm-sf-region-bg); box-shadow: var(--pm-sf-region-shadow);
 }
-.foot { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: var(--pm-space-8); }
-.foot-brand { display: grid; gap: var(--pm-space-3); align-content: start; max-inline-size: 22rem; }
-.foot-brand p { margin: 0; }
-.foot nav { display: grid; gap: var(--pm-space-2); align-content: start; font-size: var(--pm-font-size-sm); }
-.foot nav h2 { margin: 0 0 var(--pm-space-1); font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
-.foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
-@media (hover: hover) { .foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; } }
-@media (width < 48rem) { .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot-brand { grid-column: 1 / -1; } }
+.site-foot { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: var(--pm-space-8); }
+.site-foot-brand { display: grid; gap: var(--pm-space-3); align-content: start; max-inline-size: 22rem; }
+.site-foot-brand p { margin: 0; }
+.site-foot nav { display: grid; gap: var(--pm-space-2); align-content: start; font-size: var(--pm-font-size-sm); }
+.site-foot nav h2 { margin: 0 0 var(--pm-space-1); font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--pm-color-fg-muted); }
+.site-foot nav a { color: var(--pm-color-fg); text-decoration: none; inline-size: fit-content; }
+@media (hover: hover) { .site-foot nav a:hover { color: var(--pm-color-accent-text); text-decoration: underline; } }
+@media (width < 48rem) { .site-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); } .site-foot-brand { grid-column: 1 / -1; } }
 
 /* Docs */
-.doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
-.doc-main { min-inline-size: 0; }
-.doc-toc { display: none; }
+.site-doc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--pm-space-10); padding-block: var(--pm-space-10); }
+.site-doc-main { min-inline-size: 0; }
+.site-doc-toc { display: none; }
 /* In its sheet (under 80rem): the list, with room for a finger. */
-.panel-sheet .doc-toc { display: grid; }
-.panel-sheet .doc-toc .pm-nav-link { min-block-size: 2.75rem; }
+.s-panel-sheet .site-doc-toc { display: grid; }
+.s-panel-sheet .site-doc-toc .pm-nav-link { min-block-size: 2.75rem; }
 /* Section titles wrap instead of being cut short: the list is for finding the right one. */
-.doc-toc .pm-nav-label { white-space: normal; overflow-wrap: anywhere; }
-.prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
+.site-doc-toc .pm-nav-label { white-space: normal; overflow-wrap: anywhere; }
+.site-prose :is(h2, h3)[id] { scroll-margin-block-start: 5.5rem; }
 @media (width >= 80rem) {
-  .doc-shell:has(.doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
-  .doc-toc { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto; }
-  .doc-toc .pm-nav-link { min-block-size: 1.875rem; font-size: var(--pm-font-size-sm); }
+  .site-doc-shell:has(.site-doc-toc) { grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--pm-space-8); }
+  .site-doc-toc { position: sticky; inset-block-start: 5rem; align-self: start; display: grid; max-block-size: calc(100dvh - 7rem); overflow-y: auto; }
+  .site-doc-toc .pm-nav-link { min-block-size: 1.875rem; font-size: var(--pm-font-size-sm); }
 }
 /* Beside the page (wide screens) it stays in view while the page scrolls. */
 /* The sidebars stay where they start (under the header, past the page's top padding), so the height they are given
@@ -94,19 +94,19 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   --site-side-top: calc(var(--site-header) + var(--pm-space-10));
   --site-reference: 60rem;
 }
-@media (width >= 52rem) { .doc-nav { position: sticky; inset-block-start: var(--site-side-top); align-self: start; display: grid; gap: var(--pm-space-0-5); } }
+@media (width >= 52rem) { .site-doc-nav { position: sticky; inset-block-start: var(--site-side-top); align-self: start; display: grid; gap: var(--pm-space-0-5); } }
 /* Links and headings are Prismora's own nav (pm-nav-link, pm-nav-heading): the same sidebar as the app templates. */
-.doc-nav .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
-.doc-nav .pm-nav-group { display: grid; gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-3); }
-.doc-nav h2 { margin: 0; }
+.site-doc-nav .pm-nav-link { min-block-size: 2rem; font-size: var(--pm-font-size-sm); }
+.site-doc-nav .pm-nav-group { display: grid; gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-3); }
+.site-doc-nav h2 { margin: 0; }
 /* The menus' search fields (docs, components), and what the docs one says when nothing matches. */
-.doc-nav .doc-search { margin-block: var(--pm-space-1) var(--pm-space-2); }
-.doc-nav .chev-slot { display: inline-flex; flex: none; }
-.doc-nav .doc-none { margin: var(--pm-space-2) var(--pm-space-3); }
-/* Docs and component sidebars (SideMenu.svelte): beside the page on wide screens a side panel, a region of the
+.site-doc-nav .site-doc-search { margin-block: var(--pm-space-1) var(--pm-space-2); }
+.site-doc-nav .site-chev-slot { display: inline-flex; flex: none; }
+.site-doc-nav .site-doc-none { margin: var(--pm-space-2) var(--pm-space-3); }
+/* Docs and component sidebars (SideMenu.tsx): beside the page on wide screens a side panel, a region of the
    surface in use like the sidebar of <pm-app>; narrower, the nav inside Prismora's drawer. */
 @media (width >= 52rem) {
-  .doc-nav {
+  .site-doc-nav {
     padding: var(--pm-space-3);
     /* Never taller than the window below the header (and above a tab bar, where one shows): a long list scrolls
        inside it, to its last item, at any scroll position of the page. */
@@ -116,31 +116,31 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     background: var(--pm-sf-image), var(--pm-sf-region-bg); box-shadow: var(--pm-sf-region-shadow);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop); backdrop-filter: var(--pm-sf-region-backdrop);
   }
-  .doc-nav > .pm-nav-group:first-of-type { margin-block-start: 0; }
+  .site-doc-nav > .pm-nav-group:first-of-type { margin-block-start: 0; }
 }
 @media (width < 52rem) {
-  .doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
-  .doc-nav { display: grid; gap: var(--pm-space-0-5); }
+  .site-doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
+  .site-doc-nav { display: grid; gap: var(--pm-space-0-5); }
 }
 
-.prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
-/* The page's own headings and lists. Weightless past `.prose`, so a page's class on one (a demo label) wins. */
-.prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
-.prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
-.prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
-.prose :where(ul:not(.pm-prose *)) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
+.site-prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
+/* The page's own headings and lists. Weightless past `.site-prose`, so a page's class on one (a demo label) wins. */
+.site-prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
+.site-prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
+.site-prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
+.site-prose :where(ul:not(.pm-prose *)) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
 /* A page of reference (a component, the CSS classes): wider than an article, for its tables. */
-.prose[data-wide] { max-inline-size: var(--site-reference); }
+.site-prose[data-wide] { max-inline-size: var(--site-reference); }
 :not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
 
 /* A component's demo: on its docs page and in its preview page. */
-.demo-content { justify-content: center; inline-size: 100%; }
-.demo-content > :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image) { inline-size: min(100%, 28rem); }
+.site-demo-content { justify-content: center; inline-size: 100%; }
+.site-demo-content > :is(pm-card, pm-input, pm-textarea, pm-select, pm-alert, pm-progress, pm-tabs, pm-accordion, pm-radio-group, pm-slider, pm-combobox, pm-date-picker, pm-number-input, pm-file-upload, pm-empty-state, pm-color-picker, pm-time-picker, pm-range-slider, pm-list, pm-sortable, pm-meter, pm-description-list, pm-image) { inline-size: min(100%, 28rem); }
 /* Wide components fill the stage. */
-.demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart) { flex: 1 1 18rem; min-inline-size: 0; }
-.demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner) { flex-basis: 100%; }
+.site-demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-steps, pm-timeline, pm-tree, pm-stat, pm-chart) { flex: 1 1 18rem; min-inline-size: 0; }
+.site-demo-content > :is(pm-data-table, pm-table, pm-carousel, pm-splitter, pm-toolbar, pm-banner) { flex-basis: 100%; }
 /* A stage for demos: the page of the surface chosen for it, set into the page around it. */
-.demo-box {
+.site-demo-box {
   padding: var(--pm-space-6); border: var(--pm-border-width, 1px) dashed var(--pm-sf-control-border); border-radius: var(--pm-radius-lg);
   box-shadow: var(--pm-sf-well-shadow);
   background:
@@ -148,15 +148,15 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     radial-gradient(circle at 88% 82%, color-mix(in oklab, var(--pm-secondary-6) 60%, transparent), transparent 42%),
     var(--pm-sf-page);
 }
-.swatch { inline-size: 100%; aspect-ratio: 1.4; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) 50%, transparent); }
+.site-swatch { inline-size: 100%; aspect-ratio: 1.4; border-radius: var(--pm-radius-sm); border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) 50%, transparent); }
 
 
 /* Reference tables are Prismora's (class="pm-table"), top-aligned for multi-line cells; the names in them never
    break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. */
-.prose .pm-table :is(th, td) { vertical-align: top; }
-.prose .pm-table td > code:first-child { white-space: nowrap; }
+.site-prose .pm-table :is(th, td) { vertical-align: top; }
+.site-prose .pm-table td > code:first-child { white-space: nowrap; }
 /* Fyrqo puts a page in <fyrqo-outlet>, and a page that is an island in <fyrqo-island> (both display: contents). */
-@media (width < 52rem) { :is(.prose, .prose > fyrqo-outlet, .prose > fyrqo-outlet > fyrqo-island) > table { display: block; overflow-x: auto; max-inline-size: 100%; } }
+@media (width < 52rem) { :is(.site-prose, .site-prose > fyrqo-outlet, .site-prose > fyrqo-outlet > fyrqo-island) > table { display: block; overflow-x: auto; max-inline-size: 100%; } }
 
 /* ---------------- Site chrome follows the display settings ----------------
    Panels use the surface tokens (flat, outline, gradient, glass, neumorphic) and the corner style, like components. */
@@ -172,7 +172,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     /* A backdrop-filter would make the header the containing block of the fixed tab bar inside it; use a opaque
        surface instead on these screens (opaque, since nothing blurs). */
     & .site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-sf-opaque) 50%, var(--pm-sf-page)); }
-    & .menu-btn { display: none; }
+    & .site-menu-btn { display: none; }
     /* The main nav is Prismora's tab bar (class="pm-nav" data-bar), always shown: its panel only places it. */
     & .site-nav { position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
   }
@@ -182,31 +182,31 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 :where(p, li, td, dd, .pm-lead) > code { overflow-wrap: anywhere; }
 
 /* Phones: one-tap switch between the native-style and web layouts for the whole site (saved like Display settings). */
-.phone-only { display: none; }
+.site-phone-only { display: none; }
 /* Phones: the bar holds menu, brand, search, the layout switch and settings; GitHub stays in the footer. */
-@media (width < 40rem) { .gh-link { display: none; } }
+@media (width < 40rem) { .site-gh-link { display: none; } }
 @media (width < 52rem) {
-  .phone-only { display: inline-flex; }
+  .site-phone-only { display: inline-flex; }
 }
 /* The words beside the layout icons only where they fit next to the brand (both modes). */
-@media (width < 28rem) { .phone-only .seg-text { display: none; } }
+@media (width < 28rem) { .site-phone-only .site-seg-text { display: none; } }
 /* Phones: the brand never shrinks under the buttons, and the bar never widens the page. The spacer's two gaps become
    one auto margin; buttons get a little smaller on small phones, and the smallest show the mark without the word. */
 @media (width < 52rem) {
-  .brand-group { flex: none; }
-  .bar > .pm-spacer { display: none; }
-  .bar > .site-controls { margin-inline-start: auto; }
+  .site-brand-group { flex: none; }
+  .site-bar > .pm-spacer { display: none; }
+  .site-bar > .site-controls { margin-inline-start: auto; }
 }
 @media (width < 25rem) {
-  .bar { gap: var(--pm-space-2); }
+  .site-bar { gap: var(--pm-space-2); }
   /* The header's controls closer together, so all of them fit beside the brand at full height. */
   .site-controls { gap: var(--pm-space-1); }
-  .site-header :is(.icon-btn, .search-btn) { inline-size: 2.5rem; min-inline-size: 2.5rem; block-size: 2.5rem; }
+  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: 2.5rem; min-inline-size: 2.5rem; block-size: 2.5rem; }
 }
-@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .bar > .brand-group .pm-brand-name { display: none; } }
-@media (width < 21rem) { .site-header .bar > .brand-group .pm-brand-name { display: none; } }
+@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
+@media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 /* The frozen site of an earlier version says so above every page (Prismora's banner). */
-.old-version { border-radius: 0; }
+.site-old-version { border-radius: 0; }
 /* Template previews render alone: no site grid. */
 body:has([data-pm-preview]) { display: block; }
 

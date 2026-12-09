@@ -3887,6 +3887,8 @@ exports[`public API contract design tokens 1`] = `
   "--pm-sf-press",
   "--pm-sf-raise",
   "--pm-sf-raise-bg",
+  "--pm-sf-raise-reach",
+  "--pm-sf-reach",
   "--pm-sf-region-backdrop",
   "--pm-sf-region-bg",
   "--pm-sf-region-shadow",

@@ -31,7 +31,7 @@ afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 /** Size of the demo's own elements, and of everything in the stage. */
 const measure = (tag: string) => page.evaluate((t) => {
-  const stage = document.querySelector('.demo-content')!;
+  const stage = document.querySelector('.site-demo-content')!;
   const own = [...stage.querySelectorAll(t)].map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
   const r = stage.getBoundingClientRect();
   return { own, stage: { w: Math.round(r.width), h: Math.round(r.height) }, text: (stage.textContent ?? '').trim().length + stage.querySelectorAll('*').length };
@@ -52,7 +52,7 @@ describe('every component page', () => {
       const open = async () => {
         errors.length = 0;
         await page.goto(`http://localhost:${server.port}/components/${tag.slice(3)}`, { timeout: 10_000 });
-        await page.waitForFunction((t) => !!document.querySelector(`.demo-content ${t}`) && customElements.get(t), tag, { timeout: 5000 });
+        await page.waitForFunction((t) => !!document.querySelector(`.site-demo-content ${t}`) && customElements.get(t), tag, { timeout: 5000 });
         await page.waitForTimeout(250);
       };
       // A busy CI machine can drop or stall one fetch of a file that exists (a script chunk, so the page never loads or
@@ -83,7 +83,7 @@ describe('every component page', () => {
           await ctl.click();
           await page.waitForTimeout(120);
           const on = await ctl.isChecked();
-          expect(await page.locator(`.demo-content ${tag}`).first().evaluate((e, n) => e.hasAttribute(n), name), `${tag}: toggling "${name}" changes the element`).toBe(on);
+          expect(await page.locator(`.site-demo-content ${tag}`).first().evaluate((e, n) => e.hasAttribute(n), name), `${tag}: toggling "${name}" changes the element`).toBe(on);
           await ctl.click();
           await page.waitForTimeout(120);
         } else if (kind === 'select-one') {
@@ -93,7 +93,7 @@ describe('every component page', () => {
           for (const o of options) {
             await ctl.selectOption(o);
             await page.waitForTimeout(80);
-            expect(await page.locator(`.demo-content ${tag}`).first().getAttribute(name), `${tag}: ${name}=${o}`).toBe(o);
+            expect(await page.locator(`.site-demo-content ${tag}`).first().getAttribute(name), `${tag}: ${name}=${o}`).toBe(o);
           }
           await ctl.selectOption(typeof v === 'string' ? v : '');
           await page.waitForTimeout(80);

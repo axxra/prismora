@@ -94,21 +94,21 @@ export default function UtilitiesPage() {
     ];
     const md = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
   return (
-    <><div class="pm-container doc-shell s-utilities-page"><ComponentNav current="utilities" />
-<article class="prose" data-wide><div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
+    <><div class="pm-container site-doc-shell s-utilities-page"><ComponentNav current="utilities" />
+<article class="site-prose" data-wide><div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
 <h1>Layout and utilities</h1>
 <p class="pm-lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
 <nav class="pm-cluster jump" aria-label="Utilities">{each(SECTIONS, (s) => (<><a class="pm-badge" data-variant="outline" data-size="md" href={`#${s.id}`}>{s.title}</a></>))}</nav>
 {each(SECTIONS, (s, i) => (<>{(i === 0 || SECTIONS[i - 1]!.group !== s.group) ? (<><p class="pm-eyebrow group">{s.group}</p></>) : null}
 <h2 id={s.id}>{s.title}</h2>
 <p class="pm-muted" innerHTML={md(s.note)} />
-<div class="demo-box u-demo" innerHTML={s.code} />
+<div class="site-demo-box u-demo" innerHTML={s.code} />
 <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} /></>))}
 <p class="pm-eyebrow group">Utility classes</p>
 <h2 id="utility-classes">Utility classes (opt-in)</h2>
 <p class="pm-muted">One more stylesheet with{' '}{UTILITY_GROUPS.reduce((n, g) => n + classes(g).length, 0)}{' '}small classes for spacing, size, colour, corners, position and effects. It is not part of{' '}<code>@prismora/css</code>: import it when you want it. Every value is a theme token, so the classes follow your theme, dark mode and surface. They sit in the last cascade layer and win over component styles without{' '}<code>!important</code>.</p>
 <Code code={`import '@prismora/css';\nimport '@prismora/css/utilities.css';`} lang="js" label="Import" />
-<div class="demo-box u-demo" innerHTML={EFFECTS} />
+<div class="site-demo-box u-demo" innerHTML={EFFECTS} />
 <Code code={EFFECTS} lang="markup" label="Effects" />
 {each(UTILITY_GROUPS, (g) => (<><h3 id={`u-${g.id}`}>{g.title}</h3>
 <p class="pm-muted" innerHTML={md(g.note)} />

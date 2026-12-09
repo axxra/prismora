@@ -1,65 +1,66 @@
-
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-generator-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-generator-page)) {
   /* One column that never grows past the screen: what is too wide wraps or shrinks inside it. */
-  :is(.s-generator-page, .s-generator-page *):is(.gen) { padding: var(--pm-space-6) clamp(1rem, 2.5vw, 2rem) var(--pm-space-10); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-5); }
-  :is(.s-generator-page, .s-generator-page *):is(.gen-head > div:first-child) { min-inline-size: 0; }
-  :is(.s-generator-page, .s-generator-page *):is(.gen-head) { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
-  :is(.s-generator-page, .s-generator-page *):is(.gen-head h1) { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
-  :is(.s-generator-page, .s-generator-page *):is(.narrow-only) { display: none; }
+  :is(:scope, :scope *):is(.gen) { padding: var(--pm-space-6) clamp(1rem, 2.5vw, 2rem) var(--pm-space-10); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-5); }
+  :is(:scope, :scope *):is(.gen-head > div:first-child) { min-inline-size: 0; }
+  :is(:scope, :scope *):is(.gen-head) { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
+  :is(:scope, :scope *):is(.gen-head h1) { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
+  :is(:scope, :scope *):is(.narrow-only) { display: none; }
   /* A phone: one row of actions (History and Share as icons) above the preview. */
   @media (width < 40rem) {
     /* Randomize takes the room left and shortens its label; History and Share are icons; Export keeps its size.
        A grid, so a count on History or a theme with bigger buttons cannot push the row past the screen. */
-    :is(.s-generator-page, .s-generator-page *):is(.gen-head > .pm-cluster) { inline-size: 100%; flex-wrap: nowrap; }
-    :is(.s-generator-page, .s-generator-page *):is(.wide-only) { display: none; }
-    :is(.s-generator-page, .s-generator-page *):is(.narrow-only) { display: inline-flex; }
+    :is(:scope, :scope *):is(.gen-head > .pm-cluster) { inline-size: 100%; flex-wrap: nowrap; }
+    :is(:scope, :scope *):is(.wide-only) { display: none; }
+    :is(:scope, :scope *):is(.narrow-only) { display: inline-flex; }
     /* Randomize and History keep their names (aria-label) without the word: icon buttons. */
-    :is(.s-generator-page, .s-generator-page *):is(.hist-btn .wide-label), :is(.s-generator-page, .s-generator-page *):is(.rand-main .wide-label) { display: none; }
-    :is(.s-generator-page, .s-generator-page *):is(.rand-main)::part(base) { padding-inline: 0; inline-size: var(--pm-control-height-md); }
+    :is(:scope, :scope *):is(.hist-btn .wide-label), :is(:scope, :scope *):is(.rand-main .wide-label) { display: none; }
+    :is(:scope, :scope *):is(.rand-main)::part(base) { padding-inline: 0; inline-size: var(--pm-control-height-md); }
     /* The preview row: only its two choices (screen and vision), side by side. */
-    :is(.s-generator-page, .s-generator-page *):is(.gen-toolbar) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
-    :is(.s-generator-page, .s-generator-page *):is(.gen-toolbar > .pm-spacer) { display: none; }
-    :is(.s-generator-page, .s-generator-page *):is(.gen-toolbar > .pick) { min-inline-size: 0; }
+    :is(:scope, :scope *):is(.gen-toolbar) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+    :is(:scope, :scope *):is(.gen-toolbar > .pm-spacer) { display: none; }
+    :is(:scope, :scope *):is(.gen-toolbar > .pick) { min-inline-size: 0; }
   }
-  :is(.s-generator-page, .s-generator-page *):is(.history) { inline-size: min(24rem, 100vw - 2 * var(--pm-space-2)); }
-  :is(.s-generator-page, .s-generator-page *):is(.history .pm-list-heading) { font-family: var(--pm-font-mono); }
-  :is(.s-generator-page, .s-generator-page *):is(.hist-btn .pm-badge) { margin-inline-start: var(--pm-space-0-5); }
+  :is(:scope, :scope *):is(.history) { inline-size: min(24rem, 100vw - 2 * var(--pm-space-2)); }
+  :is(:scope, :scope *):is(.history .pm-list-heading) { font-family: var(--pm-font-mono); }
+  :is(:scope, :scope *):is(.hist-btn .pm-badge) { margin-inline-start: var(--pm-space-0-5); }
   /* Wide: the settings are a column from the top of the page, beside the title and the preview, so the whole
      column fits the window from the start and while it sticks (below the title it would end under the bottom edge). */
   @media (width >= 62rem) {
-    :is(.s-generator-page, .s-generator-page *):is(.gen) { grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--pm-space-6); align-items: start; }
-    :is(.s-generator-page, .s-generator-page *):is(.gen-head) { grid-column: 2; }
-    :is(.s-generator-page, .s-generator-page *):is(.gen-body) { display: contents; }
-    :is(.s-generator-page, .s-generator-page *):is(.controls) { grid-column: 1; grid-row: 1 / span 2; }
-    :is(.s-generator-page, .s-generator-page *):is(.main) { grid-column: 2; grid-row: 2; }
+    :is(:scope, :scope *):is(.gen) { grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--pm-space-6); align-items: start; }
+    :is(:scope, :scope *):is(.gen-head) { grid-column: 2; }
+    :is(:scope, :scope *):is(.gen-body) { display: contents; }
+    :is(:scope, :scope *):is(.controls) { grid-column: 1; grid-row: 1 / span 2; }
+    :is(:scope, :scope *):is(.main) { grid-column: 2; grid-row: 2; }
   }
-  @media (width >= 62rem) { :is(.s-generator-page, .s-generator-page *):is(.gen-open) { display: none; } }
-  @media (width < 62rem) { :is(.s-generator-page, .s-generator-page *):is(.gen) { padding-block-end: var(--pm-space-16); } }
+  @media (width >= 62rem) { :is(:scope, :scope *):is(.gen-open) { display: none; } }
+  @media (width < 62rem) { :is(:scope, :scope *):is(.gen) { padding-block-end: var(--pm-space-16); } }
 
   /* Beside the preview it stays in view and scrolls on its own. */
   /* It sticks where it starts (under the site header, after the page's top padding) and ends that far above the bottom. */
-  @media (width >= 62rem) { :is(.s-generator-page, .s-generator-page *):is(.controls) { position: sticky; inset-block-start: calc(var(--site-header) + var(--pm-space-6)); max-block-size: calc(100dvh - var(--site-header) - 2 * var(--pm-space-6)); overflow: auto; scrollbar-width: thin; } }
+  @media (width >= 62rem) { :is(:scope, :scope *):is(.controls) { position: sticky; inset-block-start: calc(var(--site-header) + var(--pm-space-6)); max-block-size: calc(100dvh - var(--site-header) - 2 * var(--pm-space-6)); overflow: auto; scrollbar-width: thin; } }
   /* A choice of five in a narrow column: a grid of equal buttons, not a pill that wraps one word to a second line. */
-  :is(.s-generator-page, .s-generator-page *):is(.controls) pm-segmented { display: block; }
-  :is(.s-generator-page, .s-generator-page *):is(.controls) pm-segmented::part(base) { box-sizing: border-box; inline-size: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); border-radius: var(--pm-radius-lg); }
-  :is(.s-generator-page, .s-generator-page *):is(.controls) pm-segment { justify-content: center; }
-  :is(.s-generator-page, .s-generator-page *):is(.sec) { display: grid; gap: var(--pm-space-3); padding: 0 var(--pm-space-4) var(--pm-space-4); }
-  :is(.s-generator-page, .s-generator-page *):is(.two) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
-  :is(.s-generator-page, .s-generator-page *):is(.named) { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.controls) pm-segmented { display: block; }
+  :is(:scope, :scope *):is(.controls) pm-segmented::part(base) { box-sizing: border-box; inline-size: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); border-radius: var(--pm-radius-lg); }
+  :is(:scope, :scope *):is(.controls) pm-segment { justify-content: center; }
+  :is(:scope, :scope *):is(.sec) { display: grid; gap: var(--pm-space-3); padding: 0 var(--pm-space-4) var(--pm-space-4); }
+  :is(:scope, :scope *):is(.two) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.named) { display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3); }
 
 
   /* A colour beside a name: a swatch the size of the text. */
-  :is(.s-generator-page, .s-generator-page *):is(.dot) { inline-size: 1em; block-size: 1em; border-radius: var(--pm-radius-full); cursor: default; }
-  :is(.s-generator-page, .s-generator-page *):is([data-nowrap]) { flex-wrap: nowrap; }
-  :is(.s-generator-page, .s-generator-page *):is(.presets) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-1-5); }
-  :is(.s-generator-page, .s-generator-page *):is(.preset) { display: grid; justify-items: start; gap: 2px; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; text-align: start; }
+  :is(:scope, :scope *):is(.dot) { inline-size: 1em; block-size: 1em; border-radius: var(--pm-radius-full); cursor: default; }
+  :is(:scope, :scope *):is([data-nowrap]) { flex-wrap: nowrap; }
+  :is(:scope, :scope *):is(.presets) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-1-5); }
+  :is(:scope, :scope *):is(.preset) { display: grid; justify-items: start; gap: 2px; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: 600; text-align: start; }
 
-  :is(.s-generator-page, .s-generator-page *):is(.main) { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }
-  :is(.s-generator-page, .s-generator-page *):is(.gen-toolbar > .pick) { inline-size: auto; }
+  :is(:scope, :scope *):is(.main) { display: grid; gap: max(var(--pm-space-4), var(--pm-sf-reach)); min-inline-size: 0; }
+  :is(:scope, :scope *):is(.gen-toolbar > .pick) { inline-size: auto; }
 
-  :is(.s-generator-page, .s-generator-page *):is(.panes) { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }
-  :is(.s-generator-page, .s-generator-page *):is(.panes.split) { grid-template-columns: 1fr 1fr; }
-  @media (width < 90rem) { :is(.s-generator-page, .s-generator-page *):is(.panes.split) { grid-template-columns: minmax(0, 1fr); } }
-  :is(.s-generator-page, .s-generator-page *):is(.pane) {
+  :is(:scope, :scope *):is(.panes) { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }
+  :is(:scope, :scope *):is(.panes.split) { grid-template-columns: 1fr 1fr; }
+  @media (width < 90rem) { :is(:scope, :scope *):is(.panes.split) { grid-template-columns: minmax(0, 1fr); } }
+  :is(:scope, :scope *):is(.pane) {
     position: relative; padding: clamp(1rem, 2.5vw, 2rem); padding-block-start: 2.5rem; border-radius: var(--pm-radius-xl);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); color: var(--pm-color-fg); font-family: var(--pm-font-sans); font-size: var(--pm-font-size-md);
     background:
@@ -68,8 +69,9 @@
       var(--pm-sf-page);
     min-inline-size: 0;
   }
-  :is(.s-generator-page, .s-generator-page *):is(.pane) :is(h1, h2, h3) { font-family: var(--pm-font-display, var(--pm-font-sans)); }
-  :is(.s-generator-page, .s-generator-page *):is(.pane-label) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.pane) :is(h1, h2, h3) { font-family: var(--pm-font-display, var(--pm-font-sans)); }
+  :is(:scope, :scope *):is(.pane-label) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: var(--pm-space-4); color: var(--pm-color-fg-muted); }
 
-  :is(.s-generator-page, .s-generator-page *):is(.below) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: var(--pm-space-6); align-items: start; margin-block-start: var(--pm-space-4); }
-  :is(.s-generator-page, .s-generator-page *):is(.pals) { display: grid; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.below) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: var(--pm-space-6); align-items: start; margin-block-start: var(--pm-space-4); }
+  :is(:scope, :scope *):is(.pals) { display: grid; gap: var(--pm-space-2); }
+}

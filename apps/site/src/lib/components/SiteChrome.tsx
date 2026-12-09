@@ -205,46 +205,46 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
 <pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) customElements.whenDefined('pm-theme-switch').then(() => { el.controller = c; }); })}></pm-theme-switch></>)
   if (props.bare) return null
   return (
-    <>{(outdated.value) ? (<><pm-banner class="old-version" tone="warning" label="Version notice">
+    <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
 This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
 <a class="pm-button" slot="actions" data-variant="soft" data-tone="warning" data-size="sm" href={`${LATEST_SITE}${page.url.pathname}`}>{versions.value.latest ? `See this page for v${versions.value.latest}` : 'See this page for the latest version'}</a></pm-banner></>) : null}
 {/* Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
        on narrow ones on the web, the bottom tab bar in native mode. */}
-<header class="pm-app-bar site-header" data-site-chrome><div class="pm-container bar"><button class="pm-app-bar-btn menu-btn" type="button" aria-haspopup="dialog" aria-label="Menu" onClick={() => openSheet('site-menu')} innerHTML={icon(menu)} />
-<div class="brand-group"><a class="pm-brand brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="30" height="30" />{' '}
+<header class="pm-app-bar site-header" data-site-chrome><div class="pm-container site-bar"><button class="pm-app-bar-btn site-menu-btn" type="button" aria-haspopup="dialog" aria-label="Menu" onClick={() => openSheet('site-menu')} innerHTML={icon(menu)} />
+<div class="site-brand-group"><a class="pm-brand brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="30" height="30" />{' '}
 <span class="pm-brand-name">prismora</span></a>{' '}
-<span class="wide-only"><VersionMenu list={versions.value} current={VERSION} archive={props.archive} /></span></div>
+<span class="site-wide-only"><VersionMenu list={versions.value} current={VERSION} archive={props.archive} /></span></div>
 {/* The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
            web it is in the drawer below. */}
 {(navMode.value !== 'list') ? (<><div class="site-nav" id="site-menu">{mainNav()}</div></>) : null}
 <span class="pm-app-bar-space"></span>
 <div class="site-controls"><SiteSearch />
-<a class="pm-button icon-btn gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
+<a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
 {/* Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. */}
-<span class="pm-indicator"><button class="pm-button icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{(changed.value) ? (<><span class="pm-indicator-badge" data-dot aria-hidden="true"></span></>) : null}</span>
+<span class="pm-indicator"><button class="pm-button site-icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{(changed.value) ? (<><span class="pm-indicator-badge" data-dot aria-hidden="true"></span></>) : null}</span>
 {/* GitHub and Display settings sit together; the colour mode comes last, at the edge. */}
-<span class="wide-only">{modeSwitch()}</span>
+<span class="site-wide-only">{modeSwitch()}</span>
 {/* Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. */}
-<pm-segmented class="phone-only layout-seg" label="Phone layout" value={prefs.value.mobile === 'native' ? 'native' : 'web'} onPm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="seg-text">Native</span></pm-segment>{' '}
-<pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout"><Raw html={icon(globe)} /><span class="seg-text">Web</span></pm-segment></pm-segmented></div></div></header>
+<pm-segmented class="site-phone-only layout-seg" label="Phone layout" value={prefs.value.mobile === 'native' ? 'native' : 'web'} onPm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
+<pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout"><Raw html={icon(globe)} /><span class="site-seg-text">Web</span></pm-segment></pm-segmented></div></div></header>
 {(navMode.value === 'list') ? (<>{/* Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
          for the version menu in the bar: its footer links to the list of versions. */}
 <pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav()}{' '}
 <a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer></>) : null}
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
-<pm-drawer class="settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={(node$: Element) => { settingsPanel.value = node$ as never }}><div class="settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
+<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={(node$: Element) => { settingsPanel.value = node$ as never }}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
            driving the site's ThemeController; the site's own choices follow. Its Reset is the drawer's, below. */}
 <pm-theme-settings themes={THEME_NAMES.filter((t) => t !== 'default').join(',')} controller={controller.value} defaultLabels={DEFAULT_LABEL}></pm-theme-settings>
 {each(OPTIONS.filter((o) => SITE_ONLY.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={`set-${o.key}`}>{o.label}</label>
 <select class="pm-select" id={`set-${o.key}`} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, (e.currentTarget as HTMLInputElement).value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
 {each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option></>))}</select></div></>))}
-<details class="pm-details fine" open={!!prefs.value.tune}><summary><span class="fine-title"><span>Fine-tune</span>{' '}
+<details class="pm-details site-fine" open={!!prefs.value.tune}><summary><span class="site-fine-title"><span>Fine-tune</span>{' '}
 <small class="pm-muted">Light, shadows, borders{['flat', 'outline'].includes(surface.value) ? '' : `, ${surface.value}`}</small></span></summary>
 <StyleControls id="tune" surface={surface.value} get={tuned} set={tune} /></details>
 <div class="pm-field"><label class="pm-label" for="set-dir">Direction</label>
 <select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir((e.currentTarget as HTMLInputElement).value)}><option value="">Left to right</option>
 <option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div></div>
-<button class="pm-button reset" slot="footer" type="button" data-variant="soft" data-size="sm" disabled={!changed.value} onClick={() => { setDir(''); void controller.value?.reset(); }}><Raw html={icon(rotateCcw)} />{' '}Reset to defaults
+<button class="pm-button site-reset" slot="footer" type="button" data-variant="soft" data-size="sm" disabled={!changed.value} onClick={() => { setDir(''); void controller.value?.reset(); }}><Raw html={icon(rotateCcw)} />{' '}Reset to defaults
 </button></pm-drawer></>
   )
 }

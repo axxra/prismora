@@ -41,7 +41,7 @@ export default function ThemingPage(props: Record<string, any>) {
 <tr><td><code>data-mode="light|dark"</code></td><td>Forces a scheme for that element and its subtree.</td></tr>
 <tr><td><code>data-theme="ocean"</code></td><td>Switches to a named theme for that subtree.</td></tr></tbody></table>
 <p>Both nest, and the nearest one wins: a{' '}<code>data-mode="dark"</code>{' '}card inside a light page renders dark, including all its components.</p>
-<div class="demo-box pm-cluster"><div class="pm-card" data-size="sm"><b>Page theme</b><button class="pm-button" data-size="sm">Action</button></div>
+<div class="site-demo-box pm-cluster"><div class="pm-card" data-size="sm"><b>Page theme</b><button class="pm-button" data-size="sm">Action</button></div>
 <div class="pm-card" data-size="sm" data-mode="dark"><b>Forced dark</b><button class="pm-button" data-size="sm">Action</button></div>
 <div class="pm-card" data-size="sm" data-theme="sunset"><b>Sunset theme</b><button class="pm-button" data-size="sm">Action</button></div>
 <div class="pm-card" data-size="sm" data-theme="forest" data-mode="dark"><b>Forest · dark</b><button class="pm-button" data-size="sm">Action</button></div></div>

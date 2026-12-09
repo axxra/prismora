@@ -1,23 +1,24 @@
-
-  :is(.s-hero-scene, .s-hero-scene *):is(.scene) { position: relative; inline-size: min(100%, 34rem); aspect-ratio: 560 / 460; background: none; color: var(--pm-color-fg); }
-  :is(.s-hero-scene, .s-hero-scene *):is(.art) { inline-size: 100%; block-size: 100%; overflow: visible; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.art) path { transition: fill var(--pm-duration-slower) var(--pm-ease-standard), stroke var(--pm-duration-slower) var(--pm-ease-standard); }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-hero-scene) to (:is([class^="s-"], [class*=" s-"]):not(.s-hero-scene)) {
+  :is(:scope, :scope *):is(.scene) { position: relative; inline-size: min(100%, 34rem); aspect-ratio: 560 / 460; background: none; color: var(--pm-color-fg); }
+  :is(:scope, :scope *):is(.art) { inline-size: 100%; block-size: 100%; overflow: visible; }
+  :is(:scope, :scope *):is(.art) path { transition: fill var(--pm-duration-slower) var(--pm-ease-standard), stroke var(--pm-duration-slower) var(--pm-ease-standard); }
 
   /* Placed over the art; the glass cards size to their content. */
-  :is(.s-hero-scene, .s-hero-scene *):is(.chip) { position: absolute; white-space: nowrap; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.chip .pm-cluster) { --pm-gap: var(--pm-space-2); flex-wrap: nowrap; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.chip .pm-button) { box-shadow: var(--pm-sf-lift-3); pointer-events: none; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c1) { inset-block-start: 6%; inset-inline-start: 0; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c2) { inset-block-start: 9%; inset-inline-end: 4%; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c3) { inset-block-end: 16%; inset-inline-start: 2%; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c4) { inset-block-end: 4%; inset-inline-start: 34%; }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c5) { inset-block-end: 10%; inset-inline-end: 0; --pm-gap: var(--pm-space-1); }
-  :is(.s-hero-scene, .s-hero-scene *):is(.dot) { inline-size: var(--pm-space-3); block-size: var(--pm-space-3); }
-  :is(.s-hero-scene, .s-hero-scene *):is(.swatch-row) { display: flex; flex-wrap: nowrap; gap: var(--pm-space-1); }
-  :is(.s-hero-scene, .s-hero-scene *):is(.c5 .pm-color-swatch) { inline-size: var(--pm-space-5); block-size: var(--pm-space-5); }
+  :is(:scope, :scope *):is(.chip) { position: absolute; white-space: nowrap; }
+  :is(:scope, :scope *):is(.chip .pm-cluster) { --pm-gap: var(--pm-space-2); flex-wrap: nowrap; }
+  :is(:scope, :scope *):is(.chip .pm-button) { box-shadow: var(--pm-sf-lift-3); pointer-events: none; }
+  :is(:scope, :scope *):is(.c1) { inset-block-start: 6%; inset-inline-start: 0; }
+  :is(:scope, :scope *):is(.c2) { inset-block-start: 9%; inset-inline-end: 4%; }
+  :is(:scope, :scope *):is(.c3) { inset-block-end: 16%; inset-inline-start: 2%; }
+  :is(:scope, :scope *):is(.c4) { inset-block-end: 4%; inset-inline-start: 34%; }
+  :is(:scope, :scope *):is(.c5) { inset-block-end: 10%; inset-inline-end: 0; --pm-gap: var(--pm-space-1); }
+  :is(:scope, :scope *):is(.dot) { inline-size: var(--pm-space-3); block-size: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.swatch-row) { display: flex; flex-wrap: nowrap; gap: var(--pm-space-1); }
+  :is(:scope, :scope *):is(.c5 .pm-color-swatch) { inline-size: var(--pm-space-5); block-size: var(--pm-space-5); }
 
   @media (prefers-reduced-motion: no-preference) {
-    :is(.s-hero-scene, .s-hero-scene *):is(:root:not([data-motion='none']) .scene) {
+    :is(:scope, :scope *):is(:root:not([data-motion='none']) .scene) {
       .photons { animation: s-hero-scene-hs-flow 1.2s linear infinite; }
       .ray { animation: s-hero-scene-hs-flow 1.6s linear infinite; animation-delay: calc(var(--k) * -.3s); }
       .orbit { transform-origin: 245px 215px; animation: s-hero-scene-hs-spin 60s linear infinite; }
@@ -30,7 +31,8 @@
       .c2 { animation-delay: -1s; } .c3 { animation-delay: -2.2s; } .c4 { animation-delay: -3.1s; } .c5 { animation-delay: -4s; }
     }
   }
-  @keyframes s-hero-scene-hs-flow { to { stroke-dashoffset: -32; } }
+}
+@keyframes s-hero-scene-hs-flow { to { stroke-dashoffset: -32; } }
   @keyframes s-hero-scene-hs-spin { to { rotate: 360deg; } }
   @keyframes s-hero-scene-hs-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
   @keyframes s-hero-scene-hs-sheen { 0%, 100% { opacity: .1; } 50% { opacity: .45; } }

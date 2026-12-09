@@ -1,6 +1,8 @@
-
-  :is(.s-contrast-report, .s-contrast-report *):is(.report) { display: grid; gap: var(--pm-space-3); }
-  :is(.s-contrast-report, .s-contrast-report *):is(.group-pick) { inline-size: auto; }
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-contrast-report) to (:is([class^="s-"], [class*=" s-"]):not(.s-contrast-report)) {
+  :is(:scope, :scope *):is(.report) { display: grid; gap: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.group-pick) { inline-size: auto; }
   /* About ten rows, then the rows scroll under the header. */
-  :is(.s-contrast-report, .s-contrast-report *):is(.checks) { --pm-table-max-height: calc(var(--pm-space-24) * 3.5); }
-  :is(.s-contrast-report, .s-contrast-report *):is(.sample) { display: inline-grid; place-items: center; inline-size: var(--pm-space-10); block-size: var(--pm-control-height-sm); border-radius: var(--pm-radius-xs); font-weight: var(--pm-font-weight-bold); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+  :is(:scope, :scope *):is(.checks) { --pm-table-max-height: calc(var(--pm-space-24) * 3.5); }
+  :is(:scope, :scope *):is(.sample) { display: inline-grid; place-items: center; inline-size: var(--pm-space-10); block-size: var(--pm-control-height-sm); border-radius: var(--pm-radius-xs); font-weight: var(--pm-font-weight-bold); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+}

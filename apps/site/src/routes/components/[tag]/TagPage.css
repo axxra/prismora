@@ -1,23 +1,25 @@
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-tag-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-tag-page)) {
+  :is(:scope, :scope *):is(.ex-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--pm-space-5) var(--pm-space-4); align-items: end; }
+  :is(:scope, :scope *):is(.ex) { display: grid; gap: var(--pm-space-2); margin: 0; min-inline-size: 0; justify-items: start; }
+  :is(:scope, :scope *):is(.ex-demo) { inline-size: 100%; min-inline-size: 0; }
+  :is(:scope, :scope *):is(.ex figcaption) { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.used-in a) { text-decoration: none; }
+  :is(:scope, :scope *):is(.desc) { display: grid; gap: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.desc) p { margin: 0; }
+  :is(:scope, :scope *):is(.desc) ul { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--pm-space-2); }
 
-  :is(.s-tag-page, .s-tag-page *):is(.ex-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--pm-space-5) var(--pm-space-4); align-items: end; }
-  :is(.s-tag-page, .s-tag-page *):is(.ex) { display: grid; gap: var(--pm-space-2); margin: 0; min-inline-size: 0; justify-items: start; }
-  :is(.s-tag-page, .s-tag-page *):is(.ex-demo) { inline-size: 100%; min-inline-size: 0; }
-  :is(.s-tag-page, .s-tag-page *):is(.ex figcaption) { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-  :is(.s-tag-page, .s-tag-page *):is(.used-in a) { text-decoration: none; }
-  :is(.s-tag-page, .s-tag-page *):is(.desc) { display: grid; gap: var(--pm-space-3); }
-  :is(.s-tag-page, .s-tag-page *):is(.desc) p { margin: 0; }
-  :is(.s-tag-page, .s-tag-page *):is(.desc) ul { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--pm-space-2); }
-
-  :is(.s-tag-page, .s-tag-page *):is(.playground) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); margin-block-start: var(--pm-space-3); }
-  :is(.s-tag-page, .s-tag-page *):is(.props-pop) { inline-size: 18rem; }
+  :is(:scope, :scope *):is(.playground) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); margin-block-start: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.props-pop) { inline-size: 18rem; }
   /* The Tablet and Phone previews: a quiet dotted backdrop with the device in the middle. */
-  :is(.s-tag-page, .s-tag-page *):is(.device-stage) {
+  :is(:scope, :scope *):is(.device-stage) {
     display: grid; place-items: center; overflow: hidden; block-size: clamp(26rem, 100dvh - 22rem, 48rem);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl); background-color: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pm-color-fg) 12%, transparent) 1px, transparent 0);
     background-size: 20px 20px;
   }
-  :is(.s-tag-page, .s-tag-page *):is(.device-hint) { margin: 0; }
-  :is(.s-tag-page, .s-tag-page *):is(.stage) { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
+  :is(:scope, :scope *):is(.device-hint) { margin: 0; }
+  :is(:scope, :scope *):is(.stage) { min-block-size: 16rem; align-self: start; position: sticky; inset-block-start: 5rem; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); color: var(--pm-color-fg); }
   /* The stage paints the page of the surface chosen for it (what shows through glass, the tone neumorphic is made of). */
-  :is(.s-tag-page, .s-tag-page *):is(.controls) { display: grid; gap: var(--pm-space-3); align-content: start; }
+  :is(:scope, :scope *):is(.controls) { display: grid; gap: var(--pm-space-3); align-content: start; }
+}
