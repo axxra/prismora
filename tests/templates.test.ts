@@ -2,7 +2,7 @@
  * Templates are meant to be used as they are, so they are tested like an app (against the built site's preview pages):
  *
  *   - no template is wider than the screen at 320, 820, 1280 and 1920 px;
- *   - every application page highlights its own item in the navigation;
+ *   - every application page highlights its own item in the navigation (or its parent's: an order, Orders);
  *   - a template with a behaviour module works: each of its controls changes something, and its loading, empty and
  *     error states can be reached.
  *
@@ -123,10 +123,14 @@ describe('every template', () => {
         // The preview rewrites links to other templates: the template id is the path segment after /examples/.
         current: [...document.querySelectorAll('pm-nav-item[current]')].map((i) => i.getAttribute('href')?.match(/\/examples\/([^/]+)/)?.[1] ?? ''),
         all: [...document.querySelectorAll('pm-nav-item')].map((i) => i.getAttribute('href')?.match(/\/examples\/([^/]+)/)?.[1] ?? ''),
+        back: document.querySelector('pm-app-bar')?.getAttribute('back') ?? '',
       }));
       if (state.current.length > 1) wrong.push(`${p.id}: ${state.current.length} current items`);
-      // A page that is in the navigation is the current item; a page that is not (profile) highlights nothing.
-      if (state.all.includes(p.id) ? state.current[0] !== p.id : state.current.length) wrong.push(`${p.id}: current is ${state.current[0] ?? 'nothing'} (route ${route(p.id)})`);
+      // A page that is in the navigation is the current item. A page that is not highlights its parent, the page its
+      // back button leads to (an order, its Orders), when that is in the navigation; otherwise (profile) nothing.
+      const parent = state.back.match(/\/examples\/([^/]+)/)?.[1] ?? PATTERN_ROUTES[state.back] ?? '';
+      const expected = state.all.includes(p.id) ? p.id : state.all.includes(parent) ? parent : undefined;
+      if (state.current[0] !== expected) wrong.push(`${p.id}: current is ${state.current[0] ?? 'nothing'}, not ${expected ?? 'nothing'} (route ${route(p.id)})`);
     }
     await done(page);
     expect(wrong).toEqual([]);
@@ -242,7 +246,8 @@ describe('app shell: workspace switcher and command palette', () => {
   test('every application page has both, with the open workspace ticked', async () => {
     const page = await open('dashboard', 1280);
     const missing: string[] = [];
-    for (const p of PATTERNS.filter((x) => x.app)) {
+    // Phone apps (feed, wallet, food, grouped settings) have their own frame, with a tab bar instead of the shell.
+    for (const p of PATTERNS.filter((x) => x.app && x.category !== 'Phone')) {
       await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
       await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
       const has = await page.evaluate(() => [

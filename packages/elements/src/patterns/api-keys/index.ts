@@ -79,7 +79,7 @@ export const apiKeys = definePattern({
   tags: ['settings', 'security', 'table', 'dialog', 'form'],
   description: 'API keys with their permissions and use: create a key, see and copy it once, open one for its details, and revoke it after a confirmation.',
   states: ['loading', 'empty'],
-  source: shell(undefined, page, { search: 'Search…', back: '/settings', after: dialogs }),
+  source: shell('api-keys', page, { back: '/settings', after: dialogs }),
   data,
   behavior: setup,
 });

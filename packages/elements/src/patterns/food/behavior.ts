@@ -7,7 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, dishes by
  * `data-dish`. In a real app the order is a request to your server, which answers with the totals and the time.
  */
-import type { PmDialog } from '../../components/dialog';
+import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
 import { type FoodData, dishById, fees, money, totals } from './data';
 
@@ -18,7 +18,7 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const cart = new Map<string, number>();
-  const sheet = ref<PmDialog>('cart');
+  const sheet = ref<PmDrawer>('cart');
   const lines = ref('lines');
   const region = ref('region');
   const mode = () => ref<Field>('mode').value || data.mode;

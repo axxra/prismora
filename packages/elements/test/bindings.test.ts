@@ -167,8 +167,8 @@ describe('templates with data and behaviour', () => {
       expect(code).not.toMatch(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/);
       // What an app gets imports package names only, and the app shell's files from their own folder beside it.
       for (const f of Object.values(PATTERN_SOURCES[p.id] ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\/(?!app-shell\/)/);
-      // Every application template starts the shell's behaviour, and only those do.
-      expect(code.includes("from '../app-shell/behavior'")).toBe(!!p.app);
+      // Every template in the app shell starts the shell's behaviour, and only those do (a phone app has its own frame).
+      expect(code.includes("from '../app-shell/behavior'"), p.id).toBe(p.html.includes('id="command-palette"'));
     }
   });
   test('the app shell\'s behaviour ships too, with package imports only', () => {

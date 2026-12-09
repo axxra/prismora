@@ -66,9 +66,9 @@ export const periods: Record<PeriodId, Period> = {
     352_000, 91, 12, [44, 30, 16, 10], ['+48.6%', '+39.0%', '+0.6 pt', '+6.9%']),
 };
 
-/** The two series of the combo chart. */
+/** The two series of the combo chart: revenue takes the chart's `value-prefix` ("$"), the margin its own "%". */
 export const comboSeries = (p: Period): ChartSeries[] => [
-  { name: 'Revenue', values: p.revenue, kind: 'bar', prefix: '$' },
+  { name: 'Revenue', values: p.revenue, kind: 'bar' },
   { name: 'Gross margin', values: p.margin, kind: 'line', axis: 'secondary', suffix: '%', tone: 'warning' },
 ];
 /** The heat map's rows. */

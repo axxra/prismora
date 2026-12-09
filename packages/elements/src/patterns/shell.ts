@@ -8,32 +8,46 @@
 import { data as shellData } from './app-shell/data';
 import { displayControls, displayDrawer } from './display-settings';
 
-export type ShellPage = 'dashboard' | 'orders' | 'customers' | 'inbox' | 'analytics' | 'projects' | 'chat' | 'assistant' | 'team' | 'billing' | 'settings' | 'profile' | 'notifications';
+export type ShellPage = 'dashboard' | 'orders' | 'customers' | 'inbox' | 'tickets' | 'analytics' | 'reports' | 'projects' | 'calendar' | 'files' | 'chat' | 'assistant'
+  | 'team' | 'billing' | 'integrations' | 'api-keys' | 'audit-log' | 'settings' | 'profile' | 'notifications';
 
 type NavItem = [page: ShellPage, href: string, label: string, icon: string, count?: [number, string]];
-/** The first four are the tabs of the phone tab bar; the rest are under "More". */
+/**
+ * The first four are the tabs of the phone tab bar; the rest are under "More". A page below one of these (an order,
+ * an invoice, two-factor set-up) passes its parent as `current`, so the parent stays highlighted.
+ */
 const NAV: [group: string, items: NavItem[]][] = [
   ['Workspace', [
     ['dashboard', '/dashboard', 'Overview', 'home'],
     ['orders', '/orders', 'Orders', 'box', [12, '{count} new']],
     ['customers', '/customer', 'Customers', 'users'],
     ['inbox', '/inbox', 'Inbox', 'inbox', [4, '{count} unread']],
+    ['tickets', '/tickets', 'Tickets', 'life-buoy'],
   ]],
   ['Work', [
     ['analytics', '/analytics', 'Analytics', 'bar-chart'],
+    ['reports', '/reports', 'Reports', 'pie-chart'],
     ['projects', '/projects', 'Projects', 'columns'],
+    ['calendar', '/calendar', 'Calendar', 'calendar'],
+    ['files', '/files', 'Files', 'folder'],
     ['chat', '/chat', 'Chat', 'message-circle'],
     ['assistant', '/assistant', 'Assistant', 'sparkles'],
   ]],
   ['Admin', [
     ['team', '/team', 'Team', 'user-plus'],
     ['billing', '/billing', 'Billing', 'credit-card'],
+    ['integrations', '/integrations', 'Integrations', 'blocks'],
+    ['api-keys', '/settings/api-keys', 'API keys', 'key'],
+    ['audit-log', '/audit-log', 'Audit log', 'scroll-text'],
     ['settings', '/settings', 'Settings', 'settings'],
   ]],
 ];
 
 /** Pages that are not in the navigation but are in the palette. */
 const MORE: [href: string, label: string, keywords: string][] = [
+  ['/orders/4821', 'Order #4821', 'order grace hopper shipping refund'],
+  ['/invoices/INV-2061', 'Invoice INV-2061', 'invoice receipt print pay'],
+  ['/security/two-factor', 'Two-factor authentication', 'security 2fa mfa authenticator recovery codes'],
   ['/profile', 'Profile', 'account me avatar'],
   ['/notifications', 'Notifications', 'alerts bell'],
 ];

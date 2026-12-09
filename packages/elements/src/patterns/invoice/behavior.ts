@@ -9,6 +9,7 @@
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { type InvoiceData, invoiceText } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
 
@@ -19,6 +20,8 @@ function save(name: string, content: string, type: string): void {
 }
 
 export function setup(root: HTMLElement, data: InvoiceData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -70,5 +73,5 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
     if (run) run();
   }, on);
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

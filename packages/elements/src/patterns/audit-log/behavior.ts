@@ -10,10 +10,13 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmFilterBar } from '../../components/filter-bar';
 import { toast } from '../../toast';
 import type { AuditEntry, AuditLogData } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 const when = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso));
 
 export function setup(root: HTMLElement, data: AuditLogData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -97,5 +100,5 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
     if (run) run();
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }

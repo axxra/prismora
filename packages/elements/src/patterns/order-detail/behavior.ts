@@ -10,10 +10,13 @@ import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import type { OrderDetailData } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
 
 export function setup(root: HTMLElement, data: OrderDetailData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -91,5 +94,5 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
     if (run) void run();
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }

@@ -103,9 +103,16 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   meta stay muted. Before, the tone reached nothing in the row.
 - `<pm-chart>`: a series with its own `prefix` or `suffix` uses only its own, so a "%" margin beside a chart with
   `value-prefix="$"` reads "38%", not "$38%". Series that set neither still take the chart's.
+- The app shell's sidebar and command palette list the 0.8 application pages: Tickets (Workspace), Reports,
+  Calendar and Files (Work), Integrations, API keys and Audit log (Admin). An order, an invoice and two-factor set-up
+  are in the palette and highlight the page above them (Orders, Billing, Settings).
+- `/blog` in the template prototype opens the blog index again (a duplicated route sent it to the article).
+- Templates: the food order is a `pm-drawer` (a side panel on wider screens, a bottom sheet on a phone in native
+  mode); careers' role detail uses `size="lg"` instead of an inline width; grouped settings' Sign out row is red from
+  its `tone` alone; reports puts "$" on the combo chart (`value-prefix`) and exports with `downloadCsv`, and usage
+  imports it from `@prismora/elements/utils/download`.
 - `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a
   `*` export (`./utils/*`) exists.
-
 
 ### Charts
 - `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its

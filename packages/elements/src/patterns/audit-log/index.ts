@@ -81,7 +81,7 @@ export const auditLog = definePattern({
   tags: ['table', 'filters', 'security', 'detail pane', 'states'],
   description: 'Who did what and when: a searchable, filterable table of workspace events, a detail pane with the raw JSON, CSV export and every state.',
   states: ['loading', 'empty', 'error'],
-  source: shell(undefined, page, { search: 'Search…', back: '/settings', detail: { label: 'Event', content: detail } }),
+  source: shell('audit-log', page, { back: '/settings', detail: { label: 'Event', content: detail } }),
   data,
   behavior: setup,
 });

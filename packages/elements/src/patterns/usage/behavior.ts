@@ -6,7 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, meters by
  * `data-meter`. In a real app the period switch is a request to your metering API.
  */
-import { downloadCsv } from '../../utils';
+import { downloadCsv } from '../../utils/download';
 import { type PeriodId, type UsageData, view } from './data';
 
 type Field = HTMLElement & { value: string };

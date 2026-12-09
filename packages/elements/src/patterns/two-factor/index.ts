@@ -75,7 +75,7 @@ export const twoFactor = definePattern({
   app: true,
   tags: ['security', 'wizard', 'QR code', 'code', 'form'],
   description: 'Turning on two-factor sign-in in steps: app or text message, a QR code with a typed key, a checked code, recovery codes to save, and turning it off.',
-  source: shell(undefined, page, { search: 'Search settings…', back: '/settings' }),
+  source: shell('settings', page, { back: '/settings' }),
   data,
   behavior: setup,
 });

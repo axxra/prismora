@@ -104,7 +104,7 @@ export const invoice = definePattern({
   app: true,
   tags: ['invoice', 'print', 'table', 'billing', 'form'],
   description: 'An invoice that prints as a clean sheet in light colours without the app around it, with lines and tax, payment details, download, send and mark as paid.',
-  source: shell(undefined, page, { search: 'Search invoices…', back: '/billing', after }),
+  source: shell('billing', page, { back: '/billing', after }),
   data,
   behavior: setup,
 });

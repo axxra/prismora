@@ -16,6 +16,7 @@ import type { PmTree } from '../../components/tree';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type Entry, type FilesData, type Folder, type StoredFile, bytes, entries } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string };
 
@@ -32,6 +33,8 @@ const KIND_OF = (file: File): StoredFile['kind'] =>
     : /\.(xlsx?|csv|numbers)$/i.test(file.name) ? 'Spreadsheet' : 'Document';
 
 export function setup(root: HTMLElement, data: FilesData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = Field>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -277,6 +280,6 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
 
   view();
   go(folder);
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }
 

@@ -8,11 +8,15 @@
  */
 import type { PmChart } from '../../components/chart';
 import { toast } from '../../toast';
+import { downloadCsv } from '../../utils/download';
 import { type PeriodId, type ReportsData, FUNNEL_STEPS, comboSeries, heatSeries } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Valued = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: ReportsData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -48,18 +52,14 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
   /* ---- Export: the period's revenue, margin and funnel as CSV ---- */
   const exportCsv = () => {
     const p = data.periods[period];
-    const lines = [
-      'Section,Label,Value,Gross margin (%)',
-      ...p.labels.map((label, i) => `Revenue,${label},${p.revenue[i]},${p.margin[i]}`),
-      ...FUNNEL_STEPS.map((label, i) => `Funnel,${label},${p.funnel[i]},`),
+    const rows = [
+      ...p.labels.map((label, i) => ({ section: 'Revenue', label, value: p.revenue[i], margin: p.margin[i] })),
+      ...FUNNEL_STEPS.map((label, i) => ({ section: 'Funnel', label, value: p.funnel[i], margin: '' })),
     ];
-    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: `reports-${period}.csv` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast({ title: 'Export started', description: `${p.label}: ${lines.length - 1} rows.` });
+    downloadCsv(`reports-${period}.csv`, rows, [
+      { key: 'section', label: 'Section' }, { key: 'label', label: 'Label' }, { key: 'value', label: 'Value' }, { key: 'margin', label: 'Gross margin (%)' },
+    ]);
+    toast({ title: 'Export started', description: `${p.label}: ${rows.length} rows.` });
   };
 
   /* ---- Buttons ---- */
@@ -73,5 +73,5 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
     if (run) run();
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }

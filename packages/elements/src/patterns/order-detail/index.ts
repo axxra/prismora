@@ -124,7 +124,7 @@ export const orderDetail = definePattern({
   tags: ['detail page', 'table', 'timeline', 'notes', 'form', 'states'],
   description: 'One order: items and totals, customer, shipping and payment, a history with team notes, shipping with tracking, a checked refund, loading and error states.',
   states: ['loading', 'error'],
-  source: shell(undefined, page, { search: 'Search orders…', back: '/orders', after }),
+  source: shell('orders', page, { back: '/orders', after }),
   data,
   behavior: setup,
 });
