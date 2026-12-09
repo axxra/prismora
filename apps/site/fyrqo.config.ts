@@ -1,5 +1,10 @@
+import { createHash } from 'node:crypto'
 import { staticAdapter } from '@fyrqo/adapter-static'
 import { defineConfig } from 'fyrqo/config'
+import { INLINE_SCRIPTS } from '#lib/head-scripts.ts'
+
+/** CSP hashes of the inline scripts src/hooks.ts writes (Fyrqo adds those of its own). */
+const HOOK_SCRIPTS = INLINE_SCRIPTS.map((body) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`)
 
 /**
  * prismora.design: a static site, rendered at build time into apps/site/build (scripts/finish.ts moves it there,
@@ -7,8 +12,19 @@ import { defineConfig } from 'fyrqo/config'
  * and the font links depend on the page and are written by src/hooks.ts.
  */
 export default defineConfig({
-  // No noTransform: Cloudflare does not compress a no-transform response. Turn the analytics beacon off in the dashboard.
   adapter: staticAdapter(),
+  // Security headers for every response (written to _headers). The CSP allows scripts from the site and the inline
+  // ones by their hashes; styles keep 'unsafe-inline' (Prismora and the showcase set style attributes).
+  security: {
+    csp: { 'script-src': ["'self'", ...HOOK_SCRIPTS] },
+    hsts: true,
+    frameOptions: true,
+    crossOriginOpenerPolicy: true,
+    permissionsPolicy: true,
+  },
+  // Offline: a service worker keeps the build files and the pages visited. The manifest and app icons come from
+  // @prismora/brand (static/manifest.webmanifest and scripts/assets.ts), which replace the ones Fyrqo would write.
+  pwa: { name: 'Prismora' },
   publicDir: 'static',
   portable: false,
   // Prismora's code is strict TypeScript without exactOptionalPropertyTypes (the packages the site imports too).
