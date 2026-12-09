@@ -91,12 +91,17 @@ export const UI_CATALOG = {
     },
   },
   chart: {
-    about: 'A bar, line, area or donut chart. For trends and comparisons of numbers.',
+    about: 'A chart of numbers. bar, line, area: trends and comparisons (stacked: parts of a total); combo: bars with a line on a second axis (a count and a rate); donut: shares; scatter: x against y (bubbles with size); radar: several measures per item; funnel: steps that lose people; heatmap: a grid of rows by columns (weekday by week); gauge: one value against its range.',
     props: {
-      kind: req(one(['bar', 'line', 'area', 'donut'])), label: req(str('What the chart shows, for screen readers')),
-      labels: req(list('string', 'Category names, one per value')),
-      series: list({ name: req(str()), values: req(list('number')), tone }, 'One or more series; or use `values` for a single one'),
-      values: list('number'), stacked: bool(), height: num('Pixels'), valuePrefix: str('"$"'), valueSuffix: str('"%"'),
+      kind: req(one(['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap', 'gauge'])), label: req(str('What the chart shows, for screen readers')),
+      labels: req(list('string', 'Category names, one per value (heatmap: columns; scatter with points: the axis names x, y, size)')),
+      series: list({
+        name: req(str('heatmap: the row')), values: list('number'), tone,
+        kind: one(['bar', 'line', 'area'], 'combo only'), axis: one(['primary', 'secondary'], 'combo only'),
+        points: list({ x: req(num()), y: req(num()), size: num('Bubble size'), label: str() }, 'scatter only, in place of values'),
+        prefix: str(), suffix: str(),
+      }, 'One or more series; or use `values` for a single one'),
+      values: list('number'), stacked: bool(), min: num('Value axis start; gauge start'), max: num('Value axis end; gauge end'), height: num('Pixels'), valuePrefix: str('"$"'), valueSuffix: str('"%"'),
     },
   },
   progress: { about: 'How far something has come.', props: { label: req(str()), value: req(num()), max: num('Default 100'), showValue: bool(), variant: one(['linear', 'circular']) } },

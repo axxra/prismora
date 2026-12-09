@@ -1,0 +1,126 @@
+/**
+ * DOM-free arithmetic of `<pm-chart>`: axis ticks, scales, heat levels, bubble sizes, funnel shares, gauge and radar
+ * geometry, and the order the keyboard reads items in. Pure functions, unit-tested without a browser.
+ */
+import type { ChartPoint, ChartType, Series } from './types';
+
+/** Round axis steps: 1, 2 or 5 times a power of ten. */
+export function niceTicks(min: number, max: number, count = 4): number[] {
+  if (min > max) [min, max] = [max, min];
+  if (min === max) { max = min + 1; }
+  const raw = (max - min) / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step;
+  const hi = Math.ceil(max / step) * step;
+  const out: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) out.push(Number(v.toPrecision(12)));
+  return out;
+}
+
+/**
+ * Ticks with exactly `steps` equal, round intervals that cover min..max: a second axis whose ticks sit on the first
+ * axis' grid lines.
+ */
+export function alignedTicks(min: number, max: number, steps: number): number[] {
+  if (min > max) [min, max] = [max, min];
+  if (min === max) max = min + 1;
+  steps = Math.max(1, Math.round(steps));
+  let mag = 10 ** Math.floor(Math.log10((max - min) / steps));
+  for (;;) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const step = m * mag;
+      const lo = Math.floor(min / step) * step;
+      if (lo + step * steps >= max - step * 1e-9) return Array.from({ length: steps + 1 }, (_, i) => Number((lo + step * i).toPrecision(12)));
+    }
+    mag *= 10;
+  }
+}
+
+/** `v` kept within lo..hi. */
+export const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+/** Which of `steps` colour steps a heat-map value falls in: 1 (lowest) to `steps` (highest). */
+export function heatLevel(v: number, lo: number, hi: number, steps = 5): number {
+  if (!(hi > lo)) return steps;
+  return clamp(Math.ceil(((v - lo) / (hi - lo)) * steps), 1, steps);
+}
+
+/** Radius of a bubble whose area follows `size`, the largest `maxR`; never under `minR` so small ones stay visible. */
+export function bubbleRadius(size: number, maxSize: number, maxR: number, minR = 3): number {
+  if (!(maxSize > 0)) return minR;
+  return Math.max(minR, maxR * Math.sqrt(Math.max(size, 0) / maxSize));
+}
+
+/** Each funnel stage with its share of the first stage and of the stage before (0 to 1). */
+export function funnelRows(values: readonly (number | undefined)[]): { value: number; ofFirst: number; ofPrevious: number }[] {
+  const v = values.map((x) => Math.max(Number(x) || 0, 0));
+  const first = v[0] ?? 0;
+  return v.map((value, i) => ({ value, ofFirst: first ? value / first : 0, ofPrevious: i === 0 ? 1 : v[i - 1] ? value / v[i - 1]! : 0 }));
+}
+
+/** A gauge sweeps 240 degrees, from lower left through the top to lower right. */
+export const GAUGE_SWEEP = 240;
+
+/** Angle of `v` on a gauge from lo to hi, in degrees from straight up (clockwise positive). */
+export function gaugeAngle(v: number, lo: number, hi: number): number {
+  const t = hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) : 0;
+  return -GAUGE_SWEEP / 2 + t * GAUGE_SWEEP;
+}
+
+/** A point at `deg` degrees from straight up (clockwise), `r` from the centre. */
+export function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
+  const a = (deg * Math.PI) / 180;
+  return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+}
+
+/** SVG path of a circular arc from `a0` to `a1` degrees (clockwise from straight up). */
+export function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
+  const [x0, y0] = polar(cx, cy, r, a0);
+  const [x1, y1] = polar(cx, cy, r, a1);
+  return `M${x0.toFixed(2)},${y0.toFixed(2)}A${r.toFixed(2)},${r.toFixed(2)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`;
+}
+
+/** The default top of a gauge: 100 when the value fits (a percentage), else a round number above it. */
+export function gaugeMax(v: number, lo: number): number {
+  if (v <= 100 && lo < 100) return 100;
+  return niceTicks(lo, v).at(-1)!;
+}
+
+/** The spoke nearest a pointer at (dx, dy) from a radar's centre; `dir` is -1 when spokes run anticlockwise. */
+export function nearestSpoke(dx: number, dy: number, n: number, dir = 1): number {
+  const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI) * dir;
+  return ((Math.round(deg / (360 / n)) % n) + n) % n;
+}
+
+/**
+ * The points of each series of a scatter chart. Without `points` anywhere, each value is drawn at its category
+ * (`categorical`), so any data the other types take can be shown as dots.
+ */
+export function scatterPoints(data: readonly Series[], labelAt: (i: number) => string): { points: ChartPoint[][]; categorical: boolean } {
+  const categorical = !data.some((s) => s.points?.length);
+  return {
+    categorical,
+    points: data.map((s) => (categorical ? s.values.map((y, i) => ({ x: i, y, label: labelAt(i) })) : (s.points ?? []))
+      .map((p) => (Number.isFinite(p?.x) && Number.isFinite(p?.y) ? p : undefined)).filter((p): p is ChartPoint => !!p)),
+  };
+}
+
+/** The order the keyboard reads scatter points in: left to right, then bottom to top. Pairs of [series, point]. */
+export function scatterOrder(points: readonly ChartPoint[][]): [number, number][] {
+  return points.flatMap((ps, si) => ps.map((_, pi) => [si, pi] as [number, number]))
+    .sort(([a, i], [b, j]) => points[a]![i]!.x - points[b]![j]!.x || points[a]![i]!.y - points[b]![j]!.y);
+}
+
+/** How many items the arrow keys step through: categories, cells of a heat map, scatter points, a gauge's one value. */
+export function itemCount(type: ChartType, data: readonly Series[], n: number, labelAt: (i: number) => string): number {
+  if (!data.length) return 0;
+  if (type === 'gauge') return data[0]!.values.length ? 1 : 0;
+  if (type === 'heatmap') return n ? data.length * n : 0;
+  if (type === 'scatter') return scatterPoints(data, labelAt).points.reduce((a, p) => a + p.length, 0);
+  return n;
+}
+
+/** `text` cut to `max` characters with an ellipsis. */
+export const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(max - 1, 1))}…` : text);
