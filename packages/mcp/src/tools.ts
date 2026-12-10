@@ -323,7 +323,7 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
   const x = opts.js ? 'js' : 'ts';
   const files: ScaffoldFile[] = (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/${p.id}/${k}.${x}`, code: sources[k][x] }] : []));
   // An application template's behaviour starts the shell's, from the folder beside its own.
-  if (sources.behavior?.ts.includes("from '../app-shell/behavior'")) files.push(...shellFiles(opts.js));
+  if (sources.behavior?.ts.includes("'../app-shell/behavior'")) files.push(...shellFiles(opts.js));
   const code = snippet(p.source, framework, name, { data: p.data, behavior: !!sources.behavior, from: opts.from ?? `./prismora/${p.id}` });
   return {
     id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code, files,
