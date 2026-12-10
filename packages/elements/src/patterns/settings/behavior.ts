@@ -191,7 +191,9 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
       const file = new Blob([JSON.stringify({ profile: stored, notifications: choices }, null, 2)], { type: 'application/json' });
       const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: 'my-data.json' });
       link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+      // URL revoked before then fails the download with an InvalidStateError.
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
     },
     delete: () => void dialog.show(),
     'cancel-delete': () => void dialog.close(),
