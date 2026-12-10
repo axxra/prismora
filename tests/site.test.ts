@@ -1155,7 +1155,7 @@ describe('load', () => {
   // layout the started page will have: nothing may move when the scripts run (the "flicker" after load). Layout shift
   // is measured by Chromium only; elsewhere this test has nothing to read and passes.
   test('nothing moves when the scripts start: layout shift on load, wide and phone', async () => {
-    const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples'];
+    const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples', '/generator'];
     const shifts: string[] = [];
     for (const phone of [false, true]) {
       const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, serviceWorkers: 'block' });

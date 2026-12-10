@@ -10,6 +10,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - **Icons on demand.** `registerIconLoader(loadIcon)` (`@prismora/elements/icon`, `@prismora/icons/lazy`): a `<pm-icon>` that names an icon nobody registered fetches just that icon, once, and every icon of that name draws. For names from data or markup, instead of shipping the whole set.
 
 ### Fixes
+- Form fields don't move the page when they start: before it is defined, `pm-input`, `pm-select`, `pm-combobox`,
+  `pm-color-picker`, `pm-date-picker`, `pm-time-picker`, `pm-number-input` and `pm-phone-input` hold their label and
+  control height (every size), and a select's or combobox's options no longer show as a list until then.
 - The site's name reads www.prismora.design everywhere it is shown, as its address already was: link previews, the
   version menu, package READMEs and the QR code demo.
 - `pm-tooltip` no longer throws when it is removed while its show delay runs (moving the pointer over a trigger, then

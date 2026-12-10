@@ -31,7 +31,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // number-input press.
   // +0.6 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
-  ['packages/css/dist/foundation.css', 13.2], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
+  // control height before they are defined, and a select's options stay hidden until then.
+  ['packages/css/dist/foundation.css', 13.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
@@ -90,7 +92,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
   // +0.6 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
-  ['packages/css/dist/prismora.css', 43.1],
+  // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
+  // control height before they are defined, and a select's options stay hidden until then.
+  ['packages/css/dist/prismora.css', 43.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -119,7 +123,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.6.0, 2026-12-10): .pm-card-link, a title link that opens the whole card.
   // +0.3 (0.6.0, 2026-12-10): boxes for pm-button, pm-theme-switch, pm-segmented and pm-code-block's bar before they are
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
-  ['packages/css/dist/core.css', 35.8],
+  // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
+  // control height before they are defined, and a select's options stay hidden until then.
+  ['packages/css/dist/core.css', 35.9],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
