@@ -21,6 +21,14 @@ export class PmTooltip extends SafeHTMLElement {
   #hideTimer = 0;
   static get observedAttributes() { return ['for']; }
 
+  constructor() {
+    super();
+    // Once, not in connectedCallback: a tooltip moved in the page would gain a second pair, and the hide timer of one
+    // could no longer be cancelled.
+    this.addEventListener('pointerenter', () => clearTimeout(this.#hideTimer));
+    this.addEventListener('pointerleave', () => this.#scheduleHide());
+  }
+
   connectedCallback() {
     this.classList.add('pm-tooltip');
     if (!this.id) this.id = nextId('tip');
@@ -28,11 +36,14 @@ export class PmTooltip extends SafeHTMLElement {
     const probe = document.createElement('div');
     probe.setAttribute('popover', 'hint');
     this.setAttribute('popover', (probe as HTMLElement & { popover?: string }).popover === 'hint' ? 'hint' : 'manual');
-    this.addEventListener('pointerenter', () => clearTimeout(this.#hideTimer));
-    this.addEventListener('pointerleave', () => this.#scheduleHide());
     queueMicrotask(() => this.#wire());
   }
-  disconnectedCallback() { this.#unwire(); }
+  disconnectedCallback() {
+    // A timer that outlives the element would call showPopover() on it, which throws once it is out of the page.
+    clearTimeout(this.#showTimer);
+    clearTimeout(this.#hideTimer);
+    this.#unwire();
+  }
   attributeChangedCallback() { if (this.isConnected) { this.#unwire(); this.#wire(); } }
 
   #wire() {
@@ -70,10 +81,12 @@ export class PmTooltip extends SafeHTMLElement {
   };
   #showNow = () => {
     clearTimeout(this.#hideTimer);
-    if (!this.#trigger || this.matches(':popover-open')) return;
+    if (!this.isConnected || !this.#trigger?.isConnected || this.matches(':popover-open')) return;
     try {
       (this as HTMLElement & { showPopover(o?: { source?: Element }): void }).showPopover({ source: this.#trigger });
-    } catch {
+    } catch (e) {
+      // Only a browser that rejects the options object gets the plain call; any other error is real.
+      if (!(e instanceof TypeError)) throw e;
       this.showPopover();
     }
     fallbackPosition(this, this.#trigger, this.dataset.side === 'bottom' ? 'bottom' : 'top');

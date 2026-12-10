@@ -13,6 +13,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - Form fields don't move the page when they start: before it is defined, `pm-input`, `pm-select`, `pm-combobox`,
   `pm-color-picker`, `pm-date-picker`, `pm-time-picker`, `pm-number-input` and `pm-phone-input` hold their label and
   control height (every size), and a select's or combobox's options no longer show as a list until then.
+- `pm-tooltip` no longer throws when it is removed while its show delay runs (moving the pointer over a trigger, then
+  closing what holds it): the timer called `showPopover()` on an element out of the page, and so did the retry. A
+  tooltip moved in the page no longer gains a second pair of pointer listeners, which could close it while hovered.
 
 - **Site: a page loads only the fonts and icons it shows.** The pairings' fonts were one 3 MB stylesheet with every font inlined, loaded on every page; each pairing is now a small stylesheet pointing at font files, loaded when something on the page uses it. Named icons in demos load one by one instead of the 238 KB set.
 - **Site: the header is right on the first paint on every screen.** Its markup depended on the width, which only a script knows, so phones first drew the desktop nav (its links on top of each other behind the buttons, and the controls pushed off the edge) until the page started. Both navs are now in the page and CSS picks one by the width. A visitor's saved font pairing also stays after moving to another page.
