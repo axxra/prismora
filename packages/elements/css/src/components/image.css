@@ -19,6 +19,7 @@
     &:where([open]) { display: grid; place-items: center; }
     &::backdrop { background: rgb(0 0 0 / 0.85); }
     & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; border-radius: var(--pm-radius-md); }
+    & :where(pm-zoom) { cursor: auto; --pm-zoom-radius: var(--pm-radius-md); }
     & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); color: #fff; }
   }
   @keyframes pm-image-pulse { 50% { opacity: 0.55; } }
