@@ -1,5 +1,7 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-side-menu) to (:is([class^="s-"], [class*=" s-"]):not(.s-side-menu)) {
+  /* Beside the page the wrapper adds no box: the menu lays out in the page's grid as it always did. */
+  :is(:scope, :scope *):is(.side-menu-inline) { display: contents; }
   /* The footer's links share its width. */
   :is(:scope, :scope *):is(.side-menu-foot) { display: flex; gap: var(--pm-space-2); inline-size: 100%; }
   :is(:scope, :scope *):is(.side-menu-foot > .pm-button) { flex: 1; }

@@ -32,7 +32,22 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 /* Main nav: a row in the bar on wide screens, the tab bar in native mode, Prismora's start drawer on the narrow web. */
 /* The brand with the version menu beside it. */
 .site-brand-group { display: flex; align-items: center; gap: var(--pm-space-3); }
+/* Layout by width is CSS's, never a script's: the server cannot know the width, so markup that a script picked by it
+   drew the wide version on phones first and swapped it once the page started (content jumping, controls overlapping).
+   A component that looks different by width renders both and marks them; these show one, from the first paint. The
+   widths are chrome.ts's (sidebar 52rem, wide 60rem, toc 80rem) and the generator's panel (62rem).
+   Without scripts the narrow versions (buttons that open sheets) cannot work, so the wide ones stay at every width. */
+@media (width < 52rem) and (scripting: enabled) { .site-from-52 { display: none !important; } }
+@media (width >= 52rem) { .site-below-52 { display: none !important; } }
+@media (width < 62rem) and (scripting: enabled) { .site-from-62 { display: none !important; } }
+@media (width >= 62rem) { .site-below-62 { display: none !important; } }
+@media (width < 80rem) and (scripting: enabled) { .site-from-80 { display: none !important; } }
+@media (width >= 80rem) { .site-below-80 { display: none !important; } }
+@media (scripting: none) { .site-below-52, .site-below-62, .site-below-80 { display: none !important; } }
 @media (width >= 60rem) { .site-menu-btn { display: none; } }
+/* The bar's nav is a row on wide screens. Narrower, it is in the menu drawer on the web and the tab bar in native
+   mode (below, once the tab bar is drawn as one): by the width here, never by a script, so the first paint fits. */
+@media (width < 60rem) { .site-nav { display: none; } }
 @media (width < 60rem) { .site-wide-only { display: none; } }
 
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
@@ -122,12 +137,6 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
   .site-doc-nav { display: grid; gap: var(--pm-space-0-5); }
 }
-/* Narrower, the started page puts this menu in a drawer (SideMenu.tsx). The server cannot know the width and sends
-   the sidebar, which would stand above the page until then and drop it by its whole height when it goes: hidden from
-   the first paint while scripts run. Without them it stays in the page. */
-@media (width < 52rem) and (scripting: enabled) {
-  .site-doc-nav:not(pm-drawer *) { display: none; }
-}
 
 .site-prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
 /* The page's own headings and lists. Weightless past `.site-prose`, so a page's class on one (a demo label) wins. */
@@ -180,7 +189,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     & .site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-sf-opaque) 50%, var(--pm-sf-page)); }
     & .site-menu-btn { display: none; }
     /* The main nav is Prismora's tab bar (class="pm-nav" data-bar), always shown: its panel only places it. */
-    & .site-nav { position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
+    & .site-nav:has(> .pm-nav[data-bar]) { display: block; position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
   }
 }
 

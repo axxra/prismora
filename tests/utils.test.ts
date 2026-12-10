@@ -37,7 +37,9 @@ beforeAll(async () => {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/`);
   await page.waitForFunction(() => 'u' in window);
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, { recursive: true, force: true }); });
 
 type U = typeof import('../packages/elements/src/utils');

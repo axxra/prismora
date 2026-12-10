@@ -36,6 +36,9 @@
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
   :where(pm-segmented:not([full])):not(:defined) {
     --_h: var(--pm-control-height-md); display: inline-flex; gap: 2px; padding: 3px; vertical-align: middle;
+    /* The well it sits in, as the defined control draws it: otherwise the track appears when the element starts. */
+    border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
+    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
   }
   :where(pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
   :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }

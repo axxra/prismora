@@ -34,7 +34,9 @@ beforeAll(async () => {
   await page.goto(`http://localhost:${server.port}/`);
   await page.waitForFunction(() => ['pm-input', 'pm-button', 'pm-switch', 'pm-data-table'].every((t) => customElements.get(t)));
   await page.waitForTimeout(150);
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, { recursive: true, force: true }); });
 
 const prop = <T>(id: string, name: string) => page.evaluate(([i, n]) => (document.getElementById(i!) as unknown as Record<string, unknown>)[n!] as never, [id, name]) as Promise<T>;

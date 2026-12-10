@@ -3495,6 +3495,7 @@ exports[`public API contract package exports 1`] = `
       ".",
       "./all",
       "./brands",
+      "./lazy",
       "./meta",
     ],
   },

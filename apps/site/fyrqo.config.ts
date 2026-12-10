@@ -32,7 +32,10 @@ export default defineConfig({
   navigation: { mode: 'client', prefetch: 'hover' },
   // The site shows every Prismora component, each loaded only by the pages that use it: the total is the library's,
   // not one page's. Prismora's stylesheet is linked as it ships and is not counted here.
-  budgets: { clientJs: 640, css: 24 },
+  // clientJs counts every file the build emits. 2026-12-10: 640 → 920 for the icons on demand: 1,111 modules of a few
+  // hundred bytes each, compressed one by one, of which a page loads only the icons it shows (before, every page with a
+  // component loaded the whole set, ~240 KB). Per-page budgets in Fyrqo (RFC 0009) will measure what a page loads.
+  budgets: { clientJs: 920, css: 24 },
   app: {
     lang: 'en',
     head: [
