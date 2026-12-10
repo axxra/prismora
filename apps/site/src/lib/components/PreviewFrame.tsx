@@ -1,8 +1,9 @@
 import './PreviewFrame.css'
 import { computed } from 'fyrqo'
-import { bindable, state, watch } from '#lib/reactive.ts'
+import { bindable, state, watch, refTo } from '#lib/reactive.ts'
 import type { PreviewOptions, PropValues } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
+import { previewMessage, sendOptions, sendProps } from '#lib/preview-protocol.ts'
 
 export function PreviewFrame(props: {
     src: string; title: string; options: PreviewOptions; values?: PropValues;
@@ -40,14 +41,14 @@ export function PreviewFrame(props: {
       root.setAttribute('mobile', props.options.mobile === 'native' ? '' : 'false');
       for (const el of root.querySelectorAll('[mobile]')) el.setAttribute('mobile', props.options.mobile === 'native' ? '' : 'false');
       // The preview keeps the options too, and re-applies them when its own links swap the page.
-      frame.value?.contentWindow?.postMessage({ type: 'pm-preview-options', options: { ...shown.value } }, location.origin);
-      if (props.values) frame.value?.contentWindow?.postMessage({ type: 'pm-preview-props', props: { ...props.values } }, location.origin);
+      sendOptions(frame.value?.contentWindow, shown.value);
+      if (props.values) sendProps(frame.value?.contentWindow, props.values);
     }
     watch(() => { void [props.options.mode, props.options.theme, shown.value.surface, props.options.radius, props.options.density, props.options.mobile, props.options.state, JSON.stringify(props.values)]; apply(); });
     // The preview says when it has hydrated (after the iframe's load event): send the options again then.
     watch(() => {
       const onMessage = (e: MessageEvent) => {
-        if (e.source !== frame.value?.contentWindow || e.origin !== location.origin || e.data?.type !== 'pm-preview-ready') return;
+        if (previewMessage(e, frame.value?.contentWindow)?.type !== 'pm-preview-ready') return;
         apply();
         loaded.value = true;
       };
@@ -55,7 +56,7 @@ export function PreviewFrame(props: {
       return () => removeEventListener('message', onMessage);
     });
   return (
-    <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" aria-hidden="true"></div></>) : null}
-<iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={(node$: Element) => { frame.value = node$ as never }}></iframe></div></>
+    <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined} aria-busy={loaded.value ? undefined : 'true'}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" role="status" aria-label="Loading preview"></div></>) : null}
+<iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={refTo(frame)}></iframe></div></>
   )
 }

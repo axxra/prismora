@@ -6,7 +6,7 @@ import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/theme'
 import { inlineMd } from '#lib/md.ts'
 
-export default function SurfacesPage(props: Record<string, any>) {
+export default function SurfacesPage() {
   'use island';
   // The playground: one surface, and the controls it has. What is set goes on the box as custom properties.
     const surface = state('neumorphic');

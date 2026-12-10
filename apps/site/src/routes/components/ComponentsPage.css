@@ -1,6 +1,7 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-components-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-components-page)) {
-  :is(:scope, :scope *):is(.grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-6) var(--pm-space-5); padding: 0; margin: 0; list-style: none; }
+  /* Prismora's grid (class="pm-grid"), with wider rows than columns between the cards. */
+  :is(:scope, :scope *):is(.grid) { --pm-grid-min: 15rem; --pm-gap: var(--pm-space-6) var(--pm-space-5); }
   /* Prismora's interactive card: the live demo on top (its media), the name and the summary under it. */
   :is(:scope, :scope *):is(.card) { position: relative; display: grid; gap: var(--pm-space-1); align-content: start; }
   /* Full screen sits over the preview's corner, above the card's stretched link. */
@@ -9,9 +10,4 @@
   :is(:scope, :scope *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-2); }
   :is(:scope, :scope *):is(.card code) { justify-self: start; }
   :is(:scope, :scope *):is(.about) { --pm-lines: 3; }
-  /* The title's link covers the card, so the whole card opens the component. */
-  :is(:scope, :scope *):is(.name) { color: inherit; text-decoration: none; }
-  :is(:scope, :scope *):is(.name)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-  :is(:scope, :scope *):is(.name:focus-visible) { outline: none; }
-  :is(:scope, :scope *):is(.card:has(.name:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
 }

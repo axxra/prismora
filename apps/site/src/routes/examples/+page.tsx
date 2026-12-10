@@ -1,6 +1,6 @@
 import './ExamplesPage.css'
 import { computed } from 'fyrqo'
-import { lens, state, each } from '#lib/reactive.ts'
+import { state, each, bindTo } from '#lib/reactive.ts'
 import { PrismField } from '#lib/hero/PrismField.tsx'
 import { GalleryEmpty } from '#lib/components/GalleryEmpty.tsx'
 import { LiveTemplate } from '#lib/components/LiveTemplate.tsx'
@@ -44,12 +44,12 @@ export default function ExamplesPage(props: { data: PageData }) {
 <div class="pm-container pm-stack page s-examples-page" style="--pm-gap: var(--pm-space-8)"><header class="pm-stack" style="--pm-gap: var(--pm-space-3)"><span class="pm-eyebrow">Templates</span>
 <h1>Templates for real screens</h1>
 <p class="pm-lead">{props.data.patterns.length}{' '}complete pages, from dashboards and inboxes to sign-in, checkout and landing pages. Every control works: each template comes with typed sample data and one behaviour file that runs in React, Vue, Svelte, Solid, Angular and plain HTML. Preview it on desktop, tablet or phone, switch theme and surface, then copy it or add it with the CLI.</p></header>
-<GalleryFilter query={lens(() => query.value, (v) => (query.value = v as never))} category={lens(() => category.value, (v) => (category.value = v as never))} categories={props.data.categories} count={count} shown={shown.value.length} noun={['template', 'templates']} placeholder="Search: table, wizard, chat, pricing…" />
+<GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={shown.value.length} noun={['template', 'templates']} placeholder="Search: table, wizard, chat, pricing…" />
 {each(props.data.categories, (cat) => { const list = shown.value.filter((p) => p.category === cat); return (<>
 {(list.length) ? (<><section class="pm-stack" aria-labelledby={`cat-${cat}`} style="--pm-gap: var(--pm-space-4)"><h2 class="pm-text-lg" id={`cat-${cat}`}>{cat}{' '}<span class="pm-text-sm pm-muted">{list.length}</span></h2>
-<ul class="grid" role="list">{each(list, (p) => (<><li>{/* The template itself, drawn live when the card comes into view (LiveTemplate); the title's link covers the card. */}
+<ul class="pm-grid grid" role="list">{each(list, (p) => (<><li>{/* The template itself, drawn live when the card comes into view (LiveTemplate); the title's link covers the card. */}
 <article class="pm-card card" data-interactive><div class="pm-card-media"><LiveTemplate id={p.id} title={p.title} /><a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={`/examples/${p.id}/preview`} onClick={(e) => preview(e, `/examples/${p.id}/preview`, p.title)} aria-haspopup="dialog" aria-label={`Full screen preview of ${p.title}`} title="Full screen preview" innerHTML={icon(maximize2)} /></div>
-<span class="name"><a class="pm-card-title" href={`/examples/${p.id}`}>{p.title}</a>{(p.app) ? (<><span class="pm-badge" data-tone="accent" data-size="md">App + tab bar</span></>) : null}</span>{' '}
+<span class="name"><a class="pm-card-title pm-card-link" href={`/examples/${p.id}`}>{p.title}</a>{(p.app) ? (<><span class="pm-badge" data-tone="accent" data-size="md">App + tab bar</span></>) : null}</span>{' '}
 <span class="pm-text-sm pm-muted">{p.description}</span></article></li></>))}</ul></section></>) : null}</>) })}
 {(shown.value.length === 0) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['template', 'templates']} reset={reset}>Try one word, such as “table”, “form” or “chat”. Missing something?{' '}<a href="https://github.com/axxra/prismora/discussions/categories/ideas">Suggest a template</a>.</GalleryEmpty></>) : null}
 <section class="pm-stack help" aria-labelledby="use-title"><h2 id="use-title">Using a template</h2>

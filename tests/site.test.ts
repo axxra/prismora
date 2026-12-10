@@ -51,7 +51,7 @@ async function open(path: string, phone = false) {
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
   // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
-  const cutShort = /^(error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
+  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
@@ -697,7 +697,7 @@ describe('site', () => {
             shape: [...bar.children].map((c) => `${c.localName}.${c.className.replace(/ s-\S+| svelte-\S+/g, '')}`),
             field: getComputedStyle(bar.querySelector('input')!).height, chip: chips[0]!.className.replace(/ s-\S+| svelte-\S+/g, '') + '/' + chips[0]!.dataset.size,
             all: number(chips[0]!), parts: chips.slice(1).map(number).reduce((a, b) => a + b, 0),
-            pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild!.textContent!.trim()),
+            pressed: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => [...c.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!.textContent!.trim()),
             cards: cards.reduce((n, g) => n + g.children.length, 0),
             groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
             heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .pm-lead')!.textContent!.match(/\d+/)![0]),
@@ -718,7 +718,7 @@ describe('site', () => {
         expect([found.parts, found.cards]).toEqual([found.all, found.all]);
         // A category narrows it; one that has nothing for the search cannot be chosen.
         const chip = page.locator('search.gallery-filter .cats button:not([disabled])').nth(1);
-        const name = (await chip.evaluate((c) => c.firstChild!.textContent!)).trim();
+        const name = (await chip.evaluate((c) => [...c.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!.textContent!)).trim();
         await chip.click();
         const one = await state();
         expect(one.pressed).toEqual([name]);
@@ -1064,5 +1064,43 @@ describe('theme generator', () => {
       expect(await page.locator('.report .pm-badge').first().textContent()).toContain('pass');
       expect(errors).toEqual([]);
     } finally { await close(); }
+  });
+});
+
+describe('load', () => {
+  // The server cannot know the width or what the scripts will define, so the page it sends must already have the
+  // layout the started page will have: nothing may move when the scripts run (the "flicker" after load). Layout shift
+  // is measured by Chromium only; elsewhere this test has nothing to read and passes.
+  test('nothing moves when the scripts start: layout shift on load, wide and phone', async () => {
+    const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples'];
+    const shifts: string[] = [];
+    for (const phone of [false, true]) {
+      const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, serviceWorkers: 'block' });
+      await ctx.addInitScript(() => {
+        const w = window as unknown as { __cls: number; __moved: string[] };
+        w.__cls = 0; w.__moved = [];
+        if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
+        type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean; sources: { node: Node | null }[] };
+        new PerformanceObserver((list) => {
+          for (const s of list.getEntries() as Shift[]) {
+            if (s.hadRecentInput) continue;
+            w.__cls += s.value;
+            w.__moved.push(...s.sources.map((x) => (x.node as Element | null)?.className?.toString().split(' ')[0] || (x.node as Element | null)?.localName || '?'));
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      const page = await ctx.newPage();
+      for (const path of PAGES) {
+        await page.goto(base + path);
+        // A page with no islands (the template gallery) has nothing to start.
+        if (await page.locator('fyrqo-island').count()) await hydrated(page);
+        await page.waitForTimeout(500);
+        const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
+        // "Good" is under 0.1; a page here stays well under it (a component's live demo may settle inside its stage).
+        if (cls > 0.05) shifts.push(`${path} (${phone ? 'phone' : 'wide'}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
+      }
+      await ctx.close();
+    }
+    expect(shifts).toEqual([]);
   });
 });

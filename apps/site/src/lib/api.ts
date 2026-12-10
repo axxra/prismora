@@ -98,7 +98,7 @@ export function splitDoc(text = ''): { summary: string; details: string } {
 }
 
 /** The first complete element of `tag` in demo markup (its outer HTML), allowing nested elements of the same tag. */
-export function firstElement(html: string, tag: string): string | undefined {
+function firstElement(html: string, tag: string): string | undefined {
   const open = new RegExp(`<${tag}(?=[\\s>])`, 'g');
   const start = html.search(open);
   if (start < 0) return undefined;

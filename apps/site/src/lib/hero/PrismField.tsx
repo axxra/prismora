@@ -1,7 +1,6 @@
 import './PrismField.css'
-import { each, state } from '#lib/reactive.ts'
+import { each, state, onMount, refTo } from '#lib/reactive.ts'
 import { FIELD_KEY } from './field.ts'
-import { onMount } from '#lib/reactive.ts'
 
 export function PrismField(props: {
     /** Where the light comes from: the start corner (headers) or the middle (centred sections). */
@@ -72,7 +71,7 @@ export function PrismField(props: {
       try { if (still.value) localStorage.setItem(FIELD_KEY, 'still'); else localStorage.removeItem(FIELD_KEY); } catch { /* private mode */ }
     }
   return (
-    <><div class={`pf s-prism-field${off.value ? ' off' : ''}`.trim()} data-origin={(props.origin ?? 'start')} data-band={(props.band ?? false) || undefined} style={{ "--pf-k": (props.intensity ?? 1) }} ref={(node$: Element) => { el.value = node$ as never }}><div class="art" aria-hidden="true"><div class="pool a"></div>
+    <><div class={`pf s-prism-field${off.value ? ' off' : ''}`.trim()} data-origin={(props.origin ?? 'start')} data-band={(props.band ?? false) || undefined} style={{ "--pf-k": (props.intensity ?? 1) }} ref={refTo(el)}><div class="art" aria-hidden="true"><div class="pool a"></div>
 <div class="pool b"></div>
 <div class="spot"></div>
 {each(FAMILIES, (angle) => (<><div class="family" style={{ "rotate": `${angle}deg` }}><div class="lines"></div>

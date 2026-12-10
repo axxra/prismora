@@ -6,12 +6,21 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Fixes
+- Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
+  will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
+  `pm-segmented` lays out its segments as the defined control does (every size), `pm-code-block` leaves room for its
+  bar, and `pm-fab` stays hidden.
 - A skeleton's shimmer no longer moves the skeleton: the `pm-shimmer` effect utility and the skeleton both named
   their keyframes `pm-shimmer`, so on a page with both, whichever stylesheet loaded last won and the skeleton blocks
   slid sideways by their own width. They are now `pm-skeleton-sweep` and `pm-shimmer-sweep`, and the CSS build
   refuses two different `@keyframes` of one name.
 - A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
   (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
+
+### Cards
+- `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
+  the keyboard and screen readers get one named link; other controls in the card stay above it, and the focus ring
+  goes around the card.
 
 ### Surfaces
 - `--pm-sf-reach`: how far a container's shadow reaches towards the light (about 24px on neumorphic, `0px` on the

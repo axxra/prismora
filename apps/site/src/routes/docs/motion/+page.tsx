@@ -5,7 +5,7 @@ import { PRESETS, easings, durations } from '@prismora/motion'
 
 const SCRIPT_ONLY: readonly string[] = ['slide-start', 'slide-end'];
 
-export default function MotionPage(props: Record<string, any>) {
+export default function MotionPage() {
   'use island';
   const key = state(0);
     // Presets that only animate() plays: the stylesheet has no data-animate rule for them (packages/mcp/test/drift.test.ts checks this list against the CSS).

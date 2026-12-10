@@ -3,7 +3,7 @@ import { ROLES } from '@prismora/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
 import { SURFACES } from '@prismora/theme'
 
-export default function AiPage(props: Record<string, any>) {
+export default function AiPage() {
   return (
     <><h1>AI, MCP &amp; CLI</h1>
 <p class="pm-lead">Prismora is designed so coding agents can build correct UI on the first try: one predictable API, machine-readable manifests, and tools that validate their output.</p>

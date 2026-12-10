@@ -1,6 +1,6 @@
 import './IconsPage.css'
 import { computed, onMount } from 'fyrqo'
-import { each, state, watch } from '#lib/reactive.ts'
+import { each, state, watch, refTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { afterNavigate } from '#lib/app-state.ts'
 import { icon, check, listFilter, x } from '@prismora/icons'
@@ -182,12 +182,12 @@ registerIcons([github, stripe, visa]);
 <p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(brandsFailed.value) ? (<>The brand marks could not be loaded.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
 <div class="s-icons-page" style={`--pm-icon-stroke: ${stroke.value}`}>{each(sections.value, (sec) => (<><section class="group" aria-label={sec.label || 'Search results'}>{(sec.label && !group.value) ? (<><div class="pm-section-header group-head"><h3 class="pm-section-title">{sec.label}</h3>
 {(sec.total > sec.icons.length) ? (<><button class="pm-button" type="button" data-variant="ghost" data-size="sm" onClick={() => { group.value = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all{' '}{sec.total}</button></>) : null}</div></>) : null}
-<ul class="icons">{each(sec.icons, (x) => x).length ? each(sec.icons, (n) => (<><li><button class="pm-button ic" type="button" data-variant="outline" data-tone="neutral" onClick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE.value[n]}>{(isBrand(n)) ? (<><span class="brand" aria-hidden="true" style={`--src: url(${brandSrc(n)}); --size: ${size.value}px`}></span></>) : (<><Raw html={icon(ICONS[n]!, { size: size.value })} /></>)}
+<ul class="pm-grid icons" role="list">{each(sec.icons, (x) => x).length ? each(sec.icons, (n) => (<><li><button class="pm-button ic" type="button" data-variant="outline" data-tone="neutral" onClick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE.value[n]}>{(isBrand(n)) ? (<><span class="brand" aria-hidden="true" style={`--src: url(${brandSrc(n)}); --size: ${size.value}px`}></span></>) : (<><Raw html={icon(ICONS[n]!, { size: size.value })} /></>)}
 <code class="pm-text-xs">{n}</code></button></li></>)) : (<><li class="pm-muted none">No icons match “{query.value}”. Try another word, such as what the icon does (“delete”) or shows (“bin”).</li></>)}</ul>
 {((q.value || group.value) && sec.total > sec.icons.length) ? (<><div class="more"><span class="pm-text-sm pm-muted">Showing{' '}{sec.icons.length.toLocaleString('en')}{' '}of{' '}{sec.total.toLocaleString('en')}</span>{' '}
 <button class="pm-button" type="button" data-variant="outline" onClick={() => (limit.value += PAGE)}>Show{' '}{Math.min(PAGE, sec.total - sec.icons.length)}{' '}more</button></div></>) : null}</section></>))}</div>
 {/* Prismora's dialog: its title and close button in the header, Esc and a click outside dismiss it. */}
-<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={(node$: Element) => { panel.value = node$ as never }}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
+<pm-dialog class="detail s-icons-page" id="icon-detail" heading={current.value} style={`--pm-icon-stroke: ${stroke.value}`} ref={refTo(panel)}>{(current.value) ? (<>{(isBrand(current.value)) ? (<><p class="pm-text-sm pm-muted">{BRAND_TITLE.value[current.value]}</p></>) : null}
 <div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={icon(ICONS[current.value]!, { size: px })} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
 <div class="pm-list" data-divided role="list" aria-label="Code">{each(SNIPPETS, (sn) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current.value)}</code></span>{' '}
 <span class="pm-list-end"><pm-copy-button value={sn.text(current.value)} label={`Copy ${sn.label}`} variant="soft" size="sm" show-label></pm-copy-button></span></div></>))}</div>

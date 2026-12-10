@@ -1,9 +1,9 @@
 import './TagPage.css'
 import { computed } from 'fyrqo'
-import { attach, each, lens, state, watch } from '#lib/reactive.ts'
+import { attach, each, state, watch, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
-import { ApiTables } from '#lib/components/ApiTables.tsx'
+import { ApiTables, apiSections } from '#lib/components/ApiTables.tsx'
 import { applyAttrs, setAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog'
@@ -12,7 +12,7 @@ import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
 import { DeviceFrame } from '#lib/components/DeviceFrame.tsx'
 import { PanelSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { PageToc } from '#lib/components/PageToc.tsx'
-import { PropControls } from '#lib/components/PropControls.tsx'
+import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { sliders } from '#lib/site-icons.ts'
@@ -24,6 +24,7 @@ import { error, type RequestContext } from 'fyrqo/server'
 import { TOP_LEVEL, catalogEntry as catalogEntryOf, component as componentOf } from '#lib/api.ts'
 import { CATALOG } from '@prismora/elements/catalog'
 import { PATTERNS } from '@prismora/elements/patterns'
+import { setServerUrl } from '#lib/app-state.ts'
 
 export const entries = () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') }))
 
@@ -43,8 +44,10 @@ type PageData = ReturnType<typeof loader>
 const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '', radius: '', density: '', mobile: 'native' };
 const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
 
-export default function TagPage(props: { data: PageData }) {
+export default function TagPage(props: { data: PageData; url: URL }) {
   'use island';
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   // The preview has its own theme, independent of the site header controls; its surface and mode are the site's
     // until one is picked in the toolbar. On Desktop the demo is part of this page; the Tablet and Phone previews show
     // it in a frame of that size, where it behaves as on that device.
@@ -114,31 +117,38 @@ export default function TagPage(props: { data: PageData }) {
     const examples = computed(() => autoExamples(entry.value.demo, api.value));
     /** The templates that use the component (+page.server.ts: looking here meant loading every template). */
     const usedIn = computed(() => props.data.usedIn ?? []);
+    /** "On this page", from the same data as the headings: drawn by the server, so the column is there from the first paint. */
+    const toc = computed(() => [
+      ...examples.value.map((set) => ({ id: set.id, text: set.title })),
+      ...(doc.value.details ? [{ id: 'overview', text: 'Overview' }] : []),
+      ...apiSections(api.value),
+      ...(usedIn.value.length ? [{ id: 'used-in', text: 'Used in templates' }] : []),
+    ].map((h) => ({ ...h, level: 2 })));
     const changedCount = computed(() => Object.keys({ ...start.value, ...values.value }).filter((k) => values.value[k] !== start.value[k]).length);
     const changedProps = computed(() => Object.keys(values.value).some((k) => values.value[k] !== start.value[k]) || Object.keys(start.value).some((k) => !(k in values.value)));
-  const resetProps = () => (<><button class="pm-button" type="button" id="pg-reset" data-variant="ghost" data-size="sm" disabled={!changedProps.value} onClick={() => (values.value = initial())}>Reset</button></>)
+  const resetProps = () => (<><ResetProps id="pg-reset" changed={changedProps.value} onReset={() => (values.value = initial())} /></>)
   return (
     <><div class="pm-container site-doc-shell s-tag-page"><ComponentNav current={currentTag.value} />
 <article class="site-prose component-doc" data-wide><div class="pm-cluster"><span class="pm-eyebrow">{entry.value.category}</span>
 {(api.value.formAssociated) ? (<><span class="pm-badge" data-tone="info" data-size="md">Form-associated</span></>) : null}</div>
 <h1>{pascalName(api.value.tag)}{' '}<code class="pm-text-lg pm-muted">&lt;{api.value.tag}&gt;</code></h1>
 <p class="pm-lead" innerHTML={inlineMd(doc.value.summary)} />
-<PreviewToolbar device={lens(() => device.value, (v) => (device.value = v as never))} options={lens(() => options.value, (v) => (options.value = v as never))} picked={lens(() => modePicked.value, (v) => (modePicked.value = v as never))} defaults={DEFAULTS} fullScreen={fullScreen.value} title={pascalName(api.value.tag)} layoutOnNarrow={false} actions={() => (<>{(controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={chrome.sidebar ? 'pg-props' : undefined} onClick={chrome.sidebar ? undefined : () => openSheet('pg-props')} aria-haspopup={chrome.sidebar ? undefined : 'dialog'} id="pg-props-btn" aria-label={changedCount.value ? `Props, ${changedCount.value} changed` : 'Props'}><Raw html={icon(sliders)} /><span class="btn-label">Props</span>{(changedCount.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changedCount.value}</span></>) : null}</button></>) : null}</>)} />
+<PreviewToolbar device={bindTo(device)} options={bindTo(options)} picked={bindTo(modePicked)} defaults={DEFAULTS} fullScreen={fullScreen.value} title={pascalName(api.value.tag)} layoutOnNarrow={false} actions={() => (<>{(controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={chrome.sidebar ? 'pg-props' : undefined} onClick={chrome.sidebar ? undefined : () => openSheet('pg-props')} aria-haspopup={chrome.sidebar ? undefined : 'dialog'} id="pg-props-btn" aria-label={changedCount.value ? `Props, ${changedCount.value} changed` : 'Props'}><Raw html={icon(sliders)} /><span class="btn-label">Props</span>{(changedCount.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changedCount.value}</span></>) : null}</button></>) : null}</>)} />
 <section class="playground" aria-label="Live playground">{(device.value === 'desktop') ? (<><div class="site-demo-box stage" data-peek-target data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{/* Drawn once per component; a changed prop is set on the drawn elements (setAttrs), never a new demo. */}
 <div class="pm-cluster site-demo-content" ref={attach((el) => setAttrs(el, api.value.tag, changedValues.value))} innerHTML={entry.value.demo} /></div></>) : (<><div class="device-stage" data-peek-target><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/components/${slug.value}/preview`} title={`${pascalName(api.value.tag)} on a ${device.value}`} options={options.value} values={changedValues.value} /></DeviceFrame></div></>)}
 
 {/* The preview keeps the whole width (a data table, a scheduler need it). Props open from the toolbar: a
            dropdown under the button on a wide screen, a sheet that leaves the preview in sight on a phone. */}
 {(controls.value.length && chrome.sidebar) ? (<><pm-popover class="props-pop" id="pg-props" aria-label="Props"><header><div class="pm-cluster"><strong>Props</strong><span class="pm-spacer"></span>{resetProps()}</div></header>
-<form class="controls pm-popover-body" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={lens(() => values.value, (v) => (values.value = v as never))} /></form></pm-popover></>) : (controls.value.length) ? (<><PanelSheet id="pg-props" title="Props" sheet peek actions={resetProps}><form class="controls" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={lens(() => values.value, (v) => (values.value = v as never))} /></form></PanelSheet></>) : null}</section>
+<form class="controls pm-popover-body" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={bindTo(values)} /></form></pm-popover></>) : (controls.value.length) ? (<><PanelSheet id="pg-props" title="Props" sheet peek actions={resetProps}><form class="controls" onSubmit={(e) => e.preventDefault()}><PropControls controls={controls.value} entry={entry.value} values={bindTo(values)} /></form></PanelSheet></>) : null}</section>
 {(device.value !== 'desktop') ? (<><p class="pm-text-xs pm-muted device-hint">
 The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it does there. Native app: bottom sheets, larger touch targets and swipe to close. Responsive web: the desktop patterns at that width.
 </p></>) : null}
-<Segmented value={lens(() => fw.value, (v) => (fw.value = v as never))} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
+<Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
 <Code code={code.value} label={`${FW_LABEL[fw.value]} code`} />
 {each(examples.value, (set) => (<><h2 id={set.id}>{set.title}</h2>
 <p class="pm-muted" innerHTML={inlineMd(set.note)} />
-<div class="site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
+<div class="pm-grid site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
 {(doc.value.details) ? (<><h2 id="overview">Overview</h2>
 <div class="desc" innerHTML={blockMd(doc.value.details)} /></>) : null}
 <ApiTables api={api.value} />
@@ -147,6 +157,6 @@ The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it doe
 <ApiTables api={child} level={3} /></>))}
 {(usedIn.value.length) ? (<><h2 id="used-in">Used in templates</h2>
 <p class="pm-cluster used-in">{each(usedIn.value, (p) => (<><a class="pm-badge" data-variant="outline" data-size="md" href={`/examples/${p.id}`}>{p.title}</a></>))}</p></>) : null}</article>
-<PageToc scan=".component-doc" key={api.value.tag} /></div></>
+<PageToc headings={toc.value} /></div></>
   )
 }

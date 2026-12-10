@@ -5,7 +5,7 @@
   :is(:scope, :scope *):is(.u-classes code) { font-size: var(--pm-font-size-xs); }
   :is(:scope, :scope *):is(.group) { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
   :is(:scope, :scope *):is(.u-demo) { display: block; }
-  :is(:scope, :scope *):is(.u-demo) .u-box { padding: var(--pm-space-2) var(--pm-space-4); border: 1px solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: 600; white-space: nowrap; }
+  :is(:scope, :scope *):is(.u-demo) .u-box { padding: var(--pm-space-2) var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); white-space: nowrap; }
   :is(:scope, :scope *):is(.u-demo) .u-fill { border-radius: var(--pm-radius-md); background: linear-gradient(135deg, var(--pm-color-accent-solid), var(--pm-color-secondary-solid, var(--pm-color-accent-solid-hover))); }
   :is(:scope, :scope *):is(.u-demo) .u-static { position: static; }
   :is(:scope, :scope *):is(.u-demo) p { margin: 0; }

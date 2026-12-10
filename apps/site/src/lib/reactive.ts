@@ -58,7 +58,7 @@ export function deep<T>(value: T): T {
 }
 
 /** The object behind a `deep` proxy. */
-export function unwrap<T>(value: T): T {
+function unwrap<T>(value: T): T {
   return value !== null && typeof value === 'object' ? ((value as { [RAW]?: T })[RAW] ?? value) : value
 }
 
@@ -101,7 +101,8 @@ type Lens<T> = Value<T> & { [LENS]: true }
  * A two-way binding handed to a child component: the child reads and writes the parent's value through it. Typed
  * as the value, as the child's prop is; the child's `bindable` tells the two apart.
  */
-export function lens<T>(get: () => T, set: (value: T) => void): T {
+export function lens<T>(get: () => T, set: (value: T) => void): T
+export function lens<T>(get: () => T, set: (value: T) => void): unknown {
   const l: Lens<T> = {
     [LENS]: true,
     get value() {
@@ -112,7 +113,21 @@ export function lens<T>(get: () => T, set: (value: T) => void): T {
     },
     peek: get,
   }
-  return l as unknown as T
+  return l
+}
+
+/** A two-way binding of a whole state value, for a child's bindable prop: `value={bindTo(fw)}`. */
+export function bindTo<T>(source: Value<T>): T {
+  return lens(() => source.value, (value: T) => {
+    source.value = value
+  })
+}
+
+/** A `ref` that keeps the element in a state value: `ref={refTo(frame)}` for `const frame = state<HTMLIFrameElement>()`. */
+export function refTo<E extends Element>(target: { value: E | undefined }): (el: Element) => void {
+  return (el) => {
+    target.value = el as E
+  }
 }
 
 const isLens = (v: unknown): v is Lens<unknown> => typeof v === 'object' && v !== null && LENS in v

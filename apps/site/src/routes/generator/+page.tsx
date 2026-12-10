@@ -1,6 +1,6 @@
 import './GeneratorPage.css'
 import { computed, onCleanup as onDestroy } from 'fyrqo'
-import { attach, each, lens, snapshot, state, watch } from '#lib/reactive.ts'
+import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/color'
 import { decodeTheme, encodeTheme, type ThemeConfig } from '@prismora/theme'
@@ -17,17 +17,16 @@ import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
 import { press } from '#lib/elements.ts'
 import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts'
-import type { StyleColor, StyleControl } from '@prismora/theme'
+import type { StyleColor, StyleControl, StyleGroup } from '@prismora/theme'
 import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
+    type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
   } from '#lib/generator/model.ts'
-import { onMount } from '#lib/reactive.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
-type Bag = Record<string, Record<string, unknown> | undefined>;
 
-export default function GeneratorPage(props: Record<string, any>) {
+export default function GeneratorPage() {
   'use island';
   const STORE_KEY = 'pm-gen-config';
     const SAVED_KEY = 'pm-gen-saved';
@@ -38,12 +37,14 @@ export default function GeneratorPage(props: Record<string, any>) {
     const config = state<ThemeConfig>(structuredClone(DEFAULT_CONFIG));
     // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
     
-    const styleGet = (c: StyleControl) => (config.value as unknown as Bag)[c.group]?.[c.key] as number | undefined;
-    const styleColor = (c: StyleColor) => { const v = (config.value as unknown as Bag)[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
+    /** The config's style groups (`shadow`, `border`…) by name, each a record of its controls' values. */
+    const styles = (): Partial<Record<StyleGroup, Record<string, unknown>>> => config.value;
+    const styleGet = (c: StyleControl) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'number' ? v : undefined; };
+    const styleColor = (c: StyleColor) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
     const styleSet = (c: StyleControl | StyleColor, value: number | string | null) => {
-      const group = { ...(config.value as unknown as Bag)[c.group] };
+      const group = { ...styles()[c.group] };
       if (value === null) delete group[c.key]; else group[c.key] = value;
-      (config.value as unknown as Bag)[c.group] = Object.keys(group).length ? group : undefined;
+      styles()[c.group] = Object.keys(group).length ? group : undefined;
     };
     const snap = computed(() => clean(snapshot(config.value) as ThemeConfig));
     const css = computed(() => previewCss(snap.value));
@@ -80,7 +81,7 @@ export default function GeneratorPage(props: Record<string, any>) {
     const current = computed(() => EXAMPLES.find((e) => e.id === example.value)!);
     const previewKey = computed(() => `${example.value}|${previewTheme.value}|${JSON.stringify(snap.value.components ?? {})}`);
 
-    const past = state<{ at: number; config: ThemeConfig }[]>([]);
+    const past = state<PastTheme[]>([]);
     /** What Randomize changes: everything, or one part, the rest kept. */
     const RANDOM = {
       all: { label: 'Everything', keep: { seed: false, secondary: false, style: false, type: false } },
@@ -88,7 +89,7 @@ export default function GeneratorPage(props: Record<string, any>) {
       style: { label: 'Only surface & corners', keep: { seed: true, secondary: true, style: false, type: true } },
       type: { label: 'Only typography', keep: { seed: true, secondary: true, style: true, type: false } },
     } satisfies Record<string, { label: string; keep: Locks }>;
-    const saved = state<{ name: string; config: ThemeConfig }[]>([]);
+    const saved = state<SavedTheme[]>([]);
     const status = state('');
     const exportOpen = state(false);
     const ready = state(false);
@@ -102,14 +103,16 @@ export default function GeneratorPage(props: Record<string, any>) {
       try {
         if (t) config.value = { ...structuredClone(DEFAULT_CONFIG), ...(await decodeTheme(t)) };
         else {
-          const s = localStorage.getItem(STORE_KEY);
-          if (s) config.value = JSON.parse(s);
+          const stored = storedJson(STORE_KEY);
+          if (isThemeConfig(stored)) config.value = stored;
         }
       } catch {
         announce('Could not read that theme link — loaded the default theme.');
       }
-      saved.value = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]');
-      try { past.value = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]').slice(0, HISTORY_MAX); } catch { /* unreadable: start afresh */ }
+      // Unreadable or of another shape: start afresh.
+      const list = (key: string) => { const v = storedJson(key); return Array.isArray(v) ? v : []; };
+      saved.value = list(SAVED_KEY).filter(isSavedTheme);
+      past.value = list(HISTORY_KEY).filter(isPastTheme).slice(0, HISTORY_MAX);
       ready.value = true;
     });
     onDestroy(() => {
@@ -320,7 +323,7 @@ export default function GeneratorPage(props: Record<string, any>) {
 <OklchSliders value={toHexSafe(config.value.seed)} onchange={(v) => (config.value.seed = v)} />
 <div class="pm-field"><label for="g-harmony">Harmony (secondary hue)</label>
 <select class="pm-select" id="g-harmony" data-size="sm" value={config.value.harmony ?? 'analogous'} onChange={(e) => (config.value.harmony = (e.currentTarget as HTMLInputElement).value as Harmony)}>{each(HARMONIES, (h) => (<><option value={h}>{h}</option></>))}</select></div>
-<ColorField label="Secondary override" value={config.value.secondary as string | undefined} clearable placeholder="from harmony" onchange={(v) => setPath(config.value as unknown as Record<string, unknown>, 'secondary', v)} />
+<ColorField label="Secondary override" value={config.value.secondary as string | undefined} clearable placeholder="from harmony" onchange={(v) => { if (v) config.value.secondary = v; else delete config.value.secondary; }} />
 <div class="pm-field"><label for="g-nc">Neutral tint{' '}<output class="pm-muted">{(config.value.neutralChroma ?? 0.012).toFixed(3)}</output></label>{' '}
 <input class="pm-slider" id="g-nc" type="range" min="0" max="0.04" step="0.001" value={config.value.neutralChroma ?? 0.012} onInput={(e) => (config.value.neutralChroma = +(e.currentTarget as HTMLInputElement).value)} style={`--pm-value: ${((config.value.neutralChroma ?? 0.012) / 0.04) * 100}%`} /></div>
 <label class="pm-check-label pm-text-sm"><input class="pm-switch" type="checkbox" switch role="switch" checked={config.value.contrast === 'more'} onChange={(e) => (config.value.contrast = (e.currentTarget as HTMLInputElement).checked ? 'more' : 'normal')} />{' '}High contrast (AAA targets)</label></div></details>
@@ -396,7 +399,7 @@ Apply to{' '}
 <button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(DEFAULT_CONFIG)}>Reset to default</button></div></details></aside>
 </PanelSheet>
 {/* ======================= PREVIEW ======================= */}
-<section class="main" aria-label="Preview"><div class="pm-toolbar gen-toolbar" role="toolbar" aria-label="Preview"><div class="wide-only"><Segmented value={lens(() => view.value, (v) => (view.value = v as never))} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" /></div>
+<section class="main" aria-label="Preview"><div class="pm-toolbar gen-toolbar" role="toolbar" aria-label="Preview"><div class="wide-only"><Segmented value={bindTo(view)} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" /></div>
 <pm-select class="pick" label="Preview screen" hide-label size="sm" value={example.value} onPm-change={(e: CustomEvent<{ value: string }>) => (example.value = e.detail.value as typeof example.value)}>{each(EXAMPLES, (e) => (<><option value={e.id}>{e.label}</option></>))}</pm-select>
 {(themeNames.value.length > 1) ? (<><pm-select class="pick" label="Preview theme" hide-label size="sm" value={previewTheme.value} onPm-change={(e: CustomEvent<{ value: string }>) => (previewTheme.value = e.detail.value)}>{each(themeNames.value, (t) => (<><option value={t}>{t}</option></>))}</pm-select></>) : null}
 <span class="pm-spacer"></span>{' '}

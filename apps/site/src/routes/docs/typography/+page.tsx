@@ -3,7 +3,7 @@ import { each, state } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { FONT_PAIRINGS, typeScale } from '@prismora/tokens'
 
-export default function TypographyPage(props: Record<string, any>) {
+export default function TypographyPage() {
   'use island';
   const pairings = Object.entries(FONT_PAIRINGS);
     const SIZES = Object.keys(typeScale());

@@ -6,7 +6,7 @@ import { COLORS, EDGES, FACETS, OUTLINE, SPARK } from '@prismora/brand'
 
 type Stage = 'idle' | 'bar' | 'veil';
 
-export function NavLoading(props: Record<string, any>) {
+export function NavLoading() {
   'use island';
   /**
      * What the site shows while the next page loads. A quick page shows nothing. Past 120 ms Prismora's indeterminate

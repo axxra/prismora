@@ -47,14 +47,16 @@
 
   @media (prefers-reduced-motion: no-preference) {
     :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) [data-stage='veil']) {
+      /* One turn of the light (1.5s at the normal motion scale): every loop below is a share or a multiple of it. */
+      --_turn: calc(var(--pm-duration-slower) * 2.5);
       /* Light passes through the faces in turn: left, right, base. */
-      & .face { animation: s-nav-loading-nl-face 1.5s var(--pm-ease-standard) infinite; }
-      & .f2 { animation-delay: 0.25s; }
-      & .f3 { animation-delay: 0.5s; }
-      & .sheen { animation: s-nav-loading-nl-sheen 1.5s var(--pm-ease-standard) infinite; }
-      & .spark { transform-box: fill-box; transform-origin: center; animation: s-nav-loading-nl-spark 1.5s ease-in-out infinite; }
-      & .nav-loading-mark { animation: s-nav-loading-nl-float 3s ease-in-out infinite; }
-      & .nav-loading-beam { animation: s-nav-loading-nl-beam 1.5s linear infinite; }
+      & .face { animation: s-nav-loading-nl-face var(--_turn) var(--pm-ease-standard) infinite; }
+      & .f2 { animation-delay: calc(var(--_turn) / 6); }
+      & .f3 { animation-delay: calc(var(--_turn) / 3); }
+      & .sheen { animation: s-nav-loading-nl-sheen var(--_turn) var(--pm-ease-standard) infinite; }
+      & .spark { transform-box: fill-box; transform-origin: center; animation: s-nav-loading-nl-spark var(--_turn) ease-in-out infinite; }
+      & .nav-loading-mark { animation: s-nav-loading-nl-float calc(var(--_turn) * 2) ease-in-out infinite; }
+      & .nav-loading-beam { animation: s-nav-loading-nl-beam var(--_turn) linear infinite; }
     }
   }
 }

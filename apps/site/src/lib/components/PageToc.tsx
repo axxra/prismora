@@ -1,12 +1,10 @@
 import { computed } from 'fyrqo'
-import { attach, bindable, each, state, watch } from '#lib/reactive.ts'
-import { on } from '#lib/reactive.ts'
+import { attach, bindable, each, state, watch, on, tick } from '#lib/reactive.ts'
 import { press } from '#lib/elements.ts'
 import { PanelSheet, openSheet, closeSheet } from './PanelSheet.tsx'
 import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { tableOfContents } from '#lib/site-icons.ts'
-import { tick } from '#lib/reactive.ts'
 
 type Heading = { level: number; id: string; text: string };
 

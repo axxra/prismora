@@ -1,4 +1,4 @@
-import { state, watch } from '#lib/reactive.ts';
+import { useSiteLook } from './site-mode.ts';
 import { SITE_SURFACE } from './themes.ts';
 
 /**
@@ -7,14 +7,6 @@ import { SITE_SURFACE } from './themes.ts';
  * Call it while a component is set up; `current` follows the choice.
  */
 export function useSiteSurface(): { readonly current: string } {
-  const chosen = state<string | undefined>();
-  watch(() => {
-    const root = document.documentElement;
-    const read = () => { chosen.value = root.dataset.surface; };
-    read();
-    const seen = new MutationObserver(read);
-    seen.observe(root, { attributes: true, attributeFilter: ['data-surface'] });
-    return () => seen.disconnect();
-  });
-  return { get current() { return chosen.value ?? SITE_SURFACE; } };
+  const look = useSiteLook();
+  return { get current() { return look.current.surface || SITE_SURFACE; } };
 }

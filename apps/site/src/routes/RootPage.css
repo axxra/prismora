@@ -7,12 +7,12 @@
   :is(:scope, :scope *):is(.section-head) { --pm-gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.fw-copy) { --pm-gap: var(--pm-space-3); min-inline-size: 0; }
   :is(:scope, :scope *):is(.cats) { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--pm-space-4); }
-  :is(:scope, :scope *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); margin: var(--pm-space-2) 0 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.chips) { --pm-gap: var(--pm-space-1-5); margin-block-start: var(--pm-space-2); }
   /* Prismora's tags as links: the component's name, opening its page. */
   :is(:scope, :scope *):is(.chip) { text-decoration: none; text-transform: capitalize; }
   @media (hover: hover) { :is(:scope, :scope *):is(.chip:hover) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); } }
   :is(:scope, :scope *):is(.sizes td:last-child) { text-align: end; font-variant-numeric: tabular-nums; }
-  :is(:scope, :scope *):is(.icon-wall) { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--pm-space-2); margin: 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.icon-wall) { --pm-grid-min: 3.25rem; --pm-gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.icon-wall li) { display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
   :is(:scope, :scope *):is(.icon-wall li:hover) { color: var(--pm-color-accent-text); border-color: var(--pm-color-accent-border); }
   :is(:scope, :scope *):is(.hero) { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
@@ -32,12 +32,9 @@
     scrollbar-width: thin; pointer-events: none;
     & > li { pointer-events: auto; }
   }
-  :is(:scope, :scope *):is(.tpl-strip li) { position: relative; display: grid; gap: var(--pm-space-2); scroll-snap-align: start; }
-  :is(:scope, :scope *):is(.tpl-strip a) { color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
-  :is(:scope, :scope *):is(.tpl-strip a)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-  :is(:scope, :scope *):is(.tpl-strip a:focus-visible) { outline: none; }
-  :is(:scope, :scope *):is(.tpl-strip li:has(a:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  :is(:scope, :scope *):is(.faq) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--pm-space-3); align-items: start; }
+  :is(:scope, :scope *):is(.tpl-strip li) { display: grid; gap: var(--pm-space-2); scroll-snap-align: start; }
+  :is(:scope, :scope *):is(.strip-title) { font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-sm); }
+  :is(:scope, :scope *):is(.faq) { --pm-grid-min: 24rem; --pm-gap: var(--pm-space-3); align-items: start; }
   /* Each answer is Prismora's disclosure (class="pm-details"). */
   :is(:scope, :scope *):is(.faq p) { margin: 0; }
   :is(:scope, :scope *):is(.cta) { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
@@ -48,6 +45,6 @@
   /* Feature cards and the bundle-size cards: three and two to a row on a wide screen. */
   :is(:scope, :scope *):is(.features) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
   :is(:scope, :scope *):is(.size-cards) { --pm-grid-min: calc(var(--pm-space-20) * 4); }
-  :is(:scope, :scope *):is(.tpl-facts) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--pm-space-3) var(--pm-space-6); padding: 0; margin: 0; list-style: none; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.tpl-facts) { --pm-grid-min: 15rem; --pm-gap: var(--pm-space-3) var(--pm-space-6); color: var(--pm-color-fg-muted); }
   :is(:scope, :scope *):is(.tpl-facts strong) { display: block; color: var(--pm-color-fg); }
 }

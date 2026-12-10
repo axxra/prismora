@@ -17,7 +17,7 @@
   :is(:scope, :scope *):is(.appearance) { inline-size: min(100vw - 2 * var(--pm-space-4), 17rem); }
   /* In the sheet: each choice on its own line, as wide as the sheet. */
   :is(:scope, :scope *):is(.sheet-group) { display: grid; gap: var(--pm-space-3); padding-block-end: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
-  :is(:scope, :scope *):is(.choice) { display: grid; gap: var(--pm-space-1-5, .375rem); }
+  :is(:scope, :scope *):is(.choice) { display: grid; gap: var(--pm-space-1-5); }
   :is(:scope, :scope *):is(.choice:empty) { display: none; }
   :is(:scope, :scope *):is(.layout-mode[data-device='desktop']) { display: none; }
   /* Narrow screens are already a phone or tablet: no device switch, the preview uses the real width. */

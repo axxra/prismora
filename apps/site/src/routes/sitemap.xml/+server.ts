@@ -1,7 +1,5 @@
+import { escapeHtml as esc } from '#lib/md.ts';
 import { absolute, indexablePages, ogImage } from '#lib/seo.ts';
-
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Every indexable page with its preview image (image sitemap extension). */
 export const GET = () => {

@@ -14,10 +14,57 @@
   /* A code block holds its code as text: until the element is defined it keeps the lines, in the well it will be
      drawn in, instead of running them together. */
   :where(pm-code-block):not(:defined) {
-    display: block; overflow: auto; padding: var(--pm-space-4); border-radius: var(--pm-radius-lg);
+    /* Room above the lines for the bar the defined block draws (label, Wrap, Copy: 2.25rem), and the same line height. */
+    display: block; overflow: auto; padding: calc(2.25rem + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
+    line-height: 1.6; border-radius: var(--pm-radius-lg);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
   }
+  /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
+     moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
+     space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button). Other variants (labels, sizes,
+     fewer modes) differ, and keep the plain behaviour. */
+  :where(pm-theme-switch:not([variant], [size], [modes], [show-labels])):not(:defined) {
+    display: inline-block; vertical-align: middle;
+    inline-size: calc(3 * (2 * var(--pm-space-3) + 1.1em) + 2 * 2px + 2 * 3px); block-size: var(--pm-control-height-md);
+  }
+  :where(pm-theme-switch[variant="toggle"]:not([size], [show-labels])):not(:defined) {
+    display: inline-block; vertical-align: middle;
+    inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md);
+  }
+  /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
+     well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
+  :where(pm-segmented:not([full])):not(:defined) {
+    --_h: var(--pm-control-height-md); display: inline-flex; gap: 2px; padding: 3px; vertical-align: middle;
+  }
+  :where(pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
+  :where(pm-segmented:not([full])):not(:defined) > :where(pm-segment) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
+    min-block-size: calc(var(--_h) - 6px); padding-inline: var(--pm-space-3);
+    font-weight: var(--pm-font-weight-medium); white-space: nowrap;
+  }
+  /* A button's text is its own content: until it is defined it takes the box the defined button draws around it (its
+     height and padding, type size and weight, room for its icons), so it does not grow when it starts. */
+  :where(pm-button):not(:defined) {
+    --_h: var(--pm-control-height-md); --_px: calc(var(--pm-space-4) * var(--pm-density, 1)); --_fs: var(--pm-font-size-sm);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; vertical-align: middle;
+    box-sizing: border-box; min-block-size: var(--_h); min-inline-size: var(--_h); padding-inline: var(--_px);
+    border: var(--pm-border-width, 1px) solid transparent;
+    font-size: var(--_fs); font-weight: var(--pm-font-weight-semibold); line-height: 1; white-space: nowrap;
+  }
+  :where(pm-button[size="xs"]):not(:defined) { --_h: var(--pm-control-height-xs); --_px: calc(var(--pm-space-2) * var(--pm-density, 1)); --_fs: var(--pm-font-size-xs); }
+  :where(pm-button[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); --_px: calc(var(--pm-space-3) * var(--pm-density, 1)); }
+  :where(pm-button[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
+  :where(pm-button[size="xl"]):not(:defined) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
+  :where(pm-button[full]):not(:defined) { display: flex; inline-size: 100%; }
+  :where(pm-button[icon]):not(:defined) { padding-inline: 0; }
+  :where(pm-button[icon-start]):not(:defined)::before, :where(pm-button[icon-end]):not(:defined)::after {
+    content: ''; inline-size: 1.15em; block-size: 1.15em; flex: none;
+  }
+  :where(pm-button[icon][icon-start]):not(:defined)::before { inline-size: 1.3em; block-size: 1.3em; }
+  /* A floating action button floats once defined; until then it would stand in the page and push it down. */
+  :where(pm-fab):not(:defined) { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }
   :where(ul[role="list"], ol[role="list"]) { list-style: none; margin: 0; padding: 0; }
   :where(img, picture, video, canvas, svg) { display: block; max-inline-size: 100%; block-size: auto; }

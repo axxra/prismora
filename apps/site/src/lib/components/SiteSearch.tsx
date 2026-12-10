@@ -1,15 +1,14 @@
 import './SiteSearch.css'
 import { computed } from 'fyrqo'
-import { state, watch } from '#lib/reactive.ts'
-import { goto } from '#lib/app-state.ts'
-import { page } from '#lib/app-state.ts'
+import { state, watch, refTo } from '#lib/reactive.ts'
+import { goto, page } from '#lib/app-state.ts'
 import { icon } from '@prismora/icons'
 import { search } from '#lib/site-icons.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 type Palette = HTMLElement & { items?: unknown[]; show(): void; hide(): void };
 
-export function SiteSearch(props: Record<string, any>) {
+export function SiteSearch() {
   'use island';
   /**
      * Site search: the header button and ⌘K / Ctrl+K open Prismora's own command palette over a prerendered index
@@ -44,6 +43,6 @@ export function SiteSearch(props: Record<string, any>) {
     }
   return (
     <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} onPointerEnter={load} onFocus={load} aria-keyshortcuts={mac.value ? 'Meta+K' : 'Control+K'}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span><kbd class="pm-kbd" data-size="sm" aria-hidden="true">{mac.value ? '⌘' : 'Ctrl'}{' '}K</kbd></button>{' '}
-<pm-command class="s-site-search" id="site-search" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text="Nothing found. Try a component or topic name." shortcut={shortcut.value} onPm-open={load} onPm-select={onSelect} ref={(node$: Element) => { palette.value = node$ as never }}></pm-command></>
+<pm-command class="s-site-search" id="site-search" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text="Nothing found. Try a component or topic name." shortcut={shortcut.value} onPm-open={load} onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
   )
 }

@@ -1,6 +1,6 @@
 import { Code } from '#lib/components/Code.tsx'
 
-export default function ThemingPage(props: Record<string, any>) {
+export default function ThemingPage() {
   return (
     <><h1>Theming &amp; modes</h1>
 <p class="pm-lead">A theme is a config object. Prismora compiles it to CSS custom properties that use{' '}<code>light-dark()</code>, so system light/dark works with zero JavaScript.</p>

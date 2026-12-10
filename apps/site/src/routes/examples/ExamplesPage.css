@@ -1,18 +1,14 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-examples-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-examples-page)) {
   :is(:scope, :scope *):is(.page) { padding-block: var(--pm-space-10) var(--pm-space-12); }
-  :is(:scope, :scope *):is(.grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--pm-space-6); padding: 0; margin: 0; list-style: none; }
+  /* Prismora's grid (class="pm-grid"): a template needs a wider column than a component. */
+  :is(:scope, :scope *):is(.grid) { --pm-grid-min: 19rem; --pm-gap: var(--pm-space-6); }
   /* Prismora's interactive card: the screenshot on top (its media), the name and the summary under it. */
   :is(:scope, :scope *):is(.card) { position: relative; display: grid; gap: var(--pm-space-2); align-content: start; }
   /* Full screen sits over the preview's corner, above the card's stretched link. */
   :is(:scope, :scope *):is(.card .pm-card-media) { position: relative; }
   :is(:scope, :scope *):is(.full) { position: absolute; inset-block-start: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1; }
   :is(:scope, :scope *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-1); }
-  /* The title's link covers the card, so the whole card opens the template. */
-  :is(:scope, :scope *):is(.pm-card-title) { color: inherit; text-decoration: none; }
-  :is(:scope, :scope *):is(.pm-card-title)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-  :is(:scope, :scope *):is(.pm-card-title:focus-visible) { outline: none; }
-  :is(:scope, :scope *):is(.card:has(.pm-card-title:focus-visible)) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   :is(:scope, :scope *):is(.name) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
-  :is(:scope, :scope *):is(.help ol) { padding-inline-start: 1.25rem; }
+  :is(:scope, :scope *):is(.help ol) { padding-inline-start: var(--pm-space-5); }
 }

@@ -4,7 +4,7 @@
  * the app shell) get a wider stage. The card scales the stage down to its own width.
  */
 export const COLUMN_VIEW = { width: 800, height: 500 };
-export const WIDE_VIEW = { width: 1024, height: 640 };
+const WIDE_VIEW = { width: 1024, height: 640 };
 /** The column a demo sits in on the default stage. */
 export const COLUMN = '34rem';
 export const WIDE = new Set(['pm-app', 'pm-data-table', 'pm-table', 'pm-scheduler', 'pm-kanban', 'pm-chart', 'pm-carousel', 'pm-transfer']);

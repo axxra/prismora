@@ -1,7 +1,6 @@
 import { computed, onMount, signal } from 'fyrqo'
-import { attach, each, state, watch } from '#lib/reactive.ts'
-import { page } from '#lib/app-state.ts'
-import { afterNavigate, beforeNavigate } from '#lib/app-state.ts'
+import { attach, each, state, watch, refTo } from '#lib/reactive.ts'
+import { page, afterNavigate, beforeNavigate } from '#lib/app-state.ts'
 import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
@@ -236,7 +235,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav()}{' '}
 <a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer></>) : null}
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
-<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={(node$: Element) => { settingsPanel.value = node$ as never }}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
+<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
            driving the site's ThemeController; the site's own choices follow. Its Reset is the drawer's, below. */}
 <pm-theme-settings themes={THEME_NAMES.filter((t) => t !== 'default').join(',')} controller={controller.value} defaultLabels={DEFAULT_LABEL}></pm-theme-settings>
 {each(OPTIONS.filter((o) => SITE_ONLY.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={`set-${o.key}`}>{o.label}</label>

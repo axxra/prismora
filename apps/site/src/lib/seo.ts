@@ -7,6 +7,7 @@ import { PATTERNS, patternById } from '@prismora/elements/patterns';
 import { FRAMEWORK_NAMES, TOP_LEVEL, WRAPPER_NAMES, component, listOf, pascalName, splitDoc } from './api';
 import { DOC_NAV } from './docs';
 import { SITE, type PageMeta } from './seo-page';
+import { clip } from './md';
 
 export * from './seo-page';
 
@@ -37,11 +38,10 @@ export const DOCS: Record<string, { title: string; description: string; code?: s
 
 const DOC_GROUP = new Map(DOC_NAV.flatMap((g) => g.items.map((i) => [i.href, g.group] as const)));
 
-const clip = (text: string, max = 160) => {
+/** A search result's description: plain text on one line, at most 160 characters (159 once it has to be cut). */
+const describe = (text: string) => {
   const t = text.replace(/\s+/g, ' ').replace(/`/g, '').trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
-  return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+  return t.length <= 160 ? t : clip(t, 159);
 };
 
 function componentMeta(slug: string): PageMeta | undefined {
@@ -56,7 +56,7 @@ function componentMeta(slug: string): PageMeta | undefined {
     title: `${name} component`,
     heading: name,
     code: `<${tag}>`,
-    description: clip(`${summary} Accessible, themeable, for ${listOf([...WRAPPER_NAMES, 'HTML'])}.`),
+    description: describe(`${summary} Accessible, themeable, for ${listOf([...WRAPPER_NAMES, 'HTML'])}.`),
     kind: 'component',
     section: `Component · ${entry.category}`,
     crumbs: [{ name: 'Components', path: '/components' }],
@@ -71,7 +71,7 @@ function exampleMeta(id: string, preview = false): PageMeta | undefined {
     title: `${p.title} template`,
     heading: p.title,
     code: FRAMEWORK_NAMES.join(' · '),
-    description: clip(p.description),
+    description: describe(p.description),
     kind: 'example',
     section: `Template · ${p.category}`,
     crumbs: [{ name: 'Templates', path: '/examples' }],

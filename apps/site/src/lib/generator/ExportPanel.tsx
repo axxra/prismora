@@ -1,6 +1,6 @@
 import './ExportPanel.css'
 import { computed } from 'fyrqo'
-import { lens, state } from '#lib/reactive.ts'
+import { state, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
 import { EXPORT_FORMATS, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme'
@@ -16,7 +16,7 @@ export function ExportPanel(props: { config: ThemeConfig }) {
       download(`${name}.zip`, zip(EXPORT_FORMATS.map((f) => ({ name: f.filename, content: exportTheme(props.config, f.id) }))));
     }
   return (
-    <><div class="exp s-export-panel"><Segmented value={lens(() => format.value, (v) => (format.value = v as never))} options={EXPORT_FORMATS.map((f) => ({ value: f.id, label: f.label }))} name="exp-format" label="Export format" />
+    <><div class="exp s-export-panel"><Segmented value={bindTo(format)} options={EXPORT_FORMATS.map((f) => ({ value: f.id, label: f.label }))} name="exp-format" label="Export format" />
 <div class="pm-cluster"><code class="pm-text-sm">{meta.value.filename}</code>{' '}
 <span class="pm-text-xs pm-muted">{(output.value.length / 1024).toFixed(1)}{' '}KB</span>{' '}
 <span class="pm-spacer"></span>{' '}

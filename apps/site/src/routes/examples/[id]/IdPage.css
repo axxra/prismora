@@ -23,6 +23,5 @@
     :is(:scope, :scope *):is(.stage) { block-size: clamp(28rem, 100dvh - 12rem, 48rem); }
   }
   :is(:scope, :scope *):is(.tip) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  :is(:scope, :scope *):is(.chips) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); padding: 0; margin: 0; list-style: none; }
   :is(:scope, :scope *):is(.chips a) { text-decoration: none; }
 }

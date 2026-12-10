@@ -23,3 +23,10 @@ export function PropControls(props: {
 {a.name}</label></>)}</>))}</>
   )
 }
+
+/** The playground's Reset: puts every prop back as the demo has it (off while nothing is changed). */
+export function ResetProps(props: { changed: boolean; onReset: () => void; id?: string }) {
+  return (
+    <><button class="pm-button" type="button" id={props.id} data-variant="ghost" data-size="sm" disabled={!props.changed} onClick={() => props.onReset()}>Reset</button></>
+  )
+}

@@ -8,6 +8,7 @@ import { PrismField } from '#lib/hero/PrismField.tsx'
 import { DocsMenu } from '#lib/components/DocsMenu.tsx'
 import { DocsToc } from '#lib/components/DocsToc.tsx'
 import { Pager } from '#lib/components/Pager.tsx'
+import { setServerUrl } from '#lib/app-state.ts'
 
 // The site's folder: builds run from it (the bundled server code is elsewhere).
 const ROOT = process.cwd()
@@ -37,6 +38,8 @@ export const loader = ({ url }: RequestContext) => {
 }
 
 export default function DocsLayout(props: LayoutProps<ReturnType<typeof loader>>) {
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   return (
     <>
       <PrismField band intensity={0.5} pulses={false} />

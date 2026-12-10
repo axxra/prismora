@@ -12,14 +12,24 @@ export const BROWSER = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'fire
 
 /** Start the chosen browser. Context options an engine does not have are left out, so one test file serves all three. */
 export async function launch(): Promise<Browser> {
-  if (BROWSER === 'chromium') return chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
-  const browser = await (BROWSER === 'firefox' ? firefox : webkit).launch();
+  const browser = BROWSER === 'chromium'
+    ? await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' })
+    : await (BROWSER === 'firefox' ? firefox : webkit).launch();
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = (options: BrowserContextOptions = {}) => {
+  browser.newContext = async (options: BrowserContextOptions = {}) => {
     // Clipboard permissions are a Chrome concept; Firefox has no mobile emulation (the viewport and touch still apply).
     const { permissions, isMobile, ...rest } = options;
-    const kept = permissions?.filter((p) => !p.startsWith('clipboard-'));
-    return newContext({ ...rest, ...(kept?.length ? { permissions: kept } : {}), ...(BROWSER === 'webkit' && isMobile !== undefined ? { isMobile } : {}) });
+    const kept = BROWSER === 'chromium' ? permissions : permissions?.filter((p) => !p.startsWith('clipboard-'));
+    const ctx = await newContext({ ...rest, ...(kept?.length ? { permissions: kept } : {}), ...(BROWSER !== 'firefox' && isMobile !== undefined ? { isMobile } : {}) });
+    // Every page keeps its uncaught errors and rejections, so `hydrated()` can name what stopped a start-up.
+    await ctx.addInitScript(() => {
+      const errors: string[] = [];
+      (window as unknown as { __pmErrors: string[] }).__pmErrors = errors;
+      window.addEventListener('error', (e: ErrorEvent) => errors.push(`error: ${e.message} (${e.filename}:${e.lineno})`));
+      window.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => errors.push(`rejection: ${String((e.reason as Error | undefined)?.stack ?? e.reason).slice(0, 400)}`));
+      window.addEventListener('fyrqo:island-error', (e) => errors.push(`island: ${String((e as CustomEvent).detail)}`));
+    });
+    return ctx;
   };
   return browser;
 }
@@ -129,6 +139,15 @@ export async function hydrated(page: Page): Promise<void> {
       step: document.documentElement.dataset.startup ?? '(not started)',
       undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
       unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
+      // Whether Fyrqo's island loader ran, and for each island whether the browser fetched its chunk: a chunk that was
+      // never fetched points at the loader, one fetched but not started at the island's own code.
+      loader: !!customElements.get('fyrqo-island'),
+      islands: [...document.querySelectorAll<HTMLElement>('fyrqo-island')].map((i) => ({
+        chunk: i.dataset.c,
+        strategy: i.dataset.s,
+        fetched: performance.getEntriesByType('resource').some((r) => !!i.dataset.c && r.name.endsWith(i.dataset.c.replace(/^\./, ''))),
+      })),
+      errors: (window as unknown as { __pmErrors?: string[] }).__pmErrors ?? [],
     })).catch(() => undefined);
     throw new Error(`${page.url()} never started up (no data-hydrated on <html>): ${JSON.stringify(state)}`, { cause: e });
   });

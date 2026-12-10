@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
+import { clip } from '#lib/md.ts';
 
 export interface OgCard {
   /** Small label above the heading ("Component · Forms"). */
@@ -19,8 +20,8 @@ export interface OgCard {
   path: string;
 }
 
-export const OG_WIDTH = 1200;
-export const OG_HEIGHT = 630;
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
 
 const require = createRequire(join(process.cwd(), 'package.json'));
 const file = (spec: string) => readFileSync(require.resolve(spec));
@@ -35,12 +36,13 @@ let mark: string | undefined;
 const markUri = () => (mark ??= `data:image/svg+xml;base64,${Buffer.from(file('@prismora/brand/mark.svg')).toString('base64')}`);
 
 type Child = Node | string | false | undefined;
-interface Node { type: string; props: Record<string, unknown> & { children?: Child | Child[] } }
+/** An element as satori reads it (React's element shape: type, props and a key). */
+interface Node { type: string; key: null; props: Record<string, unknown> & { children?: Child | Child[] } }
 const h = (type: string, style: Record<string, unknown>, ...children: Child[]): Node =>
-  ({ type, props: { style, children: children.filter((c) => c !== false && c !== undefined) } });
+  ({ type, key: null, props: { style, children: children.filter((c) => c !== false && c !== undefined) } });
+const img = (props: Record<string, unknown>): Node => ({ type: 'img', key: null, props });
 
 const SPECTRUM = 'linear-gradient(90deg, #ff6b9a, #ffb84d, #f7e463, #4fd1a5, #3f8dff, #7c5cff)';
-const clip = (t: string, max: number) => (t.length <= max ? t : `${t.slice(0, t.lastIndexOf(' ', max - 1))}…`);
 
 function card(c: OgCard): Node {
   const size = c.heading.length > 34 ? 60 : c.heading.length > 22 ? 72 : 84;
@@ -49,10 +51,10 @@ function card(c: OgCard): Node {
     backgroundColor: '#0d0b1c',
     backgroundImage: 'radial-gradient(circle at 88% 12%, rgba(124, 92, 255, 0.55), rgba(124, 92, 255, 0) 46%), radial-gradient(circle at 100% 100%, rgba(47, 214, 232, 0.32), rgba(47, 214, 232, 0) 42%), radial-gradient(circle at 0% 100%, rgba(240, 139, 208, 0.22), rgba(240, 139, 208, 0) 40%)',
   },
-    { type: 'img', props: { src: markUri(), width: 430, height: 430, style: { position: 'absolute', right: -40, top: 120, opacity: 0.16 } } },
+    img({ src: markUri(), width: 430, height: 430, style: { position: 'absolute', right: -40, top: 120, opacity: 0.16 } }),
     h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '64px 72px 0' },
       h('div', { display: 'flex', alignItems: 'center', gap: 16 },
-        { type: 'img', props: { src: markUri(), width: 54, height: 54 } },
+        img({ src: markUri(), width: 54, height: 54 }),
         h('span', { fontSize: 36, fontWeight: 800, letterSpacing: -1 }, 'prismora'),
       ),
       h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center', gap: 22, maxWidth: 940 },
@@ -73,7 +75,7 @@ function card(c: OgCard): Node {
 
 /** Render one preview card to PNG bytes. */
 export async function renderOg(c: OgCard): Promise<Uint8Array> {
-  const svg = await satori(card(c) as never, { width: OG_WIDTH, height: OG_HEIGHT, fonts: loadFonts() });
+  const svg = await satori(card(c), { width: OG_WIDTH, height: OG_HEIGHT, fonts: loadFonts() });
   return new Resvg(svg, { fitTo: { mode: 'width', value: OG_WIDTH }, font: { loadSystemFonts: false } }).render().asPng();
 }
 

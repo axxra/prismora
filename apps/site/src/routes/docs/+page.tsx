@@ -59,7 +59,7 @@ npx @prismora/cli list patterns            # every template`} />
 <Code code={`npm install @prismora/css @prismora/elements @prismora/theme
 # plus your framework's wrapper: @prismora/react, vue, svelte, solid or angular`} />
 <h2 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h2>
-<Code code={`import '@prismora/css/foundation.css';  // tokens, default theme, base styles (≈12 KB gzip)
+<Code code={`import '@prismora/css/foundation.css';  // tokens, default theme, base styles (≈13 KB gzip)
 import '@prismora/elements/card';       // each import registers one element
 import '@prismora/elements/input';      // and brings that element's own CSS
 import '@prismora/elements/button';`} />

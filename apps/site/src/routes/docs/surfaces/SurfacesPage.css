@@ -6,7 +6,7 @@
   :is(:scope, :scope *):is(.play) { display: grid; grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); gap: var(--pm-space-5); margin-block: var(--pm-space-4); align-items: start; }
   :is(:scope, :scope *):is(.play-controls) { display: grid; gap: var(--pm-space-4); }
   :is(:scope, :scope *):is(.play-stage) { display: grid; gap: var(--pm-space-6); justify-items: center; align-content: center; min-block-size: 22rem; padding: var(--pm-space-8) var(--pm-space-5);
-    border-radius: var(--pm-radius-lg); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); position: sticky; inset-block-start: 5rem; }
+    border-radius: var(--pm-radius-lg); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); position: sticky; inset-block-start: var(--pm-space-20); }
   :is(:scope, :scope *):is(.chip) { padding: var(--pm-space-3) var(--pm-space-4); font-size: var(--pm-font-size-sm); }
   @media (width < 48rem) { :is(:scope, :scope *):is(.play) { grid-template-columns: minmax(0, 1fr); } :is(:scope, :scope *):is(.play-stage) { position: static; order: -1; } }
 }

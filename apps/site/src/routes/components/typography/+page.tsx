@@ -1,12 +1,15 @@
 import './TypographyPage.css'
-import { each, lens, state } from '#lib/reactive.ts'
+import { each, state, bindTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { FONT_PAIRINGS } from '@prismora/tokens'
+import { setServerUrl } from '#lib/app-state.ts'
 
-export default function TypographyPage(props: Record<string, any>) {
+export default function TypographyPage(props: { url: URL }) {
   'use island';
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   // Specimen playground: every control maps to one attribute or class.
     const font = state('');
     const size = state('md');
@@ -67,7 +70,7 @@ export default function TypographyPage(props: Record<string, any>) {
 <div class="pm-field"><label class="pm-label" for="spec-font">Font pairing</label>
 <select class="pm-select" id="spec-font" data-size="sm" value={font.value} onChange={(e: Event) => (font.value = (e.currentTarget as HTMLInputElement).value)}><option value="">Theme default</option>
 {each(Object.entries(FONT_PAIRINGS), ([k, p]) => (<><option value={k}>{p.label}</option></>))}</select></div>
-<div class="pm-field"><span class="pm-label" id="spec-size-l">Size</span><Segmented value={lens(() => size.value, (v) => (size.value = v as never))} options={SIZES.map((v) => ({ value: v, label: v }))} name="spec-size" label="Size" size="sm" /></div></form></section>
+<div class="pm-field"><span class="pm-label" id="spec-size-l">Size</span><Segmented value={bindTo(size)} options={SIZES.map((v) => ({ value: v, label: v }))} name="spec-size" label="Size" size="sm" /></div></form></section>
 <h2 id="styles">Text styles</h2>
 <p class="pm-muted">Ready-made looks. The element gives the structure, the class gives the look.</p>
 <div class="pm-card rows">{each(STYLES, (s) => (<><div class="row"><div class="row-demo" innerHTML={live(s)} />
