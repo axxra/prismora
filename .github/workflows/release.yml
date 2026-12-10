@@ -1,5 +1,6 @@
 # Publishes every public package to npm when a version tag (v1.2.3) is pushed, creates the GitHub Release from that
-# version's section of CHANGELOG.md. The tag must be on main (Cloudflare Pages deploys main to www.prismora.design).
+# version's section of CHANGELOG.md. The tag must be on main. Then the branch `site` moves to the release: Cloudflare Pages
+# deploys `site` (not main) to www.prismora.design, so the site documents what is on npm, and nothing unreleased.
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere. Each package must list this repository and
 # this workflow file (release.yml) and the environment "npm" under Settings → Trusted publishing on npmjs.com.
 # The "npm" environment (GitHub repo → Settings → Environments) can require an approval before anything is published.
@@ -62,3 +63,10 @@ jobs:
         run: |
           bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+      # Last, once the packages are on npm: www.prismora.design is built from `site`. Only the newest release moves it (a
+      # patch of an earlier line does not), and only forward: a push that is not a fast-forward fails.
+      - name: The site follows the release
+        run: |
+          newest=$(git tag -l 'v*.*.*' | sort -V | tail -1)
+          if [ "$GITHUB_REF_NAME" != "$newest" ]; then echo "$GITHUB_REF_NAME is not the newest release ($newest): site stays"; exit 0; fi
+          git push origin "$GITHUB_SHA:refs/heads/site"
