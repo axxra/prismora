@@ -21,7 +21,9 @@ beforeAll(async () => {
   server = serve(join(import.meta.dir, '../apps/site/build'));
   base = `http://localhost:${server.port}`;
   browser = await launch();
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 async function open(path: string, phone = false) {
@@ -244,6 +246,12 @@ describe('site', () => {
     try {
       // Pulses of light running along the lattice (twelve of them), the glow and the two pools.
       const moving = () => page.locator('.pf').first().evaluate((el) => el.querySelector('.art')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+      // After a press the change lands through the page's state and its stylesheet, a frame or more later on a busy
+      // machine: wait for the count, and on a timeout say what it was.
+      const movingBecomes = async (n: number) => {
+        await page.waitForFunction((want) => document.querySelector('.pf .art')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length === want, n, { timeout: 5000 }).catch(() => {});
+        expect(await moving()).toBe(n);
+      };
       for (const path of ['/', '/components', '/examples', '/docs']) {
         await page.goto(base + path);
         await hydrated(page);
@@ -256,14 +264,14 @@ describe('site', () => {
         expect(await moving(), path).toBe(path === '/docs' ? 3 : 15);
       }
       await page.getByRole('button', { name: 'Pause background animation' }).click();
-      expect(await moving()).toBe(0);
+      await movingBecomes(0);
       // Stopped from before the first paint on the next page, until played again.
       await page.goto(base + '/components', { waitUntil: 'commit' });
       await page.waitForSelector('html[data-field="still"]', { state: 'attached' });
       await hydrated(page);
       expect(await moving()).toBe(0);
       await page.getByRole('button', { name: 'Play background animation' }).click();
-      expect(await moving()).toBe(15);
+      await movingBecomes(15);
       // Reduced motion: nothing moves, and there is nothing to pause.
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await moving()).toBe(0);

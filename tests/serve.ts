@@ -57,7 +57,10 @@ export function serve(dir: string, port = 0) {
       let file = Bun.file(join(dir, path));
       if (!(await file.exists())) file = Bun.file(join(dir, `${path}.html`));
       if (!(await file.exists())) file = Bun.file(join(dir, path, 'index.html'));
-      return (await file.exists()) ? new Response(file) : new Response('Not found', { status: 404 });
+      if (!(await file.exists())) return new Response('Not found', { status: 404 });
+      // The whole body from memory, not a file stream: under CI load a streamed module came back cut short now and then,
+      // and the browser then failed the island that imported it ("Failed to fetch dynamically imported module").
+      return new Response(await file.bytes(), { headers: { 'content-type': file.type } });
     },
   });
 }
@@ -134,21 +137,41 @@ export async function settle(page: Page): Promise<void> {
 /** The docs site answers to input: its script has taken over the prerendered page. WebKit and Firefox need longer than Chrome. */
 export async function hydrated(page: Page): Promise<void> {
   await page.waitForFunction(() => 'hydrated' in document.documentElement.dataset).catch(async (e: unknown) => {
-    // Say which page never started up, at which step, and what it still waited for: a timeout alone names only the line.
-    const state = await page.evaluate(() => ({
-      step: document.documentElement.dataset.startup ?? '(not started)',
-      undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
-      unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
-      // Whether Fyrqo's island loader ran, and for each island whether the browser fetched its chunk: a chunk that was
-      // never fetched points at the loader, one fetched but not started at the island's own code.
-      loader: !!customElements.get('fyrqo-island'),
-      islands: [...document.querySelectorAll<HTMLElement>('fyrqo-island')].map((i) => ({
-        chunk: i.dataset.c,
-        strategy: i.dataset.s,
-        fetched: performance.getEntriesByType('resource').some((r) => !!i.dataset.c && r.name.endsWith(i.dataset.c.replace(/^\./, ''))),
-      })),
-      errors: (window as unknown as { __pmErrors?: string[] }).__pmErrors ?? [],
-    })).catch(() => undefined);
-    throw new Error(`${page.url()} never started up (no data-hydrated on <html>): ${JSON.stringify(state)}`, { cause: e });
+    throw new Error(`${page.url()} never started up (no data-hydrated on <html>): ${JSON.stringify(await startupState(page))}`, { cause: e });
   });
+}
+
+/** Every pm- element on the page is defined; on a timeout, says which are not and why (as `hydrated` does). */
+export async function elementsDefined(page: Page): Promise<void> {
+  await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName))).catch(async (e: unknown) => {
+    throw new Error(`${page.url()}: elements never defined: ${JSON.stringify(await startupState(page))}`, { cause: e });
+  });
+}
+
+/** One element is defined; on a timeout, says why not (as `hydrated` does). */
+export async function elementDefined(page: Page, tag: string): Promise<void> {
+  await page.waitForFunction((t) => !!customElements.get(t), tag).catch(async (e: unknown) => {
+    throw new Error(`${page.url()}: <${tag}> never defined: ${JSON.stringify(await startupState(page))}`, { cause: e });
+  });
+}
+
+/** Where a page's start-up stands: a timeout alone names only the line that waited. */
+async function startupState(page: Page) {
+  return page.evaluate(() => ({
+    step: document.documentElement.dataset.startup ?? '(not started)',
+    undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
+    unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
+    // Requests that came back with an error status, or none (Chrome's responseStatus): the module an island could not import.
+    failed: performance.getEntriesByType('resource').map((r) => r as PerformanceResourceTiming & { responseStatus?: number })
+      .filter((r) => r.responseStatus !== undefined && (r.responseStatus === 0 || r.responseStatus >= 400)).map((r) => `${r.responseStatus} ${r.name}`).slice(0, 12),
+    // Whether Fyrqo's island loader ran, and for each island whether the browser fetched its chunk: a chunk that was
+    // never fetched points at the loader, one fetched but not started at the island's own code.
+    loader: !!customElements.get('fyrqo-island'),
+    islands: [...document.querySelectorAll<HTMLElement>('fyrqo-island')].map((i) => ({
+      chunk: i.dataset.c,
+      strategy: i.dataset.s,
+      fetched: performance.getEntriesByType('resource').some((r) => !!i.dataset.c && r.name.endsWith(i.dataset.c.replace(/^\./, ''))),
+    })),
+    errors: (window as unknown as { __pmErrors?: string[] }).__pmErrors ?? [],
+  })).catch(() => undefined);
 }

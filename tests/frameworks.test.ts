@@ -15,7 +15,7 @@ const EXAMPLES = join(import.meta.dir, '../examples');
 // Starting Chrome on a busy CI runner can take longer than the 5 s default for hooks.
 setDefaultTimeout(30_000);
 let browser: Browser;
-beforeAll(async () => { browser = await chromium.launch({ executablePath: CHROME, headless: true }); });
+beforeAll(async () => { browser = await chromium.launch({ executablePath: CHROME, headless: true }); }, 60_000);
 afterAll(async () => { await browser?.close(); });
 
 const cases: { name: string; initial: string; out: string; head: string }[] = [
