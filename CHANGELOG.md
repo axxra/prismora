@@ -6,6 +6,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Fixes
+- Form fields don't move the page when they start: before it is defined, `pm-input`, `pm-select`, `pm-combobox`,
+  `pm-color-picker`, `pm-date-picker`, `pm-time-picker`, `pm-number-input` and `pm-phone-input` hold their label and
+  control height (every size), and a select's or combobox's options no longer show as a list until then.
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
   `pm-segmented` lays out its segments as the defined control does (every size), `pm-code-block` leaves room for its

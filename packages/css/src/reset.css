@@ -65,6 +65,20 @@
   :where(pm-button[icon][icon-start]):not(:defined)::before { inline-size: 1.3em; block-size: 1.3em; }
   /* A floating action button floats once defined; until then it would stand in the page and push it down. */
   :where(pm-fab):not(:defined) { display: none; }
+  /* A form field draws its label and control in its shadow root, so until it is defined it has no height, and what is
+     below it moves when it gets one. It holds the field's box instead: the label (its text, from the label attribute,
+     at the label's size) above the control's height. A hint, an error message or an inline panel are not held. */
+  :where(pm-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker, pm-number-input, pm-phone-input):not(:defined) {
+    --_h: var(--pm-control-height-md);
+    display: grid; gap: var(--pm-space-1-5); align-content: start;
+    &::after { content: ""; block-size: var(--_h); }
+    &[label]:not([hide-label])::before { content: attr(label); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+    &[size="xs"] { --_h: var(--pm-control-height-xs); }
+    &[size="sm"] { --_h: var(--pm-control-height-sm); }
+    &[size="lg"] { --_h: var(--pm-control-height-lg); }
+  }
+  /* A select's and a combobox's options are its children: until it is defined they would show as a list. */
+  :where(pm-select, pm-combobox):not(:defined) > * { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }
   :where(ul[role="list"], ol[role="list"]) { list-style: none; margin: 0; padding: 0; }
   :where(img, picture, video, canvas, svg) { display: block; max-inline-size: 100%; block-size: auto; }
