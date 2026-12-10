@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { releases } from '../../../apps/site/src/lib/server/changelog';
+import { releases, withoutComments } from '../../../apps/site/src/lib/server/changelog';
 import { isDocs, undocumented, unreleased } from '../../../tools/feature-docs';
 
 const changelog = (unreleasedBody: string) => `# Changelog\n\n## Unreleased\n\n${unreleasedBody}\n\n## 0.5.0 (2026-12-09)\n\n### Cards\n- Released.\n`;
@@ -50,3 +50,13 @@ test('the reason stays out of the changelog page', () => {
   expect(release!.html).not.toContain('docs: none');
   expect(release!.html).not.toContain('&lt;!--');
 });
+
+test('changelog comments are dropped whole, and nothing that starts one is left', () => {
+  expect(withoutComments('- A thing. <!-- docs: none, internal -->\n- B\n')).toBe('- A thing. \n- B\n');
+  expect(withoutComments('a\n  <!-- a note -->\nb\n')).toBe('a\nb\n');
+  expect(withoutComments('x <!-- one --> y <!-- two --> z')).toBe('x  y  z');
+  // Removing the inner comment joins `<!` and `--` into a new opener, which goes too.
+  expect(withoutComments('<!<!---->-- z')).toBe('')
+  expect(withoutComments('keep <!-- never closed')).toBe('keep ');
+  expect(withoutComments('<!--<!-- -->-->x').includes('<!--')).toBe(false);
+})

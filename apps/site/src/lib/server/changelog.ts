@@ -22,6 +22,32 @@ function inline(text: string): string {
 export interface Release { id: string; title: string; version: string; date?: string; html: string; sections: { id: string; text: string }[] }
 
 /** One entry per "## " section: the version (and date), and its body as HTML. */
+/**
+ * The text without its HTML comments: a line holding only a comment goes entirely, an unclosed `<!--` drops the rest.
+ * A loop, not a regex, repeated until no `<!--` is left.
+ */
+export function withoutComments(markdown: string): string {
+  let out = '';
+  let rest = markdown;
+  for (let start = rest.indexOf('<!--'); start !== -1; start = rest.indexOf('<!--')) {
+    const end = rest.indexOf('-->', start + 4);
+    let before = rest.slice(0, start);
+    let after = end === -1 ? '' : rest.slice(end + 3);
+    // A comment alone on its line takes the line with it.
+    const lineStart = before.lastIndexOf('\n') + 1;
+    if (/^[ \t]*$/.test(before.slice(lineStart)) && /^[ \t]*(\n|$)/.test(after)) {
+      before = before.slice(0, lineStart);
+      after = after.replace(/^[ \t]*\n?/, '');
+    }
+    out += before;
+    rest = after;
+  }
+  // Removing a comment can join the text around it into a new `<!--` (`<!<!---->-- x`): strip again until none is left.
+  // Each pass removes at least the four characters of a `<!--`, so this ends.
+  const result = out + rest;
+  return result.includes('<!--') ? withoutComments(result) : result;
+}
+
 export function releases(markdown: string): Release[] {
   const out: Release[] = [];
   let html: string[] = [];
@@ -36,7 +62,7 @@ export function releases(markdown: string): Release[] {
   const close = () => { endList(); const last = out.at(-1); if (last) last.html = html.join('\n'); html = []; };
 
   // HTML comments are notes for maintainers (`<!-- docs: none, … -->`, see tools/feature-docs.ts), not for readers.
-  const text = markdown.replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*\n/gm, '').replace(/<!--[\s\S]*?-->/g, '');
+  const text = withoutComments(markdown);
   for (const line of text.split('\n')) {
     const heading = /^(#{2,4}) (.+)$/.exec(line);
     if (heading) {
