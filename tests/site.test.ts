@@ -461,6 +461,12 @@ describe('site', () => {
         await page.goto(base + '/docs');
         expect(await page.locator('#doc-menu').isVisible(), `${width}px: the docs menu beside the page`).toBe(wide);
         expect(await page.locator('pm-fab.doc-menu-btn').count(), `${width}px: the docs menu button is in the page`).toBe(1);
+        await page.goto(base + '/components/button');
+        expect(await page.locator('.toolbar-box').isVisible(), `${width}px: the preview toolbar with its device choice`).toBe(wide);
+        expect(await page.locator('.toolbar.narrow').isVisible(), `${width}px: the one-row phone toolbar`).toBe(!wide);
+        await page.goto(base + '/docs/icons');
+        expect(await page.locator('.controls #icon-q').isVisible(), `${width}px: the icon search with its sliders`).toBe(wide);
+        expect(await page.locator('.narrow-find').isVisible(), `${width}px: the icon search beside a filter button`).toBe(!wide);
       } finally { await ctx.close(); }
     }
   });
@@ -572,7 +578,7 @@ describe('site', () => {
       expect(await page.locator('#appearance .layout-mode').isVisible()).toBe(true);
       await page.keyboard.press('Escape');
       // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
-      await page.locator('.toolbar pm-segmented[name=mode] pm-segment[value=dark]').click();
+      await page.locator('.toolbar:not(.narrow) pm-segmented[name=mode] pm-segment[value=dark]').click();
       await page.waitForTimeout(300);
       expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' });
       // Open the dialog inside the frame and measure it there.
@@ -599,7 +605,7 @@ describe('site', () => {
       expect(await frame.locator('html').getAttribute('mobile')).toBe('false');
       expect(await sheet()).toEqual({ full: false, atBottom: false });
       // Full screen carries the options and the changed props.
-      const link = (await page.locator('.toolbar a[aria-label="Full screen"]').getAttribute('href'))!;
+      const link = (await page.locator('.toolbar:not(.narrow) a[aria-label="Full screen"]').getAttribute('href'))!;
       expect(link).toStartWith('/components/dialog/preview?');
       expect(Object.fromEntries(new URLSearchParams(link.split('?')[1]))).toMatchObject({ mode: 'dark', theme: 'default', mobile: 'web', 'p.size': 'lg' });
       expect(errors).toEqual([]);
@@ -834,13 +840,13 @@ describe('site', () => {
     const { page, errors, close } = await open('/examples/dashboard', true);
     try {
       // Nothing stacked above the preview: one button for the options, one for full screen.
-      expect(await page.locator('.toolbar.narrow').count()).toBe(1);
+      expect(await page.locator('.toolbar.narrow').isVisible()).toBe(true);
       expect(await page.locator('.toolbar.narrow > pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
       const row = await page.locator('.toolbar.narrow').boundingBox();
       expect(row!.height).toBeLessThan(56);
-      await tap(page.locator('#appearance-btn'));
-      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance')));
-      const sheet = page.locator('#appearance');
+      await tap(page.locator('#appearance-sheet-btn'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance-sheet')));
+      const sheet = page.locator('#appearance-sheet');
       for (const name of ['Layout', 'State', 'Colour mode']) expect(await sheet.getByRole('radiogroup', { name }).isVisible()).toBe(true);
       // Prismora's segmented control: its options are the pm-segment elements in it.
       await tap(sheet.locator('pm-segmented[label="Colour mode"] pm-segment[value=dark]'));
@@ -945,7 +951,7 @@ describe('site', () => {
       await page.goto(base + '/components/button');
       await hydrated(page);
       expect(await page.locator('.playground form.controls').isVisible()).toBe(false);
-      await tap(page.locator('#pg-props-btn'));
+      await tap(page.locator('#pg-props-sheet-btn'));
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('pg-props')));
       await page.waitForTimeout(600);
       const seen = await page.evaluate(() => {
@@ -957,11 +963,11 @@ describe('site', () => {
       expect(seen.stageTop).toBe(true);
       expect(seen.visible).toBeGreaterThan(120);
       await page.locator('#pg-variant').selectOption('outline');
-      expect(await page.locator('#pg-props-btn .pm-badge').innerText()).toBe('1');
+      expect(await page.locator('#pg-props-sheet-btn .pm-badge').innerText()).toBe('1');
       await page.keyboard.press('Escape');
-      await tap(page.locator('#appearance-btn'));
-      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance')));
-      expect(await page.locator('#appearance #tp-surface').isVisible()).toBe(true);
+      await tap(page.locator('#appearance-sheet-btn'));
+      await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance-sheet')));
+      expect(await page.locator('#appearance-sheet #tps-surface').isVisible()).toBe(true);
       await page.keyboard.press('Escape');
 
       // Docs: "On this page" has a button of its own, beside the docs menu, and a link closes its sheet.
