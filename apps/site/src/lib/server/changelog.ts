@@ -35,7 +35,9 @@ export function releases(markdown: string): Release[] {
   const endList = () => { flush(); if (inList) { html.push('</ul>'); inList = false; } };
   const close = () => { endList(); const last = out.at(-1); if (last) last.html = html.join('\n'); html = []; };
 
-  for (const line of markdown.split('\n')) {
+  // HTML comments are notes for maintainers (`<!-- docs: none, … -->`, see tools/feature-docs.ts), not for readers.
+  const text = markdown.replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*\n/gm, '').replace(/<!--[\s\S]*?-->/g, '');
+  for (const line of text.split('\n')) {
     const heading = /^(#{2,4}) (.+)$/.exec(line);
     if (heading) {
       const [, marks = '', text = ''] = heading;

@@ -82,7 +82,7 @@ describe('continuous integration', () => {
       return name && scripts[name] ? [c, scripts[name]!, ...expand(scripts[name]!)] : [c];
     }));
     const local = expand(scripts.check!);
-    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff/.test(s));
+    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch/.test(s)); // git fetch: a pull request's own check, against its base
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
   });
 

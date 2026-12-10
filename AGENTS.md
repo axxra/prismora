@@ -6,6 +6,10 @@ as layered CSS + Lit web components + generated framework wrappers.
 
 What is planned next is in `ROADMAP.md`; what changed in each release is in `CHANGELOG.md` (add a line under
 "Unreleased" with every user-visible change; a removal or rename also needs a migration note there).
+A feature and its docs change in one pull request: CI (`tools/feature-docs.ts`) fails a PR that adds a changelog line
+outside "Fixes" and "Dependencies" without changing the docs (site pages, READMEs, llms.txt, the element JSDoc or
+demos), or a **Migration** note without the upgrade guide (`apps/site/src/routes/docs/upgrading`). A line that
+needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on the site and in the release notes).
 
 ## Toolchain
 - **Bun only** (no Node/pnpm on the dev machine). Use `bun install`, `bun test`, `bun run <script>`, `bunx <bin>`.

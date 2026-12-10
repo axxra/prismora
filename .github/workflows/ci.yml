@@ -41,6 +41,9 @@ jobs:
       - name: Type-check the site
         run: bun run typecheck:site
       - run: bun run lint
+      # A pull request that adds a feature to CHANGELOG.md changes the docs too, or says why not (tools/feature-docs.ts).
+      - if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}" && bun tools/feature-docs.ts "${{ github.event.pull_request.base.sha }}"
       - run: bun test packages apps/site/test
         env:
           PRISMORA_NODE: node

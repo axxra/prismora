@@ -60,6 +60,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   reference app on Fyrqo 0.1 (with its `@fyrqo/adapter-static`) and on the latest release. Nothing changes in
   Prismora: an app on Fyrqo moves with `bunx fyrqo migrate one-package`.
 
+### Project
+- **The docs keep up with the code.** A test reads each package's `exports`, `prismora --help`, the helper modules
+  and the changelog, and fails when an import path, a command, an option or a release's migration is missing from
+  the docs, or when the docs name an option that is gone. CI fails a pull request that adds a changelog line (other
+  than a fix) without changing the docs, unless the line says why: `<!-- docs: none, <reason> -->`.
+
 ## 0.5.0 (2026-12-09)
 
 ### Layout and screen size
