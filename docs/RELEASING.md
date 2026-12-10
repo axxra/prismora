@@ -19,9 +19,13 @@ environment requires a reviewer, and skips packages whose version is already on 
 
 ## The live site
 
-Cloudflare Pages deploys **main** to www.prismora.design; every other branch only builds as a preview at
-`<branch>.<project>.pages.dev`. The release workflow stops a tag that is not on main (or on the branch of an earlier
-line, see below). No other www.prismora.design subdomains exist.
+Cloudflare Pages deploys the branch **`site`** to www.prismora.design: the release workflow moves it to each new
+release once the packages are on npm, so the site documents exactly what is released. Work merged to main appears
+there with the next release. In the Cloudflare dashboard (Workers & Pages → the project → Settings → Build → Branch
+control) the production branch is `site`, and `main` is not built as a preview, so no public copy of unreleased work
+exists. Every other branch only builds as a preview at `<branch>.<project>.pages.dev` (not indexed). The release
+workflow stops a tag that is not on main (or on the branch of an earlier line, see below). No other
+www.prismora.design subdomains exist.
 
 ## Docs of an earlier version (only when people use it)
 
