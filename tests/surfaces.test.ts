@@ -15,7 +15,7 @@ import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SURFACES, surfaceTokens } from '../packages/theme/src/surfaces';
 import { SITE_SURFACE } from '../apps/site/src/lib/themes';
-import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve } from './serve';
+import { BROWSER, SITE_BUILD, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();
@@ -34,10 +34,8 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 const ready = async (page: Page) => {
-  await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName))).catch(async (e) => {
-    const missing = await page.evaluate(() => [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.startsWith('pm-') && !customElements.get(n)))]);
-    throw new Error(`${page.url()}: never defined: ${missing.join(', ')}`, { cause: e });
-  });
+  // On a timeout, says which elements are not defined and why (failed requests, the page's errors).
+  await elementsDefined(page);
   // Every element has drawn itself: a busy machine does not turn a missing shadow root into a failure.
   await page.evaluate(() => Promise.all([...document.querySelectorAll('*')].map((el) => (el as { updateComplete?: Promise<unknown> }).updateComplete)));
   await page.waitForTimeout(250);
