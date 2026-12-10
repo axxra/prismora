@@ -19,7 +19,9 @@ let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' });
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 const CASES = [

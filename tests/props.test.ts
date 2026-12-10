@@ -139,7 +139,9 @@ beforeAll(async () => {
   browser = await launch();
   desk = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
   phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => {
   if (process.env.PROPS_REPORT) await Bun.write(process.env.PROPS_REPORT, JSON.stringify(rows, null, 1));
   await browser?.close();

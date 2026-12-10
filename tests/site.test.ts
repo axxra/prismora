@@ -21,7 +21,9 @@ beforeAll(async () => {
   server = serve(join(import.meta.dir, '../apps/site/build'));
   base = `http://localhost:${server.port}`;
   browser = await launch();
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 async function open(path: string, phone = false) {
