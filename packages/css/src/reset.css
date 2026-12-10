@@ -44,6 +44,25 @@
     min-block-size: calc(var(--_h) - 6px); padding-inline: var(--pm-space-3);
     font-weight: var(--pm-font-weight-medium); white-space: nowrap;
   }
+  /* A button's text is its own content: until it is defined it takes the box the defined button draws around it (its
+     height and padding, type size and weight, room for its icons), so it does not grow when it starts. */
+  :where(pm-button):not(:defined) {
+    --_h: var(--pm-control-height-md); --_px: calc(var(--pm-space-4) * var(--pm-density, 1)); --_fs: var(--pm-font-size-sm);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; vertical-align: middle;
+    box-sizing: border-box; min-block-size: var(--_h); min-inline-size: var(--_h); padding-inline: var(--_px);
+    border: var(--pm-border-width, 1px) solid transparent;
+    font-size: var(--_fs); font-weight: var(--pm-font-weight-semibold); line-height: 1; white-space: nowrap;
+  }
+  :where(pm-button[size="xs"]):not(:defined) { --_h: var(--pm-control-height-xs); --_px: calc(var(--pm-space-2) * var(--pm-density, 1)); --_fs: var(--pm-font-size-xs); }
+  :where(pm-button[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); --_px: calc(var(--pm-space-3) * var(--pm-density, 1)); }
+  :where(pm-button[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
+  :where(pm-button[size="xl"]):not(:defined) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
+  :where(pm-button[full]):not(:defined) { display: flex; inline-size: 100%; }
+  :where(pm-button[icon]):not(:defined) { padding-inline: 0; }
+  :where(pm-button[icon-start]):not(:defined)::before, :where(pm-button[icon-end]):not(:defined)::after {
+    content: ''; inline-size: 1.15em; block-size: 1.15em; flex: none;
+  }
+  :where(pm-button[icon][icon-start]):not(:defined)::before { inline-size: 1.3em; block-size: 1.3em; }
   /* A floating action button floats once defined; until then it would stand in the page and push it down. */
   :where(pm-fab):not(:defined) { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }
