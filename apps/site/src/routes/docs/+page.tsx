@@ -53,6 +53,7 @@ npx @prismora/cli list patterns            # every template`} />
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system · light · dark &nbsp;/&nbsp; native · web</td></tr>
 <tr><td><code>--css</code></td><td>where to write the theme CSS</td></tr>
 <tr><td><code>--no-install</code>{' '}·{' '}<code>--no-wire</code>{' '}·{' '}<code>--agents</code>{' '}·{' '}<code>--mcp</code></td><td>skip installing · skip editing app files · add AGENTS.md notes · claude, cursor or vscode</td></tr></tbody></table>
+<p>Every option, and the other commands (<code>theme</code>,{' '}<code>add</code>,{' '}<code>doctor</code>,{' '}<code>update</code>…), are in the{' '}<a href="/docs/ai#cli">CLI reference</a>.</p>
 <h2 id="or-set-it-up-by-hand">Or set it up by hand</h2>
 <p>These are the steps{' '}<code>init</code>{' '}performs. The{' '}<a href="/docs/frameworks">framework guide</a>{' '}shows where each piece goes.</p>
 <h2 id="1-install">1. Install</h2>

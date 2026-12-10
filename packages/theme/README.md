@@ -44,4 +44,7 @@ theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tu
 theme.set({ transition: 'prism' });                  // how colour changes play out: fade, circle, wipe, prism, blur, none
 ```
 
+`@prismora/theme/browser` is the runtime alone (`ThemeController` and the no-flash script, about 3 KB), built for
+pages without a bundler: load it from a CDN as in [CDN & script tags](https://www.prismora.design/docs/cdn#theme).
+
 Documentation: [www.prismora.design/docs/theming](https://www.prismora.design/docs/theming) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

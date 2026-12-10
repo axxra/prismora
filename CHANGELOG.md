@@ -36,6 +36,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   refuses two different `@keyframes` of one name.
 - A toolbar without a box (`data-plain`) no longer cuts off the shadows of its buttons: it keeps room for them
   (`--pm-sf-raise-reach`) and takes it back with its margins, so it sits where it did.
+- **Docs: what was missing is there.** The CLI section of [AI, MCP & CLI](https://www.prismora.design/docs/ai#cli)
+  lists every command (`add`, `list`, `tokens`, `validate`, `update` and `theme export` were missing) and every
+  option; the [upgrade guide](https://www.prismora.design/docs/upgrading) has the 0.4 and 0.5 sections that the
+  changelog asks for; and the READMEs name every entry point (`@prismora/elements/confirm`, `/sheet`,
+  `/layout`, `/qr`, `/highlight`, `@prismora/css/core.css`, `@prismora/theme/browser`, `@prismora/mcp/tools`,
+  `@prismora/fonts/all.css`, …).
 
 ### Cards
 - `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
