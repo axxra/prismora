@@ -1,5 +1,5 @@
 # Publishes every public package to npm when a version tag (v1.2.3) is pushed, creates the GitHub Release from that
-# version's section of CHANGELOG.md. The tag must be on main (Cloudflare Pages deploys main to prismora.design).
+# version's section of CHANGELOG.md. The tag must be on main (Cloudflare Pages deploys main to www.prismora.design).
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere. Each package must list this repository and
 # this workflow file (release.yml) and the environment "npm" under Settings → Trusted publishing on npmjs.com.
 # The "npm" environment (GitHub repo → Settings → Environments) can require an approval before anything is published.

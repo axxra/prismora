@@ -27,4 +27,4 @@ The stroke icons are drawn by [Lucide](https://lucide.dev) (ISC licence). Brand 
 [Simple Icons](https://simpleicons.org) (CC0, apart from 9 marks whose own licence is listed in `LICENSE`); each
 mark is a trademark of its owner.
 
-Documentation: [prismora.design/docs/icons](https://www.prismora.design/docs/icons) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [www.prismora.design/docs/icons](https://www.prismora.design/docs/icons) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

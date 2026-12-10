@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
-the 15 `@prismora/*` packages are released together under one version ([how versions work](https://prismora.design/docs/versioning)).
+the 15 `@prismora/*` packages are released together under one version ([how versions work](https://www.prismora.design/docs/versioning)).
 
 ## Unreleased
 
@@ -10,6 +10,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - **Icons on demand.** `registerIconLoader(loadIcon)` (`@prismora/elements/icon`, `@prismora/icons/lazy`): a `<pm-icon>` that names an icon nobody registered fetches just that icon, once, and every icon of that name draws. For names from data or markup, instead of shipping the whole set.
 
 ### Fixes
+- The site's name reads www.prismora.design everywhere it is shown, as its address already was: link previews, the
+  version menu, package READMEs and the QR code demo.
 
 - **Site: a page loads only the fonts and icons it shows.** The pairings' fonts were one 3 MB stylesheet with every font inlined, loaded on every page; each pairing is now a small stylesheet pointing at font files, loaded when something on the page uses it. Named icons in demos load one by one instead of the 238 KB set.
 - **Site: the header is right on the first paint on every screen.** Its markup depended on the width, which only a script knows, so phones first drew the desktop nav (its links on top of each other behind the buttons, and the controls pushed off the edge) until the page started. Both navs are now in the page and CSS picks one by the width. A visitor's saved font pairing also stays after moving to another page.
@@ -105,7 +107,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 - **"On this page" is nested like the docs menu.** Subsections hang from a guide line under their section, the
   section stays marked while one of its subsections is read, and long titles wrap instead of being cut short.
-- **The site's address is www.prismora.design everywhere.** Pages told search engines `https://prismora.design`,
+- **The site's address is www.prismora.design everywhere.** Pages told search engines `https://www.prismora.design`,
   which only redirects there (canonical links, sitemap, robots.txt, share previews); package homepages, READMEs,
   the MCP server's links and the schema address of `prismora.json` now name the real address.
 
@@ -136,7 +138,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   Solid 1 only.
 
 ### Framework versions
-- Supported versions are listed in `frameworks.json` and on [/docs/frameworks](https://prismora.design/docs/frameworks#supported-versions):
+- Supported versions are listed in `frameworks.json` and on [/docs/frameworks](https://www.prismora.design/docs/frameworks#supported-versions):
   React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ and Solid 2, Angular 20+, Next.js 15+, Nuxt 3+, Astro 5+. A new
   test builds each framework's reference app against the packed packages on its oldest supported release and on the
   newest release of every supported major, then drives it in Chrome. It runs on every push and daily
@@ -264,7 +266,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - A new check keeps joined pieces joined: on neumorphic a button group and an avatar group rise as one with nothing
   inside them shading the next piece, and the app bar's shadow stops at its sides; on flat every piece keeps its own.
 - `pm-code-block` sits in the page as a well of the surface in use, in the page's text colours, like the code on
-  prismora.design (it was dark ink on every surface). Its bar has a Wrap toggle, and `wrap` sets where it starts.
+  www.prismora.design (it was dark ink on every surface). Its bar has a Wrap toggle, and `wrap` sets where it starts.
 - A theme scoped to part of a page (`data-theme` on an element, or `buildThemeCss` with a selector) keeps the colour
   scheme around it. It reset it to `light dark`, so with the page set to light on a dark system (or the other way
   round) that part showed the system's mode.
@@ -389,7 +391,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - `pm-theme-settings`: display settings for the people using your app (colour mode, theme, surface, corners,
   density, text size, motion and theme transition, with a Reset). On its own it sets the attributes on `<html>` and
   saves them where the no-flash script reads them; give it a `ThemeController` to drive that instead.
-- Every template has the colour mode and display settings in its header, as prismora.design has: a light / dark
+- Every template has the colour mode and display settings in its header, as www.prismora.design has: a light / dark
   toggle and a button that opens a drawer with `pm-theme-settings`. Pages without a header (account, error, survey,
   onboarding, coming soon) have them in the top corner; on phones the drawer holds the mode too.
 
@@ -1169,16 +1171,16 @@ release.
   (0.1, …) keeps a frozen copy of the whole site at its own address (`v0-1.prismora.design`), as it was at the last
   release of that line. A copy says on every page that it documents an earlier version and links to the same page
   of the latest site, is kept out of search engines, and learns of newer versions from
-  `prismora.design/versions.json`. [Versioning](https://prismora.design/docs/versioning#docs) lists the copies;
+  `www.prismora.design/versions.json`. [Versioning](https://www.prismora.design/docs/versioning#docs) lists the copies;
   `docs/RELEASING.md` has the steps for a new line.
 - Template pages: the "Native app | Responsive web" choice shows with the Phone and Tablet previews, where it
   changes the layout, and the Desktop preview says why and links to both.
 - The Mobile guide is rewritten around the web and native layouts of each screen size, the app shell, the helpers
   and the ways to ship as an app.
-- New docs pages: [Changelog](https://prismora.design/docs/changelog) (this file), [Upgrade guide](https://prismora.design/docs/upgrading),
-  [Versioning and stability](https://prismora.design/docs/versioning), [Browser support](https://prismora.design/docs/browser-support),
-  [Server rendering](https://prismora.design/docs/ssr), [CDN and script tags](https://prismora.design/docs/cdn) and
-  [Contributing](https://prismora.design/docs/contributing).
+- New docs pages: [Changelog](https://www.prismora.design/docs/changelog) (this file), [Upgrade guide](https://www.prismora.design/docs/upgrading),
+  [Versioning and stability](https://www.prismora.design/docs/versioning), [Browser support](https://www.prismora.design/docs/browser-support),
+  [Server rendering](https://www.prismora.design/docs/ssr), [CDN and script tags](https://www.prismora.design/docs/cdn) and
+  [Contributing](https://www.prismora.design/docs/contributing).
 - Template gallery: search (titles, descriptions and tags) and a category filter with counts.
 - **The site's default surface is neumorphic**, and the site itself is drawn with the surface in use: header,
   footer, sidebars, code blocks, search, preview stages, generator panels and the icon grid are regions, wells,
