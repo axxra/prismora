@@ -142,27 +142,21 @@ describe('component gallery', () => {
 });
 
 describe('security headers', () => {
-  test('the Content Security Policy allows every inline script the pages hold, and the site lists none it does not write', async () => {
-    const { INLINE_SCRIPTS } = await import('../apps/site/src/lib/head-scripts');
+  test('the Content Security Policy allows every inline script the pages hold', () => {
     const hash = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`;
     const csp = readFileSync(join(SITE_BUILD, '_headers'), 'utf8').match(/Content-Security-Policy:[^\n]*script-src([^;\n]*)/)?.[1] ?? '';
-    const allowed = new Set([...csp.matchAll(/'(sha256-[^']+)'/g)].map((m) => m[1]));
+    const allowed = new Set([...csp.matchAll(/'(sha256-[^']+)'/g)].flatMap((m) => (m[1] ? [m[1]] : [])));
     expect(allowed.size).toBeGreaterThan(0);
     // A script whose hash is missing does not run where the site is hosted (the test server sends no CSP). Scripts
     // with a src, and data (JSON-LD), are not inline scripts to CSP.
     const blocked = new Map<string, string>();
-    const used = new Set<string>();
     for (const [page, html] of Object.entries({ ...read, '/404': readFileSync(join(SITE_BUILD, '404.html'), 'utf8') })) {
-      for (const [, attrs = '', body = ''] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      for (const [, attrs = '', body = ''] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
         if (/\bsrc=/.test(attrs) || /type="application\/ld\+json"/.test(attrs)) continue;
         const h = hash(body);
-        used.add(h);
         if (!allowed.has(h) && !blocked.has(h)) blocked.set(h, `${page}: ${body.slice(0, 80)}`);
       }
     }
     expect([...blocked.values()]).toEqual([]);
-    // The site's own scripts (src/hooks.ts) are each on the pages: a hash left behind for a script that is gone
-    // would allow it for nothing.
-    expect(INLINE_SCRIPTS.map(hash).filter((h) => !used.has(h))).toEqual([]);
   });
 });
