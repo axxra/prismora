@@ -28,6 +28,21 @@ const ROUTES = sitePages();
 
 describe('axe', () => {
   test('found pages', () => expect(ROUTES.length).toBeGreaterThan(20));
+  // The site's service worker answered a page's chunks with network errors now and then in long runs, and the page
+  // never started (see launch() in serve.ts). The test server answers every request, also on the second visit.
+  test('pages come from the test server, not from the site\'s service worker', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const url = `http://localhost:${server.port}/`;
+    await page.goto(url);
+    await hydrated(page);
+    // The page registers its worker on load; a worker that installs takes over the next visit.
+    await page.evaluate(() => Promise.race([navigator.serviceWorker?.ready, new Promise((done) => setTimeout(done, 3_000))]));
+    await page.goto(url);
+    await hydrated(page);
+    expect(await page.evaluate(() => !!navigator.serviceWorker?.controller)).toBe(false);
+    await ctx.close();
+  });
   for (const mode of ['light', 'dark'] as const) {
     test(`all pages pass (${mode})`, async () => {
       const ctx = await browser.newContext({ colorScheme: mode, reducedMotion: 'reduce' });

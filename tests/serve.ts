@@ -10,6 +10,9 @@ import { type Browser, type BrowserContextOptions, type Locator, type Page, chro
  */
 export const BROWSER = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit';
 
+/** Requests of each page that failed (Chrome's reason, and whether the service worker made them), for `startupState`. */
+const failedRequests = new WeakMap<Page, string[]>();
+
 /** Start the chosen browser. Context options an engine does not have are left out, so one test file serves all three. */
 export async function launch(): Promise<Browser> {
   const browser = BROWSER === 'chromium'
@@ -20,7 +23,24 @@ export async function launch(): Promise<Browser> {
     // Clipboard permissions are a Chrome concept; Firefox has no mobile emulation (the viewport and touch still apply).
     const { permissions, isMobile, ...rest } = options;
     const kept = BROWSER === 'chromium' ? permissions : permissions?.filter((p) => !p.startsWith('clipboard-'));
-    const ctx = await newContext({ ...rest, ...(kept?.length ? { permissions: kept } : {}), ...(BROWSER !== 'firefox' && isMobile !== undefined ? { isMobile } : {}) });
+    // No service worker unless a test asks for one. The site's worker precaches every build file (~1,600) into each new
+    // context and then answers every module request from its cache; in long Chrome runs (a11y, surfaces, props) it now
+    // and then answered a page's chunks with a network error (status 0, "Failed to fetch dynamically imported module"),
+    // and the page never started. Only the suites that let it run failed so; none of them tests the worker.
+    const ctx = await newContext({ serviceWorkers: 'block', ...rest, ...(kept?.length ? { permissions: kept } : {}), ...(BROWSER !== 'firefox' && isMobile !== undefined ? { isMobile } : {}) });
+    // What failed to load, by page: the browser's own reason names what the page's timing entries cannot (status 0).
+    ctx.on('requestfailed', (request) => {
+      let page: Page | undefined;
+      try { page = request.serviceWorker() ? undefined : request.frame().page(); } catch { /* a worker's request has no frame */ }
+      const line = `${request.failure()?.errorText ?? 'failed'} ${request.url()}`;
+      for (const p of page ? [page] : ctx.pages()) {
+        const list = failedRequests.get(p) ?? [];
+        list.push(page ? line : `(service worker) ${line}`);
+        failedRequests.set(p, list.slice(-20));
+      }
+    });
+    // Each page load starts a new list: what the last page let go of when it was left is not this page's failure.
+    ctx.on('page', (p) => p.on('framenavigated', (frame) => { if (frame === p.mainFrame()) failedRequests.delete(p); }));
     // Every page keeps its uncaught errors and rejections, so `hydrated()` can name what stopped a start-up.
     await ctx.addInitScript(() => {
       const errors: string[] = [];
@@ -157,7 +177,9 @@ export async function elementDefined(page: Page, tag: string): Promise<void> {
 
 /** Where a page's start-up stands: a timeout alone names only the line that waited. */
 async function startupState(page: Page) {
-  return page.evaluate(() => ({
+  const state = await page.evaluate(() => ({
+    // A page a service worker controls gets its files from the worker, not from the test server.
+    controlled: !!navigator.serviceWorker?.controller,
     step: document.documentElement.dataset.startup ?? '(not started)',
     undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
     unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
@@ -174,4 +196,5 @@ async function startupState(page: Page) {
     })),
     errors: (window as unknown as { __pmErrors?: string[] }).__pmErrors ?? [],
   })).catch(() => undefined);
+  return { ...state, requestFailures: failedRequests.get(page) ?? [] };
 }

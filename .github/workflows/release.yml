@@ -21,7 +21,7 @@ jobs:
       contents: write # create the GitHub Release
       id-token: write # OIDC token for npm trusted publishing and provenance
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the history, to check that the tag is on main
       # A release is a commit of main (a patch of an earlier line is tagged on that line's branch, v0.3, …).
@@ -32,10 +32,10 @@ jobs:
             git fetch -q origin "$branch" 2>/dev/null && git merge-base --is-ancestor HEAD FETCH_HEAD && exit 0
           done
           echo "::error::$GITHUB_REF_NAME is not on main"; exit 1
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24 # npm 11.5+ for trusted publishing
           registry-url: https://registry.npmjs.org
