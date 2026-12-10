@@ -24,7 +24,7 @@ import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, launch, serve } from './serve';
+import { SITE_BUILD, elementsDefined, launch, serve } from './serve';
 
 setDefaultTimeout(240_000);
 
@@ -340,7 +340,7 @@ async function run(top: string): Promise<Row[]> {
     const page = await (setup.startsWith('phone') ? phone : desk).newPage();
     const load = async () => {
       await page.goto(`http://localhost:${server.port}/components/${top.slice(3)}/preview`);
-      await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+      await elementsDefined(page);
       await page.waitForTimeout(250);
       await page.evaluate(`window.__opens = ${opens.toString()}`);
     };
