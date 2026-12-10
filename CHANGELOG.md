@@ -12,7 +12,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ### Fixes
 - The site's name reads www.prismora.design everywhere it is shown, as its address already was: link previews, the
   version menu, package READMEs and the QR code demo.
-
+- `pm-tooltip` no longer throws when it is removed while its show delay runs (moving the pointer over a trigger, then
+  closing what holds it): the timer called `showPopover()` on an element out of the page, and so did the retry. A
+  tooltip moved in the page no longer gains a second pair of pointer listeners, which could close it while hovered.
 - **Site: a page loads only the fonts and icons it shows.** The pairings' fonts were one 3 MB stylesheet with every font inlined, loaded on every page; each pairing is now a small stylesheet pointing at font files, loaded when something on the page uses it. Named icons in demos load one by one instead of the 238 KB set.
 - **Site: the header is right on the first paint on every screen.** Its markup depended on the width, which only a script knows, so phones first drew the desktop nav (its links on top of each other behind the buttons, and the controls pushed off the edge) until the page started. Both navs are now in the page and CSS picks one by the width. A visitor's saved font pairing also stays after moving to another page.
 - **Downloads no longer fail in Firefox.** Exports (data table, dashboard, settings, billing, booking, `downloadFile()` and the generator) revoked the file's URL 1 s after the click, or at once (booking). Firefox reads the file after the click returns, so on a busy machine the download failed with an `InvalidStateError`. The URL now lives for a minute; a test checks every download.
