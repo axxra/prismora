@@ -11,6 +11,30 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-5">0.4 to 0.5</h2>
+<p>Most projects need no change. Two points.</p>
+<h3 id="v0-5-text-size">Your own text size on{' '}<code>html</code></h3>
+<p>The text size setting (<code>data-text-size</code>) now sets{' '}<code>--pm-text-scale</code>{' '}instead of the root{' '}
+<code>font-size</code>. CSS of your own that set{' '}<code>font-size</code>{' '}on{' '}<code>html</code>{' '}to change the text size should set the scale:</p>
+<Code code={`/* before */
+html.large-text { font-size: 112.5%; }
+/* now */
+html.large-text { --pm-text-scale: 1.125; }`} lang="css" />
+<h3 id="v0-5-large-screens">Pages on large screens</h3>
+<p>The page column is wider (<code>--pm-width-page</code>{' '}is 80rem, was 72rem), and from 1280px to 1920px wide
+  everything in{' '}<code>rem</code>{' '}grows evenly, up to 1.125 times. Look at your pages once on a large screen. To keep
+  the old sizes, set{' '}<code>--pm-width-page: 72rem</code>{' '}on{' '}<code>:root</code>{' '}and{' '}<code>typography: {'{'} growth: 1 {'}'}</code>{' '}in the theme
+  (see{' '}<a href="/docs/tokens#layout">Layout and screen size</a>).</p>
+<h2 id="v0-4">0.3 to 0.4</h2>
+<p>Only for apps that import brand marks.</p>
+<h3 id="v0-4-brands">Nine brand marks are gone</h3>
+<p><code>@prismora/icons/brands</code>{' '}now has only marks released under CC0. These nine had other licences and were
+  removed:{' '}<code>git</code>,{' '}<code>yarn</code>,{' '}<code>deno</code>,{' '}<code>javascript</code>,{' '}<code>rust</code>,{' '}
+<code>vue</code>,{' '}<code>angular</code>,{' '}<code>storybook</code>{' '}and{' '}<code>android</code>. An import of one fails to
+  build: use a stroke icon instead (<code>code</code>,{' '}<code>package</code>,{' '}<code>smartphone</code>,{' '}<code>layers</code>), or
+  the brand's own artwork under its owner's terms.</p>
+<h2 id="v0-3">0.2 to 0.3</h2>
+<p>Nothing to change.</p>
 <h2 id="v0-2">0.1 to 0.2</h2>
 <p>Most projects need no change. Check these six points.</p>
 <h3 id="v0-2-init">Scripts that run{' '}<code>prismora init</code></h3>

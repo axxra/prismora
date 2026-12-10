@@ -43,6 +43,10 @@ A pull request is ready when:
 - generated files are committed (the framework wrappers, `packages/elements/src/styles`, `components.json`);
 - [CHANGELOG.md](CHANGELOG.md) has a line under "Unreleased" for anything a user can notice, and a **Migration**
   note when something is renamed or removed;
+- the docs change with the feature: a new changelog line outside "Fixes" comes with its docs (the site's pages, a
+  README, llms.txt or the element's JSDoc and demo), and a Migration note with its section in the
+  [upgrade guide](apps/site/src/routes/docs/upgrading/+page.tsx). CI checks it; a line that needs no docs says why:
+  `<!-- docs: none, <reason> -->`;
 - a size budget in `tests/budget.test.ts` or `tests/treeshake.test.ts` is only raised with a comment that names
   what was added;
 - new elements follow "Component API contract" and "Tree-shaking architecture" in AGENTS.md.
