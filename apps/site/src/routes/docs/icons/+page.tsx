@@ -5,7 +5,6 @@ import { Code } from '#lib/components/Code.tsx'
 import { afterNavigate } from '#lib/app-state.ts'
 import { icon, check, listFilter, x } from '@prismora/icons'
 import { PanelSheet, openSheet, closeSheet } from '#lib/components/PanelSheet.tsx'
-import { chrome } from '#lib/chrome.ts'
 import { ICONS, ICON_NAMES } from '@prismora/icons/all'
 import { ICON_GROUPS, ICON_WORDS, iconExportName } from '@prismora/icons/meta'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -114,8 +113,8 @@ export default function IconsPage(props: { data: PageData }) {
       { id: 'tag', label: 'Element', text: (n: string) => `<pm-icon name="${n}"${isBrand(n) ? ` label="${BRAND_TITLE.value[n]}"` : ''}></pm-icon>` },
       { id: 'svg', label: 'SVG', text: (n: string) => (isBrand(n) ? brandSvg.value : icon(ICONS[n]!, { size: 24 })) },
     ];
-  const searchField = (label: boolean) => (<><div class="pm-field find s-icons-page"><label class={label ? undefined : 'pm-visually-hidden'} for="icon-q">Search{' '}{(ICON_NAMES.length + props.data.brandCount).toLocaleString('en')}{' '}icons</label>{' '}
-<input class="pm-input" id="icon-q" type="search" value={query.value} onInput={(e: Event) => (query.value = (e.currentTarget as HTMLInputElement).value)} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} /></div></>)
+  const searchField = (label: boolean, id = 'icon-q') => (<><div class="pm-field find s-icons-page"><label class={label ? undefined : 'pm-visually-hidden'} for={id}>Search{' '}{(ICON_NAMES.length + props.data.brandCount).toLocaleString('en')}{' '}icons</label>{' '}
+<input class="pm-input" id={id} type="search" value={query.value} onInput={(e: Event) => (query.value = (e.currentTarget as HTMLInputElement).value)} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} /></div></>)
   const sliders = () => (<>{/* Prismora's sliders: their fill follows the value. */}
 <pm-slider class="s-icons-page" label="Size" min="16" max="40" step="2" value={size.value} show-value unit="px" onPm-input={(e: CustomEvent<{ value: string | number }>) => (size.value = Number(e.detail.value))}></pm-slider>{' '}
 <pm-slider class="s-icons-page" label="Stroke" min="1" max="3" step="0.25" value={stroke.value} show-value onPm-input={(e: CustomEvent<{ value: string | number }>) => (stroke.value = Number(e.detail.value))}></pm-slider></>)
@@ -151,12 +150,19 @@ registerIcons([bell, check, star]);
 <pm-icon name="bell" label="Notifications"></pm-icon> <!-- meaningful: role="img" -->
 <pm-icon name="star" size="lg" stroke-width="1.5"></pm-icon>`} />
 <p class="s-icons-page">
-Need lookup by a runtime string, such as icon names stored in a CMS?{' '}
-<code>@prismora/icons/all</code>{' '}
-has the whole set. It ships every icon, so use it only when you need it:
+Need icons by a runtime string, such as names stored in a CMS or written in markup? Register a loader instead of the
+whole set: each{' '}<code>&lt;pm-icon&gt;</code>{' '}then fetches the icon it names, a few hundred bytes, the first
+time one asks for it.
 </p>
-<Code code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';
-icon(iconByName(item.iconName));`} />
+<Code code={`import { registerIconLoader } from '@prismora/elements/icon';
+import { loadIcon } from '@prismora/icons/lazy';
+
+registerIconLoader(loadIcon); // <pm-icon name="…"> and icon-start="…" draw any icon of the set`} />
+<p class="s-icons-page">
+<code>@prismora/icons/all</code>{' '}
+has the whole set in one module, for when you need every icon at once (an icon picker). It ships all of them:
+</p>
+<Code code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';`} />
 <h2 class="s-icons-page" id="brand-marks">Brand marks</h2>
 <p class="s-icons-page">Logos such as GitHub, Stripe or Visa are filled shapes in their own entry. They work everywhere a stroke icon does. A brand mark is its owner's trademark: use it only to refer to that brand, and follow the brand's guidelines.</p>
 <Code code={`import { registerIcons } from '@prismora/elements/icon';
@@ -169,16 +175,18 @@ registerIcons([github, stripe, visa]);
 <h2 class="s-icons-page" id="browse">Browse</h2>
 
 
-{(chrome.sidebar) ? (<><div class="controls s-icons-page">{searchField(true)}{' '}
+{/* Both layouts are in the page and CSS shows one by the width (site.css), so the first paint fits the screen. */}
+<div class="controls s-icons-page site-from-52">{searchField(true)}{' '}
 {sliders()}</div>
-<div class="pm-toggle-group cats s-icons-page" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-toggle" type="button" aria-pressed={group.value === c.id} onClick={() => (group.value = c.id)}>{c.label}{(c.n) ? (<><span class="n">{c.n}</span></>) : null}</button></>))}</div></>) : (<>{/* A phone: the search, and a button for the category, size and stroke (a sheet). */}
-<search class="narrow-find s-icons-page"><div class="row">{searchField(false)}{' '}
+<div class="pm-toggle-group cats s-icons-page site-from-52" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-toggle" type="button" aria-pressed={group.value === c.id} onClick={() => (group.value = c.id)}>{c.label}{(c.n) ? (<><span class="n">{c.n}</span></>) : null}</button></>))}</div>
+{/* A phone: the search, and a button for the category, size and stroke (a sheet). */}
+<search class="narrow-find s-icons-page site-below-52"><div class="row">{searchField(false, 'icon-q-narrow')}{' '}
 <button class="pm-button filter-btn" type="button" data-icon data-variant={group.value ? 'solid' : 'soft'} data-tone={group.value ? 'accent' : 'neutral'} onClick={() => openSheet('icon-filters')} aria-haspopup="dialog" aria-label="Category, size and stroke" innerHTML={icon(listFilter)} /></div>
 {(group.value) ? (() => { const c = CATS.find((x) => x.id === group.value); return (<>
 <span class="pm-tag chosen" data-size="sm">{c?.label}{' '}<span class="n">{c?.n}</span>{' '}
 <button class="pm-tag-remove" type="button" aria-label="Show every category" onClick={() => (group.value = '')} innerHTML={icon(x)} /></span></>) })() : null}</search>
 <PanelSheet id="icon-filters" title="Icons" sheet>{sliders()}
-<div class="pm-nav cat-list" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-nav-link" type="button" aria-pressed={group.value === c.id} aria-current={group.value === c.id ? 'true' : undefined} onClick={(e) => { group.value = c.id; closeSheet('icon-filters'); }}><span class="pm-nav-label">{c.label}</span>{(c.n) ? (<><span class="pm-nav-end n">{c.n}</span></>) : null}{(group.value === c.id) ? (<><span class="tick" aria-hidden="true" innerHTML={icon(check)} /></>) : null}</button></>))}</div></PanelSheet></>)}
+<div class="pm-nav cat-list" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-nav-link" type="button" aria-pressed={group.value === c.id} aria-current={group.value === c.id ? 'true' : undefined} onClick={(e) => { group.value = c.id; closeSheet('icon-filters'); }}><span class="pm-nav-label">{c.label}</span>{(c.n) ? (<><span class="pm-nav-end n">{c.n}</span></>) : null}{(group.value === c.id) ? (<><span class="tick" aria-hidden="true" innerHTML={icon(check)} /></>) : null}</button></>))}</div></PanelSheet>
 <p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(brandsFailed.value) ? (<>The brand marks could not be loaded.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
 <div class="s-icons-page" style={`--pm-icon-stroke: ${stroke.value}`}>{each(sections.value, (sec) => (<><section class="group" aria-label={sec.label || 'Search results'}>{(sec.label && !group.value) ? (<><div class="pm-section-header group-head"><h3 class="pm-section-title">{sec.label}</h3>
 {(sec.total > sec.icons.length) ? (<><button class="pm-button" type="button" data-variant="ghost" data-size="sm" onClick={() => { group.value = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all{' '}{sec.total}</button></>) : null}</div></>) : null}

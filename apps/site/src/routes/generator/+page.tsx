@@ -278,15 +278,6 @@ export default function GeneratorPage() {
     const sans = computed(() => FONT_STACKS.find((f) => f.stack === config.value.typography?.sans)?.id ?? 'system');
     const display = computed(() => FONT_STACKS.find((f) => f.stack === config.value.typography?.display)?.id ?? '');
 
-    /** Phones and narrow windows: the settings open as Prismora's bottom sheet. */
-    const asSheet = state(false);
-    watch(() => {
-      const mq = matchMedia('(width < 62rem)');
-      const fit = () => { asSheet.value = mq.matches; };
-      fit();
-      mq.addEventListener('change', fit);
-      return () => mq.removeEventListener('change', fit);
-    });
   return (
     <><CvdFilters />
 <div class="gen s-generator-page"><header class="gen-head"><div><h1>Theme generator</h1>
@@ -317,7 +308,7 @@ export default function GeneratorPage() {
 {/* Phones: the preview comes first and the settings open as a bottom sheet from this button. */}
 <pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => openSheet('gen-controls')))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />
 {/* Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. */}
-<PanelSheet id="gen-controls" title="Theme settings" sheet={asSheet.value} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id={asSheet.value ? undefined : 'gen-controls'} aria-label="Theme settings"><details class="pm-accordion-item" open><summary>Colour</summary>
+<PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: 62 }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" aria-label="Theme settings"><details class="pm-accordion-item" open><summary>Colour</summary>
 <div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name} onInput={(e: Event) => (config.value.name = (e.currentTarget as HTMLInputElement).value)} /></div>
 <ColorField label="Seed (brand colour)" value={toHexSafe(config.value.seed)} onchange={(v) => v && (config.value.seed = v)} />
 <OklchSliders value={toHexSafe(config.value.seed)} onchange={(v) => (config.value.seed = v)} />

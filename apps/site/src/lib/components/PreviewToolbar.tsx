@@ -5,7 +5,6 @@ import type { Snippet } from '#lib/snippet.ts'
 import { Segmented } from './Segmented.tsx'
 import { PanelSheet, openSheet } from './PanelSheet.tsx'
 import { PreviewDialog, openPreview, plainPress } from './PreviewDialog.tsx'
-import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { maximize2, monitor, moon, palette, smartphone, sun, tablet } from '#lib/site-icons.ts'
 import { DEVICES, type Device, type PreviewOptions } from '#lib/preview.ts'
@@ -26,8 +25,8 @@ export function PreviewToolbar(props: {
     title?: string;
     /** More controls after the layout choice (the State control of a template). */
     extras?: Snippet;
-    /** Buttons beside Appearance (a component page's Props). */
-    actions?: Snippet;
+    /** Buttons beside Appearance (a component page's Props), drawn in the wide and in the narrow toolbar. */
+    actions?: Snippet<[narrow: boolean]>;
     /** On a narrow screen the page is already a phone: offer the layout choice there without a device. */
     layoutOnNarrow?: boolean;
   }) {
@@ -76,9 +75,9 @@ export function PreviewToolbar(props: {
       e.preventDefault();
       openPreview({ src: props.fullScreen, title: (props.title ?? 'Preview') }, 'full-preview');
     }
-  const appearance = (withLayout = false) => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
-{each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`tp-${c.key}`}>{c.label}</label>
-<select class="pm-select" id={`tp-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
+  const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
+{each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`${ids}-${c.key}`}>{c.label}</label>
+<select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={reset} disabled={!changed.value}>Reset</button></div></>)
   const layout = () => (<>{/* Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. */}
 <div class="layout-mode s-preview-toolbar" data-device={device.value} data-narrow={(props.layoutOnNarrow ?? true) ? '' : undefined}><Segmented name="mobile" label="Layout" full value={lens(() => options.value.mobile, (v) => (options.value.mobile = v))} options={[
@@ -91,24 +90,26 @@ export function PreviewToolbar(props: {
     <>
 
 
-{(chrome.sidebar) ? (<><div class="toolbar-box s-preview-toolbar"><div class="pm-toolbar toolbar" data-plain role="toolbar" aria-label="Preview"><div class="devices"><Segmented name="device" label="Device" value={bindTo(device)} options={DEVICES.map((d) => ({ value: d.value, label: d.label, icon: icon(DEVICE_ICONS[d.value]) }))} /></div>
+{/* Both toolbars are in the page and CSS shows one by the width (site.css), so the first paint fits the screen. */}
+<div class="toolbar-box s-preview-toolbar site-from-52"><div class="pm-toolbar toolbar" data-plain role="toolbar" aria-label="Preview"><div class="devices"><Segmented name="device" label="Device" value={bindTo(device)} options={DEVICES.map((d) => ({ value: d.value, label: d.label, icon: icon(DEVICE_ICONS[d.value]) }))} /></div>
 {props.extras?.()}{' '}
 <span class="pm-toolbar-spacer"></span>{' '}
 {mode(true)}{' '}
 <button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn" aria-label={changed.value ? `Appearance, ${changed.value} changed` : 'Appearance'}><Raw html={icon(palette)} /><span class="btn-label">Appearance</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button>{' '}
-{props.actions?.()}{' '}
+{props.actions?.(false)}{' '}
 <a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" href={props.fullScreen} onClick={full} aria-haspopup="dialog" title="Full screen" aria-label="Full screen"><Raw html={icon(maximize2)} /><span class="btn-label">Full screen</span></a>
 {/* With a Tablet or Phone preview, its layout (native app or responsive web) is chosen here too. */}
-<pm-popover class="appearance" id="appearance">{appearance(true)}</pm-popover></div></div></>) : (<>{/* A phone: one row of buttons. Layout, state, colour mode and appearance are one sheet that keeps the preview in
+<pm-popover class="appearance" id="appearance">{appearance(true)}</pm-popover></div></div>
+{/* A phone: one row of buttons. Layout, state, colour mode and appearance are one sheet that keeps the preview in
        sight above it; a component's props have their own. */}
-<div class="pm-toolbar toolbar narrow s-preview-toolbar" data-plain role="toolbar" aria-label="Preview"><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" onClick={() => openSheet('appearance')} aria-haspopup="dialog" id="appearance-btn"><Raw html={icon(palette)} /><span>Preview</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button>{' '}
-{props.actions?.()}{' '}
+<div class="pm-toolbar toolbar narrow s-preview-toolbar site-below-52" data-plain role="toolbar" aria-label="Preview"><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" onClick={() => openSheet('appearance-sheet')} aria-haspopup="dialog" id="appearance-sheet-btn"><Raw html={icon(palette)} /><span>Preview</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button>{' '}
+{props.actions?.(true)}{' '}
 <span class="pm-toolbar-spacer"></span>{' '}
 <a class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={props.fullScreen} onClick={full} aria-haspopup="dialog" aria-label="Full screen" innerHTML={icon(maximize2)} />
-<PanelSheet id="appearance" title="Preview" sheet peek><div class="sheet-group">{((props.layoutOnNarrow ?? true)) ? (<><div class="choice"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
+<PanelSheet id="appearance-sheet" title="Preview" sheet peek><div class="sheet-group">{((props.layoutOnNarrow ?? true)) ? (<><div class="choice"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {(props.extras) ? (<><div class="choice">{props.extras()}</div></>) : null}
 <div class="choice"><span class="pm-label" aria-hidden="true">Colour mode</span>{mode()}</div></div>
-{appearance()}</PanelSheet></div></>)}
+{appearance(false, 'tps')}</PanelSheet></div>
 <PreviewDialog id="full-preview" options={options.value} /></>
   )
 }

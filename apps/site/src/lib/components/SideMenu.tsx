@@ -6,7 +6,7 @@ import { press } from '#lib/elements.ts'
 import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { menu } from '#lib/site-icons.ts'
-import { openSheet } from '#lib/components/PanelSheet.tsx'
+import { openSheet, putBackSheet } from '#lib/components/PanelSheet.tsx'
 
 export function SideMenu(props: {
     id: string; label: string; heading: string; button: string;
@@ -22,11 +22,13 @@ export function SideMenu(props: {
 
     /** Opened: the current item in the middle of the list. */
     const onOpen = (e: Event) => (e.currentTarget as HTMLElement).querySelector('[aria-current="location"], [aria-current="true"], [aria-current="page"]')?.scrollIntoView({ block: 'center' });
-  const list = () => (<><nav class="pm-nav site-doc-nav s-side-menu" aria-label={props.label} id={chrome.sidebar ? props.id : undefined} ref={refTo(navEl)}>{props.head?.()}{props.children}</nav></>)
+  // The menu is in the page once: beside it from 52rem (site.css), and below that in the drawer, moved in while open.
+  // CSS picks by the width, so the first paint fits the screen; `#<id>` is the menu, `#<id>-sheet` its drawer.
   return (
     <>
-{(chrome.sidebar) ? (<>{list()}</>) : (<><pm-fab class="doc-menu-btn s-side-menu" label={props.button} extended ref={attach(press(() => openSheet(props.id)))}><span slot="icon" innerHTML={icon(menu)} /></pm-fab>{' '}
-<pm-drawer class="side-menu s-side-menu" id={props.id} side={chrome.native ? 'bottom' : 'start'} heading={props.heading} onPm-open={onOpen}>{list()}
-{(props.foot) ? (<><div class="side-menu-foot" slot="footer">{props.foot()}</div></>) : null}</pm-drawer></>)}</>
+<div class="side-menu-inline s-side-menu site-from-52" id={`${props.id}-inline`}><nav class="pm-nav site-doc-nav s-side-menu" aria-label={props.label} id={props.id} ref={refTo(navEl)}>{props.head?.()}{props.children}</nav></div>
+<pm-fab class="doc-menu-btn s-side-menu site-below-52" label={props.button} extended ref={attach(press(() => openSheet(`${props.id}-sheet`)))}><span slot="icon" innerHTML={icon(menu)} /></pm-fab>{' '}
+<pm-drawer class="side-menu s-side-menu site-below-52" id={`${props.id}-sheet`} data-inline={`${props.id}-inline`} side={chrome.native ? 'bottom' : 'start'} heading={props.heading} onPm-open={onOpen} onPm-close={putBackSheet}><div class="panel-body"></div>
+{(props.foot) ? (<><div class="side-menu-foot" slot="footer">{props.foot()}</div></>) : null}</pm-drawer></>
   )
 }
