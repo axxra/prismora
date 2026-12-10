@@ -28,7 +28,8 @@ beforeAll(async () => {
   await page.goto(`http://localhost:${server.port}/tests/fixtures/components.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
   await page.waitForTimeout(200);
-});
+  // Launching the browser and defining every element on one page: a busy CI machine took over the 20 s a test gets.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 const formData = () => page.evaluate(() => {
