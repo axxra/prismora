@@ -34,6 +34,15 @@ async function open(id: string, width: number, query = '', height = 800): Promis
   contexts.push(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
+  watch(page, id, width);
+  await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+  await page.waitForTimeout(200);
+  return page;
+}
+
+/** Keeps the page's uncaught errors and console errors in `errors`, prefixed with the template and width it was opened at. */
+function watch(page: Page, id: string, width: number) {
   page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message} (page ${new URL(page.url()).pathname})\n${e.stack ?? ''}`); });
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
   const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
@@ -44,10 +53,6 @@ async function open(id: string, width: number, query = '', height = 800): Promis
     const at = m.location().url ? ` at ${m.location().url}:${m.location().lineNumber}` : '';
     errors.push(`${id} ${width}: ${m.text()}${at} (page ${new URL(page.url()).pathname})`);
   });
-  await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-  await page.waitForTimeout(200);
-  return page;
 }
 const done = async (page: Page) => { await page.context().close(); };
 
@@ -119,6 +124,22 @@ describe('every template', () => {
       expect(wide).toEqual({});
     }, 240_000);
   }
+
+  test('leaving a page as soon as it has loaded logs nothing', async () => {
+    // Each page registers the site's service worker on load. Left before that settles, Firefox rejects the registration
+    // with an InvalidStateError, which is logged as uncaught (no location, the page is gone) unless the page handles it.
+    // The one test that needs the worker: every other context blocks it (tests/serve.ts).
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'allow' });
+    contexts.push(ctx);
+    const page = await ctx.newPage();
+    const before = errors.length;
+    watch(page, 'leaving', 1280);
+    for (const p of PATTERNS.slice(0, 4)) await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
+    // Once the worker is active, every registration the earlier pages started has settled, and any failure is logged.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await done(page);
+    expect(errors.slice(before)).toEqual([]);
+  });
 
   test('an application page highlights its own item in the navigation', async () => {
     const route = (id: string) => Object.entries(PATTERN_ROUTES).find(([, v]) => v === id)?.[0];
