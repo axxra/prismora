@@ -34,7 +34,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.8.0, 2026-12-10): print rules in layout.css (the shell prints its content only, data-print="hide").
   // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
   // branch raised this alone against the same base, so their raises overlap in one number here.
-  ['packages/css/dist/foundation.css', 13.2],
+  // The 0.8 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
+  ['packages/css/dist/foundation.css', 13.4],
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
@@ -103,7 +104,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // branch raised this alone against the same base, so their raises overlap in one number here.
   // +0.1 (0.8.0, 2026-12-10, library fixes): drawer sizes and its full-screen phone layout, a list row's own tone, and the
   // deprecated .pm-page page button kept inside a pagination only.
-  ['packages/css/dist/prismora.css', 44.6],
+  // The 0.8 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
+  ['packages/css/dist/prismora.css', 45.1],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -139,7 +141,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // (0.8.0, 2026-12-10): the shell, the store/content/phone templates and the application templates together; each
   // branch raised this alone against the same base, so their raises overlap in one number here.
   // +0.1 (0.8.0, 2026-12-10, library fixes): the same drawer, list and pagination rules as prismora.css above.
-  ['packages/css/dist/core.css', 37.5],
+  // The 0.8 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
+  ['packages/css/dist/core.css', 37.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
