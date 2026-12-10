@@ -135,6 +135,27 @@ export async function copyText(page: Page, text: string): Promise<void> {
 export const tap = (target: Locator): Promise<void> => (BROWSER === 'firefox' ? target.click() : target.tap());
 
 /**
+ * Wait until the page draws frames at a steady rate. A fresh WebKit compiles the GL shaders a page's first frames
+ * need and draws nothing meanwhile; with an empty Mesa shader cache and software GL (a fresh CI container) that takes
+ * seconds. An action's "stable" check waits on animation frames, so without this the first action of a suite spends
+ * its timeout there ("waiting for element to be visible, enabled and stable"). Call it once the page has loaded.
+ */
+export async function rendering(page: Page, frames = 10): Promise<void> {
+  await page.evaluate((frames) => new Promise<void>((done) => {
+    let last = performance.now();
+    let steady = 0;
+    const frame = (time: number) => {
+      // A frame within 100 ms of the last one counts; a longer gap (shaders compiling) starts the count again.
+      steady = time - last < 100 ? steady + 1 : 0;
+      last = time;
+      if (steady >= frames) done();
+      else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }), frames);
+}
+
+/**
  * Wait until nothing moves: the transitions and animations that are running, in the page and in every shadow root,
  * have ended and none started for a moment after. Engines differ in when an overlay's transition starts and in how
  * long it takes, so a fixed pause that is enough in Chrome is not always enough in Safari or Firefox.

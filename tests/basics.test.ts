@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
-import { serve, launch } from './serve';
+import { launch, rendering, serve } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -23,6 +23,8 @@ beforeAll(async () => {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+  // Under this hook's limit, not the first test's: a fresh WebKit on a CI runner needs seconds for its first frames.
+  await rendering(page);
   await page.waitForTimeout(200);
   // Its own limit, not the tests' 20 s: the first Chrome start on a CI runner takes about 10 s and now and then over 20.
 }, 60_000);
