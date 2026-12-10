@@ -57,7 +57,10 @@ export function serve(dir: string, port = 0) {
       let file = Bun.file(join(dir, path));
       if (!(await file.exists())) file = Bun.file(join(dir, `${path}.html`));
       if (!(await file.exists())) file = Bun.file(join(dir, path, 'index.html'));
-      return (await file.exists()) ? new Response(file) : new Response('Not found', { status: 404 });
+      if (!(await file.exists())) return new Response('Not found', { status: 404 });
+      // The whole body from memory, not a file stream: under CI load a streamed module came back cut short now and then,
+      // and the browser then failed the island that imported it ("Failed to fetch dynamically imported module").
+      return new Response(await file.bytes(), { headers: { 'content-type': file.type } });
     },
   });
 }
@@ -151,6 +154,9 @@ async function startupState(page: Page) {
     step: document.documentElement.dataset.startup ?? '(not started)',
     undefinedTags: [...new Set([...document.querySelectorAll('*')].map((el) => el.localName).filter((n) => n.includes('-') && !customElements.get(n)))].slice(0, 12),
     unfinished: performance.getEntriesByType('resource').filter((r) => (r as PerformanceResourceTiming).responseEnd === 0).map((r) => r.name).slice(0, 12),
+    // Requests that came back with an error status, or none (Chrome's responseStatus): the module an island could not import.
+    failed: performance.getEntriesByType('resource').map((r) => r as PerformanceResourceTiming & { responseStatus?: number })
+      .filter((r) => r.responseStatus !== undefined && (r.responseStatus === 0 || r.responseStatus >= 400)).map((r) => `${r.responseStatus} ${r.name}`).slice(0, 12),
     // Whether Fyrqo's island loader ran, and for each island whether the browser fetched its chunk: a chunk that was
     // never fetched points at the loader, one fetched but not started at the island's own code.
     loader: !!customElements.get('fyrqo-island'),
