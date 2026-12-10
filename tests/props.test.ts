@@ -24,7 +24,7 @@ import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, launch, serve } from './serve';
+import { SITE_BUILD, elementDefined, elementsDefined, launch, serve } from './serve';
 
 setDefaultTimeout(240_000);
 
@@ -139,7 +139,9 @@ beforeAll(async () => {
   browser = await launch();
   desk = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
   phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => {
   if (process.env.PROPS_REPORT) await Bun.write(process.env.PROPS_REPORT, JSON.stringify(rows, null, 1));
   await browser?.close();
@@ -340,7 +342,7 @@ async function run(top: string): Promise<Row[]> {
     const page = await (setup.startsWith('phone') ? phone : desk).newPage();
     const load = async () => {
       await page.goto(`http://localhost:${server.port}/components/${top.slice(3)}/preview`);
-      await page.waitForFunction(() => [...document.querySelectorAll('*')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+      await elementsDefined(page);
       await page.waitForTimeout(250);
       await page.evaluate(`window.__opens = ${opens.toString()}`);
     };
@@ -407,7 +409,7 @@ describe('every attribute of every element', () => {
       const looks: string[] = [];
       for (const off of [false, true]) {
         await page.goto(`http://localhost:${server.port}/components/${(CATALOG.find((e) => e.tag === c.tag)?.childOf ?? c.tag).slice(3)}/preview`);
-        await page.waitForFunction((tag) => customElements.get(tag), c.tag);
+        await elementDefined(page, c.tag);
         await page.waitForTimeout(250);
         await page.evaluate(`window.__opens = ${opens.toString()}`);
         looks.push(await page.evaluate(async ({ tag, off, extra, look }) => {
@@ -448,7 +450,7 @@ describe('every attribute of every element', () => {
     const opened: string[] = [];
     for (const entry of tops) {
       await page.goto(`http://localhost:${server.port}/components/${entry.tag.slice(3)}/preview`);
-      await page.waitForFunction((tag) => customElements.get(tag), entry.tag);
+      await elementDefined(page, entry.tag);
       await page.waitForTimeout(200);
       await page.evaluate(`window.__opens = ${opens.toString()}`);
       const found = await page.evaluate(async (tag) => {
@@ -492,7 +494,7 @@ describe('every attribute of every element', () => {
     for (const c of controls) {
       const top = CATALOG.find((e) => e.tag === c.tag)?.childOf ?? c.tag;
       await page.goto(`http://localhost:${server.port}/components/${top.slice(3)}/preview`);
-      await page.waitForFunction((tag) => customElements.get(tag), c.tag);
+      await elementDefined(page, c.tag);
       const result = await page.evaluate(async (tag) => {
         const el = document.querySelector(tag) as (HTMLElement & { value?: unknown; checked?: boolean; updateComplete?: Promise<unknown> }) | null;
         if (!el) return 'not in the demo';

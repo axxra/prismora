@@ -41,7 +41,9 @@ beforeAll(async () => {
   }
   server = serve(dir);
   browser = await launch();
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, { recursive: true, force: true }); });
 
 for (const name of ['vue', 'svelte']) {
