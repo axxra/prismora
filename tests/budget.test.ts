@@ -94,7 +94,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // scroll position) and the filter bar (search field, Clear all, end group; moved out of layout.css).
   // +0.3 (2026-12-09, 0.7): chart types (combo axis captions, scatter points and bubbles, radar rings, heat-map cells
   // and scale, gauge track and sweep), the line swatch and the marks fading in.
-  ['packages/css/dist/prismora.css', 43.6],
+  // The 0.7 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
+  ['packages/css/dist/prismora.css', 44.1],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -125,7 +126,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.8 (0.7.0, 2026-12-09): the same bulk bar, scroll area and filter bar as prismora.css above.
   // +0.4 (2026-12-09, 0.7): the same chart rules as prismora.css above (0.1 of it was already over on this branch).
-  ['packages/css/dist/core.css', 36.6],
+  // The 0.7 additions on top of 0.6.0's boxes for elements before they are defined (measured, 2026-12-10).
+  ['packages/css/dist/core.css', 36.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
