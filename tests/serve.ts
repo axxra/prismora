@@ -148,6 +148,13 @@ export async function elementsDefined(page: Page): Promise<void> {
   });
 }
 
+/** One element is defined; on a timeout, says why not (as `hydrated` does). */
+export async function elementDefined(page: Page, tag: string): Promise<void> {
+  await page.waitForFunction((t) => !!customElements.get(t), tag).catch(async (e: unknown) => {
+    throw new Error(`${page.url()}: <${tag}> never defined: ${JSON.stringify(await startupState(page))}`, { cause: e });
+  });
+}
+
 /** Where a page's start-up stands: a timeout alone names only the line that waited. */
 async function startupState(page: Page) {
   return page.evaluate(() => ({

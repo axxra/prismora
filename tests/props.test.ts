@@ -24,7 +24,7 @@ import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, elementsDefined, launch, serve } from './serve';
+import { SITE_BUILD, elementDefined, elementsDefined, launch, serve } from './serve';
 
 setDefaultTimeout(240_000);
 
@@ -407,7 +407,7 @@ describe('every attribute of every element', () => {
       const looks: string[] = [];
       for (const off of [false, true]) {
         await page.goto(`http://localhost:${server.port}/components/${(CATALOG.find((e) => e.tag === c.tag)?.childOf ?? c.tag).slice(3)}/preview`);
-        await page.waitForFunction((tag) => customElements.get(tag), c.tag);
+        await elementDefined(page, c.tag);
         await page.waitForTimeout(250);
         await page.evaluate(`window.__opens = ${opens.toString()}`);
         looks.push(await page.evaluate(async ({ tag, off, extra, look }) => {
@@ -448,7 +448,7 @@ describe('every attribute of every element', () => {
     const opened: string[] = [];
     for (const entry of tops) {
       await page.goto(`http://localhost:${server.port}/components/${entry.tag.slice(3)}/preview`);
-      await page.waitForFunction((tag) => customElements.get(tag), entry.tag);
+      await elementDefined(page, entry.tag);
       await page.waitForTimeout(200);
       await page.evaluate(`window.__opens = ${opens.toString()}`);
       const found = await page.evaluate(async (tag) => {
@@ -492,7 +492,7 @@ describe('every attribute of every element', () => {
     for (const c of controls) {
       const top = CATALOG.find((e) => e.tag === c.tag)?.childOf ?? c.tag;
       await page.goto(`http://localhost:${server.port}/components/${top.slice(3)}/preview`);
-      await page.waitForFunction((tag) => customElements.get(tag), c.tag);
+      await elementDefined(page, c.tag);
       const result = await page.evaluate(async (tag) => {
         const el = document.querySelector(tag) as (HTMLElement & { value?: unknown; checked?: boolean; updateComplete?: Promise<unknown> }) | null;
         if (!el) return 'not in the demo';
