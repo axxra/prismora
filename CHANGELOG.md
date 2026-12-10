@@ -6,6 +6,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Fixes
+- Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-theme-switch` holds its box
+  (segmented or toggle), `pm-segmented` lays out its segments as the defined control does (every size),
+  `pm-code-block` leaves room for its bar, and `pm-fab` stays hidden.
 - A skeleton's shimmer no longer moves the skeleton: the `pm-shimmer` effect utility and the skeleton both named
   their keyframes `pm-shimmer`, so on a page with both, whichever stylesheet loaded last won and the skeleton blocks
   slid sideways by their own width. They are now `pm-skeleton-sweep` and `pm-shimmer-sweep`, and the CSS build
