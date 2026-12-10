@@ -34028,7 +34028,25 @@
               }
             }
           ],
-          "description": "Make icons available to `<pm-icon name=\"…\">`. Register only what you use (tree-shakable):\n`registerIcons([check, trash])` with icons from `@prismora/icons`, or your own `{ name, body }` (24×24 viewBox)."
+          "description": "Make icons available to `<pm-icon name=\"…\">`. Register only what you use (tree-shakable):\n`registerIcons([check, trash])` with icons from `@prismora/icons`, or your own `{ name, body }` (24×24 viewBox).\nFor names only known at run time, see `registerIconLoader`."
+        },
+        {
+          "kind": "function",
+          "name": "registerIconLoader",
+          "return": {
+            "type": {
+              "text": "void"
+            }
+          },
+          "parameters": [
+            {
+              "name": "load",
+              "type": {
+                "text": "IconLoader"
+              }
+            }
+          ],
+          "description": "Fetch icons when a `<pm-icon>` names one that is not registered: for names from data or markup, so a page ships\nonly the icons it shows. `registerIconLoader(loadIcon)` with `loadIcon` from `@prismora/icons/lazy`."
         },
         {
           "kind": "class",
@@ -34404,6 +34422,14 @@
           "name": "registerIcons",
           "declaration": {
             "name": "registerIcons",
+            "module": "src/components/icon.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "registerIconLoader",
+          "declaration": {
+            "name": "registerIconLoader",
             "module": "src/components/icon.ts"
           }
         },

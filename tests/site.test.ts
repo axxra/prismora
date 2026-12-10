@@ -344,19 +344,19 @@ describe('site', () => {
         } else {
           // Native: no menu button; the main nav is a bottom tab bar with icons, current tab highlighted.
           expect(await page.getByRole('button', { name: 'Menu', exact: true }).count()).toBe(0);
-          const bar = (await page.locator('#site-menu').boundingBox())!;
+          const bar = (await page.locator('#site-nav').boundingBox())!;
           expect(Math.round(bar.y + bar.height)).toBe(844);
           expect(Math.round(bar.width)).toBe(390);
           // Prismora's tab bar (class="pm-nav" data-bar): short labels, an icon on every tab.
-          expect(await page.locator('#site-menu .pm-nav[data-bar]').count()).toBe(1);
-          expect(await page.locator('#site-menu a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
-          expect(await page.locator('#site-menu a .pm-nav-icon svg').count()).toBe(4);
+          expect(await page.locator('#site-nav .pm-nav[data-bar]').count()).toBe(1);
+          expect(await page.locator('#site-nav a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
+          expect(await page.locator('#site-nav a .pm-nav-icon svg').count()).toBe(4);
           // Only the four tabs: the web panel's link to other versions stays out of the bar.
-          expect(await page.locator('#site-menu a:visible').count()).toBe(4);
+          expect(await page.locator('#site-nav a:visible').count()).toBe(4);
           // Page content is not hidden behind the bar.
           expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBlockEnd))).toBeGreaterThanOrEqual(bar.height - 1);
         }
-        await tap(page.locator('#site-menu').getByRole('link', { name: 'Docs' }));
+        await tap(page.locator(mobile === 'web' ? '#site-menu' : '#site-nav').getByRole('link', { name: 'Docs' }));
         await page.waitForURL('**/docs');
         // Closed once its exit transition has run, which takes longer in WebKit.
         await page.waitForFunction(() => !((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('site-menu')), undefined, { timeout: SETTLE }).catch(() => undefined);
@@ -364,14 +364,14 @@ describe('site', () => {
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await tap(page.getByRole('button', { name: 'Docs menu' }));
         // Open and slid in: a fixed pause caught slow WebKit mid-slide.
-        await page.waitForFunction(() => { const m = document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
-        expect(await open_('doc-menu')).toBe(true);
-        const side = await drawerBox('doc-menu');
+        await page.waitForFunction(() => { const m = document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
+        expect(await open_('doc-menu-sheet')).toBe(true);
+        const side = await drawerBox('doc-menu-sheet');
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
         else { expect(side.x).toBe(0); expect(side.width).toBeLessThan(390); }
         await tap(page.locator('#doc-menu a').nth(1));
         await page.waitForTimeout(500);
-        expect(await closed_('doc-menu')).toBe(true);
+        expect(await closed_('doc-menu-sheet')).toBe(true);
         // Component sidebar: filter, then follow a link
         await page.goto(base + '/components/data-table');
         await hydrated(page);
@@ -381,8 +381,8 @@ describe('site', () => {
         await tap(page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first());
         await page.waitForURL('**/components/tree');
         // Closed once its exit transition has run, which a slow WebKit takes seconds over.
-        await page.waitForFunction(() => (document.getElementById('doc-menu') as HTMLElement & { open?: boolean } | null)?.open !== true, undefined, { timeout: SETTLE }).catch(() => undefined);
-        expect(await closed_('doc-menu')).toBe(true);
+        await page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean } | null)?.open !== true, undefined, { timeout: SETTLE }).catch(() => undefined);
+        expect(await closed_('doc-menu-sheet')).toBe(true);
         // Settings is a bottom sheet
         await tap(page.getByRole('button', { name: 'Display settings' }));
         // Open and slid in: WebKit starts the slide later than the others, so a fixed pause caught it below the screen.
@@ -425,6 +425,73 @@ describe('site', () => {
       } finally { await close(); }
     }
   }, 240_000);
+
+  test('header: right before any script runs, on phone, tablet and desktop', async () => {
+    // The server cannot know the width: what the header shows is CSS's choice, so the first paint is the final one.
+    for (const [width, nav] of [[390, false], [820, false], [1280, true]] as const) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled: false });
+      try {
+        const page = await ctx.newPage();
+        await page.goto(base + '/');
+        expect(await page.locator('#site-nav').isVisible(), `${width}px: the bar's nav`).toBe(nav);
+        const out = await page.evaluate(() => [...document.querySelectorAll('.site-bar > *, .site-controls > *')]
+          .map((el) => ({ el: `${el.localName}.${el.className}`, r: el.getBoundingClientRect() }))
+          .filter(({ r }) => r.width > 0 && (r.right > innerWidth + 0.5 || r.left < -0.5)).map(({ el }) => el));
+        expect(out, `${width}px: nothing in the header runs past the screen`).toEqual([]);
+        // The docs menu: beside the page from 52rem; narrower, its button and drawer need scripts, so without them
+        // the menu stays in the page and the button does not show.
+        await page.goto(base + '/docs');
+        expect(await page.locator('#doc-menu').isVisible(), `${width}px: the docs menu`).toBe(true);
+        expect(await page.locator('pm-fab.doc-menu-btn').isVisible(), `${width}px: the docs menu button`).toBe(false);
+      } finally { await ctx.close(); }
+    }
+  });
+
+  test('layout by width: phone and desktop each get their own version from the first paint', async () => {
+    // Markup picked by the width in a script swapped after the page started; CSS picks it now (site.css .site-from-*).
+    for (const [width, wide] of [[390, false], [1280, true]] as const) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+      try {
+        const page = await ctx.newPage();
+        // Before any of the page's scripts run: the stylesheets have applied, nothing has been swapped.
+        await page.route('**/*.js', (r) => r.abort());
+        await page.goto(base + '/components');
+        expect(await page.locator('search.gallery-filter:not(.narrow)').isVisible(), `${width}px: the row of categories`).toBe(wide);
+        expect(await page.locator('search.gallery-filter.narrow').isVisible(), `${width}px: search beside a filter button`).toBe(!wide);
+        await page.goto(base + '/docs');
+        expect(await page.locator('#doc-menu').isVisible(), `${width}px: the docs menu beside the page`).toBe(wide);
+        expect(await page.locator('pm-fab.doc-menu-btn').count(), `${width}px: the docs menu button is in the page`).toBe(1);
+      } finally { await ctx.close(); }
+    }
+  });
+
+  test('fonts: a page loads only the pairings it uses, and a saved one stays after a client navigation', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      const sheets = () => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+        .map((l) => new URL(l.href).pathname).filter((p) => p.startsWith('/_pm/fonts/')));
+      // The default pairing comes with the page's own stylesheet: no other pairing's fonts on a first visit.
+      expect(await sheets()).toEqual([]);
+      await page.evaluate(() => localStorage.setItem('pm-theme', JSON.stringify({ ...JSON.parse(localStorage.getItem('pm-theme') ?? '{}'), font: 'editorial' })));
+      await page.reload();
+      await hydrated(page);
+      const first = await sheets();
+      expect(first).toHaveLength(1);
+      expect(first[0]).toMatch(/^\/_pm\/fonts\/pairing-editorial\.[a-z0-9]+\.css$/);
+      // No stylesheet of font data: the rules point at font files.
+      const size = await page.evaluate(async (href) => (await (await fetch(href)).text()).length, first[0]!);
+      expect(size).toBeLessThan(32 * 1024);
+      await page.click('a[href="/components"]');
+      await page.waitForURL('**/components');
+      await page.waitForTimeout(500);
+      expect(await sheets(), 'the saved pairing is still drawn after a client navigation').toEqual(first);
+      // Another pairing set on the page loads just that one.
+      await page.evaluate(() => { document.documentElement.dataset.font = 'grotesk'; });
+      await page.waitForFunction(() => !!document.getElementById('pm-fonts-grotesk'));
+      expect((await sheets()).filter((p) => p.includes('pairing-'))).toHaveLength(2);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
 
   test('fonts: self-hosted fonts load; pairings switch families; typography page and prose', async () => {
     const { page, errors, close } = await open('/docs/typography');
@@ -688,7 +755,8 @@ describe('site', () => {
       const { page, errors, close } = await open(path);
       try {
         const state = () => page.evaluate(() => {
-          const bar = document.querySelector('search.gallery-filter')!;
+          // Both layouts are in the page (CSS shows one); a wide window shows the row of chips.
+          const bar = document.querySelector('search.gallery-filter:not(.narrow)')!;
           const chips = [...bar.querySelectorAll<HTMLButtonElement>('.cats button')];
           const number = (el: Element) => Number(el.querySelector('.n')!.textContent);
           const cards = [...document.querySelectorAll('main .grid')].filter((g) => !g.closest('section')!.querySelector('h2')!.textContent!.startsWith('Foundations'));
@@ -701,7 +769,7 @@ describe('site', () => {
             cards: cards.reduce((n, g) => n + g.children.length, 0),
             groups: cards.map((g) => Number(g.closest('section')!.querySelector('h2 span')!.textContent) === g.children.length),
             heading: Number(document.querySelector('h1')!.textContent!.match(/\d+/)?.[0] ?? document.querySelector('main .pm-lead')!.textContent!.match(/\d+/)![0]),
-            status: document.querySelector('search.gallery-filter + [role="status"]')!.textContent!.trim(),
+            status: document.querySelector('search.gallery-filter ~ [role="status"]')!.textContent!.trim(),
             empty: document.querySelector('main .gallery-empty')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
           };
         });
@@ -711,13 +779,13 @@ describe('site', () => {
         expect(start.groups.every(Boolean)).toBe(true);
         expect(start.pressed).toEqual(['All']);
         expect(start.status).toMatch(new RegExp(`^${start.heading} \\w+ shown$`));
-        await page.locator('search.gallery-filter input').fill(word);
+        await page.locator('search.gallery-filter:not(.narrow) input').fill(word);
         const found = await state();
         expect(found.all).toBeGreaterThan(0);
         expect(found.all).toBeLessThan(start.all);
         expect([found.parts, found.cards]).toEqual([found.all, found.all]);
         // A category narrows it; one that has nothing for the search cannot be chosen.
-        const chip = page.locator('search.gallery-filter .cats button:not([disabled])').nth(1);
+        const chip = page.locator('search.gallery-filter:not(.narrow) .cats button:not([disabled])').nth(1);
         const name = (await chip.evaluate((c) => [...c.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!.textContent!)).trim();
         await chip.click();
         const one = await state();
@@ -725,7 +793,7 @@ describe('site', () => {
         expect(one.cards).toBeLessThanOrEqual(found.cards);
         expect(one.cards).toBeGreaterThan(0);
         // Nothing found: the same message and the same way back on both pages.
-        await page.locator('search.gallery-filter input').fill('zzqx');
+        await page.locator('search.gallery-filter:not(.narrow) input').fill('zzqx');
         const nothing = await state();
         expect(nothing.cards).toBe(0);
         expect(nothing.empty).toContain(`${none} matches “zzqx” in ${name}.`);
@@ -744,7 +812,7 @@ describe('site', () => {
   test('generator: the settings column fits the window at every scroll, and its colour fields are field-high', async () => {
     const { page, errors, close } = await open('/generator');
     try {
-      const box = () => page.evaluate(() => { const r = document.getElementById('gen-controls')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, header: document.querySelector('.site-header')!.getBoundingClientRect().bottom }; });
+      const box = () => page.evaluate(() => { const r = document.getElementById('gen-settings')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, header: document.querySelector('.site-header')!.getBoundingClientRect().bottom }; });
       for (const y of [0, 300, 900]) {
         await page.evaluate((y) => scrollTo(0, y), y);
         await page.waitForTimeout(150);
@@ -753,9 +821,9 @@ describe('site', () => {
         expect(b.top).toBeGreaterThanOrEqual(b.header);
         expect(b.bottom).toBeLessThanOrEqual(1000);
       }
-      await page.evaluate(() => { for (const d of document.querySelectorAll('#gen-controls details')) (d as HTMLDetailsElement).open = true; });
+      await page.evaluate(() => { for (const d of document.querySelectorAll('#gen-settings details')) (d as HTMLDetailsElement).open = true; });
       // A colour picker in the style controls is as high as its field (a page-wide class once made it a tall box).
-      const heights = await page.evaluate(() => [...document.querySelectorAll('#gen-controls pm-color-picker.color-field')].map((p) => Math.round(p.getBoundingClientRect().height - p.shadowRoot!.querySelector('.pm-field')!.getBoundingClientRect().height)));
+      const heights = await page.evaluate(() => [...document.querySelectorAll('#gen-settings pm-color-picker.color-field')].map((p) => Math.round(p.getBoundingClientRect().height - p.shadowRoot!.querySelector('.pm-field')!.getBoundingClientRect().height)));
       expect(heights.length).toBeGreaterThan(0);
       expect(heights.every((h) => Math.abs(h) <= 1)).toBe(true);
       expect(errors).toEqual([]);
@@ -860,7 +928,8 @@ describe('site', () => {
     const { page, errors, close } = await open('/components', true);
     try {
       // The categories are behind a filter button beside the search, not a wall of chips.
-      expect(await page.locator('search.gallery-filter .cats').count()).toBe(0);
+      expect(await page.locator('search.gallery-filter .cats').isVisible()).toBe(false);
+      expect(await page.locator('search.gallery-filter.narrow').isVisible()).toBe(true);
       await tap(page.locator('.filter-btn'));
       const sheet = page.locator('#gallery-cats');
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('gallery-cats')));
@@ -1046,7 +1115,7 @@ describe('theme generator', () => {
         const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
         const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
         // Prismora's file upload: its picker is in its shadow root.
-        const input = document.querySelector('#gen-controls pm-file-upload')!.shadowRoot!.querySelector<HTMLInputElement>('input[type=file]')!;
+        const input = document.querySelector('#gen-settings pm-file-upload')!.shadowRoot!.querySelector<HTMLInputElement>('input[type=file]')!;
         input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
       });
       await page.waitForTimeout(700);

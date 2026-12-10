@@ -14,11 +14,36 @@ const listeners = shared('iconListeners', () => new Set<() => void>());
 /**
  * Make icons available to `<pm-icon name="…">`. Register only what you use (tree-shakable):
  * `registerIcons([check, trash])` with icons from `@prismora/icons`, or your own `{ name, body }` (24×24 viewBox).
+ * For names only known at run time, see `registerIconLoader`.
  */
 export function registerIcons(icons: Iterable<IconDefinition> | Record<string, IconDefinition>): void {
   const list = Symbol.iterator in Object(icons) ? (icons as Iterable<IconDefinition>) : Object.values(icons);
   for (const i of list) REGISTRY.set(i.name, i.body);
   for (const l of listeners) l();
+}
+
+/** Fetches one icon by name (`loadIcon` from `@prismora/icons/lazy`, or your own). */
+export type IconLoader = (name: string) => Promise<IconDefinition | undefined>;
+
+// Page-wide like the registry: the loader, and the names already asked for (each is fetched once).
+const LOADING = shared('iconLoader', () => ({ load: undefined as IconLoader | undefined, asked: new Set<string>() }));
+
+/**
+ * Fetch icons when a `<pm-icon>` names one that is not registered: for names from data or markup, so a page ships
+ * only the icons it shows. `registerIconLoader(loadIcon)` with `loadIcon` from `@prismora/icons/lazy`.
+ */
+export function registerIconLoader(load: IconLoader): void {
+  LOADING.load = load;
+  LOADING.asked.clear();
+  for (const l of listeners) l();
+}
+
+/** Ask the loader for an icon the registry does not have, once per name. */
+function requestIcon(name: string): void {
+  const { load, asked } = LOADING;
+  if (!load || asked.has(name) || REGISTRY.has(name)) return;
+  asked.add(name);
+  load(name).then((icon) => { if (icon) registerIcons([icon]); }, () => { asked.delete(name); });
 }
 
 /**
@@ -47,6 +72,10 @@ export class PmIcon extends PmElement {
   #rerender = () => this.requestUpdate();
   override connectedCallback() { super.connectedCallback(); listeners.add(this.#rerender); }
   override disconnectedCallback() { super.disconnectedCallback(); listeners.delete(this.#rerender); }
+
+  override willUpdate() {
+    if (this.name) requestIcon(this.name);
+  }
 
   override render() {
     const body = this.name ? REGISTRY.get(this.name) : undefined;

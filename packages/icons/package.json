@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./all": "./src/all.ts",
     "./brands": "./src/brands.ts",
-    "./meta": "./src/meta.ts"
+    "./meta": "./src/meta.ts",
+    "./lazy": "./src/lazy.ts"
   },
   "devDependencies": {
     "lucide-static": "^1.88.0",

@@ -12,11 +12,12 @@ const defineAll = () => (everything ??= import('@prismora/elements/define'));
 
 let icons: Promise<void> | undefined;
 /**
- * Demos and templates name any icon (`icon-start="mail"`, `<pm-icon name="zap">`), so a page that shows components
- * gets the whole set. The site's own header draws its icons itself (`#lib/site-icons.ts`) and needs none of it.
+ * Demos and templates name any icon (`icon-start="mail"`, `<pm-icon name="zap">`): each `<pm-icon>` fetches the
+ * icon it names, on its own, the first time one asks. The site's own header draws its icons itself
+ * (`#lib/site-icons.ts`) and needs none of it.
  */
-const registerAllIcons = () =>
-  (icons ??= Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/all')]).then(([{ registerIcons }, { ICONS }]) => registerIcons(ICONS)));
+const loadIconsByName = () =>
+  (icons ??= Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/lazy')]).then(([{ registerIconLoader }, { loadIcon }]) => registerIconLoader(loadIcon)));
 
 /** Tags whose module has been asked for. */
 const asked = new Set<string>();
@@ -40,7 +41,7 @@ async function load(): Promise<void> {
   // comes with the first of them.
   const shown = waiting.some((el) => !el.closest('[data-site-chrome]'));
   if (shown && LOADERS['pm-icon']) loads.add(LOADERS['pm-icon']);
-  const named = shown ? registerAllIcons() : undefined;
+  const named = shown ? loadIconsByName() : undefined;
 
   const held: Parameters<CustomElementRegistry['define']>[] = [];
   customElements.define = (...definition) => { held.push(definition); };
@@ -76,12 +77,13 @@ function request(): Promise<void> {
 }
 
 /**
- * Everything, ahead of need. A visitor who moves on to a second page will see more of the elements, and a page
- * reached without a reload has no served markup that stands in while its elements load.
+ * Every element, ahead of need. A visitor who moves on to a second page will see more of the elements, and a page
+ * reached without a reload has no served markup that stands in while its elements load. Icons stay on demand: each
+ * is a few hundred bytes, fetched when an element names it.
  */
 export function registerAll(): void {
   void defineAll().catch(() => { /* offline: pages still load what they show */ });
-  void registerAllIcons().catch(() => { /* named icons stay empty */ });
+  void loadIconsByName().catch(() => { /* named icons stay empty */ });
 }
 
 let watching = false;

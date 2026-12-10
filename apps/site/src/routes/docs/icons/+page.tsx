@@ -151,12 +151,19 @@ registerIcons([bell, check, star]);
 <pm-icon name="bell" label="Notifications"></pm-icon> <!-- meaningful: role="img" -->
 <pm-icon name="star" size="lg" stroke-width="1.5"></pm-icon>`} />
 <p class="s-icons-page">
-Need lookup by a runtime string, such as icon names stored in a CMS?{' '}
-<code>@prismora/icons/all</code>{' '}
-has the whole set. It ships every icon, so use it only when you need it:
+Need icons by a runtime string, such as names stored in a CMS or written in markup? Register a loader instead of the
+whole set: each{' '}<code>&lt;pm-icon&gt;</code>{' '}then fetches the icon it names, a few hundred bytes, the first
+time one asks for it.
 </p>
-<Code code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';
-icon(iconByName(item.iconName));`} />
+<Code code={`import { registerIconLoader } from '@prismora/elements/icon';
+import { loadIcon } from '@prismora/icons/lazy';
+
+registerIconLoader(loadIcon); // <pm-icon name="…"> and icon-start="…" draw any icon of the set`} />
+<p class="s-icons-page">
+<code>@prismora/icons/all</code>{' '}
+has the whole set in one module, for when you need every icon at once (an icon picker). It ships all of them:
+</p>
+<Code code={`import { ICONS, ICON_NAMES, iconByName } from '@prismora/icons/all';`} />
 <h2 class="s-icons-page" id="brand-marks">Brand marks</h2>
 <p class="s-icons-page">Logos such as GitHub, Stripe or Visa are filled shapes in their own entry. They work everywhere a stroke icon does. A brand mark is its owner's trademark: use it only to refer to that brand, and follow the brand's guidelines.</p>
 <Code code={`import { registerIcons } from '@prismora/elements/icon';
