@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { staticAdapter } from '@fyrqo/adapter-static'
+import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
 import { INLINE_SCRIPTS } from '#lib/head-scripts.ts'
 
@@ -22,8 +22,9 @@ export default defineConfig({
     crossOriginOpenerPolicy: true,
     permissionsPolicy: true,
   },
-  // Offline: a service worker keeps the build files and the pages visited. The manifest and app icons come from
-  // @prismora/brand (static/manifest.webmanifest and scripts/assets.ts), which replace the ones Fyrqo would write.
+  // Offline: a service worker keeps the home page and the files it loads at install, then each page and file once
+  // used. The manifest and app icons come from @prismora/brand (static/manifest.webmanifest and scripts/assets.ts),
+  // which replace the ones Fyrqo would write.
   pwa: { name: 'Prismora' },
   publicDir: 'static',
   portable: false,

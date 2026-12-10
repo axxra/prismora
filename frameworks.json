@@ -15,8 +15,12 @@
       "uses": "the custom elements",
       "example": "fyrqo", "out": "dist/static", "initial": "Hello Fyrqo",
       "variants": [
-        { "label": "0.1", "deps": { "fyrqo": "~0.1.1", "@fyrqo/adapter-static": "~0.1.1" } },
-        { "label": "latest", "deps": { "fyrqo": "latest", "@fyrqo/adapter-static": "latest" } }
+        {
+          "label": "0.1",
+          "deps": { "fyrqo": "~0.1.1", "@fyrqo/adapter-static": "~0.1.1" },
+          "edits": [{ "file": "fyrqo.config.ts", "from": "from 'fyrqo/adapters/static'", "to": "from '@fyrqo/adapter-static'" }]
+        },
+        { "label": "latest", "deps": { "fyrqo": "latest" } }
       ]
     },
     {

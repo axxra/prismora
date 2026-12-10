@@ -1,8 +1,10 @@
 /**
  * Search and social metadata in the built site: every indexable page has a unique title and description, a canonical
  * URL, a 1200×630 preview image that exists, valid JSON-LD, and a sitemap entry; template and component previews are noindex.
+ * Also the Content Security Policy the site is served with: it lets every inline script of every page run.
  */
 import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_BUILD, sitePages } from './serve';
@@ -136,5 +138,25 @@ describe('component gallery', () => {
     expect(html).not.toContain('/thumbs/');
     expect(html).not.toContain('class="stage"');
     for (const name of names) expect(html, name).toContain(`href="/components/${name}"`);
+  });
+});
+
+describe('security headers', () => {
+  test('the Content Security Policy allows every inline script the pages hold', () => {
+    const hash = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`;
+    const csp = readFileSync(join(SITE_BUILD, '_headers'), 'utf8').match(/Content-Security-Policy:[^\n]*script-src([^;\n]*)/)?.[1] ?? '';
+    const allowed = new Set([...csp.matchAll(/'(sha256-[^']+)'/g)].flatMap((m) => (m[1] ? [m[1]] : [])));
+    expect(allowed.size).toBeGreaterThan(0);
+    // A script whose hash is missing does not run where the site is hosted (the test server sends no CSP). Scripts
+    // with a src, and data (JSON-LD), are not inline scripts to CSP.
+    const blocked = new Map<string, string>();
+    for (const [page, html] of Object.entries({ ...read, '/404': readFileSync(join(SITE_BUILD, '404.html'), 'utf8') })) {
+      for (const [, attrs = '', body = ''] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
+        if (/\bsrc=/.test(attrs) || /type="application\/ld\+json"/.test(attrs)) continue;
+        const h = hash(body);
+        if (!allowed.has(h) && !blocked.has(h)) blocked.set(h, `${page}: ${body.slice(0, 80)}`);
+      }
+    }
+    expect([...blocked.values()]).toEqual([]);
   });
 });
