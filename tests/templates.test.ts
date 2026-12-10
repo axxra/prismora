@@ -34,10 +34,16 @@ async function open(id: string, width: number, query = '', height = 800): Promis
   contexts.push(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
-  page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message}`); });
+  page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message} (page ${new URL(page.url()).pathname})\n${e.stack ?? ''}`); });
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
   const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
-  page.on('console', (m) => { if (m.type() === 'error' && !left.test(m.text())) errors.push(`${id} ${width}: ${m.text()}`); });
+  // Where: a test that starts on one template may go through every other one, and Firefox gives some errors no
+  // script location, so the page's address is the clue.
+  page.on('console', (m) => {
+    if (m.type() !== 'error' || left.test(m.text())) return;
+    const at = m.location().url ? ` at ${m.location().url}:${m.location().lineNumber}` : '';
+    errors.push(`${id} ${width}: ${m.text()}${at} (page ${new URL(page.url()).pathname})`);
+  });
   await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
   await page.waitForTimeout(200);
