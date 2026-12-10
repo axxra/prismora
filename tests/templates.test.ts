@@ -67,7 +67,7 @@ const overflow = (page: Page) => page.evaluate(() => {
 });
 
 describe('every template', () => {
-  test('has the colour mode and display settings in its header, as prismora.design has', async () => {
+  test('has the colour mode and display settings in its header, as www.prismora.design has', async () => {
     const page = await open(PATTERNS[0]!.id, 1280);
     const missing: string[] = [];
     for (const p of PATTERNS) {

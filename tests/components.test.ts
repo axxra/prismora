@@ -1780,7 +1780,7 @@ describe('components', () => {
 
   test('qr code: draws a 29-module symbol with a quiet zone, names it, and explains an empty value', async () => {
     const info = await page.evaluate(() => { const svg = document.getElementById('qr')!.shadowRoot!.querySelector('svg')!; return [svg.getAttribute('viewBox'), svg.getAttribute('role'), svg.getAttribute('aria-label'), svg.querySelector('path')!.getAttribute('d')!.startsWith('M4 4h7v1h-7z')]; });
-    expect(info).toEqual(['0 0 37 37', 'img', 'Open prismora.design', true]);
+    expect(info).toEqual(['0 0 37 37', 'img', 'Open www.prismora.design', true]);
     expect(await page.evaluate(() => (document.getElementById('qr') as unknown as { toSvg(): string }).toSvg().startsWith('<svg xmlns'))).toBe(true);
     expect(await page.evaluate(() => document.getElementById('qr-long')!.shadowRoot!.querySelector('.pm-qr-error')?.textContent)).toBe('Nothing to encode');
   });

@@ -1,5 +1,5 @@
 /**
- * The colour mode and display settings every template header offers, as on prismora.design: a light / dark toggle,
+ * The colour mode and display settings every template header offers, as on www.prismora.design: a light / dark toggle,
  * and a button that opens a drawer with `pm-theme-settings` (mode, theme, surface, corners, density, text size,
  * motion, theme transition). The choices are saved where the no-flash script reads them, so they apply before the
  * first paint. No script: the button opens the drawer as an invoker command. `size` matches the header's other

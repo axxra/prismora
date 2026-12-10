@@ -21,7 +21,7 @@ export interface PmCodeBlockEvents { 'pm-copy': { value: string } }
 
 /**
  * Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well
- * of the surface in use, in the page's text colours, like the code on prismora.design.
+ * of the surface in use, in the page's text colours, as on www.prismora.design.
  *
  * Put the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language
  * is detected when not given. Long snippets can start collapsed with `max-lines`.

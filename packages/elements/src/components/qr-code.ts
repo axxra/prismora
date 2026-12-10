@@ -10,7 +10,7 @@ import extrasCss from '../styles/extras';
  * to 213 bytes at the default error-correction level; show the same link as text nearby for people who cannot scan.
  * @tag pm-qr-code
  * @slot - Caption under the code.
- * @example <pm-qr-code value="https://www.prismora.design" label="Open prismora.design"></pm-qr-code>
+ * @example <pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design"></pm-qr-code>
  */
 export class PmQrCode extends PmElement {
   static override componentName = 'qr-code';

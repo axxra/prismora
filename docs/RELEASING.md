@@ -19,9 +19,9 @@ environment requires a reviewer, and skips packages whose version is already on 
 
 ## The live site
 
-Cloudflare Pages deploys **main** to prismora.design; every other branch only builds as a preview at
+Cloudflare Pages deploys **main** to www.prismora.design; every other branch only builds as a preview at
 `<branch>.<project>.pages.dev`. The release workflow stops a tag that is not on main (or on the branch of an earlier
-line, see below). No other prismora.design subdomains exist.
+line, see below). No other www.prismora.design subdomains exist.
 
 ## Docs of an earlier version (only when people use it)
 
