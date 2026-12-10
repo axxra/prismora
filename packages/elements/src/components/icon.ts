@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { PmElement, defineElement } from '../base';
 import { shared } from '../shared';
@@ -73,7 +73,8 @@ export class PmIcon extends PmElement {
   override connectedCallback() { super.connectedCallback(); listeners.add(this.#rerender); }
   override disconnectedCallback() { super.disconnectedCallback(); listeners.delete(this.#rerender); }
 
-  override willUpdate() {
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     if (this.name) requestIcon(this.name);
   }
 
