@@ -6,6 +6,9 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Fixes
+- `pm-tooltip` no longer throws when it is removed while its show delay runs (moving the pointer over a trigger, then
+  closing what holds it): the timer called `showPopover()` on an element out of the page, and so did the retry. A
+  tooltip moved in the page no longer gains a second pair of pointer listeners, which could close it while hovered.
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
   `pm-segmented` lays out its segments as the defined control does (every size), `pm-code-block` leaves room for its

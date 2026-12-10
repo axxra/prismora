@@ -2696,6 +2696,24 @@ describe('components', () => {
     await page.locator('#enter-in input').blur();
   });
 
+  test('tooltip: removed while its show timer runs, it neither opens nor throws', async () => {
+    const before = errors.length;
+    await page.evaluate(() => {
+      const box = Object.assign(document.createElement('div'), { id: 'tip-gone' });
+      box.innerHTML = '<button id="tip-gone-b">Bold</button><pm-tooltip id="tip-gone-t" for="tip-gone-b">Bold (⌘B)</pm-tooltip>';
+      document.body.append(box);
+    });
+    await page.waitForFunction(() => document.getElementById('tip-gone-b')?.hasAttribute('aria-describedby'));
+    await page.locator('#tip-gone-b').hover();
+    // Before the 350 ms show delay ends: the timer then called showPopover() on an element no longer in the page,
+    // which throws InvalidStateError, and so did the retry in its catch.
+    await page.evaluate(() => document.getElementById('tip-gone-t')!.remove());
+    await page.waitForTimeout(600);
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.getElementById('tip-gone')!.remove());
+    expect(errors.slice(before)).toEqual([]);
+  });
+
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });
