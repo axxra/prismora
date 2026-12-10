@@ -24,7 +24,8 @@ beforeAll(async () => {
   await page.goto(`http://localhost:${server.port}/tests/fixtures/basics.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
   await page.waitForTimeout(200);
-});
+  // Its own limit, not the tests' 20 s: the first Chrome start on a CI runner takes about 10 s and now and then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 type Bag = Record<string, unknown>;

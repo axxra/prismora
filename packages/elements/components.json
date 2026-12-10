@@ -9037,7 +9037,8 @@
       ],
       "methods": [],
       "types": [
-        "IconDefinition"
+        "IconDefinition",
+        "IconLoader"
       ],
       "examples": []
     },

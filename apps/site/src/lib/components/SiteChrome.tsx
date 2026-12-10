@@ -14,7 +14,7 @@ import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw,
 import { VERSION } from '@prismora/elements/version'
 import { chrome, shownPath } from '#lib/chrome.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
-import { loadOtherFonts } from '#lib/other-fonts.ts'
+import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 /** Every user-adjustable option. `''` means "the theme's default". Saved in this browser and restored before first paint. */
@@ -100,7 +100,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       if (navigation.to.pathname !== navigation.from.pathname) {
         registerAll();
         // A link followed from the menus closes them at the tap, as an app does, not once the next page has loaded.
-        for (const id of ['site-menu', 'doc-menu']) closeSheet(id);
+        for (const id of ['site-menu', 'doc-menu-sheet']) closeSheet(id);
       }
     });
 
@@ -150,9 +150,9 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       controller.value.subscribe((s) => { prefs.value = s; });
     }
     // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause. Ready
-    // includes the other pairings' fonts, which are asked for at once and held up by nothing else.
+    // includes the fonts of the pairings the page uses, which are asked for at once and held up by nothing else.
     onMount(() => {
-      const fonts = loadOtherFonts();
+      const fonts = watchPairingFonts();
       void start().then(() => { step('fonts'); return fonts; }).finally(() => { step('done'); document.documentElement.dataset.hydrated = ''; });
     });
 
@@ -172,7 +172,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
 
     // Close the phone menus after following a link.
     afterNavigate(() => {
-      for (const id of ['site-menu', 'doc-menu']) closeSheet(id);
+      for (const id of ['site-menu', 'doc-menu-sheet']) closeSheet(id);
     });
 
     const setOpt = (k: OptKey, v: string) => void controller.value?.set({ [k]: v || null } as Partial<ThemeState>);
@@ -202,8 +202,9 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     const navMode = computed(() => chrome.wide ? 'top' : chrome.native ? 'bar' : 'list');
     /** Most specific nav link containing the page shown (or being opened). */
     const activeNav = computed(() => { const path = shownPath(); return nav.map((n) => n.href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]; });
-  const mainNav = () => (<><nav class="pm-nav" aria-label="Main" data-top={navMode.value === 'top' ? '' : undefined} data-bar={navMode.value === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={navMode.value === 'top' ? '' : undefined} data-bar={navMode.value === 'bar' ? '' : undefined}><span class="pm-nav-icon" aria-hidden="true" hidden={navMode.value === 'top' || undefined} innerHTML={item.icon} />{' '}
-<span class="pm-nav-label">{navMode.value === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
+  /** The main nav: in the bar (`inBar`: a row on wide screens, the tab bar in native mode) or in the menu drawer. */
+  const mainNav = (inBar: boolean) => (<><nav class="pm-nav" aria-label="Main" data-top={inBar && navMode.value !== 'bar' ? '' : undefined} data-bar={inBar && navMode.value === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={navMode.value === 'top' ? '' : undefined} data-bar={navMode.value === 'bar' ? '' : undefined}><span class="pm-nav-icon" aria-hidden="true" hidden={navMode.value === 'top' || undefined} innerHTML={item.icon} />{' '}
+<span class="pm-nav-label">{inBar && navMode.value === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
   const modeSwitch = () => (<>{/* Prismora's light / dark / system switch, driving the site's ThemeController (the change grows from the tap). */}
 <pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) customElements.whenDefined('pm-theme-switch').then(() => { el.controller = c; }); })}></pm-theme-switch></>)
   if (props.bare) return null
@@ -218,8 +219,9 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <span class="pm-brand-name">prismora</span></a>{' '}
 <span class="site-wide-only"><VersionMenu list={versions.value} current={VERSION} archive={props.archive} /></span></div>
 {/* The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
-           web it is in the drawer below. */}
-{(navMode.value !== 'list') ? (<><div class="site-nav" id="site-menu">{mainNav()}</div></>) : null}
+           web it is in the drawer below. Both are always in the page and site.css shows one by the width, so the first
+           paint is right on every screen before any script runs (the server cannot know the width). */}
+<div class="site-nav" id="site-nav">{mainNav(true)}</div>
 <span class="pm-app-bar-space"></span>
 <div class="site-controls"><SiteSearch />
 <a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
@@ -230,10 +232,10 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 {/* Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. */}
 <pm-segmented class="site-phone-only layout-seg" label="Phone layout" value={prefs.value.mobile === 'native' ? 'native' : 'web'} onPm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
 <pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout"><Raw html={icon(globe)} /><span class="site-seg-text">Web</span></pm-segment></pm-segmented></div></div></header>
-{(navMode.value === 'list') ? (<>{/* Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
+{/* Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
          for the version menu in the bar: its footer links to the list of versions. */}
-<pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav()}{' '}
-<a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer></>) : null}
+<pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav(false)}{' '}
+<a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer>
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
 <pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
            driving the site's ThemeController; the site's own choices follow. Its Reset is the drawer's, below. */}

@@ -5,9 +5,19 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 
 ## Unreleased
 
+### Features
+
+- **Icons on demand.** `registerIconLoader(loadIcon)` (`@prismora/elements/icon`, `@prismora/icons/lazy`): a `<pm-icon>` that names an icon nobody registered fetches just that icon, once, and every icon of that name draws. For names from data or markup, instead of shipping the whole set.
+
 ### Fixes
 - Code block: on a narrow screen a long line was cut off at the block's edge and could not be scrolled, because the
   block's grid column grew with the longest line. It now scrolls inside the block.
+
+- **Site: a page loads only the fonts and icons it shows.** The pairings' fonts were one 3 MB stylesheet with every font inlined, loaded on every page; each pairing is now a small stylesheet pointing at font files, loaded when something on the page uses it. Named icons in demos load one by one instead of the 238 KB set.
+- **Site: the header is right on the first paint on every screen.** Its markup depended on the width, which only a script knows, so phones first drew the desktop nav (its links on top of each other behind the buttons, and the controls pushed off the edge) until the page started. Both navs are now in the page and CSS picks one by the width. A visitor's saved font pairing also stays after moving to another page.
+- **Downloads no longer fail in Firefox.** Exports (data table, dashboard, settings, billing, booking, `downloadFile()` and the generator) revoked the file's URL 1 s after the click, or at once (booking). Firefox reads the file after the click returns, so on a busy machine the download failed with an `InvalidStateError`. The URL now lives for a minute; a test checks every download.
+- **Site: every layout that differs by width is right on the first paint.** The components and templates filter, the docs and components menus, "On this page", the generator's settings, the preview toolbar of component and template pages and the icons page's controls were picked by a script from the width, so phones first drew the desktop version and then swapped it (on `/components` every card jumped up 98 px). The page now holds both and CSS shows one (`site.css`, `.site-from-*`/`.site-below-*`). Lists that have one copy move into their sheet while it is open. Without scripts the wide versions stay at every width, as before.
+- `pm-segmented` draws its well before it is defined, so the track does not appear when it starts.
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
   `pm-segmented` lays out its segments as the defined control does (every size), `pm-code-block` leaves room for its

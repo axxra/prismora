@@ -22,7 +22,9 @@ beforeAll(async () => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/style-controls.html`);
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 /** Set the surface and the controls of a scope (`html` for the root), and read what is drawn. */

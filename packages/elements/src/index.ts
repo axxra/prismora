@@ -35,7 +35,7 @@ export { PmDivider } from './components/divider';
 export { PmDrawer } from './components/drawer';
 export { PmEmptyState } from './components/empty-state';
 export { PmFileUpload, acceptsFile, type PmFileUploadEvents } from './components/file-upload';
-export { PmIcon, registerIcons, type IconDefinition } from './components/icon';
+export { PmIcon, registerIconLoader, registerIcons, type IconDefinition, type IconLoader } from './components/icon';
 export { PmInput, applyMask, passwordStrength, type PmInputEvents } from './components/input';
 export { PmKbd } from './components/kbd';
 export { PmMenu, type PmMenuEvents } from './components/menu';

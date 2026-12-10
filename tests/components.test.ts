@@ -1190,6 +1190,35 @@ describe('components', () => {
     expect(r.decorative).toBe(true);
   });
 
+  test('icon loader: a name that is not registered is fetched once, then every icon of that name draws', async () => {
+    const r = await page.evaluate(async () => {
+      const P = (window as unknown as { Prismora: { registerIconLoader: (l: (n: string) => Promise<{ name: string; body: string } | undefined>) => void } }).Prismora;
+      const asked: string[] = [];
+      P.registerIconLoader(async (name) => {
+        asked.push(name);
+        await new Promise((res) => setTimeout(res, 20));
+        return name === 'lazy-dot' ? { name, body: '<circle cx="12" cy="12" r="4"/>' } : undefined;
+      });
+      const host = document.createElement('div');
+      host.innerHTML = '<pm-icon id="ld1" name="lazy-dot"></pm-icon><pm-icon id="ld2" name="lazy-dot"></pm-icon><pm-icon id="ln" name="no-such-icon"></pm-icon><pm-button id="lb" icon-start="lazy-dot">Go</pm-button>';
+      document.body.append(host);
+      await new Promise((res) => setTimeout(res, 300));
+      const drawn = (el: Element | null | undefined) => !!el?.shadowRoot?.querySelector('svg circle');
+      const out = {
+        asked: asked.toSorted(),
+        both: drawn(document.getElementById('ld1')) && drawn(document.getElementById('ld2')),
+        inButton: drawn(document.getElementById('lb')?.shadowRoot?.querySelector('pm-icon')),
+        unknown: !!document.getElementById('ln')!.shadowRoot!.querySelector('svg'),
+      };
+      host.remove();
+      return out;
+    });
+    expect(r.asked).toEqual(['lazy-dot', 'no-such-icon']);
+    expect(r.both).toBe(true);
+    expect(r.inButton).toBe(true);
+    expect(r.unknown).toBe(false);
+  });
+
   test('tree checkbox: cascade down, mixed parents, lazy load', async () => {
     const t = page.locator('#ctree');
     await listen('ctree', 'pm-check');

@@ -16,7 +16,9 @@ let server: ReturnType<typeof serve>;
 beforeAll(async () => {
   server = serve(SITE_BUILD);
   browser = await launch();
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 describe('right-to-left templates', () => {

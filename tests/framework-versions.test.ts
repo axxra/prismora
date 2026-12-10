@@ -75,7 +75,9 @@ let packs: Record<string, string>;
 beforeAll(async () => {
   packs = tarballs();
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); });
 
 const only = process.env.FRAMEWORK?.toLowerCase();

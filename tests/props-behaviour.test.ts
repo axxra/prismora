@@ -16,7 +16,7 @@ import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, launch, serve } from './serve';
+import { SITE_BUILD, elementDefined, launch, serve } from './serve';
 
 setDefaultTimeout(90_000);
 
@@ -1139,7 +1139,9 @@ beforeAll(async () => {
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
     });
   }
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => {
   await browser?.close();
   server?.stop(true);
@@ -1156,7 +1158,7 @@ describe('what an attribute a picture cannot show does', () => {
       page.on('pageerror', (e) => errors.push(e.message));
       try {
         await page.goto(`http://localhost:${server.port}/components/${(CATALOG.find((e) => e.tag === tag)?.childOf ?? tag).slice(3)}/preview`);
-        await page.waitForFunction((tag) => !!customElements.get(tag), tag);
+        await elementDefined(page, tag);
         // Nothing left from another check: what is remembered belongs to this one.
         await page.evaluate(() => localStorage.clear());
         await run(page);

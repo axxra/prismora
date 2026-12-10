@@ -37,7 +37,9 @@ beforeAll(async () => {
     w.__actions = [];
     document.getElementById('a')!.addEventListener('pm-action', (e) => w.__actions.push((e as CustomEvent).detail));
   });
-});
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
+  // then over 20.
+}, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 beforeEach(() => { errors.length = 0; });
 
