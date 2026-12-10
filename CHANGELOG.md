@@ -6,6 +6,8 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Fixes
+- Code block: on a narrow screen a long line was cut off at the block's edge and could not be scrolled, because the
+  block's grid column grew with the longest line. It now scrolls inside the block.
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
   `pm-segmented` lays out its segments as the defined control does (every size), `pm-code-block` leaves room for its

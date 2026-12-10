@@ -6,7 +6,9 @@
        on outline, a veil on glass), in the page's own text colours, so it reads like the rest of the page. */
     --_fg: var(--pm-color-fg);
     --_dim: var(--pm-color-fg-muted);
-    position: relative; display: grid; min-inline-size: 0;
+    /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
+       `overflow: hidden` instead of scrolling inside the <pre>. */
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
     border-radius: var(--pm-radius-lg); overflow: hidden;
     background: var(--pm-sf-well); color: var(--_fg);
     box-shadow: var(--pm-sf-well-shadow);
