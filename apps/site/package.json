@@ -19,7 +19,7 @@
     "@prismora/motion": "workspace:*",
     "@prismora/theme": "workspace:*",
     "@prismora/tokens": "workspace:*",
-    "fyrqo": "^0.7.1"
+    "fyrqo": "^0.8.0"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.1",
