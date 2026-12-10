@@ -1,5 +1,5 @@
 /** Standalone browser build: registers every element and exposes helpers on window.Prismora. */
-import { registerIcons } from './components/icon';
+import { registerIconLoader, registerIcons } from './components/icon';
 import { define } from './registry';
 import { toast } from './toast';
 import { setMobile } from './sheet';
@@ -9,4 +9,4 @@ import { viewTransition } from './app-transition';
 import { VERSION } from './version';
 
 define();
-(globalThis as unknown as { Prismora: unknown }).Prismora = { VERSION, toast, confirm, alert, define, registerIcons, setMobile, autoNative, isStandalone, haptic, syncThemeColor, trackKeyboard, onBack, viewTransition };
+(globalThis as unknown as { Prismora: unknown }).Prismora = { VERSION, toast, confirm, alert, define, registerIcons, registerIconLoader, setMobile, autoNative, isStandalone, haptic, syncThemeColor, trackKeyboard, onBack, viewTransition };

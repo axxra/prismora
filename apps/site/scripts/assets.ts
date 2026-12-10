@@ -14,7 +14,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
 import { BRAND_ICONS } from '@prismora/icons/meta';
@@ -43,17 +44,52 @@ const css = readFileSync(require.resolve('@prismora/css'));
 const cssHref = `/_pm/prismora.${hash(css)}.css`;
 write(join(STATIC, cssHref), css);
 
-// The other pairings' fonts: Bun bundles the stylesheet and copies the font files it names.
-const fonts = await Bun.build({
-  entrypoints: [require.resolve('@prismora/fonts/all.css')],
-  outdir: join(STATIC, '_pm/fonts'),
-  naming: { entry: '[name].[hash].[ext]', asset: '[name].[hash].[ext]' },
-  minify: true,
-});
-if (!fonts.success) throw new AggregateError(fonts.logs, 'Could not bundle @prismora/fonts/all.css');
-const fontsCss = fonts.outputs.find((o) => o.path.endsWith('.css'));
-if (!fontsCss) throw new Error('No stylesheet came out of @prismora/fonts/all.css');
-const fontsHref = `/_pm/fonts/${fontsCss.path.split('/').pop()}`;
+// The pairings' fonts: @font-face rules, with the font files beside them. Not Bun.build: its CSS bundler inlines the
+// fonts as data URLs (a 3 MB stylesheet every visit downloaded), where a rule's font file is fetched only when a page
+// draws that face.
+const fontsDir = join(STATIC, '_pm/fonts');
+const fontFiles = new Map<string, string>();
+/** A stylesheet with its @imports in place and every url() pointing at a copy under /_pm/fonts/. */
+function fontCss(file: string): string {
+  const dir = dirname(file);
+  return readFileSync(file, 'utf8')
+    .replace(/@import\s+(?:url\()?['"]([^'"]+)['"]\)?\s*;/g, (_, spec: string) =>
+      fontCss(spec.startsWith('.') ? join(dir, spec) : Bun.resolveSync(spec, dir)),
+    )
+    .replace(/url\((['"]?)([^'")]+)\1\)/g, (whole, _q: string, ref: string) => {
+      if (/^(data:|https?:|\/)/.test(ref)) return whole;
+      const source = join(dir, ref);
+      let href = fontFiles.get(source);
+      if (!href) {
+        const bytes = readFileSync(source);
+        const name = basename(source).replace(/(\.[a-z0-9]+)$/i, `.${hash(bytes)}$1`);
+        write(join(fontsDir, name), bytes);
+        href = `/_pm/fonts/${name}`;
+        fontFiles.set(source, href);
+      }
+      return `url(${href})`;
+    });
+}
+// One stylesheet per pairing, loaded only where that pairing is shown (#lib/other-fonts.ts). The default pairing's
+// fonts come with the page's own stylesheet; a pairing with no font files (system) has no stylesheet.
+const pairingFontsHref: Record<string, string> = {};
+// The pairing the layout imports is in every page's stylesheet: a second copy of its rules would fetch its fonts twice.
+const layout = readFileSync(join(SITE, 'src/routes/+layout.tsx'), 'utf8');
+const inPage = [...layout.matchAll(/import '@prismora\/fonts\/pairing-([a-z0-9-]+)\.css'/g)].flatMap((m) => pairingFonts(m[1] as FontPairingId));
+if (!inPage.length) throw new Error('src/routes/+layout.tsx imports no @prismora/fonts pairing: say which fonts every page has');
+for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
+  if (pairingFonts(id).every((font) => inPage.includes(font))) continue;
+  const text = fontCss(require.resolve(`@prismora/fonts/pairing-${id}.css`))
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\n\s*\n/g, '\n')
+    .trim();
+  if (!text.includes('@font-face')) continue;
+  // The guard: a data URL here is a whole font every visit downloads.
+  if (text.includes('data:font') || text.length > 32 * 1024) throw new Error(`The fonts of pairing "${id}" hold font data: the stylesheet must only point at files`);
+  const href = `/_pm/fonts/pairing-${id}.${hash(text)}.css`;
+  write(join(STATIC, href), text);
+  pairingFontsHref[id] = href;
+}
 
 // The showcase themes.
 rmSync(join(STATIC, 'site-themes'), { recursive: true, force: true });
@@ -102,6 +138,6 @@ write(
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const OTHER_FONTS_HREF = ${JSON.stringify(fontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);

@@ -1,28 +1,24 @@
-import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
 import { noFlashScript } from '@prismora/theme';
-import { OTHER_FONTS_HREF } from '#lib/generated/assets.ts';
+import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
-import { OTHER_FONTS } from '#lib/other-fonts.ts';
+import { pairingFontsLink } from '#lib/other-fonts.ts';
 
 /**
  * The inline scripts src/hooks.ts writes into every page. They are the same on every page, so fyrqo.config.ts lists
  * their hashes in the Content Security Policy (Fyrqo hashes its own inline scripts and those in `app.head`).
  */
 
-/** Pairings drawn with what the page's own stylesheet has: the default pairing's fonts, or none (system). */
-const inPage = pairingFonts('inter');
-export const OWN = (Object.keys(FONT_PAIRINGS) as FontPairingId[]).filter((id) => pairingFonts(id).every((font) => inPage.includes(font)));
-
-/** The stylesheet with every other pairing's fonts, as a link the page waits for. */
-export const otherFonts = `<link id="${OTHER_FONTS.id}" rel="stylesheet" href="${OTHER_FONTS_HREF}">`;
-/** A page whose markup shows another pairing (the typography docs) has the link in its head. */
-export const SHOWS_OTHER = new RegExp(` data-font="(?!(?:${OWN.join('|')})")`);
+/** The pairings a page's markup shows (`data-font="…"`, the typography docs), as links its first paint waits for. */
+export function shownPairingLinks(html: string): string {
+  const ids = new Set([...html.matchAll(/ data-font="([a-z0-9-]+)"/g)].map((m) => m[1] ?? ''));
+  return [...ids].map((id) => pairingFontsLink(id)).join('');
+}
 /**
- * Any other page writes the link only for a visitor who saved another pairing (the no-flash script has set
- * `data-font` by then), so that pairing is drawn at first paint. Written while the head is read, the link holds
- * up the first paint like one in the markup, in every browser. Everyone else gets the fonts after the page started.
+ * The saved pairing's fonts (the no-flash script has set `data-font` by then), so it is drawn at first paint.
+ * Written while the head is read, the link holds up the first paint like one in the markup, in every browser.
+ * Only that pairing: the default pairing's fonts are in the page's stylesheet, and the others load when shown.
  */
-export const SAVED_FONTS = `(()=>{var f=document.documentElement.dataset.font;if(f&&!${JSON.stringify(OWN)}.includes(f))document.write('${otherFonts}')})()`;
+export const SAVED_FONTS = `(()=>{var f=document.documentElement.dataset.font,h=${JSON.stringify(PAIRING_FONTS_HREF)}[f];if(h&&!document.getElementById('pm-fonts-'+f))document.write('<link id="pm-fonts-'+f+'" rel="stylesheet" href="'+h+'" data-fyrqo-keep>')})()`;
 
 /** A visitor who stopped the backdrop animation (PrismField) never sees it start. */
 const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')document.documentElement.dataset.field='still'}catch(e){}`;

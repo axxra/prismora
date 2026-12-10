@@ -221,5 +221,7 @@ export function download(name: string, data: Blob | string, type = 'text/plain')
   const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+  // URL revoked before then fails the download with an InvalidStateError.
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }

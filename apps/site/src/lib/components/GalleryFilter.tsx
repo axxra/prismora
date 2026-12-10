@@ -1,7 +1,6 @@
 import './GalleryFilter.css'
 import { bindable, each } from '#lib/reactive.ts'
 import { PanelSheet, openSheet, closeSheet } from './PanelSheet.tsx'
-import { chrome } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { check, listFilter, x } from '#lib/site-icons.ts'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -38,15 +37,17 @@ export function GalleryFilter(props: {
   return (
     <>
 
-{(chrome.sidebar) ? (<><search class="pm-cluster gallery-filter s-gallery-filter">{field()}
+{/* Both layouts are in the page and CSS shows one by the width (site.css), so the first paint fits the screen. */}
+<search class="pm-cluster gallery-filter s-gallery-filter site-from-52">{field()}
 {/* Prismora's toggle group: one category at a time. */}
 <div class="pm-toggle-group cats" role="group" aria-label="Category">{each([(props.all ?? 'All'), ...props.categories], (cat) => { const n = props.count(cat); return (<>{' '}
-<button class="pm-toggle" type="button" aria-pressed={category.value === cat} disabled={n === 0 && category.value !== cat} onClick={() => (category.value = cat)}>{cat}{' '}<span class="n pm-tabular">{n}</span></button></>) })}</div></search></>) : (<><search class="gallery-filter narrow s-gallery-filter"><div class="row">{field()}{' '}
+<button class="pm-toggle" type="button" aria-pressed={category.value === cat} disabled={n === 0 && category.value !== cat} onClick={() => (category.value = cat)}>{cat}{' '}<span class="n pm-tabular">{n}</span></button></>) })}</div></search>
+<search class="gallery-filter narrow s-gallery-filter site-below-52"><div class="row">{field()}{' '}
 <button class="pm-button filter-btn" type="button" data-variant={category.value === (props.all ?? 'All') ? 'soft' : 'solid'} data-tone={category.value === (props.all ?? 'All') ? 'neutral' : 'accent'} data-icon onClick={() => openSheet('gallery-cats')} aria-haspopup="dialog" aria-label={`Category: ${category.value}`} innerHTML={icon(listFilter)} /></div>
 {(category.value !== (props.all ?? 'All')) ? (<><span class="pm-tag chosen" data-size="sm">{category.value}{' '}<span class="n pm-tabular">{props.count(category.value)}</span>{' '}
 <button class="pm-tag-remove" type="button" aria-label={`Show all ${props.noun[1]}`} onClick={() => (category.value = (props.all ?? 'All'))} innerHTML={icon(x)} /></span></>) : null}</search>
 <PanelSheet id="gallery-cats" title="Category" sheet><div class="pm-nav cat-list" role="group" aria-label="Category">{each([(props.all ?? 'All'), ...props.categories], (cat) => { const n = props.count(cat); return (<>{' '}
-<button class="pm-nav-link" type="button" aria-pressed={category.value === cat} aria-current={category.value === cat ? 'true' : undefined} disabled={n === 0 && category.value !== cat} onClick={(e) => { category.value = cat; closeSheet('gallery-cats'); }}><span class="pm-nav-label">{cat}</span><span class="pm-nav-end"><span class="pm-nav-count">{n}</span>{(category.value === cat) ? (<><Raw html={icon(check, { class: 'tick' })} /></>) : null}</span></button></>) })}</div></PanelSheet></>)}
+<button class="pm-nav-link" type="button" aria-pressed={category.value === cat} aria-current={category.value === cat ? 'true' : undefined} disabled={n === 0 && category.value !== cat} onClick={(e) => { category.value = cat; closeSheet('gallery-cats'); }}><span class="pm-nav-label">{cat}</span><span class="pm-nav-end"><span class="pm-nav-count">{n}</span>{(category.value === cat) ? (<><Raw html={icon(check, { class: 'tick' })} /></>) : null}</span></button></>) })}</div></PanelSheet>
 <p class="pm-visually-hidden s-gallery-filter" role="status">{props.shown}{' '}{props.shown === 1 ? props.noun[0] : props.noun[1]}{' '}shown</p></>
   )
 }

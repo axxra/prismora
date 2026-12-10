@@ -160,7 +160,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +2.1 (0.2.1): rows that overflow (segmented, tabs: arrows, fades, the choice brought into view); native mobile
   // sheets for pm-select (its list, title, search) and pm-popover; every picker sheet swiped down to close.
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
-  ['packages/elements/dist/prismora.standalone.js', 218.3],
+  // +0.2 (0.6.0): registerIconLoader, so an icon that is not registered is fetched on demand instead of bundling all.
+  ['packages/elements/dist/prismora.standalone.js', 218.5],
 ];
 
 describe('size budgets (gzip KB)', () => {
