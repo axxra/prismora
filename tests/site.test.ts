@@ -340,12 +340,29 @@ describe('site', () => {
         const closed_ = async (id: string) => { await page.waitForFunction((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open !== true, id, { timeout: SETTLE }).catch(() => {}); return !(await open_(id)); };
         // A drawer's box is its dialog's.
         const drawerBox = (id: string) => page.evaluate((x) => { const h = document.getElementById(x)!; const r = (h.shadowRoot?.querySelector('dialog') ?? h).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, id);
+        // Open and settled where it slides to: fully on screen, and unmoved for three frames. WebKit doesn't list these
+        // transitions in getAnimations(), so "no running animation" held at the start of the slide; geometry works
+        // everywhere. On a timeout the next expect reports where the drawer really is.
+        // Checked every frame (polling: 'raf'); a predicate must not be async, as waitForFunction would take its promise as
+        // true. The last position and how many frames it has held are kept on the dialog itself.
+        const settledIn = (id: string) => page.waitForFunction((x) => {
+          const h = document.getElementById(x) as (HTMLElement & { dialog?: HTMLDialogElement }) | null;
+          const d = h?.dialog ?? h?.shadowRoot?.querySelector('dialog') ?? null;
+          if (!d?.open) return false;
+          const r = d.getBoundingClientRect();
+          const at = [r.x, r.y, r.width, r.height].map(Math.round).join();
+          const held = Reflect.get(d, '__settledAt') === at ? Number(Reflect.get(d, '__settledFor')) + 1 : 0;
+          Reflect.set(d, '__settledAt', at);
+          Reflect.set(d, '__settledFor', held);
+          const inside = Math.round(r.left) >= 0 && Math.round(r.top) >= 0 && Math.round(r.right) <= innerWidth && Math.round(r.bottom) <= innerHeight;
+          return held >= 3 && inside;
+        }, id, { timeout: SETTLE, polling: 'raf' }).catch(() => undefined);
         if (mobile === 'web') {
           // Web: a menu button opens a slide-in panel.
           expect(await page.locator('#site-menu').isVisible()).toBe(false);
           await tap(page.getByRole('button', { name: 'Menu', exact: true }));
           // Open and slid in (Prismora's app sidebar as a drawer).
-          await page.waitForFunction(() => { const m = document.getElementById('site-menu') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
+          await settledIn('site-menu');
           expect(await open_('site-menu')).toBe(true);
           expect(await page.locator('pm-drawer#site-menu .pm-nav-link:not(.nav-version)').count()).toBe(4);
           expect((await drawerBox('site-menu')).x).toBe(0);
@@ -371,8 +388,7 @@ describe('site', () => {
         expect(await closed_('site-menu')).toBe(true);
         // Docs sidebar: slide-in panel (web) or bottom sheet (native)
         await tap(page.getByRole('button', { name: 'Docs menu' }));
-        // Open and slid in: a fixed pause caught slow WebKit mid-slide.
-        await page.waitForFunction(() => { const m = document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean } | null; return !!m?.open && !m.shadowRoot!.querySelector('dialog')!.getAnimations().some((a) => a.playState === 'running'); }, undefined, { timeout: SETTLE }).catch(() => undefined);
+        await settledIn('doc-menu-sheet');
         expect(await open_('doc-menu-sheet')).toBe(true);
         const side = await drawerBox('doc-menu-sheet');
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
@@ -393,9 +409,7 @@ describe('site', () => {
         expect(await closed_('doc-menu-sheet')).toBe(true);
         // Settings is a bottom sheet
         await tap(page.getByRole('button', { name: 'Display settings' }));
-        // Open and slid in: WebKit starts the slide later than the others, so a fixed pause caught it below the screen.
-        await page.waitForFunction(() => { const d = (document.getElementById('site-settings') as HTMLElement & { dialog?: HTMLDialogElement }).dialog; return !!d?.open && !d.getAnimations().length; }, undefined, { timeout: SETTLE });
-        await page.waitForTimeout(100);
+        await settledIn('site-settings');
         const box = await settingsBox(page);
         expect(Math.round(box.y + box.height)).toBe(844);
         expect(Math.round(box.width)).toBe(390);
