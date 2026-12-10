@@ -24,7 +24,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 - **Site: every layout that differs by width is right on the first paint.** The components and templates filter, the docs and components menus, "On this page", the generator's settings, the preview toolbar of component and template pages and the icons page's controls were picked by a script from the width, so phones first drew the desktop version and then swapped it (on `/components` every card jumped up 98 px). The page now holds both and CSS shows one (`site.css`, `.site-from-*`/`.site-below-*`). Lists that have one copy move into their sheet while it is open. Without scripts the wide versions stay at every width, as before.
 - **Site: no error in Firefox when a page is left as it loads.** The service worker registration Fyrqo writes left
   its promise unhandled, and Firefox rejects it with an InvalidStateError when the page is left before it settles
-  (logged as uncaught, with no location). The site now writes the registration with its failure handled.
+  (logged as uncaught, with no location). Fyrqo 0.7.1 handles that failure in its own script, which the site now uses.
 - `pm-segmented` draws its well before it is defined, so the track does not appear when it starts.
 - Nothing moves when elements start on a server-rendered page. Before it is defined, `pm-button` takes the box it
   will draw (height, padding, type size, room for its icons), `pm-theme-switch` holds its box (segmented or toggle),
@@ -47,6 +47,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   others), and `--pm-sf-raise-reach`: how far a raised piece's shadow reaches on any side. A `.pm-grid` or
   `.pm-bento` of cards keeps its gap at least `--pm-sf-reach`, so the shadows of neighbouring neumorphic cards no
   longer run together (a grid of anything else keeps its own gap).
+
+### Frameworks
+- **Fyrqo 0.7.** `examples/fyrqo` and the site run Fyrqo 0.7.1, which is one package: the static adapter is
+  `fyrqo/adapters/static`, and `@fyrqo/adapter-static` is gone from both. The daily version check builds the
+  reference app on Fyrqo 0.1 (with its `@fyrqo/adapter-static`) and on the latest release. Nothing changes in
+  Prismora: an app on Fyrqo moves with `bunx fyrqo migrate one-package`.
 
 ## 0.5.0 (2026-12-09)
 

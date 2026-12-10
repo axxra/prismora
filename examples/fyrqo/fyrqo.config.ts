@@ -1,4 +1,4 @@
-import { staticAdapter } from '@fyrqo/adapter-static'
+import { staticAdapter } from 'fyrqo/adapters/static'
 import { noFlashScript } from '@prismora/theme'
 import { defineConfig } from 'fyrqo/config'
 

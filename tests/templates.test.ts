@@ -127,8 +127,9 @@ describe('every template', () => {
 
   test('leaving a page as soon as it has loaded logs nothing', async () => {
     // Each page registers the site's service worker on load. Left before that settles, Firefox rejects the registration
-    // with an InvalidStateError, which is logged as uncaught (no location, the page is gone) unless the page handles it.
-    // The one test that needs the worker: every other context blocks it (tests/serve.ts).
+    // with an InvalidStateError, which is logged as uncaught (no location, the page is gone) unless the page handles it,
+    // as Fyrqo's registration script does from 0.7.1. The one test that needs the worker: every other context blocks
+    // it (tests/serve.ts).
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'allow' });
     contexts.push(ctx);
     const page = await ctx.newPage();

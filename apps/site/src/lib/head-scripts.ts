@@ -26,16 +26,5 @@ const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')docum
 /** The no-flash script: the saved mode and theme (and a stopped backdrop) apply before first paint. */
 export const NO_FLASH = `${noFlashScript}${stillField}`;
 
-/** The service worker registration Fyrqo writes for `pwa` (0.3): its promise is left unhandled. */
-export const FYRQO_REGISTER_SW = `if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}))`;
-/**
- * The same registration with its rejection handled, which hooks.ts writes in place of Fyrqo's. Firefox rejects
- * `register()` with an InvalidStateError when the page is left before the registration settles (a quick click on to
- * the next page), and, the page being gone, logs it as an uncaught error. A worker that is not registered only means
- * the site does not work offline yet; the next page registers it. Fyrqo 0.7.1 catches it in its own script: when the
- * site moves to it, delete this swap (hooks.ts), FYRQO_REGISTER_SW and REGISTER_SW.
- */
-export const REGISTER_SW = `if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch((e)=>console.warn("Service worker not registered:",e)))`;
-
 /** The bodies of the scripts above, for their hashes. */
-export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS, REGISTER_SW];
+export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS];
