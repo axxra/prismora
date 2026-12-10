@@ -11,4 +11,4 @@ import { generatePalette } from '@prismora/color';
 const palette = generatePalette('#6d28d9');
 ```
 
-Documentation: [prismora.design/docs/color](https://www.prismora.design/docs/color) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [www.prismora.design/docs/color](https://www.prismora.design/docs/color) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

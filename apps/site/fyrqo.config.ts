@@ -7,7 +7,7 @@ import { INLINE_SCRIPTS } from '#lib/head-scripts.ts'
 const HOOK_SCRIPTS = INLINE_SCRIPTS.map((body) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`)
 
 /**
- * prismora.design: a static site, rendered at build time into apps/site/build (scripts/finish.ts moves it there,
+ * www.prismora.design: a static site, rendered at build time into apps/site/build (scripts/finish.ts moves it there,
  * where the repository's browser tests serve it from). Head tags every page shares are here; the no-flash script
  * and the font links depend on the page and are written by src/hooks.ts.
  */

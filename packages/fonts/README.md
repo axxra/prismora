@@ -12,4 +12,4 @@ import '@prismora/fonts/pairing-inter.css'; // the files of one pairing
 
 Pick the pairing in your theme (`typography: { font: 'inter' }`).
 
-Documentation: [prismora.design/docs/typography](https://www.prismora.design/docs/typography) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [www.prismora.design/docs/typography](https://www.prismora.design/docs/typography) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

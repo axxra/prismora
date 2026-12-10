@@ -19,4 +19,4 @@ const name = ref('');
 <template><Input v-model="name" label="Name" /><Button variant="solid">Save</Button></template>
 ```
 
-Documentation: [prismora.design/docs/frameworks](https://www.prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [www.prismora.design/docs/frameworks](https://www.prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

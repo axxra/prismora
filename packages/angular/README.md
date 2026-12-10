@@ -22,4 +22,4 @@ export class Profile { name = ''; }
 
 Published in Angular's partial-compilation format; supports Angular 17 and later.
 
-Documentation: [prismora.design/docs/frameworks](https://www.prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.
+Documentation: [www.prismora.design/docs/frameworks](https://www.prismora.design/docs/frameworks) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

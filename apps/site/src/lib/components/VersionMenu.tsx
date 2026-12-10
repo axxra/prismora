@@ -24,7 +24,7 @@ export function VersionMenu(props: { list: VersionList; current: string; archive
     <>{/* The visible text is part of the name ("v0.2.0, choose a version"), so voice control finds the button by what it shows. */}
 <button class="pm-button version-btn s-version-menu" type="button" data-variant="soft" data-tone="neutral" data-size="xs" popovertarget={(props.id ?? 'site-versions')} aria-haspopup="menu">
 v{props.current}<span class="pm-visually-hidden">, choose a version</span><Raw html={icon(chevronDown)} /></button>{' '}
-<pm-menu class="s-version-menu" id={(props.id ?? 'site-versions')} label="Versions">{(unknownLatest.value) ? (<><a role="menuitem" href={LATEST_SITE}><span class="v-name">Latest version</span><span class="v-note">prismora.design</span></a></>) : null}
+<pm-menu class="s-version-menu" id={(props.id ?? 'site-versions')} label="Versions">{(unknownLatest.value) ? (<><a role="menuitem" href={LATEST_SITE}><span class="v-name">Latest version</span><span class="v-note">www.prismora.design</span></a></>) : null}
 {each(props.list.versions, (v) => (<><a role="menuitem" href={v.line === line.value ? '/' : v.url} aria-current={v.line === line.value ? 'true' : undefined}><span class="v-name pm-tabular">v{v.version}</span>{' '}
 <span class="v-note">{v.version === props.list.latest && !unknownLatest.value ? 'Latest' : `${v.line} line`}</span>
 {(v.line === line.value) ? (<><span class="v-here" aria-hidden="true" innerHTML={icon(check)} /><span class="pm-visually-hidden">(this site)</span></>) : null}</a></>))}

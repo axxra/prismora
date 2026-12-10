@@ -580,7 +580,7 @@ export default defineTheme({
   radius: 'rounded',
 });</pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
-    demo: `<pm-qr-code value="https://www.prismora.design" label="Open prismora.design">prismora.design</pm-qr-code>` },
+    demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
   { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled', 'readonly', 'hide-label'],

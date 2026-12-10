@@ -5,7 +5,7 @@
 <p align="center"><b>Beta:</b> before 1.0, public APIs may change in a minor release; each change is in the <a href="CHANGELOG.md">changelog</a> with how to migrate (<a href="https://www.prismora.design/docs/versioning">versioning</a>).</p>
 
 <p align="center">
-  <a href="https://www.prismora.design"><b>prismora.design</b></a> ·
+  <a href="https://www.prismora.design"><b>www.prismora.design</b></a> ·
   <a href="https://www.prismora.design/docs">Docs</a> ·
   <a href="https://www.prismora.design/components">Components</a> ·
   <a href="https://www.prismora.design/examples">Templates</a> ·
