@@ -16,6 +16,7 @@ export const github: IconData = { name: 'github', body: '<path fill="currentColo
 export const check: IconData = { name: 'check', body: '<path d="M20 6 9 17l-5-5"/>' };
 export const chevronDown: IconData = { name: 'chevron-down', body: '<path d="m6 9 6 6 6-6"/>' };
 export const chevronRight: IconData = { name: 'chevron-right', body: '<path d="m9 18 6-6-6-6"/>' };
+export const download: IconData = { name: 'download', body: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>' };
 export const fileText: IconData = { name: 'file-text', body: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>' };
 export const globe: IconData = { name: 'globe', body: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>' };
 export const grid: IconData = { name: 'grid', body: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>' };

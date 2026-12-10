@@ -98,6 +98,12 @@ const STATIC: PageMeta[] = [
     crumbs: [],
   },
   {
+    path: '/brand', title: 'Brand: the Prismora logo, wordmark and colours', heading: 'The Prismora brand', kind: 'brand', section: 'Project',
+    code: 'SVG · PNG · colours',
+    description: 'The Prismora mark, wordmark, app icon and brand colours, with downloads and usage guidelines.',
+    crumbs: [],
+  },
+  {
     path: '/generator', title: 'Theme generator: accessible themes from one colour', heading: 'Theme generator', kind: 'generator', section: 'Tool',
     code: 'CSS · Tailwind · DTCG · Figma',
     description: 'Generate accessible light, dark and custom themes from one colour in your browser. Check contrast and export CSS, Tailwind, tokens or Figma variables.',
