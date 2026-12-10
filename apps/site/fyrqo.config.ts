@@ -43,7 +43,8 @@ export default defineConfig({
   // the scheduler's month view; 690.0 KB with them.
   // +2 (0.8.0, 2026-12-10): seven more pages in the app shell's navigation and three in its palette (in the markup of
   // every application template), and the shell's behaviour started by the 0.8 templates; 725.2 KB with them.
-  budgets: { clientJs: 727, css: 24 },
+  // +3 (0.9.0, 2026-12-10): pm-zoom, which pm-image's large view and the component page load; 728.1 KB with it.
+  budgets: { clientJs: 730, css: 24 },
   app: {
     lang: 'en',
     head: [

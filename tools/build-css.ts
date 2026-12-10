@@ -49,7 +49,7 @@ export const ORDER = [
   'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor', 'block-editor',
   'chat', 'helpers', 'scroll-area', 'filter-bar', 'bulk-bar', 'app', 'app-bar',
   'marquee', 'compare', 'typewriter', 'status', 'collapsible', 'fab',
-  'phone-input', 'cookie-consent', 'kanban', 'site', 'ai-response', 'wizard', 'notification-center', 'crop',
+  'phone-input', 'cookie-consent', 'kanban', 'site', 'ai-response', 'wizard', 'notification-center', 'crop', 'zoom',
 ];
 const onDisk = readdirSync(join(src, 'components')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
 const missing = onDisk.filter((f) => !ORDER.includes(f));
@@ -60,7 +60,7 @@ const componentFiles = ORDER.map((n) => `${n}.css`);
  * dist/components/<name>.css and as the element's stylesheet module, and left out of prismora.css and core.css:
  * a page that loads the element gets them from it, and a page that does not has no use for them.
  */
-export const ELEMENT_ONLY = new Set(['marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop']);
+export const ELEMENT_ONLY = new Set(['zoom', 'marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop']);
 const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n)).map((n) => read(`components/${n}.css`));
 for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'components', f));
 for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${read(`components/${f}`)}`);

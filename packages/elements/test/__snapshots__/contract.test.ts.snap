@@ -3557,6 +3557,43 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
     ],
   },
+  "pm-zoom": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "hide-controls: boolean",
+      "label: string",
+      "max: number",
+      "min: number",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "reset-label: string",
+      "scale: number",
+      "step: number",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "wheel: pan | zoom",
+      "zoom-in-label: string",
+      "zoom-out-label: string",
+    ],
+    "events": [
+      "pm-zoom-change",
+    ],
+    "methods": [
+      "reset",
+      "zoomIn",
+      "zoomOut",
+      "zoomTo",
+    ],
+    "parts": [
+      "base",
+      "content",
+      "controls",
+    ],
+    "slots": [
+      "",
+    ],
+  },
 }
 `;
 

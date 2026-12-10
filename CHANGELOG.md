@@ -6,6 +6,12 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
 ## Unreleased
 
 ### Elements
+- `<pm-zoom>`: a view of any content (an image, a diagram, a chart, a map) that the reader zooms and pans: the buttons
+  (zoom out, the level, zoom in, reset), a pinch on touch or a trackpad, Ctrl or ⌘ with the wheel, a double click or
+  double tap, and the keys (`+`, `-`, `0`, arrows). The content stays inside the view, and at the smallest zoom a swipe
+  still scrolls the page. A press that does not move still clicks what is inside. `min`, `max`, `step`, `scale`,
+  `wheel="zoom"`, `hide-controls`, `pm-zoom-change`. `<pm-image zoomable>` uses it in its large view, which a click on
+  the image no longer closes (Close, Escape or a click around it do).
 - `<pm-scroll-area>`: the `.pm-scroll-area` block as an element. Its edges fade (or, with `edges="shadow"`, shade)
   only while content is hidden past them, following the scroll position in every browser and from the keyboard as
   well as the pointer; it is focusable only while its content overflows, a named region with `label`, scrolls one

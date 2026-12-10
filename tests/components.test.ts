@@ -1668,6 +1668,14 @@ describe('components', () => {
     expect(ratio).toBe(1.33);
     await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom') as HTMLElement).click());
     expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(true);
+    // The large image zooms and pans in a pm-zoom: a click on it is not a close; Close and Escape are.
+    const dlg = (q: string) => page.evaluate((s) => { const d = document.getElementById('im')!.shadowRoot!.querySelector('dialog')!; return s ? !!d.querySelector(s) : d.open; }, q);
+    expect(await dlg('pm-zoom > img')).toBe(true);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('dialog pm-zoom img') as HTMLElement).click());
+    expect(await dlg('')).toBe(true);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-lightbox-close') as HTMLElement).click());
+    expect(await dlg('')).toBe(false);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom') as HTMLElement).click());
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(false);
   });
@@ -2903,6 +2911,86 @@ describe('components', () => {
     await page.keyboard.press('Enter');
     expect(await submits()).toBe(2);
     await page.locator('#enter-in input').blur();
+  });
+
+  test('zoom: buttons, keys, Ctrl + wheel, pinch and drag zoom and pan inside the edges; a press without a drag still clicks', async () => {
+    const view = page.locator('#zm .pm-zoom');
+    const state = () => page.evaluate(() => {
+      const z = document.getElementById('zm') as HTMLElement & { scale: number };
+      const m = getComputedStyle(z.shadowRoot!.querySelector('.pm-zoom-content')!).transform.match(/matrix\(([^)]+)\)/);
+      const [a, , , , x, y] = (m?.[1] ?? '1,0,0,1,0,0').split(',').map(Number);
+      return { scale: z.scale, matrix: Math.round(a! * 100) / 100, x: Math.round(x!), y: Math.round(y!), level: z.shadowRoot!.querySelector('.pm-zoom-level')!.textContent };
+    });
+    const settled = () => page.waitForFunction(() => { const c = document.getElementById('zm')!.shadowRoot!.querySelector('.pm-zoom-content')!; return !c.getAnimations().length; });
+    const btn = (label: string) => page.locator(`#zm .pm-zoom-btn[aria-label="${label}"]`);
+    expect(await view.getAttribute('role')).toBe('group');
+    expect(await view.getAttribute('aria-label')).toBe('Plan');
+    expect(await state()).toMatchObject({ scale: 1, level: '100%' });
+    expect(await btn('Zoom out').isDisabled()).toBe(true);
+    expect(await btn('Reset zoom').isDisabled()).toBe(true);
+    // The buttons' icons are drawn (SVG paths, not HTML elements of that name).
+    expect(await page.locator('#zm .pm-zoom-btn path').evaluateAll((ps) => ps.length > 0 && ps.every((p) => p instanceof SVGPathElement && p.getBBox().width + p.getBBox().height > 0))).toBe(true);
+    await listen('zm', 'pm-zoom-change');
+    // A button zooms around the centre: 300 × 200 at 1.5 is 450 × 300, so the content moves by half the growth.
+    await btn('Zoom in').click();
+    await settled();
+    expect(await state()).toMatchObject({ scale: 1.5, matrix: 1.5, x: -75, y: -50, level: '150%' });
+    expect(await got('pm-zoom-change')).toMatchObject({ scale: 1.5 });
+    // The keys pan, but never past an edge.
+    await view.focus();
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+    await settled();
+    expect((await state()).x).toBe(-150);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
+    await settled();
+    expect((await state()).y).toBe(0);
+    await page.keyboard.press('0');
+    await settled();
+    expect(await state()).toMatchObject({ scale: 1, x: 0, y: 0 });
+    // At its smallest, the wheel is the page's; Ctrl + wheel (and a trackpad pinch) zooms at the pointer.
+    expect(await view.evaluate((el) => { const e = new WheelEvent('wheel', { deltaY: 100, cancelable: true, bubbles: true }); el.dispatchEvent(e); return e.defaultPrevented; })).toBe(false);
+    const box = (await view.boundingBox())!;
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -200);
+    await page.keyboard.up('Control');
+    await settled();
+    const wheeled = await state();
+    expect(wheeled.scale).toBeGreaterThan(1.5);
+    // The point under the pointer stays put: (10 - x) / scale is the same content point as before (10).
+    expect(Math.abs((10 - wheeled.x) / wheeled.scale - 10)).toBeLessThan(1);
+    await page.evaluate(() => (document.getElementById('zm') as HTMLElement & { reset(): void }).reset());
+    await settled();
+    // A pinch: two touch pointers moving apart double the scale.
+    await view.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const fire = (type: string, id: number, x: number) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: r.left + x, clientY: r.top + 100, bubbles: true, composed: true }));
+      fire('pointerdown', 1, 100); fire('pointerdown', 2, 150);
+      fire('pointermove', 2, 200);
+      fire('pointerup', 1, 100); fire('pointerup', 2, 200);
+    });
+    await settled();
+    expect((await state()).scale).toBe(2);
+    // Zoomed in, a mouse drag pans by as far as it moved.
+    const before = await state();
+    await page.mouse.move(box.x + 150, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 170, box.y + 110, { steps: 4 });
+    await page.mouse.up();
+    await settled();
+    const after = await state();
+    expect(after.x - before.x).toBe(Math.min(20, -before.x));
+    expect(after.y - before.y).toBe(Math.min(10, -before.y));
+    // A press that does not move is a click on the content.
+    await page.evaluate(() => { (document.getElementById('zm') as HTMLElement & { reset(): void }).reset(); (window as unknown as { zmClicks: number }).zmClicks = 0; document.getElementById('zm-link')!.addEventListener('click', (e) => { e.preventDefault(); (window as unknown as { zmClicks: number }).zmClicks++; }); });
+    await settled();
+    await page.locator('#zm-link').click();
+    expect(await page.evaluate(() => (window as unknown as { zmClicks: number }).zmClicks)).toBe(1);
+    // Set from outside: the scale attribute zooms, held to max.
+    await page.evaluate(() => document.getElementById('zm')!.setAttribute('scale', '100'));
+    await settled();
+    expect((await state()).scale).toBe(4);
+    await page.evaluate(() => (document.getElementById('zm') as HTMLElement & { reset(): void }).reset());
   });
 
   test('scroll area: edges follow the scroll position, keys scroll it, the end is announced once', async () => {

@@ -192,7 +192,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // branch raised this alone against the same base, so their raises overlap in one number here.
   // +0.2 (0.8.0, 2026-12-10, library fixes): a drawer following mobile-variant on phones with its size and full-screen
   // rules, a list row's tone, a chart series' own prefix and suffix (affixes) and the renamed page button.
-  ['packages/elements/dist/prismora.standalone.js', 238.3],
+  // +2.7 (0.9.0, 2026-12-10): pm-zoom (zoom and pan any content: buttons, pinch, wheel, drag, keys), also in pm-image's
+  // large view.
+  ['packages/elements/dist/prismora.standalone.js', 241.0],
 ];
 
 describe('size budgets (gzip KB)', () => {

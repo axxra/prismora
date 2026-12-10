@@ -9448,7 +9448,7 @@
       "tag": "pm-image",
       "className": "PmImage",
       "module": "@prismora/elements/image",
-      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
+      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
       "formAssociated": false,
       "attributes": [
         {
@@ -21542,6 +21542,206 @@
       "types": [
         "WizardStrings",
         "PmWizardEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-zoom",
+      "className": "PmZoom",
+      "module": "@prismora/elements/zoom",
+      "description": "Zoom: a view of any content that the reader zooms and pans: an image, a diagram, a chart, a floor plan, a map.\n\nZoom with the buttons, a pinch (touch or trackpad), Ctrl or ⌘ with the wheel, a double click or double tap, or the\nkeyboard (`+`, `-`, `0`); zoomed in, drag or use the arrow keys to pan, and the wheel pans too. The content never\nleaves the view: it is held at its edges, and centred while it is smaller. At its smallest a swipe still scrolls\nthe page, so the view does not trap a phone reader. The content keeps its own size in the page (the view is as\ntall as the content), and links and buttons in it still work: a press only pans once it moves.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the view (what it shows: \"Floor plan\")."
+        },
+        {
+          "name": "scale",
+          "property": "scale",
+          "type": "number",
+          "default": "1",
+          "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming."
+        },
+        {
+          "name": "min",
+          "property": "min",
+          "type": "number",
+          "default": "1",
+          "description": "Smallest zoom level (default 1)."
+        },
+        {
+          "name": "max",
+          "property": "max",
+          "type": "number",
+          "default": "4",
+          "description": "Largest zoom level (default 4)."
+        },
+        {
+          "name": "step",
+          "property": "step",
+          "type": "number",
+          "default": "1.5",
+          "description": "How much one button press or key zooms, as a factor (default 1.5)."
+        },
+        {
+          "name": "wheel",
+          "property": "wheel",
+          "type": "enum",
+          "values": [
+            "pan",
+            "zoom"
+          ],
+          "default": "pan",
+          "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`."
+        },
+        {
+          "name": "hide-controls",
+          "property": "hideControls",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hides the bar with the buttons (the other ways to zoom stay)."
+        },
+        {
+          "name": "zoom-in-label",
+          "property": "zoomInLabel",
+          "type": "string",
+          "description": "Label of the zoom-in button (default \"Zoom in\")."
+        },
+        {
+          "name": "zoom-out-label",
+          "property": "zoomOutLabel",
+          "type": "string",
+          "description": "Label of the zoom-out button (default \"Zoom out\")."
+        },
+        {
+          "name": "reset-label",
+          "property": "resetLabel",
+          "type": "string",
+          "description": "Label of the reset button (default \"Reset zoom\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-zoom-change",
+          "description": "The zoom level changed (`detail.scale`).",
+          "detail": "{ scale: number }"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content to zoom: an `<img>`, an `<svg>`, a `<canvas>` or any markup."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The view (focusable, it takes the keyboard)."
+        },
+        {
+          "name": "content",
+          "description": "The part that is scaled and moved."
+        },
+        {
+          "name": "controls",
+          "description": "The bar with the buttons and the zoom level."
+        }
+      ],
+      "methods": [
+        "zoomIn",
+        "zoomOut",
+        "reset",
+        "zoomTo"
+      ],
+      "types": [
+        "PmZoomEvents"
       ],
       "examples": []
     }

@@ -35910,7 +35910,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
+          "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
           "name": "PmImage",
           "slots": [
             {
@@ -36049,6 +36049,12 @@
               "kind": "method",
               "name": "#zoom",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#lightboxClick",
+              "privacy": "private",
+              "description": "The image zooms and pans inside the view (pm-zoom); a click around it, or on Close, closes the view."
             },
             {
               "kind": "field",
@@ -76616,6 +76622,873 @@
           "declaration": {
             "name": "PmWizardStep",
             "module": "src/components/wizard.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/zoom.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Zoom: a view of any content that the reader zooms and pans: an image, a diagram, a chart, a floor plan, a map.\n\nZoom with the buttons, a pinch (touch or trackpad), Ctrl or ⌘ with the wheel, a double click or double tap, or the\nkeyboard (`+`, `-`, `0`); zoomed in, drag or use the arrow keys to pan, and the wheel pans too. The content never\nleaves the view: it is held at its edges, and centred while it is smaller. At its smallest a swipe still scrolls\nthe page, so the view does not trap a phone reader. The content keeps its own size in the page (the view is as\ntall as the content), and links and buttons in it still work: a press only pans once it moves.",
+          "name": "PmZoom",
+          "cssProperties": [
+            {
+              "description": "Background of the view (default transparent).",
+              "name": "--pm-zoom-bg"
+            },
+            {
+              "description": "Corner radius of the view.",
+              "name": "--pm-zoom-radius"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The view (focusable, it takes the keyboard).",
+              "name": "base"
+            },
+            {
+              "description": "The part that is scaled and moved.",
+              "name": "content"
+            },
+            {
+              "description": "The bar with the buttons and the zoom level.",
+              "name": "controls"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content to zoom: an `<img>`, an `<svg>`, a `<canvas>` or any markup.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'zoom'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the view (what it shows: \"Floor plan\").",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "scale",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming.",
+              "default": "1",
+              "attribute": "scale",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Smallest zoom level (default 1).",
+              "default": "1",
+              "attribute": "min"
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Largest zoom level (default 4).",
+              "default": "4",
+              "attribute": "max"
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much one button press or key zooms, as a factor (default 1.5).",
+              "default": "1.5",
+              "attribute": "step"
+            },
+            {
+              "kind": "field",
+              "name": "wheel",
+              "privacy": "public",
+              "type": {
+                "text": "'pan' | 'zoom'"
+              },
+              "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`.",
+              "default": "'pan'",
+              "attribute": "wheel"
+            },
+            {
+              "kind": "field",
+              "name": "hideControls",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the bar with the buttons (the other ways to zoom stay).",
+              "default": "false",
+              "attribute": "hide-controls"
+            },
+            {
+              "kind": "field",
+              "name": "zoomInLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-in button (default \"Zoom in\").",
+              "attribute": "zoom-in-label"
+            },
+            {
+              "kind": "field",
+              "name": "zoomOutLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-out button (default \"Zoom out\").",
+              "attribute": "zoom-out-label"
+            },
+            {
+              "kind": "field",
+              "name": "resetLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the reset button (default \"Reset zoom\").",
+              "attribute": "reset-label"
+            },
+            {
+              "kind": "field",
+              "name": "_x",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_x"
+            },
+            {
+              "kind": "field",
+              "name": "_y",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_y"
+            },
+            {
+              "kind": "field",
+              "name": "_gesture",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_gesture"
+            },
+            {
+              "kind": "field",
+              "name": "_dragging",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_dragging"
+            },
+            {
+              "kind": "field",
+              "name": "#pointers",
+              "privacy": "private",
+              "default": "new Map<number, { x: number; y: number }>()"
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "type": {
+                "text": "{ id: number; x: number; y: number; panning: boolean } | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pinch",
+              "privacy": "private",
+              "type": {
+                "text": "{ distance: number; mid: { x: number; y: number } } | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#lastTap",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#view",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#content",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "zoomIn",
+              "description": "Zooms in one step, around the centre of the view."
+            },
+            {
+              "kind": "method",
+              "name": "zoomOut",
+              "description": "Zooms out one step, around the centre of the view."
+            },
+            {
+              "kind": "method",
+              "name": "reset",
+              "description": "Back to the smallest zoom level, the content in its place."
+            },
+            {
+              "kind": "method",
+              "name": "zoomTo",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "at",
+                  "optional": true,
+                  "type": {
+                    "text": "{ x: number; y: number }"
+                  }
+                }
+              ],
+              "description": "Zooms to `scale`, keeping the point `at` (in the view's own pixels, from its top-left corner) where it is; the\ncentre of the view without one."
+            },
+            {
+              "kind": "field",
+              "name": "#placing",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#clampScale",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "s",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#bounded",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where the content may sit at `scale`: held at the view's edges, centred while smaller than the view."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "announce",
+                  "default": "true"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#point",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "{ clientX: number; clientY: number }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onWheel",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#settleTimer",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "method",
+              "name": "#settle",
+              "privacy": "private",
+              "description": "Turns the smooth transition back on once a gesture has stopped."
+            },
+            {
+              "kind": "field",
+              "name": "#onBar",
+              "privacy": "private",
+              "description": "A press on the buttons is theirs, not a pan or a double click on the view."
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerDown",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#capture",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Keeps a pointer's moves coming here when it leaves the view (a pointer that already ended cannot be captured)."
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerMove",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerUp",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#tap",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ],
+              "description": "Two taps close together zoom in there, or back out when zoomed in."
+            },
+            {
+              "kind": "method",
+              "name": "#toggleAt",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "p",
+                  "type": {
+                    "text": "{ x: number; y: number }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onDblClick",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The zoom level changed (`detail.scale`).",
+              "name": "pm-zoom-change"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the view (what it shows: \"Floor plan\").",
+              "fieldName": "label"
+            },
+            {
+              "name": "scale",
+              "type": {
+                "text": "number"
+              },
+              "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming.",
+              "default": "1",
+              "fieldName": "scale"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "number"
+              },
+              "description": "Smallest zoom level (default 1).",
+              "default": "1",
+              "fieldName": "min"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "description": "Largest zoom level (default 4).",
+              "default": "4",
+              "fieldName": "max"
+            },
+            {
+              "name": "step",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much one button press or key zooms, as a factor (default 1.5).",
+              "default": "1.5",
+              "fieldName": "step"
+            },
+            {
+              "name": "wheel",
+              "type": {
+                "text": "'pan' | 'zoom'"
+              },
+              "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`.",
+              "default": "'pan'",
+              "fieldName": "wheel"
+            },
+            {
+              "name": "hide-controls",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the bar with the buttons (the other ways to zoom stay).",
+              "default": "false",
+              "fieldName": "hideControls"
+            },
+            {
+              "name": "zoom-in-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-in button (default \"Zoom in\").",
+              "fieldName": "zoomInLabel"
+            },
+            {
+              "name": "zoom-out-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-out button (default \"Zoom out\").",
+              "fieldName": "zoomOutLabel"
+            },
+            {
+              "name": "reset-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the reset button (default \"Reset zoom\").",
+              "fieldName": "resetLabel"
+            },
+            {
+              "name": "_x",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_x"
+            },
+            {
+              "name": "_y",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_y"
+            },
+            {
+              "name": "_gesture",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_gesture"
+            },
+            {
+              "name": "_dragging",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_dragging"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-zoom",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmZoom",
+          "declaration": {
+            "name": "PmZoom",
+            "module": "src/components/zoom.ts"
           }
         }
       ]

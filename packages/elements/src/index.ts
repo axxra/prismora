@@ -55,6 +55,7 @@ export { PmStat } from './components/stat';
 export { PmBanner, type PmBannerEvents } from './components/banner';
 export { PmMarquee } from './components/marquee';
 export { PmScrollArea, type PmScrollAreaEvents } from './components/scroll-area';
+export { PmZoom, type PmZoomEvents } from './components/zoom';
 export { PmFilterBar, type PmFilterBarEvents } from './components/filter-bar';
 export { PmBulkBar, type PmBulkBarEvents } from './components/bulk-bar';
 export { PmWizard, PmWizardStep, WIZARD_STRINGS, type PmWizardEvents, type WizardStrings } from './components/wizard';
