@@ -1066,3 +1066,41 @@ describe('theme generator', () => {
     } finally { await close(); }
   });
 });
+
+describe('load', () => {
+  // The server cannot know the width or what the scripts will define, so the page it sends must already have the
+  // layout the started page will have: nothing may move when the scripts run (the "flicker" after load). Layout shift
+  // is measured by Chromium only; elsewhere this test has nothing to read and passes.
+  test('nothing moves when the scripts start: layout shift on load, wide and phone', async () => {
+    const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples'];
+    const shifts: string[] = [];
+    for (const phone of [false, true]) {
+      const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, serviceWorkers: 'block' });
+      await ctx.addInitScript(() => {
+        const w = window as unknown as { __cls: number; __moved: string[] };
+        w.__cls = 0; w.__moved = [];
+        if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
+        type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean; sources: { node: Node | null }[] };
+        new PerformanceObserver((list) => {
+          for (const s of list.getEntries() as Shift[]) {
+            if (s.hadRecentInput) continue;
+            w.__cls += s.value;
+            w.__moved.push(...s.sources.map((x) => (x.node as Element | null)?.className?.toString().split(' ')[0] || (x.node as Element | null)?.localName || '?'));
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      const page = await ctx.newPage();
+      for (const path of PAGES) {
+        await page.goto(base + path);
+        // A page with no islands (the template gallery) has nothing to start.
+        if (await page.locator('fyrqo-island').count()) await hydrated(page);
+        await page.waitForTimeout(500);
+        const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
+        // "Good" is under 0.1; a page here stays well under it (a component's live demo may settle inside its stage).
+        if (cls > 0.05) shifts.push(`${path} (${phone ? 'phone' : 'wide'}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
+      }
+      await ctx.close();
+    }
+    expect(shifts).toEqual([]);
+  });
+});

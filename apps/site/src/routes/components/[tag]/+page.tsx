@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { attach, each, state, watch, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
-import { ApiTables } from '#lib/components/ApiTables.tsx'
+import { ApiTables, apiSections } from '#lib/components/ApiTables.tsx'
 import { applyAttrs, setAttrs, autoExamples, blockMd, demoAttrs, inlineMd, splitDoc, pascalName, type ApiAttribute } from '#lib/api.ts'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog'
@@ -24,6 +24,7 @@ import { error, type RequestContext } from 'fyrqo/server'
 import { TOP_LEVEL, catalogEntry as catalogEntryOf, component as componentOf } from '#lib/api.ts'
 import { CATALOG } from '@prismora/elements/catalog'
 import { PATTERNS } from '@prismora/elements/patterns'
+import { setServerUrl } from '#lib/app-state.ts'
 
 export const entries = () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') }))
 
@@ -43,8 +44,10 @@ type PageData = ReturnType<typeof loader>
 const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '', radius: '', density: '', mobile: 'native' };
 const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
 
-export default function TagPage(props: { data: PageData }) {
+export default function TagPage(props: { data: PageData; url: URL }) {
   'use island';
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   // The preview has its own theme, independent of the site header controls; its surface and mode are the site's
     // until one is picked in the toolbar. On Desktop the demo is part of this page; the Tablet and Phone previews show
     // it in a frame of that size, where it behaves as on that device.
@@ -114,6 +117,13 @@ export default function TagPage(props: { data: PageData }) {
     const examples = computed(() => autoExamples(entry.value.demo, api.value));
     /** The templates that use the component (+page.server.ts: looking here meant loading every template). */
     const usedIn = computed(() => props.data.usedIn ?? []);
+    /** "On this page", from the same data as the headings: drawn by the server, so the column is there from the first paint. */
+    const toc = computed(() => [
+      ...examples.value.map((set) => ({ id: set.id, text: set.title })),
+      ...(doc.value.details ? [{ id: 'overview', text: 'Overview' }] : []),
+      ...apiSections(api.value),
+      ...(usedIn.value.length ? [{ id: 'used-in', text: 'Used in templates' }] : []),
+    ].map((h) => ({ ...h, level: 2 })));
     const changedCount = computed(() => Object.keys({ ...start.value, ...values.value }).filter((k) => values.value[k] !== start.value[k]).length);
     const changedProps = computed(() => Object.keys(values.value).some((k) => values.value[k] !== start.value[k]) || Object.keys(start.value).some((k) => !(k in values.value)));
   const resetProps = () => (<><ResetProps id="pg-reset" changed={changedProps.value} onReset={() => (values.value = initial())} /></>)
@@ -147,6 +157,6 @@ The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it doe
 <ApiTables api={child} level={3} /></>))}
 {(usedIn.value.length) ? (<><h2 id="used-in">Used in templates</h2>
 <p class="pm-cluster used-in">{each(usedIn.value, (p) => (<><a class="pm-badge" data-variant="outline" data-size="md" href={`/examples/${p.id}`}>{p.title}</a></>))}</p></>) : null}</article>
-<PageToc scan=".component-doc" key={api.value.tag} /></div></>
+<PageToc headings={toc.value} /></div></>
   )
 }

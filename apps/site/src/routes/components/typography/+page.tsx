@@ -4,9 +4,12 @@ import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { FONT_PAIRINGS } from '@prismora/tokens'
+import { setServerUrl } from '#lib/app-state.ts'
 
-export default function TypographyPage() {
+export default function TypographyPage(props: { url: URL }) {
   'use island';
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   // Specimen playground: every control maps to one attribute or class.
     const font = state('');
     const size = state('md');

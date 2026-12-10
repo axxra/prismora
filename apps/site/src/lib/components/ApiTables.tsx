@@ -8,6 +8,17 @@ function H(props: { level: 2 | 3; id: string | undefined; children: JSX.Element 
   return props.level === 2 ? <h2 id={props.id}>{props.children}</h2> : <h3>{props.children}</h3>
 }
 
+/** The h2 sections ApiTables draws on a component's own page, in order: the page's table of contents lists them. */
+export function apiSections(api: ApiComponent): { id: string; text: string }[] {
+  return [
+    ...(api.attributes.some((a) => !a.context) ? [{ id: 'attributes', text: 'Attributes' }] : []),
+    ...(api.events.length ? [{ id: 'events', text: 'Events' }] : []),
+    ...(api.slots.length ? [{ id: 'slots', text: 'Slots' }] : []),
+    ...(api.parts.length ? [{ id: 'css-parts', text: 'CSS parts' }] : []),
+    ...(api.methods.length ? [{ id: 'methods', text: 'Methods' }] : []),
+  ];
+}
+
 export function ApiTables(props: { api: ApiComponent; level?: 2 | 3 }) {
   const own = computed(() => props.api.attributes.filter((a) => !a.context));
     const ctx = computed(() => props.api.attributes.filter((a) => a.context));

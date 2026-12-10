@@ -122,6 +122,12 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-doc-shell { grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); padding-block: var(--pm-space-4) var(--pm-space-10); }
   .site-doc-nav { display: grid; gap: var(--pm-space-0-5); }
 }
+/* Narrower, the started page puts this menu in a drawer (SideMenu.tsx). The server cannot know the width and sends
+   the sidebar, which would stand above the page until then and drop it by its whole height when it goes: hidden from
+   the first paint while scripts run. Without them it stays in the page. */
+@media (width < 52rem) and (scripting: enabled) {
+  .site-doc-nav:not(pm-drawer *) { display: none; }
+}
 
 .site-prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
 /* The page's own headings and lists. Weightless past `.site-prose`, so a page's class on one (a demo label) wins. */

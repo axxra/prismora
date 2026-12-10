@@ -4,6 +4,7 @@ import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import '@prismora/css/utilities.css'
 import { UTILITY_GROUPS } from '../../../../../../tools/utilities-css'
+import { setServerUrl } from '#lib/app-state.ts'
 
 const HELPERS: { file: string; title: string; note: string; names: string[] }[] = [
     { file: 'dom', title: 'Browser', note: 'Keyboard shortcuts (`mod+k`, sequences like `g o`), copying, media queries and breakpoints, visibility, scroll lock, focus trap, long press and swipe. Each returns the function that undoes it, for your framework\'s cleanup hook.',
@@ -20,7 +21,9 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['debounce', 'throttle', 'sleep'] },
   ];
 
-export default function UtilitiesPage() {
+export default function UtilitiesPage(props: { url: URL }) {
+  // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
+  setServerUrl(props.url)
   /** Class names of a group, without the helper selectors (`.pm-snap-x > *`). */
     const classes = (g: (typeof UTILITY_GROUPS)[number]) => [...new Set([...g.rules.map(([sel]) => sel), g.extra ?? ''].join(' ').match(/\.pm-[a-z0-9-]+/g) ?? [])].map((c) => c.slice(1));
     

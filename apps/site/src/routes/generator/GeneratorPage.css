@@ -60,6 +60,12 @@
   :is(:scope, :scope *):is(.panes) { display: grid; gap: var(--pm-space-3); border-radius: var(--pm-radius-xl); }
   :is(:scope, :scope *):is(.panes.split) { grid-template-columns: 1fr 1fr; }
   @media (width < 90rem) { :is(:scope, :scope *):is(.panes.split) { grid-template-columns: minmax(0, 1fr); } }
+  /* The server cannot know the width and sends the wide page: the settings beside the preview, light and dark side by
+     side. Narrower, the started page moves the settings into a bottom sheet (under 62rem) and shows one pane (under
+     40rem). Hidden from the first paint while scripts run, so the preview does not jump up when they go; without
+     scripts the page stays as sent. */
+  @media (width < 62rem) and (scripting: enabled) { :is(:scope, :scope *):is(.controls):not(pm-drawer *) { display: none; } }
+  @media (width < 40rem) and (scripting: enabled) { :is(:scope, :scope *):is(.panes.split > .pane ~ .pane) { display: none; } }
   :is(:scope, :scope *):is(.pane) {
     position: relative; padding: clamp(var(--pm-space-4), 2.5vw, var(--pm-space-8)); padding-block-start: var(--pm-space-10); border-radius: var(--pm-radius-xl);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); color: var(--pm-color-fg); font-family: var(--pm-font-sans); font-size: var(--pm-font-size-md);
