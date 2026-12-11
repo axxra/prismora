@@ -60,9 +60,24 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\
  */
 export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n]))d.style.setProperty(n,t[n]);}catch(e){}})();`;
 
-/** Inject (or replace) a runtime-generated theme stylesheet. Returns the CSS. */
+/**
+ * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
+ * document's sheet says of `:root`, this one says of the host (`:host`, and `:host([data-mode="dark"])` for an
+ * attribute on it), so the theme reaches the host and everything in its tree, and nothing outside.
+ */
+const forHost = (cssText: string) => cssText
+  // `:is(:root, …):not(#_)`: the host cannot stand inside :is(), so it gets a selector of its own.
+  .replace(/:is\(:root, ([^)]*)\)(:not\(#_\))/g, ':host($2), :is($1)$2')
+  .replace(/:root((?:\[[^\]]*\]|:not\([^)]*\))+)/g, ':host($1)')
+  .replace(/:root\b/g, ':host');
+
+/**
+ * Inject (or replace) a runtime-generated theme stylesheet. Returns the CSS. In a document it themes the page; in a
+ * shadow root it themes that root's host and tree only (the CSS is then written for `:host`).
+ */
 export function createTheme(config: ThemeConfig, target: Document | ShadowRoot = document): string {
-  const cssText = buildThemeCss(config);
+  const scoped = !(target instanceof Document);
+  const cssText = scoped ? forHost(buildThemeCss(config, { selector: ':host' })) : buildThemeCss(config);
   const id = 'pm-runtime-theme';
   if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
     const holder = target as (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet };
@@ -72,12 +87,13 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
     }
     holder.__pmSheet.replaceSync(cssText);
   } else {
+    // Without constructable sheets: a <style> where the theme belongs, the document's head or the shadow root itself.
     const doc = target instanceof Document ? target : target.ownerDocument;
-    let el = doc.getElementById(id) as HTMLStyleElement | null;
+    let el = target.querySelector<HTMLStyleElement>(`style#${id}`);
     if (!el) {
       el = doc.createElement('style');
       el.id = id;
-      doc.head.append(el);
+      (target instanceof Document ? doc.head : target).append(el);
     }
     el.textContent = cssText;
   }

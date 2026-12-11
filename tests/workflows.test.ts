@@ -17,8 +17,13 @@ let server: ReturnType<typeof serve>;
 let page: Page;
 let url = '';
 const errors: string[] = [];
+/** The theme runtime bundled for a page (createTheme needs the colour engine, which the standalone file leaves out). */
+let themeBundle = '';
 
 beforeAll(async () => {
+  const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'fixtures/workflows-theme.ts')], target: 'browser' });
+  if (!built.success) throw new Error(built.logs.map(String).join('\n'));
+  themeBundle = await built.outputs[0]!.text();
   server = serve(join(import.meta.dir, '..'));
   url = `http://localhost:${server.port}/tests/fixtures/workflows.html`;
   browser = await launch();
@@ -35,6 +40,8 @@ beforeEach(async () => {
   // A fresh document every time: going to the same address with another fragment (a test that followed a link) would keep the page.
   await page.goto('about:blank');
   await page.goto(url);
+  // Nothing saved by the test before (a mode, a tuned control): the fixture reads none of it while loading.
+  await page.evaluate(() => localStorage.clear());
   await page.waitForFunction(() => !!customElements.get('pm-form') && !!customElements.get('pm-input'));
 });
 
@@ -813,6 +820,74 @@ describe('pm-menu', () => {
     await page.keyboard.press('Enter');
     expect(await state()).toEqual({ hash: '#went', open: false, picked: ['go'] });
   });
+});
+
+type ThemeApi = typeof import('../packages/elements/src/theme');
+declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
+/** Put the theme runtime on the page as `pmTheme`. */
+const withTheme = async (target: Page = page) => {
+  await target.addScriptTag({ content: themeBundle, type: 'module' });
+  await target.waitForFunction(() => 'pmTheme' in window);
+};
+
+describe('theme runtime', () => {
+  test('createTheme in a shadow root themes that root and its host, and nothing outside (T1)', async () => {
+    await mount(`<div id="red"></div><div id="blue"></div><span id="outside">Outside</span>`);
+    await withTheme();
+    const tokens = await page.evaluate(() => {
+      const fg = (el: Element) => getComputedStyle(el).getPropertyValue('--pm-color-fg').trim();
+      const accent = (el: Element) => getComputedStyle(el).getPropertyValue('--pm-accent-9').trim();
+      const out: Record<string, string[]> = {};
+      for (const [id, seed] of [['red', '#ef4444'], ['blue', '#3b82f6']] as const) {
+        const host = document.getElementById(id)!;
+        const root = host.attachShadow({ mode: 'open' });
+        const child = root.appendChild(document.createElement('span'));
+        pmTheme.createTheme({ seed }, root);
+        out[id] = [fg(child), accent(child), accent(host), String(root.adoptedStyleSheets.length)];
+      }
+      const outside = document.getElementById('outside')!;
+      out.outside = [fg(outside), accent(outside)];
+      // A mode set on a host is that root's: the sheet inside answers to it.
+      const host = document.getElementById('red')!;
+      host.dataset.mode = 'dark';
+      out.dark = [getComputedStyle(host).colorScheme, getComputedStyle(host.shadowRoot!.querySelector('span')!).colorScheme, getComputedStyle(document.getElementById('blue')!).colorScheme];
+      return out;
+    });
+    // Before: the sheet was adopted but its rules were for :root, so no token reached the child or the host.
+    expect(tokens.red![0]).not.toBe('');
+    expect(tokens.red![1]).not.toBe('');
+    expect(tokens.blue![1]).not.toBe('');
+    expect(tokens.red![1]).not.toBe(tokens.blue![1]);
+    expect(tokens.red![2]).toBe(tokens.red![1]);
+    expect(tokens.blue![2]).toBe(tokens.blue![1]);
+    expect([tokens.red![3], tokens.blue![3]]).toEqual(['1', '1']);
+    // The page has prismora.css: its own tokens, untouched by either root's seed.
+    expect(tokens.outside![1]).not.toBe(tokens.red![1]);
+    expect(tokens.outside![1]).not.toBe(tokens.blue![1]);
+    expect(tokens.dark).toEqual(['dark', 'dark', expect.not.stringMatching(/^dark$/)]);
+    // Called again for the same root, it replaces its sheet.
+    expect(await page.evaluate(() => { const root = document.getElementById('red')!.shadowRoot!; pmTheme.createTheme({ seed: '#22c55e' }, root); return root.adoptedStyleSheets.length; })).toBe(1);
+    // Without constructable sheets the <style> goes into the root it is for, not the document's head.
+    const fallback = await page.evaluate(() => {
+      const proto = CSSStyleSheet.prototype;
+      const replaceSync = Object.getOwnPropertyDescriptor(proto, 'replaceSync')!;
+      Reflect.deleteProperty(proto, 'replaceSync');
+      try {
+        const host = document.body.appendChild(document.createElement('div'));
+        const root = host.attachShadow({ mode: 'open' });
+        const child = root.appendChild(document.createElement('span'));
+        const css = pmTheme.createTheme({ seed: '#f59e0b' }, root);
+        pmTheme.createTheme({ seed: '#f59e0b' }, root);
+        const out = { inRoot: root.querySelectorAll('style#pm-runtime-theme').length, inHead: document.head.querySelectorAll('style#pm-runtime-theme').length, token: getComputedStyle(child).getPropertyValue('--pm-accent-9').trim(), root: css.includes(':root') };
+        host.remove();
+        return out;
+      } finally { Object.defineProperty(proto, 'replaceSync', replaceSync); }
+    });
+    expect(fallback).toEqual({ inRoot: 1, inHead: 0, token: expect.stringMatching(/\S/), root: false });
+    // In a document it is as it was: tokens on :root.
+    expect(await page.evaluate(() => { pmTheme.createTheme({ seed: '#a855f7' }); return getComputedStyle(document.getElementById('outside')!).getPropertyValue('--pm-accent-9').trim(); })).not.toBe(tokens.outside![1]);
+  });
+
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

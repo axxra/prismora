@@ -180,6 +180,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   its address, fired `pm-select` and closed the menu, and one with `disabled` followed its address too: the browser
   only holds back a disabled button. Both are now stopped in the menu, by a click and by Enter, and a disabled item
   is no longer a stop for Tab (GPT audit, C2).
+- `createTheme(config, shadowRoot)` themes that shadow root. The sheet was adopted there, but its rules were written
+  for `:root`, which matches nothing in a shadow tree, so no token reached it. For a shadow root the CSS is now
+  written for the host (`:host`, `:host([data-mode="dark"])`, …): the theme reaches the host and its tree and nothing
+  outside, and two roots can carry two themes. Where constructable sheets are missing, the `<style>` goes into the
+  shadow root, not the document's head (GPT audit, T1).
 
 ## 0.8.0 (2026-12-11)
 
