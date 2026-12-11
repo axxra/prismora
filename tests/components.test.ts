@@ -2094,25 +2094,35 @@ describe('components', () => {
 
   test('tour: steps through targets, moves and returns focus, Escape skips', async () => {
     const state = () => page.evaluate(() => { const t = document.getElementById('tour') as unknown as { index: number }; const card = document.querySelector('.pm-tour-card'); return { index: t.index, title: card?.querySelector('.pm-tour-title')?.textContent, count: card?.querySelector('.pm-tour-count')?.textContent, inCard: !!card?.contains(document.activeElement), buttons: [...(card?.querySelectorAll('button') ?? [])].map((b) => b.textContent) }; });
+    // Waits are for what is read next, not for a time: the card is drawn for a step and holds focus. A step scrolls its
+    // target into view smoothly and puts the ring on it in the frame after each scroll event, so a fixed pause could
+    // read the ring before it was placed or while the page still moved under it (WebKit on a busy machine).
+    const atStep = (title: string) => page.waitForFunction((t) => { const card = document.querySelector('.pm-tour-card'); return card?.querySelector('.pm-tour-title')?.textContent === t && card.contains(document.activeElement); }, title);
     await page.locator('#tour-t1').focus();
     await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
-    await page.waitForTimeout(150);
+    await atStep('One');
     expect(await state()).toEqual({ index: 0, title: 'One', count: '1 of 3', inCard: true, buttons: ['Skip', 'Next'] });
-    // The ring surrounds the target.
-    expect(await page.evaluate(() => { const r = document.querySelector('.pm-tour-ring')!.getBoundingClientRect(); const t = document.getElementById('tour-t1')!.getBoundingClientRect(); return r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom; })).toBe(true);
+    // The ring surrounds the target, and still does once the page has stopped moving (two frames with both in one place).
+    await page.waitForFunction(() => {
+      const r = document.querySelector('.pm-tour-ring')!.getBoundingClientRect(); const t = document.getElementById('tour-t1')!.getBoundingClientRect();
+      const w = window as unknown as { __tourAt?: string };
+      const at = `${r.left},${r.top},${r.width},${r.height},${t.left},${t.top}`, still = w.__tourAt === at;
+      w.__tourAt = at;
+      return still && r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom;
+    });
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await atStep('Two');
     expect(await state()).toEqual({ index: 1, title: 'Two', count: '2 of 3', inCard: true, buttons: ['Skip', 'Back', 'Next'] });
     await listen('tour', 'pm-finish');
     await page.evaluate(() => { const t = document.getElementById('tour') as unknown as { next(): void }; t.next(); });
-    await page.waitForTimeout(100);
+    await atStep('Three');
     expect((await state()).buttons).toEqual(['Back', 'Done']);
     await page.evaluate(() => (document.querySelector('.pm-tour-card [data-act="next"]') as HTMLElement).click());
     expect(await got('pm-finish')).toEqual({ index: 2 });
     expect(await page.evaluate(() => [document.querySelector('.pm-tour-card'), document.activeElement?.id])).toEqual([null, 'tour-t1']);
     await listen('tour', 'pm-skip');
     await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
-    await page.waitForTimeout(100);
+    await atStep('One');
     await page.keyboard.press('Escape');
     expect(await got('pm-skip')).toEqual({ index: 0 });
     expect(await page.evaluate(() => document.querySelector('.pm-tour-card'))).toBe(null);
