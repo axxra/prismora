@@ -2596,3 +2596,626 @@ describe('orders: every control works', () => {
 
   test('no errors were logged', () => { expect(errors).toEqual([]); });
 });
+
+// 0.8 application templates, part A: order detail, printable invoice, two-factor set-up, invitation.
+describe('order detail: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+
+  test('shipping needs a tracking number, then updates the badge, tracking and history', async () => {
+    const page = await open('order-detail', 1280, '', 1000);
+    expect(await text(page, 'total')).toBe('$340.32');
+    await page.locator('[data-action="ship"]').click();
+    await page.locator('[data-action="save-ship"]').click();
+    expect(await error(page, 'tracking-number')).toBe('Enter the tracking number.');
+    await page.locator('[data-ref="tracking-number"] input').fill('1Z999AA10123456784');
+    await page.locator('[data-ref="tracking-number"] input').press('Enter');
+    expect(await text(page, 'fulfilment')).toBe('Shipped');
+    expect(await text(page, 'tracking')).toBe('UPS 1Z999AA10123456784');
+    expect(await page.locator('[data-ref="ship"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="history"] pm-timeline-item').first().getAttribute('heading')).toBe('Shipped with UPS');
+    await done(page);
+  });
+
+  test('a note goes to the top of the history; a refund is confirmed first', async () => {
+    const page = await open('order-detail', 1280, '', 1000);
+    await page.locator('[data-ref="note-form"] pm-button[type="submit"]').click();
+    expect(await error(page, 'note')).toBe('Write a note first.');
+    await page.locator('[data-ref="note"] textarea').fill('Gift wrap, please.');
+    await page.locator('[data-ref="note-form"] pm-button[type="submit"]').click();
+    expect(await page.locator('[data-ref="history"] pm-timeline-item').first().innerText()).toBe('Gift wrap, please.');
+
+    await page.locator('[data-action="refund"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Cancel' }).click();
+    expect(await text(page, 'payment')).toBe('Paid');
+    await page.locator('[data-action="refund"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Refund' }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="refunded"]')!.hidden);
+    expect(await text(page, 'payment')).toBe('Refunded');
+    expect(await text(page, 'payment-text')).toBe('$340.32 refunded');
+    expect(await page.locator('[data-ref="refund"]').isVisible()).toBe(false);
+    await done(page);
+  });
+
+  test('the error state retries through loading back to the order', async () => {
+    const page = await open('order-detail', 1280, 'state=error');
+    await page.locator('[data-action="retry"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(page);
+  });
+});
+
+describe('invoice: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+
+  test('download, send (checked) and mark as paid', async () => {
+    const page = await open('invoice', 1280, '', 1000);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download"]').click()]);
+    expect(file.suggestedFilename()).toBe('INV-2061.txt');
+    await page.locator('[data-action="send"]').click();
+    await page.locator('[data-ref="send-to"] input').fill('accounts');
+    await page.locator('[data-action="save-send"]').click();
+    expect(await page.locator('[data-ref="send-to"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter a full email address.');
+    await page.locator('[data-ref="send-to"] input').fill('accounts@northwind.example');
+    await page.locator('[data-action="save-send"]').click();
+    expect(await text(page, 'status')).toBe('Sent');
+    await page.locator('[data-action="paid"]').click();
+    expect(await text(page, 'status')).toBe('Paid');
+    expect(await text(page, 'due')).toBe('$0.00');
+    expect(await page.locator('[data-ref="mark-paid"]').isVisible()).toBe(false);
+    await done(page);
+  });
+
+  test('print shows only the invoice, in light colours, and puts the mode back', async () => {
+    const page = await open('invoice', 1280, 'mode=dark', 1000);
+    expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); (window as Window & { printed?: string }).printed = document.documentElement.dataset.mode; dispatchEvent(new Event('afterprint')); }; });
+    await page.locator('[data-action="print"]').click();
+    expect(await page.evaluate(() => (window as Window & { printed?: string }).printed)).toBe('light');
+    expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
+    await page.emulateMedia({ media: 'print' });
+    const shown = await page.evaluate(() => ['.pm-app-side', 'pm-app-bar', '.pm-page-actions', 'pm-breadcrumb', 'pm-table', 'h1'].map((s) => !!document.querySelector(s)?.getClientRects().length));
+    expect(shown).toEqual([false, false, false, false, true, true]);
+    await done(page);
+  });
+});
+
+describe('two-factor set-up: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const next = (page: Page) => page.locator('[data-ref="wizard"] .pm-wizard-next').click();
+  const step = (page: Page) => page.locator('[data-ref="wizard"]').evaluate((el) => (el as HTMLElement & { current: number }).current);
+
+  test('app: scan, a wrong then the right code, saved codes, on and off again', async () => {
+    const page = await open('two-factor', 1280, '', 1000);
+    await next(page);
+    expect(await step(page)).toBe(1);
+    expect(await page.locator('[data-ref="scan"] pm-qr-code').isVisible()).toBe(true);
+    expect(await text(page, 'secret')).toBe('JBSW Y3DP EHPK 3PXP');
+    await next(page);
+    await page.locator('[data-ref="code"] input').first().fill('111111');
+    await next(page);
+    await page.waitForFunction(() => (document.querySelector('[data-ref="code"]') as HTMLElement & { error: string }).error !== '');
+    expect(await step(page)).toBe(2);
+    await page.locator('[data-ref="code"] input').first().fill('123456');
+    await next(page);
+    await page.waitForFunction(() => (document.querySelector('[data-ref="wizard"]') as HTMLElement & { current: number }).current === 3);
+    expect(await page.locator('[data-ref="codes"] li').count()).toBe(10);
+    expect(await page.locator('[data-ref="copy-codes"]').evaluate((el) => (el as HTMLElement & { value: string }).value.split('\n').length)).toBe(10);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download"]').click()]);
+    expect(file.suggestedFilename()).toBe('lumen-recovery-codes.txt');
+    await next(page);
+    expect(await page.locator('[data-ref="enabled"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="saved"]').getByRole('checkbox').click();
+    await next(page);
+    expect(await page.locator('[data-ref="enabled"]').isVisible()).toBe(true);
+    expect(await text(page, 'summary-method')).toBe('Authenticator app');
+
+    const first = await page.locator('[data-ref="codes"] li').first().textContent();
+    await page.locator('[data-action="new-codes"]').click();
+    const [codes] = await Promise.all([page.waitForEvent('download'), page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Make new codes' }).click()]);
+    expect(codes.suggestedFilename()).toBe('lumen-recovery-codes.txt');
+    expect(await page.locator('[data-ref="codes"] li').first().textContent()).not.toBe(first);
+
+    await page.locator('[data-action="turn-off"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Turn off' }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="setup"]')!.hidden);
+    expect(await step(page)).toBe(0);
+    await done(page);
+  });
+
+  test('text message: the phone number is asked for and the connect step says where the code went', async () => {
+    const page = await open('two-factor', 1280, '', 1000);
+    expect(await page.locator('[data-ref="phone"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="method"]').getByRole('radio', { name: /Text message/ }).click();
+    expect(await page.locator('[data-ref="phone"]').isVisible()).toBe(true);
+    await next(page);
+    expect(await step(page)).toBe(0);
+    await page.locator('[data-ref="phone"] input[type="tel"]').fill('2125550142');
+    await next(page);
+    expect(await step(page)).toBe(1);
+    expect(await page.locator('[data-ref="texted"]').isVisible()).toBe(true);
+    expect(await page.locator('[data-ref="scan"]').isVisible()).toBe(false);
+    await done(page);
+  });
+});
+
+describe('invitation: every control works', () => {
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+
+  test('a new account is checked, then joins', async () => {
+    const page = await open('invitation', 1280);
+    await page.locator('[data-ref="accept"]').click();
+    expect(await error(page, 'name')).toBe('Enter your name.');
+    expect(await error(page, 'password')).toBe('Choose a password.');
+    await page.locator('[data-ref="name"] input').fill('Ada Lovelace');
+    await page.locator('[data-ref="password"] input').fill('short');
+    await page.locator('[data-ref="password"] input').press('Enter');
+    await page.waitForFunction(() => (document.querySelector('[data-ref="password"]') as HTMLElement & { error: string }).error === 'Use at least 8 characters.');
+    await page.locator('[data-ref="password"] input').fill('analytical engine');
+    await page.locator('[data-ref="password"] input').press('Enter');
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="joined"]')!.hidden);
+    expect(await page.locator('[data-ref="invite"]').isVisible()).toBe(false);
+    await done(page);
+  });
+
+  test('signed in: no password; decline is confirmed; an expired link asks for a new one', async () => {
+    const page = await open('invitation', 1280);
+    await page.locator('[data-ref="account"] pm-segment[value="signed-in"]').click();
+    expect(await page.locator('[data-ref="new"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="signed-in"]').innerText()).toContain('Ada Lovelace');
+    await page.locator('[data-action="decline"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Decline' }).click();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="declined"]')!.hidden);
+    await done(page);
+
+    const expired = await open('invitation', 1280, 'state=error');
+    await expired.locator('[data-action="ask"]').click();
+    await expired.waitForFunction(() => (document.querySelector('[data-ref="ask"]') as HTMLElement & { disabled: boolean }).disabled);
+    await done(expired);
+  });
+});
+// End of part A.
+
+// 0.8 application templates, part B: calendar, files, audit log.
+describe('calendar: every control works', () => {
+  const events = (page: Page) => page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { events: { title: string; start: string }[] }).events.map((e) => `${e.title} ${e.start}`));
+  const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
+
+  test('calendars filter the month, the upcoming list follows, and none shows the empty state', async () => {
+    const page = await open('calendar', 1280, '', 1000);
+    expect(await page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { view: string }).view)).toBe('month');
+    expect((await events(page)).length).toBe(17);
+    expect(await page.locator('[data-ref="upcoming"] pm-list-item').first().evaluate((el) => (el as HTMLElement & { heading: string }).heading)).toBe('Stand-up');
+    await page.locator('[data-ref="calendars"]').getByRole('checkbox', { name: 'Team' }).click();
+    expect((await events(page)).length).toBe(9);
+    expect(await page.locator('[data-ref="upcoming"] pm-list-item').first().evaluate((el) => (el as HTMLElement & { heading: string }).heading)).toBe('Contoso renewal call');
+    for (const name of ['Customers', 'Launches', 'Personal']) await page.locator('[data-ref="calendars"]').getByRole('checkbox', { name }).click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await page.locator('[data-action="show-all"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('ready');
+    expect((await events(page)).length).toBe(17);
+    // A day's number opens that day in the day view, and the switch goes back to the month.
+    await page.locator('[data-ref="scheduler"]').getByRole('button', { name: /^Thursday, December 17/ }).click();
+    expect(await page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { view: string }).view)).toBe('day');
+    await page.locator('[data-ref="scheduler"]').getByRole('button', { name: 'Month' }).click();
+    expect(await page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { view: string }).view)).toBe('month');
+    await done(page);
+  });
+
+  test('an event is added, edited, moved with the keyboard-friendly form and deleted', async () => {
+    const page = await open('calendar', 1280, '', 1000);
+    await page.locator('[data-action="new"]').click();
+    await page.locator('[data-action="save-event"]').click();
+    expect(await page.locator('[data-ref="ev-title"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Give the event a title.');
+    await page.locator('[data-ref="ev-title"] input').fill('Board meeting');
+    await set(page, 'ev-start', '15:00');
+    await set(page, 'ev-end', '14:00');
+    await page.locator('[data-action="save-event"]').click();
+    expect(await page.locator('[data-ref="ev-end"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('The event must end after it starts.');
+    await set(page, 'ev-end', '16:30');
+    await page.locator('[data-action="save-event"]').click();
+    expect(await events(page)).toContain('Board meeting 2026-12-14T15:00');
+
+    // The 14th now has more events than fit: "more" opens the day, where clicking the event opens it; a new date and time move it.
+    await page.locator('[data-ref="scheduler"]').getByRole('button', { name: /^2 more on Monday/ }).click();
+    await page.locator('[data-ref="scheduler"]').getByRole('button', { name: /^Board meeting/ }).click();
+    expect(await page.locator('[data-ref="event-dialog"]').getAttribute('heading')).toBe('Edit event');
+    await set(page, 'ev-date', '2026-12-22');
+    await set(page, 'ev-start', '10:00');
+    await set(page, 'ev-end', '11:00');
+    await page.locator('[data-action="save-event"]').click();
+    expect((await events(page)).filter((e) => e.startsWith('Board meeting'))).toEqual(['Board meeting 2026-12-22T10:00']);
+
+    // All day hides the times.
+    await page.locator('[data-ref="scheduler"]').getByRole('button', { name: /^Board meeting/ }).click();
+    await page.locator('[data-ref="ev-all-day"]').getByRole('switch', { name: 'All day' }).click();
+    expect(await page.locator('[data-ref="ev-start"]').isVisible()).toBe(false);
+    await page.locator('[data-action="delete-event"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.waitForFunction(() => !(document.querySelector('[data-ref="scheduler"]') as HTMLElement & { events: { title: string }[] }).events.some((e) => e.title === 'Board meeting'));
+    await done(page);
+  });
+
+  test('upcoming opens an event, export saves an .ics file, try again reloads', async () => {
+    const page = await open('calendar', 1280, '', 1000);
+    await page.locator('[data-ref="upcoming"] pm-list-item').nth(1).click();
+    expect(await page.locator('[data-ref="ev-title"]').evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('Design review');
+    await page.locator('[data-action="close-event"]').click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('calendar.ics');
+    await done(page);
+    const error = await open('calendar', 1280, 'state=error');
+    await error.locator('[data-action="refresh"]').click();
+    expect(await error.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await error.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(error);
+  });
+
+  test('on a phone the month keeps seven columns and fits', async () => {
+    const page = await open('calendar', 390, 'mobile=native', 844);
+    expect(await overflow(page)).toEqual([]);
+    expect(await page.locator('[data-ref="scheduler"]').evaluate((el) => el.shadowRoot!.querySelectorAll('.pm-scheduler-cell').length)).toBe(35);
+    await done(page);
+  });
+});
+
+describe('files: every control works', () => {
+  const cards = (page: Page) => page.locator('[data-ref="grid"] > .pm-card').evaluateAll((els) => els.map((e) => e.querySelector('pm-button')!.textContent));
+  const title = (page: Page) => page.locator('[data-ref="title"]').innerText();
+
+  test('folders open from the grid, the tree and the breadcrumb; an empty folder says so', async () => {
+    const page = await open('files', 1280, '', 1000);
+    expect(await cards(page)).toEqual(['Archive', 'Design', 'Finance', 'Photos', 'Launch plan.pdf', 'Roadmap 2027.docx', 'Team offsite.mp4']);
+    await page.locator('[data-ref="grid"] [data-action="open"]', { hasText: 'Design' }).click();
+    expect(await title(page)).toBe('Design');
+    expect(await cards(page)).toEqual(['Brand', 'Homepage.fig', 'Onboarding flow.png']);
+    await page.locator('[data-ref="grid"] [data-action="open"]', { hasText: 'Brand' }).click();
+    expect(await page.locator('[data-ref="crumbs"] pm-breadcrumb-item').allInnerTexts()).toEqual(['All files', 'Design', 'Brand']);
+    await page.locator('[data-ref="crumbs"] [data-folder="root"]').click();
+    expect(await title(page)).toBe('All files');
+    await page.locator('[data-ref="tree"]').getByRole('treeitem', { name: 'Archive' }).click();
+    expect(await title(page)).toBe('Archive');
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await done(page);
+  });
+
+  test('search looks under the open folder, the kind narrows it, and the list view shows the same', async () => {
+    const page = await open('files', 1280, '', 1000);
+    await page.locator('[data-ref="filters"] input[type="search"]').fill('inv');
+    await page.locator('[data-ref="filters"] input[type="search"]').press('Enter');
+    expect(await cards(page)).toEqual(['Invoices', 'INV-2037.pdf', 'INV-2049.pdf', 'INV-2061.pdf']);
+    await page.locator('[data-ref="kind"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'Folder'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await cards(page)).toEqual(['Invoices']);
+    await page.locator('[data-ref="filters"] input[type="search"]').fill('nothing like this');
+    await page.locator('[data-ref="filters"] input[type="search"]').press('Enter');
+    expect(await page.locator('[data-ref="empty"]').getAttribute('heading')).toBe('Nothing matches');
+    await page.locator('[data-ref="empty-clear"]').click();
+    expect((await cards(page)).length).toBe(7);
+    await page.locator('[data-ref="view"] pm-segment[value="list"]').click();
+    expect(await page.locator('[data-ref="grid"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: unknown[] }).rows.length)).toBe(7);
+    await page.locator('[data-ref="table"] tbody tr', { hasText: 'Finance' }).locator('td').nth(1).click();
+    expect(await title(page)).toBe('Finance');
+    await done(page);
+  });
+
+  test('picked items are renamed, moved and deleted from the bulk bar; folders and uploads are added', async () => {
+    const page = await open('files', 1280, '', 1000);
+    const count = () => page.locator('[data-ref="bulk"]').evaluate((el) => (el as HTMLElement & { count: number }).count);
+    await page.locator('[data-select="f1"]').click();
+    expect(await count()).toBe(1);
+    await page.locator('[data-action="rename"]').click();
+    await page.locator('[data-ref="rename-name"] input').fill('Launch plan.pdf');
+    await page.locator('[data-action="save-rename"]').click();
+    expect(await page.locator('[data-ref="rename-name"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Something here already has that name.');
+    await page.locator('[data-ref="rename-name"] input').fill('Roadmap 2027 final.docx');
+    await page.locator('[data-action="save-rename"]').click();
+    expect(await cards(page)).toContain('Roadmap 2027 final.docx');
+
+    // The renamed file stays picked.
+    await page.locator('[data-select="f2"]').click();
+    expect(await count()).toBe(2);
+    expect(await page.locator('[data-ref="rename-button"]').isVisible()).toBe(false);
+    await page.locator('[data-action="move"]').click();
+    await page.locator('[data-ref="move-to"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'archive'; });
+    await page.locator('[data-action="save-move"]').click();
+    expect((await cards(page)).length).toBe(5);
+    expect(await count()).toBe(0);
+
+    await page.locator('[data-action="new-folder"]').click();
+    await page.locator('[data-ref="folder-name"] input').fill('Contracts');
+    await page.locator('[data-action="save-folder"]').click();
+    expect(await cards(page)).toContain('Contracts');
+    expect(await page.locator('[data-ref="tree"]').getByRole('treeitem', { name: 'Contracts' }).count()).toBe(1);
+
+    const before = await page.locator('[data-ref="storage"]').evaluate((el) => (el as HTMLElement & { value: number }).value);
+    await page.locator('[data-action="upload"]').first().click();
+    await page.locator('[data-ref="upload"] input[type="file"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello world') });
+    await page.locator('[data-action="save-upload"]').click();
+    expect(await cards(page)).toContain('notes.txt');
+    expect(await page.locator('[data-ref="storage"]').evaluate((el) => (el as HTMLElement & { value: number }).value)).toBe(before + 11);
+
+    await page.locator('[data-select="f3"]').click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download"]').click()]);
+    expect(file.suggestedFilename()).toBe('Team offsite.mp4');
+    await page.locator('[data-action="delete"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.waitForFunction(() => ![...document.querySelectorAll('[data-ref="grid"] pm-button')].some((b) => b.textContent === 'Team offsite.mp4'));
+    expect(await page.locator('[data-ref="storage"]').evaluate((el) => (el as HTMLElement & { value: number }).value)).toBeLessThan(before);
+    await done(page);
+  });
+});
+
+describe('audit log: every control works', () => {
+  const rows = (page: Page) => page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: unknown[] }).rows.length);
+  const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
+
+  test('search and filters narrow the events, Clear all brings them back, nothing found shows the empty state', async () => {
+    const page = await open('audit-log', 1280, '', 1000);
+    expect(await rows(page)).toBe(64);
+    await page.locator('[data-ref="result"] pm-segment[value="Failed"]').click();
+    const failed = await rows(page);
+    expect(failed).toBeGreaterThan(0);
+    expect(failed).toBeLessThan(64);
+    expect(await page.locator('[data-ref="summary"]').innerText()).toBe(`${failed} of 64 events`);
+    await set(page, 'area', 'Billing');
+    expect(await rows(page)).toBe(0);
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await page.locator('[data-ref="region"] [data-action="clear"]').click();
+    expect(await rows(page)).toBe(64);
+    await page.locator('[data-ref="filters"] input[type="search"]').fill('api_key');
+    await page.locator('[data-ref="filters"] input[type="search"]').press('Enter');
+    const keys = await rows(page);
+    expect(keys).toBeGreaterThan(0);
+    await set(page, 'actor', 'Grace Hopper');
+    expect(await rows(page)).toBeLessThan(keys);
+    await page.locator('[data-ref="filters"] [part="clear"]').click();
+    expect(await rows(page)).toBe(64);
+    await set(page, 'dates', '2026-12-09/2026-12-09');
+    expect(await rows(page)).toBe(11);
+    await done(page);
+  });
+
+  test('a row opens the detail pane with its JSON; export and refresh work', async () => {
+    const page = await open('audit-log', 1280, '', 1000);
+    await page.locator('[data-ref="table"] tbody tr').first().click();
+    expect(await page.locator('[data-ref="detail-action"]').innerText()).toBe('user.signed_in');
+    expect(await page.locator('[data-ref="detail-actor"]').innerText()).toBe('Grace Hopper');
+    expect(JSON.parse(await page.locator('[data-ref="detail-json"]').evaluate((el) => (el as HTMLElement & { code: string }).code))).toMatchObject({ action: 'user.signed_in', occurred_at: '2026-12-09T16:42:00Z', context: { ip: '203.0.113.24' } });
+    await page.locator('[data-action="same-actor"]').click();
+    expect(await page.locator('[data-ref="actor"]').evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('Grace Hopper');
+    expect(await page.locator('[data-ref="filters"]').evaluate((el) => (el as HTMLElement & { active: number }).active)).toBe(1);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('audit-log.csv');
+    await page.locator('[data-action="refresh"]').first().click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(page);
+  });
+});
+// End of part B.
+
+// 0.8 application templates, part C: API keys, integrations, support tickets, reports.
+describe('api keys: every control works', () => {
+  const rows = (page: Page) => page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: { name: string; prefix: string }[] }).rows.map((r) => [r.name, r.prefix]));
+  const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
+  const revokeFirst = async (page: Page) => {
+    await page.locator('[data-ref="table"] tbody tr').first().locator('td').first().click();
+    await page.locator('[data-action="revoke"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Revoke key' }).click();
+    await page.waitForFunction(() => !(document.querySelector('[data-ref="key-dialog"]') as HTMLElement & { open: boolean }).open);
+  };
+
+  test('a new key is checked, shown once with a copy button, then only its prefix is kept', async () => {
+    const page = await open('api-keys', 1280, '', 1000);
+    expect((await rows(page)).length).toBe(5);
+    expect(await page.locator('[data-ref="summary"]').innerText()).toBe('5 keys, 4 working');
+    await page.locator('[data-action="new"]').first().click();
+    await page.locator('[data-action="create"]').click();
+    expect(await error(page, 'new-name')).toBe('Give the key a name.');
+    await page.locator('[data-ref="new-name"] input').fill('CI deploys');
+    await page.locator('[data-action="create"]').click();
+    expect(await error(page, 'new-name')).toContain('exists');
+    await page.locator('[data-ref="new-name"] input').fill('Billing worker');
+    await page.locator('[data-ref="new-scopes"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = ''; });
+    await page.locator('[data-action="create"]').click();
+    expect(await error(page, 'new-scopes')).toBe('Choose at least one permission.');
+    await page.locator('[data-ref="new-scopes"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'read,write'; });
+    await page.locator('[data-action="create"]').click();
+    await page.locator('[data-ref="reveal"]').waitFor({ state: 'visible' });
+    const secret = await page.locator('[data-ref="secret"]').evaluate((el) => (el as HTMLElement & { value: string }).value);
+    expect(secret).toMatch(/^lm_live_[0-9a-f]{32}$/);
+    expect(await page.locator('[data-ref="copy"]').evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe(secret);
+    expect((await rows(page))[0]).toEqual(['Billing worker', secret.slice(0, 12)]);
+    expect(await page.locator('[data-ref="summary"]').innerText()).toBe('6 keys, 5 working');
+    await page.locator('[data-action="saved"]').click();
+    expect(await page.locator('[data-ref="reveal"]').isVisible()).toBe(false);
+    expect(await page.locator('[data-ref="secret"]').evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('');
+    // The whole key is nowhere in the page any more.
+    expect(await page.evaluate((s) => document.body.innerHTML.includes(s), secret)).toBe(false);
+    await done(page);
+  });
+
+  test('a key opens with its details and is revoked after a confirmation; the last one leaves the empty state', async () => {
+    const page = await open('api-keys', 1280, '', 1000);
+    await page.locator('[data-ref="table"] tbody tr').first().locator('td').first().click();
+    expect(await page.locator('[data-ref="key-dialog"]').getAttribute('heading')).toBe('Production server');
+    expect(await page.locator('[data-ref="key-prefix"]').innerText()).toBe('lm_live_8f3a…');
+    expect(await page.locator('[data-ref="key-status"]').innerText()).toBe('Active');
+    await page.locator('[data-action="revoke"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Cancel' }).click();
+    expect((await rows(page)).length).toBe(5);
+    await page.locator('[data-action="close-key"]').click();
+    for (let i = 0; i < 5; i++) await revokeFirst(page);
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    expect(await page.locator('[data-ref="summary"]').innerText()).toBe('0 keys, 0 working');
+    await page.locator('pm-empty-state [data-action="new"]').click();
+    expect(await page.locator('[data-ref="new-dialog"]').evaluate((el) => (el as HTMLElement & { open: boolean }).open)).toBe(true);
+    await done(page);
+  });
+});
+
+describe('integrations: every control works', () => {
+  const shown = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-integration]')].filter((c) => !c.hidden).map((c) => c.dataset.integration));
+  const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+
+  test('search, category and status filter the cards; nothing found shows the empty state', async () => {
+    const page = await open('integrations', 1280);
+    expect((await shown(page)).length).toBe(12);
+    expect(await text(page, 'summary')).toBe('4 of 12 connected');
+    const search = page.locator('[data-ref="filters"] input[part="search"]');
+    await search.fill('payments');
+    await search.press('Enter');
+    expect(await shown(page)).toEqual(['stripe', 'paypal']);
+    await search.fill('zzz');
+    await search.press('Enter');
+    expect(await shown(page)).toEqual([]);
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="clear"]').click();
+    expect((await shown(page)).length).toBe(12);
+    await page.locator('[data-ref="show"] pm-segment[value="connected"]').click();
+    expect(await shown(page)).toEqual(['slack', 'github', 'stripe', 'ga']);
+    expect(await page.locator('[data-ref="filters"]').evaluate((el) => (el as HTMLElement & { active: number }).active)).toBe(1);
+    await page.locator('[data-ref="show"] pm-segment[value="all"]').click();
+    await set(page, 'category', 'Storage');
+    expect(await shown(page)).toEqual(['drive', 'dropbox']);
+    await done(page);
+  });
+
+  test('connect asks for an account and permissions; configure and disconnect after a confirmation', async () => {
+    const page = await open('integrations', 1280, '', 1000);
+    const card = page.locator('[data-integration="dropbox"]');
+    await card.locator('[data-action="connect"]').click();
+    expect(await page.locator('[data-ref="connect-dialog"]').getAttribute('heading')).toBe('Connect Dropbox');
+    expect(await page.locator('[data-ref="connect-permissions"] pm-choice').count()).toBe(1);
+    await page.locator('[data-action="confirm-connect"]').click();
+    expect(await page.locator('[data-ref="connect-account"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter the Dropbox account to connect.');
+    await page.locator('[data-ref="connect-account"] input').fill('lumen-backups');
+    await page.locator('[data-action="confirm-connect"]').click();
+    await card.locator('[data-connected]').waitFor({ state: 'visible' });
+    expect(await card.locator('[data-account]').innerText()).toBe('lumen-backups');
+    expect(await card.locator('[data-action="connect"]').isVisible()).toBe(false);
+    expect(await text(page, 'summary')).toBe('5 of 12 connected');
+
+    await card.locator('[data-action="configure"]').click();
+    expect(await page.locator('[data-ref="config"]').getAttribute('heading')).toBe('Dropbox settings');
+    expect(await text(page, 'config-account')).toBe('lumen-backups');
+    await page.locator('[data-action="disconnect"]').click();
+    await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Disconnect' }).click();
+    await card.locator('[data-action="connect"]').waitFor({ state: 'visible' });
+    expect(await card.locator('[data-connected]').isVisible()).toBe(false);
+    expect(await text(page, 'summary')).toBe('4 of 12 connected');
+    await done(page);
+  });
+});
+
+describe('tickets: every control works', () => {
+  const rows = (page: Page) => page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: { id: string; status: string; priority: string; assignee: string }[] }).rows);
+  const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
+  const value = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { value: string }).value);
+
+  test('filters, search and "mine only" narrow the list; refresh shows the loading state', async () => {
+    const page = await open('tickets', 1280);
+    expect((await rows(page)).length).toBe(9);
+    await set(page, 'status', 'Open');
+    expect((await rows(page)).map((r) => r.id)).toEqual(['#1048', '#1047', '#1045', '#1043']);
+    expect(await page.locator('[data-ref="summary"]').innerText()).toBe('4 of 9 tickets');
+    await page.locator('[data-ref="mine"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await page.locator('pm-empty-state [data-action="clear"]').click();
+    expect((await rows(page)).length).toBe(9);
+    const search = page.locator('[data-ref="filters"] input[part="search"]');
+    await search.fill('okta');
+    await search.press('Enter');
+    expect((await rows(page)).map((r) => r.id)).toEqual(['#1045']);
+    await page.locator('[data-ref="filters"] [part="clear"]').click();
+    expect((await rows(page)).length).toBe(9);
+    await page.locator('[data-action="refresh"]').first().click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(page);
+  });
+
+  test('a ticket opens with its conversation; a reply is added and the fields change the ticket', async () => {
+    const page = await open('tickets', 1280, '', 1000);
+    await page.locator('[data-ref="table"] tbody tr').first().locator('td').nth(2).click();
+    await page.locator('[data-ref="detail-subject"]').waitFor({ state: 'visible' });
+    expect(await page.locator('[data-ref="detail-subject"]').innerText()).toBe('Charged twice for the December invoice');
+    expect(await page.locator('[data-ref="thread"] pm-chat-message').count()).toBe(3);
+    await page.locator('[data-ref="composer"] textarea').fill('Refunded: you will see $1,240.00 back within five days.');
+    await page.locator('[data-ref="composer"] textarea').press('Enter');
+    expect(await page.locator('[data-ref="thread"] pm-chat-message').count()).toBe(4);
+    expect(await page.locator('[data-ref="thread"] pm-chat-message').last().innerText()).toContain('Refunded');
+    expect(await value(page, 'detail-status')).toBe('Pending');
+    expect(await value(page, 'detail-assignee')).toBe('Ada Lovelace');
+    expect((await rows(page))[0]).toMatchObject({ id: '#1048', status: 'Pending', assignee: 'Ada Lovelace' });
+    await set(page, 'detail-priority', 'Low');
+    expect((await rows(page))[0]!.priority).toBe('Low');
+    await set(page, 'detail-status', 'Solved');
+    expect((await rows(page))[0]!.status).toBe('Solved');
+    await page.locator('[data-action="close-detail"]').click();
+    expect(await page.locator('pm-app').evaluate((el) => el.hasAttribute('detail-open'))).toBe(false);
+    await done(page);
+  });
+
+  test('selected tickets are assigned and closed from the bulk bar', async () => {
+    const page = await open('tickets', 1280, '', 1000);
+    const bulk = page.locator('[data-ref="bulk"]');
+    expect(await bulk.evaluate((el) => (el as HTMLElement & { count: number }).count)).toBe(0);
+    await page.locator('[data-ref="table"] tbody tr .pm-select-cell input').first().check();
+    await page.locator('[data-ref="table"] tbody tr .pm-select-cell input').nth(1).check();
+    expect(await bulk.evaluate((el) => (el as HTMLElement & { count: number }).count)).toBe(2);
+    await page.locator('[data-action="assign-me"]').click();
+    expect((await rows(page)).slice(0, 2).map((r) => r.assignee)).toEqual(['Ada Lovelace', 'Ada Lovelace']);
+    expect(await bulk.evaluate((el) => (el as HTMLElement & { count: number }).count)).toBe(0);
+    await page.locator('[data-ref="table"] tbody tr .pm-select-cell input').nth(2).check();
+    await page.locator('[data-action="close-selected"]').click();
+    expect((await rows(page))[2]!.status).toBe('Closed');
+    await done(page);
+  });
+});
+
+describe('reports: every control works', () => {
+  const read = (page: Page) => page.evaluate(() => {
+    const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+    type Chart = HTMLElement & { labels: string[]; values: number[]; series: { values: number[] }[] };
+    return {
+      revenue: q<HTMLElement & { value: string }>('[data-kpi="revenue"] pm-stat').value,
+      bars: q<Chart>('[data-ref="combo"]').labels.length,
+      gauge: q<Chart>('[data-ref="gauge"]').values[0],
+      paid: q<Chart>('[data-ref="funnel"]').values[4],
+      rows: q<Chart>('[data-ref="heat"]').series.length,
+      summary: q('[data-ref="summary"]').textContent,
+    };
+  });
+
+  test('the period switch recalculates every number and chart; export saves the period', async () => {
+    const page = await open('reports', 1280, '', 1000);
+    expect(await read(page)).toMatchObject({ revenue: '$58,970', bars: 5, gauge: 78, paid: 1622, rows: 7 });
+    // Every new chart type draws: each has its screen-reader table.
+    for (const ref of ['combo', 'gauge', 'funnel', 'heat', 'channels']) {
+      expect(await page.locator(`[data-ref="${ref}"]`).evaluate((el) => el.shadowRoot!.querySelectorAll('table').length), ref).toBeGreaterThan(0);
+    }
+    await page.locator('[data-ref="period"] pm-segment[value="90d"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    expect(await read(page)).toMatchObject({ revenue: '$153,880', bars: 4, gauge: 64, rows: 7, summary: 'Black Friday made November the strongest month of the quarter.' });
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('reports-90d.csv');
+    await done(page);
+
+    const empty = await open('reports', 1280, 'state=empty');
+    await empty.locator('[data-action="longer"]').click();
+    expect(await empty.locator('[data-ref="region"]').getAttribute('data-state')).toBe('ready');
+    expect(await empty.evaluate(() => document.querySelector<HTMLElement & { value: string }>('[data-ref="period"]')!.value)).toBe('12m');
+    expect((await read(empty)).gauge).toBe(91);
+    await done(empty);
+  });
+});
+// End of part C.
+
+describe('0.8 application templates', () => {
+  test('no errors were logged by them either', () => { expect(errors).toEqual([]); });
+});
