@@ -112,6 +112,16 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
   protected get off(): boolean { return this.disabled || this.#formDisabled; }
 
+  /**
+   * The form hears of a value before the page does. The form value and the validity are written when the control
+   * draws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked
+   * `form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.
+   */
+  protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    this.settle();
+    return super.emit(name, detail, opts);
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     const shown = this.showInvalid;

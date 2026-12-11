@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { launch, serve } from './serve';
 
@@ -342,6 +342,112 @@ describe('a fieldset and the controls in it (F1)', () => {
       expect(await page.evaluate(() => document.querySelector('#set [name="other"]')!.matches(':disabled'))).toBe(true);
     });
   }
+});
+
+/** What a person does to each form control to change its value, in the markup of FORM_CONTROLS. */
+const EDIT: Record<string, (el: Locator) => Promise<void>> = {
+  'pm-block-editor': async (el) => { await el.locator('[contenteditable="true"]').first().click(); await page.keyboard.type('More'); },
+  'pm-cascader': async (el) => { await el.locator('button[role="combobox"]').click(); await el.locator('#o-us').click(); await el.locator('#o-sea').click(); },
+  'pm-checkbox': (el) => el.locator('input').click(),
+  'pm-checkbox-group': (el) => el.locator('input').nth(1).click(),
+  'pm-color-picker': async (el) => { await el.locator('input[data-control]').fill('#00ff00'); await page.keyboard.press('Tab'); },
+  'pm-combobox': async (el) => { await el.locator('input').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); },
+  'pm-date-picker': async (el) => { await el.locator('input').fill('2026-12-24'); await page.keyboard.press('Tab'); },
+  'pm-editor': async (el) => { await el.locator('[contenteditable="true"]').first().click(); await page.keyboard.type('More'); },
+  'pm-file-upload': (el) => el.locator('input[type="file"]').setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') }),
+  'pm-input': (el) => el.locator('input').fill(''),
+  'pm-number-input': async (el) => { await el.locator('input').fill('7'); await page.keyboard.press('Tab'); },
+  'pm-phone-input': async (el) => { await el.locator('input[data-control]').fill('+442071234567'); await page.keyboard.press('Tab'); },
+  'pm-pin-input': async (el) => { await el.locator('input').nth(3).focus(); await page.keyboard.press('Backspace'); },
+  'pm-radio-group': (el) => el.locator('input').nth(1).click(),
+  'pm-range-slider': async (el) => { await el.locator('input').first().focus(); await page.keyboard.press('ArrowRight'); },
+  'pm-rating': (el) => el.locator('button').nth(4).click(),
+  'pm-segmented': (el) => el.locator('pm-segment').nth(1).click(),
+  'pm-select': (el) => el.locator('select').selectOption('se'),
+  'pm-signature': async (el) => {
+    const box = (await el.locator('canvas').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + 40, { steps: 4 });
+    await page.mouse.up();
+  },
+  'pm-slider': async (el) => { await el.locator('input').focus(); await page.keyboard.press('ArrowRight'); },
+  'pm-switch': (el) => el.locator('input').click(),
+  'pm-textarea': (el) => el.locator('textarea').fill(''),
+  'pm-time-picker': async (el) => { await el.locator('input').fill('10:15'); await page.keyboard.press('Tab'); },
+  'pm-toggle-group': (el) => el.locator('pm-toggle').nth(1).click(),
+  'pm-transfer': async (el) => { await el.locator('#lb-source .pm-option').first().click(); await el.locator('.pm-transfer-actions button').nth(1).click(); },
+  'pm-tree-select': async (el) => { await el.locator('button[role="combobox"]').click(); await el.locator('#t-media').click(); },
+};
+
+describe('what a listener of pm-input and pm-change finds in the form (F2)', () => {
+  type Heard = { type: string; entries: string[]; valid: boolean };
+  const entriesOf = () => page.evaluate(() => new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)));
+  /** Inside each public event of the control: its form entries and whether the form is valid, as an autosave reads them. */
+  const listen = () => page.evaluate(() => {
+    const heard: Heard[] = [];
+    (window as unknown as { heard: Heard[] }).heard = heard;
+    const form = document.querySelector<HTMLFormElement>('#stage form')!;
+    for (const type of ['pm-input', 'pm-change']) {
+      form.addEventListener(type, (e) => {
+        if (!(e.target as Element).matches('[name="f"]')) return;
+        heard.push({ type, entries: new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)), valid: form.checkValidity() });
+      });
+    }
+  });
+  const heard = () => page.evaluate(() => (window as unknown as { heard: Heard[] }).heard);
+  const drawn = () => page.evaluate(async () => {
+    for (const el of document.querySelectorAll('#stage *')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+    const form = document.querySelector<HTMLFormElement>('#stage form')!;
+    return { entries: new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)), valid: form.checkValidity() };
+  });
+
+  test('every form control but the button has an edit here', () => {
+    expect(Object.keys(EDIT).sort()).toEqual(Object.keys(FORM_CONTROLS).filter((tag) => tag !== 'pm-button').sort());
+  });
+
+  for (const [tag, edit] of Object.entries(EDIT)) {
+    test(`${tag}: the form already has the new value when its event fires`, async () => {
+      await mount(`<form>${FORM_CONTROLS[tag]!.replace(' name="f"', ' name="f" required')}</form>`);
+      // The cascader's second city, for a value to move to.
+      if (tag === 'pm-cascader') await page.evaluate(async () => { const el = document.querySelector<HTMLElement & { options: unknown; updateComplete: Promise<unknown> }>('pm-cascader')!; el.options = [{ value: 'us', label: 'United States', children: [{ value: 'pdx', label: 'Portland' }, { value: 'sea', label: 'Seattle' }] }]; await el.updateComplete; });
+      const before = await entriesOf();
+      await listen();
+      await edit(page.locator(`#stage ${tag}`));
+      const events = await heard();
+      const after = await drawn();
+      expect(events.length).toBeGreaterThan(0);
+      // The edit did change what the form sends.
+      expect(after.entries).not.toEqual(before);
+      // Before: the form value and validity were written when the control drew, after the event: a listener read the last value.
+      expect(events.at(-1)).toMatchObject(after);
+    });
+  }
+
+  test('pm-input and pm-checkbox, step by step: cleared and typed, checked and unchecked', async () => {
+    await mount(`<form><pm-input id="title" name="f" label="Title" value="draft" required></pm-input><pm-checkbox id="agree" name="g" required>Agree</pm-checkbox></form>`);
+    await page.evaluate(() => {
+      const log: unknown[] = [];
+      (window as unknown as { log: unknown[] }).log = log;
+      const form = document.querySelector<HTMLFormElement>('#stage form')!;
+      const read = (e: Event) => { const data = new FormData(form); log.push([(e.target as Element).id, e.type, data.get('f'), data.get('g'), (e.target as HTMLElement & { checkValidity(): boolean }).checkValidity()]); };
+      form.addEventListener('pm-input', read);
+      form.addEventListener('pm-change', read);
+    });
+    await page.locator('#title input').fill('');
+    await page.locator('#title input').fill('x');
+    await page.locator('#agree input').click();
+    await page.locator('#agree input').click();
+    expect(await page.evaluate(() => (window as unknown as { log: unknown[] }).log)).toEqual([
+      ['title', 'pm-input', '', null, false],
+      ['title', 'pm-input', 'x', null, true],
+      // Leaving the field for the checkbox commits the text.
+      ['title', 'pm-change', 'x', null, true],
+      ['agree', 'pm-change', 'x', 'on', true],
+      ['agree', 'pm-change', 'x', null, false],
+    ]);
+  });
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

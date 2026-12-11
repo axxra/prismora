@@ -43,6 +43,17 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
   /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
   protected get off(): boolean { return this.#formDisabled || (this as { disabled?: boolean }).disabled === true; }
 
+  /**
+   * The form hears of a value before the page does: the form value is written when the control draws and the
+   * validity with it, so both are brought up to date before any event leaves. A listener that reads
+   * `new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.
+   */
+  protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    this.settle();
+    this.field.sync();
+    return super.emit(name, detail, opts);
+  }
+
   /** The form this control belongs to. */
   get form(): HTMLFormElement | null { return this.internals.form; }
   /** Validity of the current value (`valueMissing` when required and empty, `customError` with `error`). */

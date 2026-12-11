@@ -11993,6 +11993,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -12244,43 +12281,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -15496,6 +15496,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "showInvalid",
               "privacy": "protected",
@@ -15745,43 +15782,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -16564,6 +16564,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncValidity",
               "privacy": "protected",
               "inheritedFrom": {
@@ -16821,43 +16858,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -17528,6 +17528,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -17808,43 +17845,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -19899,6 +19899,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -20156,43 +20193,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -21420,6 +21420,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "showInvalid",
               "privacy": "protected",
@@ -21669,43 +21706,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -28454,6 +28454,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -28711,43 +28748,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -33555,6 +33555,43 @@
               "readonly": true
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -33792,43 +33829,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -34687,6 +34687,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -34938,43 +34975,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -36067,6 +36067,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected"
             },
@@ -36311,43 +36348,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -40174,6 +40174,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -40423,43 +40460,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -47258,6 +47258,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -47524,43 +47561,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -49169,6 +49169,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -49426,43 +49463,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -50349,6 +50349,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -50606,43 +50643,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -52960,6 +52960,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -53226,43 +53263,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -53932,6 +53932,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -54183,43 +54220,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -54774,6 +54774,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -55025,43 +55062,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -58036,6 +58036,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -58287,43 +58324,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -59553,6 +59553,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -59810,43 +59847,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -61098,6 +61098,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -61349,43 +61386,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -62502,6 +62502,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -62768,43 +62805,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -66889,6 +66889,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncValidity",
               "privacy": "protected",
               "inheritedFrom": {
@@ -67146,43 +67183,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -69756,6 +69756,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -70022,43 +70059,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -72028,6 +72028,43 @@
             },
             {
               "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does. The form value and the validity are written when the control\ndraws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked\n`form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -72285,43 +72322,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -73825,6 +73825,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -74076,43 +74113,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -75654,6 +75654,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -75905,43 +75942,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -76717,6 +76717,43 @@
               }
             },
             {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "optional": true,
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "The form hears of a value before the page does: the form value is written when the control draws and the\nvalidity with it, so both are brought up to date before any event leaves. A listener that reads\n`new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -76968,43 +77005,6 @@
                 }
               },
               "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
-              "inheritedFrom": {
-                "name": "PmElement",
-                "module": "src/base.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "emit",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "boolean"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "K"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "optional": true,
-                  "type": {
-                    "text": "E[K]"
-                  }
-                },
-                {
-                  "name": "opts",
-                  "default": "{}",
-                  "type": {
-                    "text": "EventInit"
-                  }
-                }
-              ],
-              "description": "Dispatch a composed, bubbling custom event.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"

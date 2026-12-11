@@ -143,6 +143,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `pm-signature`). `disabled` is now only what the author set; the fieldset's state is kept beside it, and a control
   disabled by its own attribute stays so. In a disabled fieldset `<pm-button>` is now disabled too (it was not), the
   two editors leave the Tab order, and a disabled `<pm-signature>` no longer takes focus (GPT audit, F1).
+- Inside a `pm-input` or `pm-change` listener the form already has the new value. The form value and the validity
+  were written when the control drew, after its event: `new FormData(form)` still held the value before, and
+  `form.checkValidity()` answered for it, so an autosave or a submit-on-change handler saved the previous edit (a
+  cleared required `pm-input` read as filled and valid, a `pm-checkbox` just checked was missing). Every form
+  control now brings both up to date before it fires an event (GPT audit, F2).
 
 ## 0.8.0 (2026-12-11)
 
