@@ -307,6 +307,111 @@ describe('pm-form and its submit buttons', () => {
   });
 });
 
+describe('Enter in a wizard step (F3)', () => {
+  const wizard = (field: string) => `<form><pm-wizard id="wz" label="New trip"><pm-wizard-step label="Where">${field}</pm-wizard-step><pm-wizard-step label="When"><p>Second step</p></pm-wizard-step></pm-wizard></form>`;
+  const step = () => page.evaluate(() => (document.getElementById('wz') as HTMLElement & { current: number }).current);
+  const value = () => page.evaluate(() => (document.querySelector('#wz [name="f"]') as HTMLElement & { value: string }).value);
+  const submits = () => page.evaluate(() => { const w = window as unknown as { submits: number }; w.submits = 0; document.querySelector('#stage form')!.addEventListener('submit', (e) => { e.preventDefault(); w.submits++; }); });
+  const cities = '<option value="pdx">Portland</option><option value="sea">Seattle</option>';
+
+  test('pm-combobox: Enter in the open list chooses the option; Enter in the closed field moves on', async () => {
+    await mount(wizard(`<pm-combobox name="f" label="City">${cities}</pm-combobox>`));
+    await submits();
+    await page.locator('#wz pm-combobox input').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    // Before: the wizard took the key first and moved to step 2 with nothing chosen.
+    expect([await value(), await step()]).toEqual(['pdx', 0]);
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['pdx', 1]);
+    expect(await page.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
+  });
+
+  test('pm-combobox, required: Enter chooses instead of being refused for an empty field', async () => {
+    await mount(wizard(`<pm-combobox name="f" label="City" required>${cities}</pm-combobox>`));
+    await page.locator('#wz pm-combobox input').focus();
+    await page.keyboard.type('sea');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['sea', 0]);
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(1);
+  });
+
+  test('pm-input: Enter moves on and does not submit the form', async () => {
+    await mount(wizard(`<pm-input name="f" label="City"></pm-input>`));
+    await submits();
+    await page.locator('#wz pm-input input').fill('Portland');
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(1);
+    expect(await page.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
+  });
+
+  test('pm-date-picker and pm-time-picker: Enter takes what was typed, then moves on', async () => {
+    for (const [tag, typed, held] of [['pm-date-picker', '2026-12-24', '2026-12-24'], ['pm-time-picker', '10:15', '10:15']] as const) {
+      await mount(wizard(`<${tag} name="f" label="When" required></${tag}>`));
+      await page.locator(`#wz ${tag} input`).fill(typed);
+      await page.keyboard.press('Enter');
+      // Before: the wizard checked the step before the field had taken the text, and refused a filled field as empty.
+      expect([tag, await value(), await step()]).toEqual([tag, held, 1]);
+    }
+  });
+
+  test('pm-date-picker: Enter on a day of the open calendar picks it', async () => {
+    await mount(wizard(`<pm-date-picker name="f" label="When" value="2026-12-10"></pm-date-picker>`));
+    await page.locator('#wz pm-date-picker [part="trigger"]').click();
+    await page.waitForFunction(() => document.querySelector('#wz pm-date-picker')!.shadowRoot!.activeElement?.localName === 'pm-calendar');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['2026-12-09', 0]);
+  });
+
+  test('pm-tree-select with search, pm-select, pm-cascader: Enter opens and chooses, the wizard stays', async () => {
+    await mount(wizard(`<pm-tree-select name="f" label="Folder" searchable options='[{"value":"docs","label":"Documents"},{"value":"media","label":"Media"}]'></pm-tree-select>`));
+    await page.locator('#wz pm-tree-select button[role="combobox"]').click();
+    await page.locator('#wz pm-tree-select input[type="search"]').fill('med');
+    await page.waitForFunction(() => document.querySelector('#wz pm-tree-select')!.shadowRoot!.querySelector('#t-media[data-active]'));
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['media', 0]);
+
+    await mount(wizard(`<pm-select name="f" label="City">${cities}</pm-select>`));
+    await page.locator('#wz pm-select').evaluate((el: HTMLElement) => el.focus());
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(0);
+    expect(await value()).not.toBe('');
+
+    await mount(wizard(`<pm-cascader name="f" label="Place" options='[{"value":"us","label":"United States","children":[{"value":"pdx","label":"Portland"}]}]'></pm-cascader>`));
+    await page.locator('#wz pm-cascader button[role="combobox"]').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['pdx', 0]);
+  });
+
+  test('pm-phone-input: Enter in the country search chooses the country', async () => {
+    await mount(wizard(`<pm-phone-input name="f" label="Phone" country="GB"></pm-phone-input>`));
+    await page.locator('#wz pm-phone-input button[aria-haspopup]').click();
+    await page.locator('#wz pm-phone-input input[type="search"]').fill('Germany');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (document.querySelector('#wz pm-phone-input') as HTMLElement & { country: string }).country)).toBe('DE');
+    expect(await step()).toBe(0);
+  });
+
+  test('pm-command: Enter in the palette runs the command', async () => {
+    await mount(wizard(`<pm-command id="cmd" label="Commands"><pm-command-item value="open">Open file</pm-command-item><pm-command-item value="save">Save file</pm-command-item></pm-command>`));
+    await page.evaluate(() => {
+      const cmd = document.getElementById('cmd') as HTMLElement & { show(): void };
+      cmd.addEventListener('pm-select', (e) => { (window as unknown as { ran: string }).ran = (e as CustomEvent<{ value: string }>).detail.value; });
+      cmd.show();
+    });
+    await page.locator('#cmd input').fill('save');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { ran?: string }).ran)).toBe('save');
+    expect(await step()).toBe(0);
+  });
+});
+
 /**
  * One of each form-associated element with a value, by tag. `name="f"` on each, so its form entries are `getAll('f')`.
  * The list is checked against the manifest: a new form control has to be added here.

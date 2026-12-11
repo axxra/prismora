@@ -79928,7 +79928,7 @@
         },
         {
           "kind": "class",
-          "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
+          "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step, after the field has had the key: an open list chooses its option first. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
           "name": "PmWizard",
           "cssParts": [
             {
@@ -80189,6 +80189,30 @@
                 }
               },
               "description": "Check every step; when all are valid fire `pm-finish` and, unless it is cancelled, submit the form around the wizard."
+            },
+            {
+              "kind": "method",
+              "name": "#mine",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ],
+              "description": "An Enter in a text field of a step: the wizard's, as it would submit a one-page form. Buttons, text areas and the like keep theirs."
+            },
+            {
+              "kind": "field",
+              "name": "#claim",
+              "privacy": "private"
             },
             {
               "kind": "field",

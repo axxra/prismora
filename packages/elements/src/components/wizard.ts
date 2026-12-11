@@ -3,6 +3,7 @@ import { PmElement, defineElement, nextId } from '../base';
 import buttonCss from '../styles/button';
 import wizardCss from '../styles/wizard';
 import './steps';
+import { claimEnter } from '../enter-submit';
 
 /** UI text; override any of it with the `strings` property (e.g. for translations). `{n}` and `{total}` are filled in. */
 export const WIZARD_STRINGS = {
@@ -36,7 +37,7 @@ const isField = (el: Element): el is Field => {
  * Put a `<pm-wizard-step label="…">` per step in it, with the step's fields inside. Next checks the fields of the
  * current step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on
  * Prismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is
- * marked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish
+ * marked in the indicator. Back never checks. Enter in a text field goes to the next step, after the field has had the key: an open list chooses its option first. On the last step Finish
  * checks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step
  * changes, focus moves to its title, so a screen reader reads where the person is ("Step 2 of 3").
  * @tag pm-wizard
@@ -73,8 +74,10 @@ export class PmWizard extends PmElement<PmWizardEvents> {
   constructor() {
     super();
     this.current = 0; this.strings = {}; this._steps = []; this._invalid = new Set();
-    // Capture: the field's own Enter handling (submitting the form) never sees an Enter that moves the wizard on.
-    this.addEventListener('keydown', this.#onKey, { capture: true });
+    // An Enter that moves the wizard on is claimed on the way down, so the field does not submit the form with it,
+    // and acted on on the way up, after the field: an open list has chosen its option, a date field has taken its text.
+    this.addEventListener('keydown', this.#claim, { capture: true });
+    this.addEventListener('keydown', this.#onKey);
     // A step marked invalid is unmarked as soon as its fields are fixed.
     this.addEventListener('input', this.#recheck);
     this.addEventListener('change', this.#recheck);
@@ -158,12 +161,17 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     return true;
   }
 
-  #onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  /** An Enter in a text field of a step: the wizard's, as it would submit a one-page form. Buttons, text areas and the like keep theirs. */
+  #mine(e: KeyboardEvent): boolean {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
     const target = e.composedPath()[0];
-    // Enter in a text field moves on, as it would submit a one-page form. Buttons, text areas and the like keep it.
-    if (!(target instanceof HTMLInputElement) || ['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'color', 'range'].includes(target.type)) return;
-    if (!this._steps.some((s) => s.contains(e.target as Node))) return;
+    if (!(target instanceof HTMLInputElement) || ['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'color', 'range'].includes(target.type)) return false;
+    return this._steps.some((s) => s.contains(e.target as Node));
+  }
+  #claim = (e: KeyboardEvent) => { if (this.#mine(e)) claimEnter(e); };
+  #onKey = (e: KeyboardEvent) => {
+    // A field that used the key (a combobox choosing the highlighted option) has prevented its default: not a move.
+    if (!this.#mine(e)) return;
     e.preventDefault();
     e.stopPropagation();
     this.next();

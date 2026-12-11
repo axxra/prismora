@@ -158,6 +158,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `value="publish"` both delivered the fields alone), and a button with `formnovalidate` submits an unfinished form
   without the check, where the helper refused it. A submit from code (`requestSubmit()` without a button) is
   checked as before (GPT audit, A4).
+- `<pm-wizard>`: Enter in a field with an open list chooses the option instead of moving the wizard on. The wizard
+  took the key before the field did: in a `<pm-combobox>` the step changed with nothing chosen (or a required one
+  was refused as empty while the user was choosing), and the same went for the search of `<pm-tree-select>`, the
+  country search of `<pm-phone-input>` and a `<pm-command>` palette inside a step; a date or time typed into
+  `<pm-date-picker>` or `<pm-time-picker>` was checked before the field had taken it. The field now gets the key
+  first; the wizard moves on only when the field did not use it, and still without submitting the form
+  (GPT audit, F3).
 
 ## 0.8.0 (2026-12-11)
 
