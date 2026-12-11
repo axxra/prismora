@@ -27,9 +27,11 @@ function save(name: string, content: string, type: string): void {
 function newCodes(): string[] {
   const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
   return Array.from({ length: 10 }, () => {
-    const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const s = [...bytes].map((b) => letters[b % letters.length]).join('');
-    return `${s.slice(0, 4)}-${s.slice(4)}`;
+    let s = '';
+    // Five bits of each byte choose among the 31 letters; the one value past them is drawn again, so every letter
+    // is as likely as any other (a remainder would favour the first ones).
+    while (s.length < 8) for (const byte of crypto.getRandomValues(new Uint8Array(8))) s += letters[byte & 31] ?? '';
+    return `${s.slice(0, 4)}-${s.slice(4, 8)}`;
   });
 }
 

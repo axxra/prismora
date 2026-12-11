@@ -95,6 +95,8 @@ describe('mobile on (<html mobile>)', () => {
     const look = async (id: string) => {
       await page.evaluate((i) => (document.getElementById(i) as unknown as { show(): void }).show(), id);
       await pause(400);
+      // A drawer slides in: on a slow machine it can still be on its way after the pause, so the read waits for it.
+      await page.evaluate((i) => Promise.all(document.getElementById(i)!.shadowRoot!.querySelector('dialog')!.getAnimations().map((a) => a.finished.catch(() => undefined))).then(() => undefined), id);
       const r = await page.evaluate((i) => {
         const d = document.getElementById(i)!.shadowRoot!.querySelector('dialog')!;
         const b = d.getBoundingClientRect();

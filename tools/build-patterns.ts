@@ -28,7 +28,7 @@ export const importable = (name: string) => Object.entries(exportMap).some(([key
   if (!key.endsWith('*') || typeof target !== 'string') return false;
   const prefix = key.slice(2, -1);
   const rest = name.slice(prefix.length);
-  return name.startsWith(prefix) && rest !== '' && !rest.includes('/') && existsSync(join(root, target.replace('*', rest)));
+  return name.startsWith(prefix) && rest !== '' && !rest.includes('/') && existsSync(join(root, target.split('*').join(rest)));
 });
 
 /**
