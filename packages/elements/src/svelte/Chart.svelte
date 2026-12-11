@@ -7,7 +7,7 @@
   import { split } from './props';
 
   interface Props {
-    type?: 'bar' | 'line' | 'area' | 'donut';
+    type?: 'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge';
     label?: string;
     labels?: NonNullable<PmChart['labels']>;
     series?: NonNullable<PmChart['series']>;
@@ -17,6 +17,8 @@
     hideLegend?: boolean;
     valuePrefix?: string;
     valueSuffix?: string;
+    min?: number;
+    max?: number;
     loading?: boolean;
     emptyText?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';

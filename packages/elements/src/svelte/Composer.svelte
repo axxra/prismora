@@ -14,6 +14,8 @@
     busy?: boolean;
     maxlength?: number;
     sendLabel?: string;
+    mentions?: NonNullable<PmComposer['mentions']>;
+    mentionsLabel?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -23,6 +25,7 @@
     onPmSend?: (event: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => void;
     onPmStop?: (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => void;
     onPmInput?: (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => void;
+    onPmMention?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
     /** Snippet for the `start` slot — Buttons before the text (attach, emoji). */
     start?: Snippet;
     /** Snippet for the `top` slot — Content above the text (attachments, a reply preview, suggestion chips). */
@@ -31,12 +34,13 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSend, onPmStop, onPmInput, start, top, ...rest }: Props = $props();
+  let {  children, onPmSend, onPmStop, onPmInput, onPmMention, start, top, ...rest }: Props = $props();
   const handlePmSend = (e: Event) => { onPmSend?.(e as CustomEvent); };
   const handlePmStop = (e: Event) => { onPmStop?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
+  const handlePmMention = (e: Event) => { onPmMention?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { sendLabel: 'send-label' };
+  const ATTR: Record<string, string> = { sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
@@ -46,4 +50,5 @@
   onpm-send={handlePmSend}
   onpm-stop={handlePmStop}
   onpm-input={handlePmInput}
+  onpm-mention={handlePmMention}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if top}<div slot="top" style="display: contents">{@render top()}</div>{/if}</pm-composer>

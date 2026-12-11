@@ -2150,6 +2150,159 @@
       "examples": []
     },
     {
+      "tag": "pm-bulk-bar",
+      "className": "PmBulkBar",
+      "module": "@prismora/elements/bulk-bar",
+      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows\nscroll under it.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "count",
+          "property": "count",
+          "type": "number",
+          "default": "0",
+          "description": "How many rows are picked: the bar shows above 0."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "The count as text; `{count}` is filled in (default \"{count} selected\")."
+        },
+        {
+          "name": "clear-label",
+          "property": "clearLabel",
+          "type": "string",
+          "description": "Accessible name of the clear button (default \"Clear selection\")."
+        },
+        {
+          "name": "sticky",
+          "property": "sticky",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay at the bottom of the scrolling list while rows scroll under it."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-clear",
+          "description": "The selection is to be cleared (the clear button, or Escape in the bar). Cancel it to keep it.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The actions: buttons for what to do with the picked rows."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The bar."
+        },
+        {
+          "name": "count",
+          "description": "The \"3 selected\" text."
+        },
+        {
+          "name": "clear",
+          "description": "The clear button."
+        }
+      ],
+      "methods": [
+        "clear"
+      ],
+      "types": [
+        "PmBulkBarEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-button",
       "className": "PmButton",
       "module": "@prismora/elements/button",
@@ -3270,7 +3423,7 @@
       "tag": "pm-chart",
       "className": "PmChart",
       "module": "@prismora/elements/chart",
-      "description": "Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles,\nso charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. A donut uses the first series: one slice per label.\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(Home/End jump, Escape clears). The same data is offered to screen readers as a table.",
+      "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate).\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3281,9 +3434,15 @@
             "bar",
             "line",
             "area",
-            "donut"
+            "donut",
+            "combo",
+            "scatter",
+            "radar",
+            "funnel",
+            "heatmap",
+            "gauge"
           ],
-          "description": "bar (default), line, area or donut."
+          "description": "bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge."
         },
         {
           "name": "label",
@@ -3297,7 +3456,7 @@
           "type": "json",
           "tsType": "string[]",
           "default": "[]",
-          "description": "Category names along the x axis (or donut slices): `labels=\"Jan,Feb,Mar\"` or an array."
+          "description": "Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels=\"Jan,Feb,Mar\"` or an array."
         },
         {
           "name": "series",
@@ -3305,7 +3464,7 @@
           "type": "json",
           "tsType": "ChartSeries[]",
           "default": "[]",
-          "description": "One or more data series: `[{ name, values, tone? }]`."
+          "description": "One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`."
         },
         {
           "name": "values",
@@ -3318,7 +3477,7 @@
           "name": "height",
           "property": "height",
           "type": "number",
-          "description": "Plot height in pixels (default 240; 200 for a donut)."
+          "description": "Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map)."
         },
         {
           "name": "stacked",
@@ -3330,7 +3489,7 @@
           "name": "hide-legend",
           "property": "hideLegend",
           "type": "boolean",
-          "description": "Hide the legend (shown by default for two or more series and for donuts)."
+          "description": "Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale)."
         },
         {
           "name": "value-prefix",
@@ -3343,6 +3502,18 @@
           "property": "valueSuffix",
           "type": "string",
           "description": "Text after each value, e.g. \"%\"."
+        },
+        {
+          "name": "min",
+          "property": "min",
+          "type": "number",
+          "description": "Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set."
+        },
+        {
+          "name": "max",
+          "property": "max",
+          "type": "number",
+          "description": "Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set."
         },
         {
           "name": "loading",
@@ -3444,16 +3615,18 @@
       "events": [
         {
           "name": "pm-select",
-          "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series.",
-          "detail": "{ index: number; label: string; values: (number | undefined)[] }"
+          "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.",
+          "detail": "{ index: number; label: string; values: (number | undefined)[]; series?: number }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [],
       "types": [
+        "PmChartEvents",
+        "ChartPoint",
         "ChartSeries",
-        "PmChartEvents"
+        "ChartType"
       ],
       "examples": []
     },
@@ -3567,7 +3740,8 @@
         "scrollToLatest"
       ],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -3731,7 +3905,8 @@
       "parts": [],
       "methods": [],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -5576,7 +5751,7 @@
       "tag": "pm-composer",
       "className": "PmComposer",
       "module": "@prismora/elements/chat",
-      "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.",
+      "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.\n\nMentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that\nnarrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in (\"@Ada Lovelace\"),\nEscape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.",
       "formAssociated": false,
       "attributes": [
         {
@@ -5621,6 +5796,20 @@
           "property": "sendLabel",
           "type": "string",
           "description": "Text of the send button's accessible name (default \"Send\")."
+        },
+        {
+          "name": "mentions",
+          "property": "mentions",
+          "type": "json",
+          "tsType": "MentionCandidate[]",
+          "default": "[]",
+          "description": "People who can be mentioned: typing `@` lists them."
+        },
+        {
+          "name": "mentions-label",
+          "property": "mentionsLabel",
+          "type": "string",
+          "description": "Accessible name of the mention list (default \"People\")."
         },
         {
           "name": "tone",
@@ -5710,8 +5899,8 @@
       "events": [
         {
           "name": "pm-send",
-          "description": "A message was submitted. The box clears unless the event is cancelled.",
-          "detail": "{ value: string }"
+          "description": "A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.",
+          "detail": "{ value: string; mentions: string[] }"
         },
         {
           "name": "pm-stop",
@@ -5722,6 +5911,11 @@
           "name": "pm-input",
           "description": "The text changed.",
           "detail": "{ value: string }"
+        },
+        {
+          "name": "pm-mention",
+          "description": "Someone was chosen from the mention list and written into the text.",
+          "detail": "{ id: string; label: string }"
         }
       ],
       "slots": [
@@ -5734,10 +5928,16 @@
           "description": "Content above the text (attachments, a reply preview, suggestion chips)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "mentions",
+          "description": "The list of people that opens on `@`."
+        }
+      ],
       "methods": [],
       "types": [
-        "PmComposerEvents"
+        "PmComposerEvents",
+        "MentionCandidate"
       ],
       "examples": []
     },
@@ -8493,7 +8693,7 @@
       "tag": "pm-file-upload",
       "className": "PmFileUpload",
       "module": "@prismora/elements/file-upload",
-      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.",
+      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
       "formAssociated": true,
       "attributes": [
         {
@@ -8575,6 +8775,12 @@
           "type": "boolean",
           "default": "false",
           "description": "Hide the label visually; it stays the accessible name."
+        },
+        {
+          "name": "crop",
+          "property": "crop",
+          "type": "string",
+          "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own."
         },
         {
           "name": "readonly",
@@ -8669,6 +8875,10 @@
       ],
       "properties": [
         {
+          "name": "strings",
+          "description": "Text of the crop step; see `CROP_STRINGS`."
+        },
+        {
           "name": "files",
           "description": "Selected files."
         }
@@ -8683,6 +8893,11 @@
           "name": "pm-reject",
           "description": "A file was refused: wrong type, too large, or more files than allowed.",
           "detail": "{ file: File; reason: 'type' | 'size' | 'count' }"
+        },
+        {
+          "name": "pm-crop",
+          "description": "A picture was cropped: the cropped `file` and the `original`.",
+          "detail": "{ file: File; original: File }"
         }
       ],
       "slots": [
@@ -8691,7 +8906,12 @@
           "description": "Custom drop-zone text."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "crop",
+          "description": "The crop dialog."
+        }
+      ],
       "methods": [
         "setProgress",
         "setStatus",
@@ -8702,7 +8922,190 @@
         "validate"
       ],
       "types": [
+        "CropStrings",
         "PmFileUploadEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-filter-bar",
+      "className": "PmFilterBar",
+      "module": "@prismora/elements/filter-bar",
+      "description": "Filter bar: a search field, your filters and view switches in one row above a list or table.\n\nIt is the `.pm-filter-bar` block as an element, with what the block leaves to you: its own search field, which\nfires `pm-search` a moment after typing stops (at once on Enter), and a \"Clear all\" button that shows while the\nsearch has text or `active` says filters are applied. Clear all empties the search and fires `pm-clear`: reset\nyour filters there and set `active` back to 0 (cancel the event to keep the search). Put filters (selects, a\nsegmented control, chips) in it and view switches or actions in the `end` slot. The row wraps on narrow screens,\nwith the search on a row of its own on a phone.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "default": "",
+          "description": "The search text."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Text in the empty search field (default: the label)."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the bar and its search field (default \"Search\")."
+        },
+        {
+          "name": "active",
+          "property": "active",
+          "type": "number",
+          "default": "0",
+          "description": "How many filters are applied: above 0, \"Clear all\" shows even with an empty search."
+        },
+        {
+          "name": "debounce",
+          "property": "debounce",
+          "type": "number",
+          "default": "250",
+          "description": "Milliseconds after the last key press before `pm-search` fires (default 250)."
+        },
+        {
+          "name": "clear-label",
+          "property": "clearLabel",
+          "type": "string",
+          "description": "Text of the clear button (default \"Clear all\")."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "The search field and the clear button cannot be used."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-search",
+          "description": "The search text changed (after `debounce` ms, or at once on Enter).",
+          "detail": "{ value: string }"
+        },
+        {
+          "name": "pm-clear",
+          "description": "Clear all was pressed: reset your filters. Cancel it to keep the search text.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "Filters: selects, a segmented control, toggle chips."
+        },
+        {
+          "name": "end",
+          "description": "View switches and actions, kept at the end of the row."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The row."
+        },
+        {
+          "name": "search",
+          "description": "The search field."
+        },
+        {
+          "name": "clear",
+          "description": "The \"Clear all\" button."
+        }
+      ],
+      "methods": [
+        "clear"
+      ],
+      "types": [
+        "PmFilterBarEvents"
       ],
       "examples": []
     },
@@ -9046,7 +9449,7 @@
       "tag": "pm-image",
       "className": "PmImage",
       "module": "@prismora/elements/image",
-      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
+      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11597,6 +12000,178 @@
       "types": [
         "NavPresentation",
         "PmNavItemEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-notification-center",
+      "className": "PmNotificationCenter",
+      "module": "@prismora/elements/notification-center",
+      "description": "Notification center: a bell with the unread count that opens a panel of notifications grouped by day.\n\nGive it `notifications` (a list of `{ id, title, body, time, read, href, icon, tone }`). The bell's badge shows\nhow many are unread and its name says so (\"Notifications, 3 unread\"). The panel lists them newest first under\nToday, Yesterday and earlier days, with unread ones marked; choosing one marks it read and fires `pm-select` (and\nfollows its `href`); \"Mark all as read\" marks the rest. Each change is a `pm-read` event with the ids, so the app\ncan save it. With none there is an empty state. Up and Down move between notifications, Escape or a click outside\ncloses it, and focus goes back to the bell. In native mode on a phone it opens as a bottom sheet.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "notifications",
+          "property": "notifications",
+          "type": "json",
+          "tsType": "NotificationItem[]",
+          "default": "[]",
+          "description": "The notifications, in any order (they are shown newest first)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The panel is open."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "strings",
+          "description": "UI text (title, \"Mark all as read\", day names, the empty state); see `NOTIFICATION_STRINGS`."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-select",
+          "description": "A notification was chosen (it is now read).",
+          "detail": "{ id: string; item: NotificationItem }"
+        },
+        {
+          "name": "pm-read",
+          "description": "Notifications were marked read: `ids`.",
+          "detail": "{ ids: string[] }"
+        },
+        {
+          "name": "pm-open",
+          "description": "The panel opened.",
+          "detail": "void"
+        },
+        {
+          "name": "pm-close",
+          "description": "The panel closed.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "footer",
+          "description": "Under the list: a \"View all\" link, settings."
+        }
+      ],
+      "parts": [
+        {
+          "name": "trigger",
+          "description": "The bell button."
+        },
+        {
+          "name": "badge",
+          "description": "The unread count on the bell."
+        },
+        {
+          "name": "panel",
+          "description": "The panel."
+        },
+        {
+          "name": "item",
+          "description": "One notification."
+        }
+      ],
+      "methods": [
+        "show",
+        "hide",
+        "toggle",
+        "markRead",
+        "markAllRead"
+      ],
+      "types": [
+        "PmNotificationCenterEvents",
+        "NotificationItem",
+        "NotificationStrings"
       ],
       "examples": []
     },
@@ -14289,6 +14864,160 @@
       "types": [
         "SchedulerEvent",
         "PmSchedulerEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-scroll-area",
+      "className": "PmScrollArea",
+      "module": "@prismora/elements/scroll-area",
+      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus."
+        },
+        {
+          "name": "orientation",
+          "property": "orientation",
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both"
+          ],
+          "default": "vertical",
+          "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`."
+        },
+        {
+          "name": "edges",
+          "property": "edges",
+          "type": "enum",
+          "values": [
+            "fade",
+            "shadow",
+            "none"
+          ],
+          "default": "fade",
+          "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-scroll-end",
+          "description": "The reader scrolled to the end of the content (once each time it is reached).",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content that scrolls."
+        }
+      ],
+      "parts": [
+        {
+          "name": "frame",
+          "description": "The box around the scrolling part, which holds the edge shadows."
+        },
+        {
+          "name": "base",
+          "description": "The scrolling part."
+        }
+      ],
+      "methods": [
+        "scrollToStart",
+        "scrollToEnd"
+      ],
+      "types": [
+        "PmScrollAreaEvents"
       ],
       "examples": []
     },
@@ -20525,6 +21254,493 @@
       ],
       "types": [
         "PmVirtualListEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-wizard",
+      "className": "PmWizard",
+      "module": "@prismora/elements/wizard",
+      "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "current",
+          "property": "current",
+          "type": "number",
+          "default": "0",
+          "description": "Index (0-based) of the step on show."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the wizard, e.g. \"New project\"."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [
+        {
+          "name": "strings",
+          "description": "UI text (Back, Next, Finish, \"Step {n} of {total}\"); see `WIZARD_STRINGS`."
+        }
+      ],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "The current step changed (`index`, and the `previous` one). Cancel it to stay.",
+          "detail": "{ index: number; previous: number }"
+        },
+        {
+          "name": "pm-invalid",
+          "description": "Next or Finish found an invalid field in step `index`.",
+          "detail": "{ index: number }"
+        },
+        {
+          "name": "pm-finish",
+          "description": "Finish was pressed and every step is valid. Cancel it to keep the form from being submitted.",
+          "detail": "void"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "`<pm-wizard-step>` elements, one per step."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The whole wizard."
+        },
+        {
+          "name": "steps",
+          "description": "The step indicator (`<pm-steps>`)."
+        },
+        {
+          "name": "body",
+          "description": "The current step: its count, title and fields."
+        },
+        {
+          "name": "title",
+          "description": "The current step's title."
+        },
+        {
+          "name": "footer",
+          "description": "The row of buttons."
+        }
+      ],
+      "methods": [
+        "validate",
+        "goTo",
+        "next",
+        "back",
+        "finish"
+      ],
+      "types": [
+        "WizardStrings",
+        "PmWizardEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-wizard-step",
+      "className": "PmWizardStep",
+      "module": "@prismora/elements/wizard",
+      "description": "One step of a `<pm-wizard>`: its title in the step indicator and the fields it holds.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Title of the step, in the indicator and above its fields."
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "type": "string",
+          "description": "A line under the title in the indicator."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The step's fields and text."
+        }
+      ],
+      "parts": [],
+      "methods": [],
+      "types": [
+        "WizardStrings",
+        "PmWizardEvents"
+      ],
+      "examples": []
+    },
+    {
+      "tag": "pm-zoom",
+      "className": "PmZoom",
+      "module": "@prismora/elements/zoom",
+      "description": "Zoom: a view of any content that the reader zooms and pans: an image, a diagram, a chart, a floor plan, a map.\n\nZoom with the buttons, a pinch (touch or trackpad), Ctrl or ⌘ with the wheel, a double click or double tap, or the\nkeyboard (`+`, `-`, `0`); zoomed in, drag or use the arrow keys to pan, and the wheel pans too. The content never\nleaves the view: it is held at its edges, and centred while it is smaller. At its smallest a swipe still scrolls\nthe page, so the view does not trap a phone reader. The content keeps its own size in the page (the view is as\ntall as the content), and links and buttons in it still work: a press only pans once it moves.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the view (what it shows: \"Floor plan\")."
+        },
+        {
+          "name": "scale",
+          "property": "scale",
+          "type": "number",
+          "default": "1",
+          "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming."
+        },
+        {
+          "name": "min",
+          "property": "min",
+          "type": "number",
+          "default": "1",
+          "description": "Smallest zoom level (default 1)."
+        },
+        {
+          "name": "max",
+          "property": "max",
+          "type": "number",
+          "default": "4",
+          "description": "Largest zoom level (default 4)."
+        },
+        {
+          "name": "step",
+          "property": "step",
+          "type": "number",
+          "default": "1.5",
+          "description": "How much one button press or key zooms, as a factor (default 1.5)."
+        },
+        {
+          "name": "wheel",
+          "property": "wheel",
+          "type": "enum",
+          "values": [
+            "pan",
+            "zoom"
+          ],
+          "default": "pan",
+          "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`."
+        },
+        {
+          "name": "hide-controls",
+          "property": "hideControls",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hides the bar with the buttons (the other ways to zoom stay)."
+        },
+        {
+          "name": "zoom-in-label",
+          "property": "zoomInLabel",
+          "type": "string",
+          "description": "Label of the zoom-in button (default \"Zoom in\")."
+        },
+        {
+          "name": "zoom-out-label",
+          "property": "zoomOutLabel",
+          "type": "string",
+          "description": "Label of the zoom-out button (default \"Zoom out\")."
+        },
+        {
+          "name": "reset-label",
+          "property": "resetLabel",
+          "type": "string",
+          "description": "Label of the reset button (default \"Reset zoom\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-zoom-change",
+          "description": "The zoom level changed (`detail.scale`).",
+          "detail": "{ scale: number }"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The content to zoom: an `<img>`, an `<svg>`, a `<canvas>` or any markup."
+        }
+      ],
+      "parts": [
+        {
+          "name": "base",
+          "description": "The view (focusable, it takes the keyboard)."
+        },
+        {
+          "name": "content",
+          "description": "The part that is scaled and moved."
+        },
+        {
+          "name": "controls",
+          "description": "The bar with the buttons and the zoom level."
+        }
+      ],
+      "methods": [
+        "zoomIn",
+        "zoomOut",
+        "reset",
+        "zoomTo"
+      ],
+      "types": [
+        "PmZoomEvents"
       ],
       "examples": []
     }

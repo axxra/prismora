@@ -32,6 +32,8 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   capture?: 'user' | 'environment';
   /** Hide the label visually; it stays the accessible name. */
   hideLabel?: boolean;
+  /** Crop pictures before they are added: the frame's shape (`"1"`, `"16/9"`, `"4:3"`), or empty for the picture's own. */
+  crop?: string;
   /** Focusable and submitted, but the user cannot change the value. */
   readonly?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -46,10 +48,13 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** Text of the crop step; see `CROP_STRINGS`. */
+  strings?: PmFileUpload['strings'];
   /** Selected files. */
   files?: PmFileUpload['files'];
   onPmChange?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
   onPmReject?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+  onPmCrop?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
   children?: React.ReactNode;
 }
-export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles hideLabel', 'files');
+export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject', onPmCrop: 'pm-crop' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles hideLabel', 'strings files');
