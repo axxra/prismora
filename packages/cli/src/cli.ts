@@ -13,6 +13,7 @@ import {
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
+import { MOVED, MOVED_PACKAGES } from './moved';
 import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
@@ -201,15 +202,15 @@ async function stripTypes(code: string, file: string): Promise<string> {
 /**
  * Load a theme config without needing @prismora/elements/theme resolvable from it: `defineTheme` is an identity function, so
  * its import is replaced, types are stripped, and the result is imported from a temporary .mjs next to the file
- * (other imports still resolve from the project).
+ * (other imports still resolve from the project). Configs written before 0.7 import it from the old package name.
  */
 async function loadConfig(file: string): Promise<ThemeConfig> {
   const path = resolve(file);
   if (!existsSync(path)) throw new CliError(`Theme config not found: ${file}. Run prismora init, or pass the path.`);
   if (path.endsWith('.json')) return JSON.parse(readFileSync(path, 'utf8'));
   let code = readFileSync(path, 'utf8')
-    .replace(/import\s+type\s[^;]+from\s*(['"])@prismora\/theme\1;?/g, '')
-    .replace(/import\s*\{\s*defineTheme\s*(,\s*type\s+\w+\s*)*\}\s*from\s*(['"])@prismora\/theme\2;?/, 'const defineTheme = (c) => c;');
+    .replace(/import\s+type\s[^;]+from\s*(['"])@prismora\/(?:elements\/)?theme\1;?/g, '')
+    .replace(/import\s*\{\s*defineTheme\s*(,\s*type\s+\w+\s*)*\}\s*from\s*(['"])@prismora\/(?:elements\/)?theme\2;?/, 'const defineTheme = (c) => c;');
   if (/\.[cm]?tsx?$/.test(path)) {
     try { code = await stripTypes(code, file); } catch (e) {
       if (e instanceof CliError) throw e;
@@ -675,21 +676,23 @@ async function doctor(file?: string) {
   const p = detectProject(process.cwd());
   const s = settings();
   const kind = s.framework && isKind(s.framework) ? s.framework : p.kind;
-  const d = { deps: p.deps, label: KINDS[kind].label, wrapper: KINDS[kind].wrapper };
+  const d = { deps: p.deps, label: KINDS[kind].label };
   const add = installCommand(p.pm);
   const run = runCommand(p.pm);
   const checks: { level: 'ok' | 'info' | 'warn' | 'fail'; message: string }[] = [];
-  for (const p of ['@prismora/elements/css', '@prismora/elements']) {
-    checks.push(p in d.deps ? { level: 'ok', message: `${p} installed` } : { level: 'fail', message: `${p} missing — ${add} ${p}` });
-  }
-  if (d.wrapper) {
-    const w = d.wrapper;
-    checks.push(w in d.deps ? { level: 'ok', message: `${w} installed` } : { level: 'warn', message: `${w} recommended for ${d.label} (typed components) — ${add} ${w}` });
+  // One package has the elements, the CSS, the theme and the framework wrappers (since 0.7).
+  const main = '@prismora/elements';
+  checks.push(main in d.deps ? { level: 'ok', message: `${main} installed` } : { level: 'fail', message: `${main} missing — ${add} ${main}` });
+  // The packages that moved into it: their last release re-exports the new path, so the app works, but they get no updates.
+  const moved = MOVED_PACKAGES.filter((n) => n in d.deps);
+  if (moved.length) {
+    checks.push({ level: 'warn', message: `${moved.join(', ')} moved into ${main}: import from ${moved.map((n) => MOVED[n]?.['.']).join(', ')} instead, then remove ${moved.length === 1 ? 'it' : 'them'} (https://www.prismora.design/docs/upgrading)` });
   }
 
   // Versions: the packages are released together and share registries (icons, toasts), so one version, one copy.
   const installed = installedPrismora(p.cwd);
-  const runtime = [...installed].filter(([n]) => n !== CLI_PACKAGE && n !== '@prismora/mcp');
+  // A moved package stays at its last release (MOVED_IN), whatever version the others are on.
+  const runtime = [...installed].filter(([n]) => n !== CLI_PACKAGE && n !== '@prismora/mcp' && !MOVED_PACKAGES.includes(n));
   const dupes = runtime.filter(([, v]) => v.size > 1);
   for (const [n, v] of dupes) {
     checks.push({ level: n === '@prismora/elements' ? 'fail' : 'warn', message: `${n} is installed more than once (${[...v].join(', ')}): icons and toasts stop working across copies — ${run} prismora update` });

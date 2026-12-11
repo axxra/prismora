@@ -46,7 +46,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     files: { 'package.json': pkg({ react: '19', 'react-dom': '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': "import { createRoot } from 'react-dom/client';\n" },
     expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.tsx', 'src/prismora.theme.css'],
     check: (d) => {
-      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\n");
+      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/elements/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\n");
       const html = read(d, 'index.html');
       expect(html.indexOf('<script data-prismora>')).toBeGreaterThan(html.indexOf('<meta charset'));
       expect(html).toContain('<html lang="en" mobile>');
@@ -62,7 +62,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     check: (d) => {
       const s = read(d, 'src/app/layout.tsx');
       expect(s).toContain("import './prismora.theme.css';");
-      expect(s).toContain("import { noFlashScript } from '@prismora/theme';");
+      expect(s).toContain("import { noFlashScript } from '@prismora/elements/theme';");
       expect(s).toContain('<html lang="en" suppressHydrationWarning mobile="">');
       expect(s).toContain('<head><script dangerouslySetInnerHTML={{ __html: noFlashScript }} /></head>');
       expect(JSON.parse(read(d, 'prismora.json')).pages).toBe('src/app');
@@ -83,10 +83,10 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     expect: ['app/assets/css/prismora.theme.css', 'nuxt.config.ts', 'prismora.json', 'prismora.theme.ts'],
     check: (d) => {
       const s = read(d, 'nuxt.config.ts');
-      expect(s).toContain("css: ['@prismora/css/foundation.css', '@prismora/fonts/pairing-inter.css', '~/assets/css/prismora.theme.css'],");
+      expect(s).toContain("css: ['@prismora/elements/css/foundation.css', '@prismora/fonts/pairing-inter.css', '~/assets/css/prismora.theme.css'],");
       expect(s).toContain("script: [{ innerHTML: noFlashScript, tagPosition: 'head' }]");
       expect(s).toContain("htmlAttrs: { mobile: '' }");
-      expect(s).toStartWith("import { noFlashScript } from '@prismora/theme';");
+      expect(s).toStartWith("import { noFlashScript } from '@prismora/elements/theme';");
     },
   },
   {
@@ -116,10 +116,10 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     },
     expect: ['fyrqo.config.ts', 'prismora.json', 'prismora.theme.ts', 'src/prismora.theme.css', 'src/routes/+layout.tsx'],
     check: (d) => {
-      expect(read(d, 'src/routes/+layout.tsx')).toStartWith("import '@prismora/css/foundation.css';");
+      expect(read(d, 'src/routes/+layout.tsx')).toStartWith("import '@prismora/elements/css/foundation.css';");
       expect(read(d, 'src/routes/+layout.tsx')).toContain("import '../prismora.theme.css';");
       const c = read(d, 'fyrqo.config.ts');
-      expect(c).toContain("import { noFlashScript } from '@prismora/theme';");
+      expect(c).toContain("import { noFlashScript } from '@prismora/elements/theme';");
       expect(c).toContain('head: `<script id="pm-no-flash" data-prismora>${noFlashScript}</script><link rel="icon" href="/favicon.svg">`');
     },
   },
@@ -129,7 +129,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     expect: ['prismora.json', 'prismora.theme.ts', 'src/layouts/Layout.astro', 'src/prismora.theme.css'],
     check: (d) => {
       const s = read(d, 'src/layouts/Layout.astro');
-      expect(s).toStartWith("---\nimport '@prismora/css/foundation.css';");
+      expect(s).toStartWith("---\nimport '@prismora/elements/css/foundation.css';");
       expect(s).toContain("import '../prismora.theme.css';");
       expect(s.match(/data-prismora/g)?.length).toBe(1);
       expect(s).toContain('<html lang="en" mobile>');
@@ -140,7 +140,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     files: { 'package.json': pkg({ '@angular/core': '20' }), 'tsconfig.json': '{}', 'src/index.html': HTML, 'src/styles.css': 'body { margin: 0; }\n', 'src/main.ts': "import { bootstrapApplication } from '@angular/platform-browser';\n" },
     expect: ['prismora.json', 'prismora.theme.ts', 'src/index.html', 'src/main.ts', 'src/prismora.theme.css', 'src/styles.css'],
     check: (d) => {
-      expect(read(d, 'src/styles.css')).toStartWith("@import '@prismora/css/foundation.css';\n@import '@prismora/fonts/pairing-inter.css';\n@import './prismora.theme.css';\n");
+      expect(read(d, 'src/styles.css')).toStartWith("@import '@prismora/elements/css/foundation.css';\n@import '@prismora/fonts/pairing-inter.css';\n@import './prismora.theme.css';\n");
       // Not a static import: every element at once would pass Angular's 1 MB limit for the first bundle.
       expect(read(d, 'src/main.ts')).toStartWith("import { bootstrapApplication } from '@angular/platform-browser';\n");
       expect(read(d, 'src/main.ts')).toEndWith("void import('@prismora/elements/define');\n");
@@ -153,7 +153,7 @@ const CASES: { kind: string; files: Record<string, string>; expect: string[]; ch
     expect: ['index.html', 'prismora.json', 'prismora.theme.mjs', 'prismora.theme.css'],
     check: (d) => {
       const s = read(d, 'index.html');
-      expect(s).toContain('href="./node_modules/@prismora/css/dist/prismora.css"');
+      expect(s).toContain('href="./node_modules/@prismora/elements/css/dist/prismora.css"');
       expect(s).toContain('src="./node_modules/@prismora/elements/dist/prismora.standalone.js"');
       expect(s).toContain('<pm-button>');
     },
@@ -178,7 +178,7 @@ CASES.push(
     expect: ['app/prismora.theme.css', 'app/root.tsx', 'prismora.json', 'prismora.theme.ts'],
     check: (d) => {
       const s = read(d, 'app/root.tsx');
-      expect(s).toStartWith("import '@prismora/css/foundation.css';");
+      expect(s).toStartWith("import '@prismora/elements/css/foundation.css';");
       expect(s).toContain("import './prismora.theme.css';");
       expect(s).toContain('<html lang="en" suppressHydrationWarning mobile="">');
       expect(s).toContain('<head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />');
@@ -231,10 +231,10 @@ CASES.push(
     files: { 'package.json': pkg({ preact: '10' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': "import { render } from 'preact';\n" },
     expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.tsx', 'src/prismora.theme.css'],
     check: (d) => {
-      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { render } from 'preact';\n");
+      expect(read(d, 'src/main.tsx')).toStartWith("import '@prismora/elements/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { render } from 'preact';\n");
       expect(read(d, 'index.html')).toContain('<script data-prismora>');
       // Preact takes the React wrappers (its Vite preset aliases react to preact/compat).
-      expect(init(d, ['--dry-run']).packages).toContain('@prismora/react');
+      expect(cli(d, ['add', 'button']).out).toContain("from '@prismora/elements/react'");
     },
   },
   {
@@ -243,10 +243,10 @@ CASES.push(
     files: { 'package.json': pkg({ svelte: '5' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.ts': "import { mount } from 'svelte';\nimport './app.css';\n" },
     expect: ['index.html', 'prismora.json', 'prismora.theme.ts', 'src/main.ts', 'src/prismora.theme.css'],
     check: (d) => {
-      expect(read(d, 'src/main.ts')).toStartWith("import '@prismora/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { mount } from 'svelte';\n");
+      expect(read(d, 'src/main.ts')).toStartWith("import '@prismora/elements/css/foundation.css';\nimport '@prismora/fonts/pairing-inter.css';\nimport './prismora.theme.css';\nimport { mount } from 'svelte';\n");
       expect(read(d, 'index.html')).toContain('<script data-prismora>');
       expect(existsSync(join(d, 'src/routes/+layout.svelte'))).toBe(false);
-      expect(init(d, ['--dry-run']).packages).toContain('@prismora/svelte');
+      expect(cli(d, ['add', 'button']).out).toContain("from '@prismora/elements/svelte'");
     },
   },
   {
@@ -278,7 +278,7 @@ describe('prismora init', () => {
     expect(doc).toContain('<Head>\n        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />\n      </Head>');
     expect(edited(init(dir))).toEqual([]);
     expect(cli(dir, ['add', 'pricing', '--write']).code).toBe(0);
-    expect(read(dir, 'pages/pricing.tsx')).toContain("from '@prismora/react'");
+    expect(read(dir, 'pages/pricing.tsx')).toContain("from '@prismora/elements/react'");
   });
 
   for (const [i, c] of CASES.entries()) {
@@ -293,7 +293,7 @@ describe('prismora init', () => {
       expect(edited(again)).toEqual([]);
       for (const f of c.expect) {
         const s = read(dir, f);
-        expect(s.split("'@prismora/css/foundation.css'").length, f).toBeLessThanOrEqual(2);
+        expect(s.split("'@prismora/elements/css/foundation.css'").length, f).toBeLessThanOrEqual(2);
         expect(s.split('data-prismora').length, f).toBeLessThanOrEqual(2);
       }
       // The generated config builds.
@@ -303,10 +303,10 @@ describe('prismora init', () => {
     });
   }
 
-  test('detects the package manager and lists the framework wrapper', () => {
+  test('detects the package manager and lists the packages (one for every framework: the wrappers are subpaths)', () => {
     const dir = project('pm', { 'package.json': pkg({ vue: '3' }), 'pnpm-lock.yaml': '' });
     const r = init(dir, ['--dry-run']);
-    expect(r.packages).toEqual(['@prismora/css', '@prismora/elements', '@prismora/theme', '@prismora/icons', '@prismora/vue', '@prismora/fonts']);
+    expect(r.packages).toEqual(['@prismora/elements', '@prismora/icons', '@prismora/fonts']);
     expect(existsSync(join(dir, 'prismora.json'))).toBe(false);
     expect(JSON.parse(cli(dir, ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
   });
@@ -370,7 +370,7 @@ describe('prismora init', () => {
   test('keeps an existing theme config and AGENTS.md content', () => {
     const dir = project('existing', {
       'package.json': pkg({ react: '19' }), 'src/main.tsx': '\n', 'AGENTS.md': '# Team rules\n',
-      'prismora.theme.ts': "import { defineTheme, type ThemeConfig } from '@prismora/theme';\nconst seed: string = '#16a34a';\nexport default defineTheme({ seed, surface: 'outline' } satisfies ThemeConfig);\n",
+      'prismora.theme.ts': "import { defineTheme, type ThemeConfig } from '@prismora/elements/theme';\nconst seed: string = '#16a34a';\nexport default defineTheme({ seed, surface: 'outline' } satisfies ThemeConfig);\n",
     });
     const r = init(dir, ['--agents']);
     expect(r.changes.some((c) => c.type === 'manual' && c.summary.includes('Kept your prismora.theme.ts'))).toBe(true);
@@ -421,7 +421,7 @@ describe('prismora init', () => {
     init(astro);
     const layout = read(astro, 'src/layouts/Layout.astro');
     expect(layout.match(/^---\r?$/gm)?.length).toBe(2);
-    expect(layout).toContain("---\r\nimport '@prismora/css/foundation.css';\r\n");
+    expect(layout).toContain("---\r\nimport '@prismora/elements/css/foundation.css';\r\n");
     expect(layout.replaceAll('\r\n', '')).not.toContain('\n');
     expect(edited(init(astro))).toEqual([]);
     const qwik = project('crlf-qwik', {
@@ -498,7 +498,7 @@ describe('prismora add and doctor', () => {
     // Icons register in the browser, so App Router pages that use them are client pages.
     if (page.includes('registerIcons(')) expect(page).toStartWith("'use client';");
     expect(page).toContain('export default function SignInPage()');
-    expect(page).toContain("from '@prismora/react'");
+    expect(page).toContain("from '@prismora/elements/react'");
     expect(cli(dir, ['add', 'sign-in', '--write']).err).toContain('already exists');
   });
 
@@ -520,7 +520,7 @@ describe('prismora add and doctor', () => {
     const kit = project('add-kit', { 'package.json': pkg({ '@sveltejs/kit': '2' }) });
     init(kit);
     expect(cli(kit, ['add', 'pricing', '--write']).code).toBe(0);
-    expect(read(kit, 'src/routes/pricing/+page.svelte')).toContain("from '@prismora/svelte'");
+    expect(read(kit, 'src/routes/pricing/+page.svelte')).toContain("from '@prismora/elements/svelte'");
     const vue = project('add-vue', { 'package.json': pkg({ vue: '3' }), 'src/main.ts': '\n' });
     init(vue);
     expect(cli(vue, ['add', 'dashboard', '--write']).code).toBe(0);
@@ -655,31 +655,31 @@ describe('prismora add and doctor', () => {
     const r = cli(dir, ['doctor', '--json']);
     expect(r.code).toBe(1);
     const checks = JSON.parse(r.out).checks as { level: string; message: string }[];
-    expect(checks.find((c) => c.message.startsWith('@prismora/css'))?.level).toBe('fail');
+    expect(checks.find((c) => c.message.startsWith('@prismora/elements missing'))?.level).toBe('fail');
     expect(checks.find((c) => c.message.includes('contrast checks pass'))?.level).toBe('ok');
     expect(checks.find((c) => c.message === 'src/prismora.theme.css is up to date')?.level).toBe('ok');
     expect(checks.find((c) => c.message.includes('wired in'))?.level).toBe('ok');
   });
 
   test('doctor finds unwired files, stale CSS, mixed versions and duplicate copies', () => {
-    const dir = project('doctor-2', { 'package.json': pkg({ react: '19', '@prismora/css': '^0.2.0', '@prismora/elements': '^0.2.0', '@prismora/react': '^0.2.0' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
+    const dir = project('doctor-2', { 'package.json': pkg({ react: '19', '@prismora/elements': '^0.2.0', '@prismora/icons': '^0.2.0' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
     init(dir);
     const mod = (path: string, version: string) => { mkdirSync(join(dir, 'node_modules', path), { recursive: true }); writeFileSync(join(dir, 'node_modules', path, 'package.json'), JSON.stringify({ name: path.split('node_modules/').at(-1), version })); };
-    for (const n of ['css', 'elements', 'react']) mod(`@prismora/${n}`, '0.2.0');
+    for (const n of ['elements', 'icons']) mod(`@prismora/${n}`, '0.2.0');
     const checks = () => JSON.parse(cli(dir, ['doctor', '--json']).out).checks as { level: string; message: string }[];
     expect(checks().every((c) => c.level === 'ok')).toBe(true);
-    expect(checks().some((c) => c.message === '3 packages on 0.2.0')).toBe(true);
+    expect(checks().some((c) => c.message === '2 packages on 0.2.0')).toBe(true);
     // The entry file loses its imports, the config changes without a rebuild, and one package lags behind.
     writeFileSync(join(dir, 'src/main.tsx'), '\n');
     writeFileSync(join(dir, 'prismora.theme.ts'), read(dir, 'prismora.theme.ts').replace('"flat"', '"glass"'));
-    mod('@prismora/react', '0.1.3');
+    mod('@prismora/icons', '0.1.3');
     let c = checks();
     expect(c.find((x) => x.message.startsWith('src/main.tsx is not set up'))?.level).toBe('warn');
     expect(c.find((x) => x.message.includes('out of date'))?.level).toBe('warn');
-    expect(c.find((x) => x.message.startsWith('mixed versions'))?.message).toContain('react 0.1.3');
+    expect(c.find((x) => x.message.startsWith('mixed versions'))?.message).toContain('icons 0.1.3');
     // A second copy of the elements inside another package.
-    mod('@prismora/react', '0.2.0');
-    mod('@prismora/react/node_modules/@prismora/elements', '0.1.3');
+    mod('@prismora/icons', '0.2.0');
+    mod('@prismora/icons/node_modules/@prismora/elements', '0.1.3');
     const r = cli(dir, ['doctor', '--json']);
     c = JSON.parse(r.out).checks;
     expect(r.code).toBe(1);
@@ -691,6 +691,31 @@ describe('prismora add and doctor', () => {
     expect((JSON.parse(bad.out).checks as { level: string; message: string }[]).some((x) => x.level === 'fail' && x.message.includes('prismora.theme.ts'))).toBe(true);
   });
 
+  test('an app set up before 0.7: init keeps its wiring, its theme config loads, doctor names the moved packages', () => {
+    // The packages that moved into @prismora/elements (packages/cli/src/moved.ts) as an app of 0.6 has them.
+    const [css, theme, react] = ['@prismora/css', '@prismora/theme', '@prismora/react'] as const;
+    const main = `import '${css}/foundation.css';\nimport './prismora.theme.css';\n`;
+    const dir = project('moved', {
+      'package.json': pkg({ react: '19', '@prismora/elements': '^0.7.0', [css]: '^0.6.0', [theme]: '^0.6.0', [react]: '^0.6.0' }),
+      'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': main,
+      'prismora.theme.ts': `import { defineTheme } from '${theme}';\n\nexport default defineTheme({ name: 'app', seed: '#16a34a' });\n`,
+    });
+    init(dir);
+    expect(read(dir, 'src/main.tsx')).toBe(main);
+    const b = cli(dir, ['theme', 'build', '-o', 'out.css']);
+    expect(b.code, b.err).toBe(0);
+    expect(read(dir, 'out.css')).toContain('--pm-color-accent-solid');
+    const mod = (name: string, version: string) => { mkdirSync(join(dir, 'node_modules', name), { recursive: true }); writeFileSync(join(dir, 'node_modules', name, 'package.json'), JSON.stringify({ name, version })); };
+    mod('@prismora/elements', '0.8.0');
+    for (const n of [css, theme, react]) mod(n, '0.7.0');
+    const checks = JSON.parse(cli(dir, ['doctor', '--json']).out).checks as { level: string; message: string }[];
+    const moved = checks.find((c) => c.message.includes('moved into @prismora/elements'));
+    expect(moved?.level).toBe('warn');
+    expect(moved?.message).toContain(`${css}, ${theme}, ${react} moved into @prismora/elements: import from @prismora/elements/css, @prismora/elements/theme, @prismora/elements/react instead`);
+    // Their last release stays at 0.7.0 while the elements move on: not a mix of versions.
+    expect(checks.some((c) => c.message.startsWith('mixed versions'))).toBe(false);
+  });
+
   test('JavaScript projects get .jsx pages without TypeScript syntax', () => {
     const dir = project('add-js', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19' } }), 'index.html': HTML, 'src/main.jsx': '\n' });
     const r = init(dir);
@@ -699,7 +724,7 @@ describe('prismora add and doctor', () => {
     const page = read(dir, 'src/pages/Dashboard.jsx');
     expect(page).not.toContain('CSSProperties');
     expect(page).not.toContain('import type');
-    expect(page).toContain("from '@prismora/react'");
+    expect(page).toContain("from '@prismora/elements/react'");
   });
 
   test('Qwik gets a route file; -o does not replace a file without --force', () => {
@@ -726,10 +751,10 @@ describe('prismora add and doctor', () => {
   });
 
   test('update --dry-run lists one command per dependency group', () => {
-    const dir = project('update', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19', '@prismora/css': '^0.1.3', '@prismora/elements': '^0.1.3' }, devDependencies: { '@prismora/cli': '^0.1.3' } }), 'pnpm-lock.yaml': '' });
+    const dir = project('update', { 'package.json': JSON.stringify({ name: 'app', dependencies: { react: '19', '@prismora/elements': '^0.1.3', '@prismora/icons': '^0.1.3' }, devDependencies: { '@prismora/cli': '^0.1.3' } }), 'pnpm-lock.yaml': '' });
     const r = JSON.parse(cli(dir, ['update', '--dry-run', '--json']).out);
-    expect(r.commands).toEqual(['pnpm add @prismora/css@latest @prismora/elements@latest', 'pnpm add -D @prismora/cli@latest']);
-    expect(JSON.parse(cli(dir, ['update', '--dry-run', '--json', '--to', '0.2.0']).out).commands[0]).toContain('@prismora/css@0.2.0');
+    expect(r.commands).toEqual(['pnpm add @prismora/elements@latest @prismora/icons@latest', 'pnpm add -D @prismora/cli@latest']);
+    expect(JSON.parse(cli(dir, ['update', '--dry-run', '--json', '--to', '0.2.0']).out).commands[0]).toContain('@prismora/elements@0.2.0');
     expect(cli(project('update-none', { 'package.json': pkg({ react: '19' }) }), ['update']).err).toContain('No @prismora packages');
   });
 });
