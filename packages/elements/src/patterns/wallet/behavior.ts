@@ -147,7 +147,9 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+    // URL revoked before then fails the download with an InvalidStateError.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
     toast({ title: 'Statement downloaded', description: `${all.length} transactions.` });
   };
 

@@ -111,7 +111,9 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
       'BEGIN:VEVENT', `UID:${e.id}@lumen.example`, `SUMMARY:${e.title}`, `DTSTART:${stamp(String(e.start))}`, `DTEND:${stamp(String(e.end))}`, ...(e.where ? [`LOCATION:${e.where}`] : []), 'END:VEVENT']), 'END:VCALENDAR'];
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })), download: 'calendar.ics' });
     link.click();
-    URL.revokeObjectURL(link.href);
+    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+    // URL revoked before then fails the download with an InvalidStateError.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
 
   /* ---- Buttons ---- */

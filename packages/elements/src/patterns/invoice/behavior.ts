@@ -16,7 +16,9 @@ type Field = HTMLElement & { value: string; error?: string; checked?: boolean; f
 function save(name: string, content: string, type: string): void {
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
   link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+  // URL revoked before then fails the download with an InvalidStateError.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 export function setup(root: HTMLElement, data: InvoiceData): () => void {

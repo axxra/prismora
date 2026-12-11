@@ -146,7 +146,9 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const download = (file: StoredFile) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`${file.name}, ${bytes(file.size)}`], { type: 'text/plain' })), download: file.name });
     link.click();
-    URL.revokeObjectURL(link.href);
+    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+    // URL revoked before then fails the download with an InvalidStateError.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
   const open = (id: string) => { if (folderOf(id)) go(id); else { const f = files.find((x) => x.id === id); if (f) download(f); } };
   table.addEventListener('pm-row-click', (e) => open((e as CustomEvent<{ row: Entry }>).detail.row.id), on);
