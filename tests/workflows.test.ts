@@ -848,6 +848,93 @@ test('pm-data-table: a selection that is taken away is an empty one, and the tab
   expect(result).toEqual([0, false, 'drawn', 'Cara', 0, false, 'drawn', 'Cara']);
 });
 
+describe('a search that replaces a request still on its way (A5)', () => {
+  /** A loader whose answers the test gives, per query, when it chooses. */
+  const control = () => page.evaluate(() => {
+    const w = window as unknown as { asked: string[]; loads: string[]; answer(q: string, names: string[]): void; aborted(q: string): boolean; loader(q: unknown, ctx: { signal: AbortSignal }): Promise<unknown> };
+    const waiting = new Map<string, { resolve(v: unknown): void; signal: AbortSignal }>();
+    w.asked = [];
+    w.loads = [];
+    w.loader = (query, ctx) => new Promise((resolve) => {
+      const q = typeof query === 'string' ? query : String((query as { filter?: string }).filter ?? '');
+      w.asked.push(q);
+      waiting.set(q, { resolve, signal: ctx.signal });
+    });
+    w.answer = (q, names) => waiting.get(q)!.resolve(names.map((name) => ({ id: name.toLowerCase(), value: name.toLowerCase(), label: name, name })));
+    w.aborted = (q) => waiting.get(q)!.signal.aborted;
+  });
+  const asked = (n: number) => page.waitForFunction((count) => (window as unknown as { asked: string[] }).asked.length === count, n);
+  const answer = (q: string, names: string[]) => page.evaluate(([query, list]) => (window as unknown as { answer(q: string, n: string[]): void }).answer(query as string, list as string[]), [q, names] as const);
+  /** The pm-load events so far, what is drawn, and whether the request for `old` was aborted. */
+  const state = (read: string, old = '') => page.evaluate(([code, q]) => {
+    const w = window as unknown as { loads: string[]; aborted(q: string): boolean };
+    return { loads: w.loads, shown: new Function(`return ${code}`)() as string[], aborted: w.aborted(q!) };
+  }, [read, old] as const);
+
+  for (const order of ['during the debounce of the new search', 'after the new request has started'] as const) {
+    test(`pm-data-table: the old answer, arriving ${order}, is not shown and fires no pm-load`, async () => {
+      await control();
+      await mount(`<pm-data-table id="dt" label="Customers" searchable debounce="300"></pm-data-table>`);
+      await page.evaluate(() => {
+        const w = window as unknown as { loads: string[]; loader: unknown };
+        const table = document.getElementById('dt') as HTMLElement & { columns: unknown; loader: unknown; filter: string };
+        table.addEventListener('pm-load', (e) => w.loads.push(`${(e as CustomEvent<{ query: { filter: string }; rows: { name: string }[] }>).detail.query.filter}: ${(e as CustomEvent<{ rows: { name: string }[] }>).detail.rows.map((r) => r.name).join()} (field: ${table.filter})`));
+        table.columns = [{ key: 'name', label: 'Customer' }];
+        table.loader = w.loader;
+      });
+      const rows = `[...document.getElementById('dt').shadowRoot.querySelectorAll('tbody tr[data-key] td')].map((td) => td.textContent.trim())`;
+      await asked(1);
+      await page.locator('#dt input[type="search"]').fill('bea');
+      if (order.startsWith('during')) {
+        // Before: 'Ada old result' was drawn under the search text "bea", with a pm-load for the old query.
+        await answer('', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(rows)).toEqual({ loads: [], shown: [], aborted: true });
+        await asked(2);
+      } else {
+        await asked(2);
+        await answer('', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(rows)).toEqual({ loads: [], shown: [], aborted: true });
+      }
+      await answer('bea', ['Bea']);
+      await page.waitForFunction(() => (window as unknown as { loads: string[] }).loads.length === 1);
+      expect(await state(rows)).toEqual({ loads: ['bea: Bea (field: bea)'], shown: ['Bea'], aborted: true });
+    });
+
+    test(`pm-combobox: the old answer, arriving ${order}, is not listed and fires no pm-load`, async () => {
+      await control();
+      await mount(`<pm-combobox id="cb" label="Customer" debounce="300"></pm-combobox>`);
+      await page.evaluate(() => {
+        const w = window as unknown as { loads: string[]; loader: unknown };
+        const box = document.getElementById('cb') as HTMLElement & { loader: unknown };
+        box.addEventListener('pm-load', (e) => { const d = (e as CustomEvent<{ query: string; options: { label: string }[] }>).detail; w.loads.push(`${d.query}: ${d.options.map((o) => o.label).join()}`); });
+        box.loader = w.loader;
+      });
+      const options = `[...document.getElementById('cb').shadowRoot.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim())`;
+      // "a" is asked once its debounce is over; "ab" then replaces it.
+      await page.locator('#cb input').focus();
+      await page.keyboard.type('a');
+      await asked(1);
+      await page.keyboard.type('b');
+      if (order.startsWith('during')) {
+        await answer('a', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(options, 'a')).toEqual({ loads: [], shown: [], aborted: true });
+        await asked(2);
+      } else {
+        await asked(2);
+        await answer('a', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(options, 'a')).toEqual({ loads: [], shown: [], aborted: true });
+      }
+      await answer('ab', ['Abel']);
+      await page.waitForFunction(() => (window as unknown as { loads: string[] }).loads.length === 1);
+      expect(await state(options, 'a')).toEqual({ loads: ['ab: Abel'], shown: ['Abel'], aborted: true });
+    });
+  }
+});
+
 type ThemeApi = typeof import('../packages/elements/src/theme');
 declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
 /** Put the theme runtime on the page as `pmTheme`. */

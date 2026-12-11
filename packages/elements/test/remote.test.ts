@@ -66,6 +66,56 @@ describe('RemoteRequest', () => {
     expect(r.loading).toBe(false);
   });
 
+  test('an answer that arrives while the next query waits out its debounce is not accepted, and its request is aborted', async () => {
+    const done: string[] = [];
+    const failed: string[] = [];
+    const answers = new Map<string, { resolve(v: string): void; reject(e: unknown): void; signal: AbortSignal }>();
+    const make = () => new RemoteRequest<string, string>(host(), {
+      debounce: () => 40,
+      run: (q, { signal }) => new Promise((resolve, reject) => { answers.set(q, { resolve, reject, signal }); }),
+      done: (v, q) => done.push(`${q}: ${v}`),
+      failed: (_e, q) => failed.push(q),
+    });
+    // The old answer comes first, during the debounce of the new query. Before: it was accepted ("first: old").
+    let r = make();
+    r.request('first', true);
+    r.request('second');
+    expect(answers.get('first')!.signal.aborted).toBe(true);
+    expect(r.pending).toBe(true);
+    answers.get('first')!.resolve('old');
+    await sleep(10);
+    expect(done).toEqual([]);
+    await sleep(50);
+    answers.get('second')!.resolve('new');
+    await sleep(5);
+    expect(done).toEqual(['second: new']);
+    expect([r.loading, r.pending]).toEqual([false, false]);
+
+    // The same for an old failure: it is not the new query's error.
+    done.length = 0; answers.clear();
+    r = make();
+    r.request('first', true);
+    r.request('second');
+    answers.get('first')!.reject(new Error('old failure'));
+    await sleep(10);
+    expect([failed, r.error]).toEqual([[], undefined]);
+    await sleep(50);
+    answers.get('second')!.resolve('new');
+    await sleep(5);
+    expect(done).toEqual(['second: new']);
+
+    // The other order: the old answer comes after the new request has started. Discarded, as before.
+    done.length = 0; answers.clear();
+    r = make();
+    r.request('first', true);
+    r.request('second');
+    await sleep(60);
+    answers.get('first')!.resolve('old');
+    answers.get('second')!.resolve('new');
+    await sleep(5);
+    expect(done).toEqual(['second: new']);
+  });
+
   test('errors are kept for the UI and retry runs the same query', async () => {
     let n = 0;
     const failed: unknown[] = [];

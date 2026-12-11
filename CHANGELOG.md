@@ -219,6 +219,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `dataTableOf<Order>()` return the same components typed for one row. **Migration**: code that read a field the
   row type does not have, or used a row of no declared type as `any`, no longer compiles
   ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-table-rows)) (GPT audit, P1).
+- Server data (`src` / `loader` on `<pm-data-table>`, `<pm-combobox>`, `<pm-select>`, `<pm-command>` and
+  `<pm-tree>`): the answer to a search that has been replaced is never shown. A request was only given up when its
+  replacement started, so an answer that came back while the new search text waited out its `debounce` was drawn
+  under the new text, with a `pm-load` for the old query. It is given up, and aborted, the moment the new search is
+  asked for (GPT audit, A5).
 
 ## 0.8.0 (2026-12-11)
 
