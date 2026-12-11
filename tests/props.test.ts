@@ -114,6 +114,7 @@ const KEEPS: Record<string, string> = {
   'pm-nav.auto-current': 'the page it marked stays marked: `current` belongs to the items',
   'pm-notification-center.open': 'closing the panel hands focus back to the bell it was in, which then shows its focus ring',
   'pm-tree.value': 'without a value the tree leaves the selection as it is: items can carry `selected` themselves',
+  'pm-zoom.min': 'a scale that a higher `min` raised stays where it is when the limit goes: the view does not zoom out on its own',
 };
 
 const api = new Map(MANIFEST.components.map((c) => [c.tag, c]));

@@ -747,6 +747,27 @@ describe('pm-zoom', () => {
   });
   const set = (props: Partial<Pick<Zoom, 'scale' | 'min' | 'max'>>) => page.evaluate((p) => { Object.assign(document.getElementById('zm')!, p); }, props);
 
+  // These two were checks in tests/props-behaviour.test.ts while `min` and `max` showed nothing until a key was
+  // pressed. They draw at once now (below), so they are attributes like any other there, and the keys are checked here.
+  test('zooming in with the keys stops at max, where the zoom-in button goes off', async () => {
+    for (const [extra, scale] of [['max="2"', 2], ['', 4]] as const) {
+      await mount(view.replace('label="Plan"', `label="Plan" ${extra}`));
+      await page.locator('#zm .pm-zoom').focus();
+      for (let i = 0; i < 6; i++) await page.keyboard.press('+');
+      expect((await drawn()).scale).toBe(scale);
+      await page.waitForFunction(() => document.getElementById('zm')!.shadowRoot!.querySelector<HTMLButtonElement>('.pm-zoom-btn[aria-label="Zoom in"]')!.disabled);
+    }
+  });
+
+  test('zooming out with the keys stops at min', async () => {
+    for (const [extra, scale] of [['min="0.5"', 0.5], ['', 1]] as const) {
+      await mount(view.replace('label="Plan"', `label="Plan" ${extra}`));
+      await page.locator('#zm .pm-zoom').focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('-');
+      expect((await drawn()).scale).toBe(scale);
+    }
+  });
+
   test('a lower max brings a scale above it down at once, inside the edges (C1)', async () => {
     await mount(view);
     await set({ scale: 3 });

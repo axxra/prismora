@@ -717,25 +717,6 @@ const CHECKS: Record<string, Check> = {
       expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
     }
   },
-  'pm-zoom.max': async (page) => {
-    // Zooming in stops at max, where the zoom-in button goes off: twice the size with max="2", four times without.
-    for (const [extra, scale] of [['max="2"', 2], ['', 4]] as const) {
-      await mount(page, zoomView(extra));
-      await page.locator('#probe pm-zoom .pm-zoom').focus();
-      for (let i = 0; i < 6; i++) await page.keyboard.press('+');
-      expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
-      await page.waitForFunction(() => document.querySelector('#probe pm-zoom')!.shadowRoot!.querySelector<HTMLButtonElement>('.pm-zoom-btn[aria-label="Zoom in"]')!.disabled);
-    }
-  },
-  'pm-zoom.min': async (page) => {
-    // Zooming out stops at min: at half the size with min="0.5", never below the content's own size without.
-    for (const [extra, scale] of [['min="0.5"', 0.5], ['', 1]] as const) {
-      await mount(page, zoomView(extra));
-      await page.locator('#probe pm-zoom .pm-zoom').focus();
-      for (let i = 0; i < 3; i++) await page.keyboard.press('-');
-      expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
-    }
-  },
   'pm-zoom.wheel': async (page) => {
     // The wheel alone zooms with wheel="zoom"; without, it is left to the page (Ctrl or ⌘ with the wheel zooms).
     for (const [extra, zooms] of [['wheel="zoom"', true], ['', false]] as const) {
