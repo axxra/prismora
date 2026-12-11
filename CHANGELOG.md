@@ -134,6 +134,15 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   not typed (a date) loses its error with the choice. `validity`, `checkValidity()` and `validate()` of the controls
   built on `PmFormControl` answer for the value and `error` the control has now, not for its last draw
   (GPT audit, A2).
+- A `<fieldset>` that is disabled and enabled again no longer leaves the form controls in it disabled. The browser
+  tells a form control when its fieldset is disabled, and 24 controls copied that answer into their own `disabled`
+  property: the attribute stayed, so the control stayed disabled and its value was missing from the form from then
+  on (`pm-input`, `pm-textarea`, `pm-select`, `pm-combobox`, `pm-checkbox`, `pm-switch`, the checkbox and radio
+  groups, the date, time and colour pickers, the number, phone and PIN inputs, the sliders, `pm-rating`,
+  `pm-segmented`, `pm-toggle-group`, `pm-cascader`, `pm-tree-select`, `pm-transfer`, `pm-file-upload`,
+  `pm-signature`). `disabled` is now only what the author set; the fieldset's state is kept beside it, and a control
+  disabled by its own attribute stays so. In a disabled fieldset `<pm-button>` is now disabled too (it was not), the
+  two editors leave the Tab order, and a disabled `<pm-signature>` no longer takes focus (GPT audit, F1).
 
 ## 0.8.0 (2026-12-11)
 

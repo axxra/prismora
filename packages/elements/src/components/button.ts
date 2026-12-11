@@ -3,6 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, type Size, type Variant, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import { namedIcon } from '../named-icon';
+import { drawFormDisabled } from '../form-disabled';
 
 /**
  * Button for actions, or a link styled as a button when `href` is set.
@@ -89,6 +90,11 @@ export class PmButton extends PmElement {
   declare value?: string;
 
   #internals = this.attachInternals();
+  /** Disabled by the form: a disabled `<fieldset>` around the button. Not the author's `disabled`, and never written to it. */
+  #formDisabled = false;
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
+  /** Not usable now: `disabled`, or a disabled fieldset around it. */
+  protected get off(): boolean { return this.disabled || this.#formDisabled; }
 
   constructor() {
     super();
@@ -102,7 +108,7 @@ export class PmButton extends PmElement {
     const variant = this.variant ?? this.defaultFor('variant') ?? 'solid';
     const size = this.size ?? this.defaultFor('size');
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
-    if (this.href && !this.disabled) {
+    if (this.href && !this.off) {
       return html`<a
         part="base"
         class="pm-button"
@@ -124,7 +130,7 @@ export class PmButton extends PmElement {
       data-size=${ifDefined(size)}
       ?data-icon=${this.icon}
       ?data-loading=${this.loading}
-      ?disabled=${this.disabled}
+      ?disabled=${this.off}
       aria-busy=${this.loading ? 'true' : nothing}
       aria-label=${ifDefined(this.label)}
       @pointerdown=${this.#onDown}
@@ -135,7 +141,7 @@ export class PmButton extends PmElement {
   }
 
   #onClick() {
-    if (this.disabled || this.loading) return;
+    if (this.off || this.loading) return;
     if (this.commandfor || this.popovertarget) {
       this.#invoke();
       return;

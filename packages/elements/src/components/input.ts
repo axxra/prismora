@@ -129,9 +129,9 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   override render() {
     const hasStart = !!this.iconStart || !!this.querySelector('[slot="start"]');
     const hasEnd = !!this.iconEnd || !!this.querySelector('[slot="end"]');
-    const editable = !this.disabled && !this.readonly;
+    const editable = !this.off && !this.readonly;
     const showClear = this.clearable && editable && this.value.length > 0;
-    const showToggle = this.passwordToggle && this.type === 'password' && !this.disabled;
+    const showToggle = this.passwordToggle && this.type === 'password' && !this.off;
     return this.field(html`<div class="pm-input-group">
       ${hasStart ? html`<span data-slot="start"><slot name="start">${namedIcon(this.iconStart)}</slot></span>` : nothing}
       <input
@@ -153,7 +153,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         step=${ifDefined(this.step)}
         data-size=${ifDefined(this.size)}
         ?required=${this.required}
-        ?disabled=${this.disabled}
+        ?disabled=${this.off}
         ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing}
         aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}

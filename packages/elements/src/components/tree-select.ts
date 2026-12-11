@@ -71,7 +71,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   declare _active: string;
   declare _query: string;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.disabled && !this.readonly && !this.values.length,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   #default = '';
@@ -107,7 +107,6 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
 
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #onFocusOut = () => { queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   #all(list = this.options, depth = 0, parent?: TreeOption): Row[] {
@@ -132,7 +131,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     return walk(this.options, 0);
   }
   #open() {
-    if (this._open || this.disabled || this.readonly) return;
+    if (this._open || this.off || this.readonly) return;
     if (this.expandAll && !this._expanded.length) this._expanded = this.#all().filter((r) => r.option.children?.length).map((r) => r.option.value);
     // Open the branches that lead to the current choice, so it is visible.
     const chosen = this.multiple ? this.values : this.value ? [this.value] : [];
@@ -227,7 +226,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="tree"
-        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.disabled}
+        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && this._active && !this.searchable ? `t-${this._active}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
         <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || this.placeholder}</span>

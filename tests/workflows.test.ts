@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { MANIFEST } from '../packages/elements/src/manifest';
 import { launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
@@ -230,6 +231,117 @@ describe('pm-form', () => {
     await accept();
     expect(await saved()).toEqual(['ada@example.com', 'bea@example.com']);
   });
+});
+
+/**
+ * One of each form-associated element with a value, by tag. `name="f"` on each, so its form entries are `getAll('f')`.
+ * The list is checked against the manifest: a new form control has to be added here.
+ */
+const FORM_CONTROLS: Record<string, string> = {
+  'pm-block-editor': `<pm-block-editor name="f" label="Article" value="<p>Hello</p>"></pm-block-editor>`,
+  'pm-button': `<pm-button name="f" value="go" type="submit">Go</pm-button>`,
+  'pm-cascader': `<pm-cascader name="f" label="Place" value="pdx" options='[{"value":"us","label":"United States","children":[{"value":"pdx","label":"Portland"}]}]'></pm-cascader>`,
+  'pm-checkbox': `<pm-checkbox name="f" checked>Agree</pm-checkbox>`,
+  'pm-checkbox-group': `<pm-checkbox-group name="f" label="Topics" value="a"><pm-choice value="a">Alpha</pm-choice><pm-choice value="b">Beta</pm-choice></pm-checkbox-group>`,
+  'pm-color-picker': `<pm-color-picker name="f" label="Colour" value="#ff0000"></pm-color-picker>`,
+  'pm-combobox': `<pm-combobox name="f" label="City" value="pdx"><option value="pdx">Portland</option><option value="sea">Seattle</option></pm-combobox>`,
+  'pm-date-picker': `<pm-date-picker name="f" label="Due" value="2026-12-10"></pm-date-picker>`,
+  'pm-editor': `<pm-editor name="f" label="Notes" value="<p>Hello</p>"></pm-editor>`,
+  'pm-file-upload': `<pm-file-upload name="f" label="Files"></pm-file-upload>`,
+  'pm-input': `<pm-input name="f" label="Project" value="Prismora"></pm-input>`,
+  'pm-number-input': `<pm-number-input name="f" label="Seats" value="3"></pm-number-input>`,
+  'pm-phone-input': `<pm-phone-input name="f" label="Phone" value="+14155550123"></pm-phone-input>`,
+  'pm-pin-input': `<pm-pin-input name="f" label="Code" length="4" value="1234"></pm-pin-input>`,
+  'pm-radio-group': `<pm-radio-group name="f" label="Plan" value="solo"><pm-radio value="solo">Solo</pm-radio><pm-radio value="team">Team</pm-radio></pm-radio-group>`,
+  'pm-range-slider': `<pm-range-slider name="f" label="Price" value="20,60"></pm-range-slider>`,
+  'pm-rating': `<pm-rating name="f" label="Rating" value="3"></pm-rating>`,
+  'pm-segmented': `<pm-segmented name="f" label="View" value="list"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment></pm-segmented>`,
+  'pm-select': `<pm-select name="f" label="Country" value="de"><option value="de">Germany</option><option value="se">Sweden</option></pm-select>`,
+  'pm-signature': `<pm-signature name="f" label="Signature"></pm-signature>`,
+  'pm-slider': `<pm-slider name="f" label="Volume" value="40"></pm-slider>`,
+  'pm-switch': `<pm-switch name="f" checked>Email</pm-switch>`,
+  'pm-textarea': `<pm-textarea name="f" label="Notes" value="Hello"></pm-textarea>`,
+  'pm-time-picker': `<pm-time-picker name="f" label="Start" value="09:30"></pm-time-picker>`,
+  'pm-toggle-group': `<pm-toggle-group name="f" label="Style" value="bold"><pm-toggle value="bold">Bold</pm-toggle><pm-toggle value="italic">Italic</pm-toggle></pm-toggle-group>`,
+  'pm-transfer': `<pm-transfer name="f" label="Columns" value='["name"]' options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]'></pm-transfer>`,
+  'pm-tree-select': `<pm-tree-select name="f" label="Folder" value="docs" options='[{"value":"docs","label":"Documents"},{"value":"media","label":"Media"}]'></pm-tree-select>`,
+};
+/** The form-associated tags that have no entry until a person has done something (a file, a drawing) or was the submitter. */
+const NO_ENTRY = ['pm-button', 'pm-file-upload', 'pm-signature'];
+
+describe('a fieldset and the controls in it (F1)', () => {
+  const formTags = MANIFEST.components.filter((c) => c.formAssociated).map((c) => c.tag).sort();
+
+  test('the list of form controls here is the manifest\'s', () => {
+    expect(Object.keys(FORM_CONTROLS).sort()).toEqual(formTags);
+  });
+
+  /** What the page says about the control in `#set`: the browser's disabled state, the author's own flag, its form entries. */
+  const state = () => page.evaluate(() => {
+    const el = document.querySelector('#set')!.querySelector<HTMLElement & { disabled?: boolean }>('[name="f"]')!;
+    return {
+      disabled: el.matches(':disabled'),
+      own: [el.hasAttribute('disabled'), el.disabled === true],
+      entries: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)),
+    };
+  });
+  const setFieldset = (off: boolean) => page.evaluate(async (d) => {
+    document.querySelector<HTMLFieldSetElement>('#set')!.disabled = d;
+    for (const el of document.querySelectorAll('#stage *')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+    // The editors draw on their own, a frame later at most.
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+  }, off);
+  /** Whether Tab from the button before the form lands in the control (true) or passes it (false). */
+  const tabReaches = async () => {
+    await page.locator('#before').focus();
+    await page.keyboard.press('Tab');
+    return page.evaluate(() => { const el = document.querySelector('#set [name="f"]')!; const at = document.activeElement; return !!at && (at === el || el.contains(at)); });
+  };
+
+  for (const [tag, markup] of Object.entries(FORM_CONTROLS)) {
+    test(`${tag}: a fieldset turned off and on again leaves it as it was`, async () => {
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set"><legend>Details</legend>${markup}</fieldset></form><button id="after" type="button">After</button>`);
+      const start = await state();
+      expect(start).toMatchObject({ disabled: false, own: [false, false] });
+      if (!NO_ENTRY.includes(tag)) expect(start.entries.length).toBeGreaterThan(0);
+      expect(await tabReaches()).toBe(true);
+
+      await setFieldset(true);
+      // Disabled by the fieldset, and that is not the control's own `disabled`.
+      expect(await state()).toEqual({ disabled: true, own: [false, false], entries: [] });
+      expect(await tabReaches()).toBe(false);
+
+      await setFieldset(false);
+      // Before: 24 of the 27 kept a `disabled` attribute of their own here, and their values left the form for good.
+      expect(await state()).toEqual(start);
+      expect(await tabReaches()).toBe(true);
+    });
+
+    test(`${tag}: disabled by its own attribute, it stays so when the fieldset comes back on`, async () => {
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set"><legend>Details</legend>${markup.replace(' name="f"', ' name="f" disabled')}</fieldset></form>`);
+      const own = { disabled: true, own: [true, true], entries: [] };
+      expect(await state()).toEqual(own);
+      await setFieldset(true);
+      expect(await state()).toEqual(own);
+      await setFieldset(false);
+      expect(await state()).toEqual(own);
+      expect(await tabReaches()).toBe(false);
+      // The author enables it: only now is it usable and submitted.
+      await page.evaluate(async () => { const el = document.querySelector<HTMLElement & { disabled: boolean; updateComplete?: Promise<unknown> }>('#set [name="f"]')!; el.disabled = false; await el.updateComplete; await new Promise((done) => requestAnimationFrame(() => done(undefined))); });
+      expect(await state()).toMatchObject({ disabled: false, own: [false, false] });
+      expect(await tabReaches()).toBe(true);
+    });
+
+    test(`${tag}: in the first legend of a disabled fieldset it stays usable`, async () => {
+      // HTML's exemption: what is inside a disabled fieldset's first legend is not disabled.
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set" disabled><legend>${markup}</legend><input name="other" value="x" aria-label="Other"></fieldset></form>`);
+      const start = await state();
+      expect(start).toMatchObject({ disabled: false, own: [false, false] });
+      if (!NO_ENTRY.includes(tag)) expect(start.entries.length).toBeGreaterThan(0);
+      expect(await tabReaches()).toBe(true);
+      expect(await page.evaluate(() => document.querySelector('#set [name="other"]')!.matches(':disabled'))).toBe(true);
+    });
+  }
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

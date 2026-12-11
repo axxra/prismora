@@ -73,7 +73,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   /** Highlighted option per column: values from the top level down. The last entry is the keyboard cursor. */
   declare _trail: string[];
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   #default = '';
@@ -88,14 +88,13 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   /** The chosen option and its parents, top level first. */
   get path(): CascaderOption[] { return optionPath(this.options, this.value); }
 
   #onFocusOut = (e: FocusEvent) => { if (!e.relatedTarget || !this.contains(e.relatedTarget as Node)) queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   #open() {
-    if (this._open || this.disabled || this.readonly) return;
+    if (this._open || this.off || this.readonly) return;
     const path = this.path.map((o) => o.value);
     this._trail = path.length ? path : this.options.length ? [this.#firstEnabled(this.options)] : [];
     this._open = true;
@@ -183,7 +182,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="pop"
-        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.disabled}
+        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && cursor ? `o-${cursor}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
         <span class="pm-picker-value" id="v" ?data-placeholder=${!path.length}>${path.length ? path.map((o) => o.label).join(this.separator) : this.placeholder}</span>

@@ -5775,6 +5775,13 @@
             },
             {
               "kind": "field",
+              "name": "#off",
+              "privacy": "private",
+              "description": "Disabled by its own attribute or by a fieldset around it.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#locked",
               "privacy": "private",
               "readonly": true
@@ -8860,6 +8867,38 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the button. Not the author's `disabled`, and never written to it."
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it.",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "#onClick",
               "privacy": "private"
@@ -11726,7 +11765,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -11761,18 +11800,6 @@
                   "name": "v",
                   "type": {
                     "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -11914,6 +11941,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -15287,6 +15359,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "form",
               "readonly": true,
               "inheritedFrom": {
@@ -15389,6 +15475,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -16320,6 +16421,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -16427,6 +16542,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17247,6 +17377,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -17362,6 +17506,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19597,6 +19756,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -19704,6 +19877,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21090,6 +21278,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -21197,6 +21399,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -28094,6 +28311,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -28201,6 +28432,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -31888,6 +32134,13 @@
             },
             {
               "kind": "field",
+              "name": "#off",
+              "privacy": "private",
+              "description": "Disabled by its own attribute or by a fieldset around it.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#locked",
               "privacy": "private",
               "readonly": true
@@ -33270,6 +33523,39 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it."
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`."
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "form",
               "type": {
                 "text": "HTMLFormElement | null"
@@ -34022,7 +34308,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.disabled && !this.readonly, missingMessage: 'Please choose a file.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.off && !this.readonly, missingMessage: 'Please choose a file.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -34056,18 +34342,6 @@
             {
               "kind": "method",
               "name": "formResetCallback"
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -34361,6 +34635,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -35649,6 +35968,16 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it."
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -35723,7 +36052,18 @@
                     "text": "boolean"
                   }
                 }
-              ]
+              ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back."
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -39683,6 +40023,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -39798,6 +40152,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -46738,6 +47107,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -46853,6 +47236,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -48620,6 +49018,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -48735,6 +49147,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -49771,6 +50198,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -49886,6 +50327,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52366,6 +52822,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "form",
               "readonly": true,
               "inheritedFrom": {
@@ -52468,6 +52938,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -53336,18 +53821,6 @@
             },
             {
               "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "#on",
               "privacy": "private",
               "parameters": [
@@ -53407,6 +53880,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -54123,7 +54641,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly, missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex=\"0\"]'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex=\"0\"]'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -54150,18 +54668,6 @@
                   "name": "v",
                   "type": {
                     "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -54216,6 +54722,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -57286,7 +57837,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -57343,18 +57894,6 @@
                   "name": "v",
                   "type": {
                     "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -57445,6 +57984,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -58818,6 +59402,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -58933,6 +59531,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -60241,7 +60854,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.disabled && !this.readonly, missingMessage: 'Please sign here.', anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.off && !this.readonly, missingMessage: 'Please sign here.', anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -60299,18 +60912,6 @@
             {
               "kind": "method",
               "name": "formResetCallback"
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -60445,6 +61046,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -61705,6 +62351,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -61820,6 +62480,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -66071,6 +66746,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -66178,6 +66867,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -68901,6 +69605,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -69016,6 +69734,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -71152,6 +71885,20 @@
             },
             {
               "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "control",
               "type": {
                 "text": "NativeControl | null"
@@ -71259,6 +72006,21 @@
                   }
                 }
               ],
+              "description": "The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.\nIt is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a\n`disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
+              "readonly": true,
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -72903,7 +73665,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -72938,18 +73700,6 @@
                   "name": "v",
                   "type": {
                     "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -73023,6 +73773,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -74645,7 +75440,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.disabled && !this.readonly, missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly, missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -74672,18 +75467,6 @@
                   "name": "state",
                   "type": {
                     "text": "string | File | FormData | null"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -74819,6 +75602,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",
@@ -75614,7 +76442,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.disabled && !this.readonly && !this.values.length, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -75657,18 +76485,6 @@
                   "name": "state",
                   "type": {
                     "text": "string | File | FormData | null"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "formDisabledCallback",
-              "parameters": [
-                {
-                  "name": "d",
-                  "type": {
-                    "text": "boolean"
                   }
                 }
               ]
@@ -75849,6 +76665,51 @@
                 "text": "ElementInternals"
               },
               "privacy": "protected",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "off",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "protected",
+              "description": "Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts.",
               "readonly": true,
               "inheritedFrom": {
                 "name": "PmFieldElement",

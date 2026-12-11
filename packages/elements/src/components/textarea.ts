@@ -51,7 +51,7 @@ export class PmTextarea extends PmFormControl {
       maxlength=${ifDefined(this.maxlength)}
       autocomplete=${ifDefined(this.autocomplete)}
       ?required=${this.required}
-      ?disabled=${this.disabled}
+      ?disabled=${this.off}
       ?readonly=${this.readonly}
       aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}

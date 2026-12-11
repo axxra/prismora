@@ -1,6 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 import { PmElement } from '../base';
 import type { FieldValidity } from '../field-validity';
+import { drawFormDisabled } from '../form-disabled';
 
 /** A list of values from an array, a JSON array (`'["a","b"]'`) or comma-separated text. */
 export function toList(v: unknown): string[] {
@@ -32,7 +33,15 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
   /** Set by the subclass: the controller that turns its value into validity, hint and error. */
   protected declare readonly field: FieldValidity;
 
+  /** Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it. */
+  #formDisabled = false;
+
   constructor() { super(); this.readonly = false; }
+
+  /** The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`. */
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
+  /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
+  protected get off(): boolean { return this.#formDisabled || (this as { disabled?: boolean }).disabled === true; }
 
   /** The form this control belongs to. */
   get form(): HTMLFormElement | null { return this.internals.form; }

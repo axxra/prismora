@@ -78,10 +78,10 @@ export class PmSlider extends PmFormControl {
           name=${ifDefined(this.name)} min=${this.min} max=${this.max} step=${this.step} list=${ifDefined(listId)}
           .value=${live(String(v))} style=${`--pm-value:${pct}%`} data-size=${ifDefined(this.size)}
           aria-valuetext=${named ? named.label! : this.#fmt(v)}
-          ?disabled=${this.disabled} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
+          ?disabled=${this.off} aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
           @input=${this.onInput} @change=${() => this.onChange()} />
         ${marks.length ? html`<datalist id=${listId!}>${marks.map((m) => html`<option value=${m.value} label=${labelOf(m)}></option>`)}</datalist>
-          <div class="marks" part="marks" aria-hidden="true">${marks.map((m) => html`<button type="button" tabindex="-1" class="mark" ?data-on=${m.value === v} ?disabled=${this.disabled}
+          <div class="marks" part="marks" aria-hidden="true">${marks.map((m) => html`<button type="button" tabindex="-1" class="mark" ?data-on=${m.value === v} ?disabled=${this.off}
             style=${`--_at:${((m.value - this.min) / span) * 100}%`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
       </div>
       ${this.showValue ? html`<output for=${this.controlId} class="pm-text-sm" style="min-inline-size:3ch;text-align:end;font-variant-numeric:tabular-nums">${named ? named.label : this.#fmt(v)}</output>` : nothing}

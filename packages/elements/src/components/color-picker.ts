@@ -109,7 +109,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     super.willUpdate(changed);
     // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
     if (changed.has('value')) this._text = undefined;
-    if (this.open && (this.disabled || this.readonly || this.inline)) this.open = false;
+    if (this.open && (this.off || this.readonly || this.inline)) this.open = false;
     if (changed.has('value') && !this.#dragging) {
       const c = parseColor(this.value);
       if (c && toHex(c) !== toHex(this._hsva)) this._hsva = this.alpha ? c : { ...c, a: 1 };
@@ -141,7 +141,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
 
   /** Open the popup. */
-  show() { if (!this.disabled && !this.readonly && !this.inline) this.open = true; }
+  show() { if (!this.off && !this.readonly && !this.inline) this.open = true; }
   /** Close the popup; `focus` moves focus back to the field. */
   hide(focus = false) { this.open = false; if (focus) this.control?.focus(); }
   /** Open the popup when closed, close it when open. */
@@ -182,7 +182,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
 
   #areaPointer(e: PointerEvent) {
-    if (this.disabled || this.readonly) return;
+    if (this.off || this.readonly) return;
     const area = e.currentTarget as HTMLElement;
     const move = (ev: PointerEvent) => {
       const r = area.getBoundingClientRect();
@@ -230,7 +230,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     const solid = `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
     const hasEye = typeof (globalThis as { EyeDropper?: unknown }).EyeDropper === 'function';
     const sw = this.#swatchList;
-    const dis = this.disabled || this.readonly;
+    const dis = this.off || this.readonly;
     return html`<div class="pm-color-panel" part="panel">
       <div class="pm-color-area" part="area" style=${`--_hue: ${Math.round(c.h)}`} @pointerdown=${this.#areaPointer}>
         <span class="pm-color-area-thumb" role="slider" tabindex=${dis ? -1 : 0} aria-label="Saturation and brightness"
@@ -262,10 +262,10 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     const field = html`<div class="pm-input-group">
         <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${this.value || 'transparent'}`}
           aria-label=${this.inline ? 'Current colour' : 'Open colour picker'} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
-          ?disabled=${this.disabled || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
+          ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" spellcheck="false"
           .value=${live(this._text ?? this.value)} placeholder=${ifDefined(this.placeholder ?? '#000000')} maxlength="32"
-          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()}
           @blur=${() => { this.#commitText(); this.onBlur(); }}

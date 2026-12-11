@@ -165,7 +165,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   }
 
   /** Open the popup. */
-  show() { if (!this.disabled && !this.readonly) this.open = true; }
+  show() { if (!this.off && !this.readonly) this.open = true; }
   /** Close the popup; `focus` moves focus back to the field. */
   hide(focus = false) { this.open = false; if (focus) this.control?.focus(); }
   /** Open the popup when closed, close it when open. */
@@ -237,7 +237,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     super.willUpdate(changed);
     // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
     if (changed.has('value')) this._text = undefined;
-    if (this.open && (this.disabled || this.readonly)) this.open = false;
+    if (this.open && (this.off || this.readonly)) this.open = false;
     if (changed.has('presets') && typeof this.presets === 'string') {
       try { this.presets = JSON.parse(this.presets); } catch { this.presets = []; }
     }
@@ -247,13 +247,13 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
           .value=${live(this._text ?? this.#display)} placeholder=${ifDefined(this.placeholder)}
-          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
+          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @click=${() => { if (this.range) this.show(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.disabled || this.readonly}
+        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         </button>

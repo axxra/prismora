@@ -242,7 +242,9 @@ export class PmBlockEditor extends SafeHTMLElement {
   formDisabledCallback(d: boolean) { this.toggleAttribute('data-form-disabled', d); this.#render(); }
   formStateRestoreCallback(state: string | File | FormData | null) { if (typeof state === 'string') this.value = state; }
 
-  get #locked() { return this.disabled || this.hasAttribute('readonly') || this.hasAttribute('data-form-disabled'); }
+  /** Disabled by its own attribute or by a fieldset around it. */
+  get #off() { return this.disabled || this.hasAttribute('data-form-disabled'); }
+  get #locked() { return this.#off || this.hasAttribute('readonly'); }
 
   #render() {
     if (!this.#label) return;
@@ -251,12 +253,12 @@ export class PmBlockEditor extends SafeHTMLElement {
     this.#label.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
     this.#doc.setAttribute('contenteditable', locked ? 'false' : 'true');
-    this.#doc.tabIndex = this.disabled ? -1 : 0;
+    this.#doc.tabIndex = this.#off ? -1 : 0;
     this.#doc.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? 'Write, or press / for blocks');
     this.#doc.toggleAttribute('aria-required', this.hasAttribute('required'));
     if (this.hasAttribute('readonly')) this.#doc.setAttribute('aria-readonly', 'true'); else this.#doc.removeAttribute('aria-readonly');
-    this.#shell.toggleAttribute('data-disabled', this.disabled || this.hasAttribute('data-form-disabled'));
-    if (this.disabled || this.hasAttribute('data-form-disabled')) this.#doc.setAttribute('aria-disabled', 'true'); else this.#doc.removeAttribute('aria-disabled');
+    this.#shell.toggleAttribute('data-disabled', this.#off);
+    if (this.#off) this.#doc.setAttribute('aria-disabled', 'true'); else this.#doc.removeAttribute('aria-disabled');
     this.#shell.toggleAttribute('data-locked', locked);
     const hint = this.getAttribute('hint');
     this.#hint.textContent = hint ?? '';

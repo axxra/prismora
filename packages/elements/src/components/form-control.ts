@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, nextId, type Size } from '../base';
 import fieldCss from '../styles/field';
+import { drawFormDisabled } from '../form-disabled';
 
 export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -64,6 +65,8 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   protected controlId = nextId('ctl');
   #defaultValue = '';
   #touched = false;
+  /** Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it. */
+  #formDisabled = false;
 
   constructor() {
     super();
@@ -100,7 +103,14 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     this.#touched = false;
   }
   formStateRestoreCallback(state: string) { this.value = state; }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  /**
+   * The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.
+   * It is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a
+   * `disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.
+   */
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
+  /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
+  protected get off(): boolean { return this.disabled || this.#formDisabled; }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);

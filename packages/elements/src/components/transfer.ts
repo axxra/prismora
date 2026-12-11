@@ -71,7 +71,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   declare _active: Record<Side, number>;
   declare _query: Record<Side, string>;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly,
     missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
   });
   #default = '';
@@ -85,7 +85,6 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default = this.value; }
   formResetCallback() { this.value = this.#default; this._ticked = { source: [], target: [] }; this.field.reset(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
   protected override updated() {
     const data = new FormData();
     if (this.name) for (const v of this.#values) data.append(this.name, v);
@@ -102,7 +101,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   }
   /** Move values to the selected list (`to = 'target'`) or back (`'source'`). */
   move(values: string[], to: Side) {
-    if (this.disabled || this.readonly || !values.length) return;
+    if (this.off || this.readonly || !values.length) return;
     const cur = this.#values;
     const movable = values.filter((v) => !this.options.find((o) => o.value === v)?.disabled);
     const next = to === 'target' ? [...cur, ...movable.filter((v) => !cur.includes(v))] : cur.filter((v) => !movable.includes(v));
@@ -147,13 +146,13 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     return html`<div class="pm-transfer-pane" part="pane" data-side=${side}>
       <div class="pm-transfer-head"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? `${ticked.length} of ` : ''}${list.length}</span></div>
       ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label="Filter ${title}" placeholder="Filter…" .value=${this._query[side]}
-        ?disabled=${this.disabled} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
-      <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.disabled ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
+        ?disabled=${this.off} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
+      <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.off ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
         aria-describedby=${side === 'target' ? this.field.describedBy ?? nothing : nothing} aria-readonly=${this.readonly ? 'true' : nothing}
         aria-activedescendant=${list.length ? `${id}-${active}` : nothing} @keydown=${(e: KeyboardEvent) => this.#onKey(side, e)}>
         ${list.map((o, i) => html`<li class="pm-option" role="option" id="${id}-${i}" aria-selected=${String(ticked.includes(o.value))} aria-disabled=${o.disabled ? 'true' : nothing}
           ?data-active=${i === active}
-          @click=${() => { if (this.disabled || o.disabled) return; this._active = { ...this._active, [side]: i }; this.#tick(side, o.value); }}
+          @click=${() => { if (this.off || o.disabled) return; this._active = { ...this._active, [side]: i }; this.#tick(side, o.value); }}
           @dblclick=${() => { if (!o.disabled) this.move([o.value], side === 'source' ? 'target' : 'source'); }}>
           <span class="pm-option-check" aria-hidden="true">✓</span><span class="pm-option-label">${o.label}</span></li>`)}
         ${list.length ? nothing : html`<li class="pm-listbox-empty" role="presentation">${this._query[side] ? 'No matches' : side === 'target' ? 'Nothing selected' : 'Nothing left'}</li>`}
@@ -165,7 +164,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     const source = this.#list('source').filter((o) => !o.disabled).map((o) => o.value);
     const target = this.#list('target').map((o) => o.value);
     const btn = (label: string, glyph: string, values: string[], to: Side) => html`<button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" data-icon
-      aria-label=${label} title=${label} ?disabled=${this.disabled || this.readonly || !values.length} @click=${() => this.move(values, to)}><span aria-hidden="true">${glyph}</span></button>`;
+      aria-label=${label} title=${label} ?disabled=${this.off || this.readonly || !values.length} @click=${() => this.move(values, to)}><span aria-hidden="true">${glyph}</span></button>`;
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
       <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" ?data-invalid=${this.field.invalid} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>

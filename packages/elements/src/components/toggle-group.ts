@@ -51,7 +51,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   /** Custom error message. Setting it marks the field invalid. */
   declare error?: string;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   #default = '';
@@ -69,7 +69,6 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   }
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }
 
@@ -94,13 +93,13 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     const focusable = ts.find((t) => vals.includes(t.value) && !t.disabled) ?? ts.find((t) => !t.disabled);
     for (const t of ts) {
       t.pressed = vals.includes(t.value);
-      t.groupDisabled = this.disabled;
-      t.tabIndex = t === focusable && !this.disabled ? 0 : -1;
+      t.groupDisabled = this.off;
+      t.tabIndex = t === focusable && !this.off ? 0 : -1;
     }
   };
 
   #toggle(t: PmToggle) {
-    if (t.disabled || this.disabled || this.readonly) return;
+    if (t.disabled || this.off || this.readonly) return;
     const vals = this.values;
     let next: string[];
     if (this.multiple) next = vals.includes(t.value) ? vals.filter((v) => v !== t.value) : [...vals, t.value];

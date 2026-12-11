@@ -87,7 +87,7 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
     return this.group(
       this.#items.map((it) => html`<label class="pm-check-label" ?data-card=${card} data-size=${ifDefined(this.size)}>
             <input type="checkbox" class="pm-checkbox" value=${it.value} .checked=${live(chosen.has(it.value))}
-              ?disabled=${this.disabled || it.disabled || (full && !chosen.has(it.value))} aria-invalid=${message ? 'true' : nothing}
+              ?disabled=${this.off || it.disabled || (full && !chosen.has(it.value))} aria-invalid=${message ? 'true' : nothing}
               @change=${(e: Event) => { if (this.readonly) { (e.target as HTMLInputElement).checked = chosen.has(it.value); return; } this.#toggle(it.value, (e.target as HTMLInputElement).checked); }} />
             <span class="pm-check-text"><span>${it.label}</span>${it.description ? html`<span class="pm-check-desc">${it.description}</span>` : nothing}</span></label>`),
       card ? 'pm-choice-grid' : this.orientation === 'horizontal' ? 'pm-cluster' : 'pm-stack',

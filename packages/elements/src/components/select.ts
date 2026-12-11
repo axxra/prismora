@@ -131,7 +131,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     if (!this.#sheet) { super.syncValidity(); return; }
     const anchor = this.control ?? undefined;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
-    else if (this.required && !this.value && !this.disabled) this.internals.setValidity({ valueMissing: true }, 'Please select an item in the list.', anchor);
+    else if (this.required && !this.value && !this.off) this.internals.setValidity({ valueMissing: true }, 'Please select an item in the list.', anchor);
     else this.internals.setValidity({});
   }
 
@@ -140,7 +140,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     const chosen = this.#options.find((o) => o.value === this.value);
     const text = chosen ? (chosen.label ?? chosen.value) : this.#remote.loading ? 'Loading…' : (this.placeholder ?? '');
     return html`<button type="button" data-control data-trigger part="control" class="pm-select" id=${this.controlId}
-      data-size=${ifDefined(this.size)} ?data-empty=${!chosen} ?disabled=${this.disabled} role="combobox" aria-haspopup="listbox"
+      data-size=${ifDefined(this.size)} ?data-empty=${!chosen} ?disabled=${this.off} role="combobox" aria-haspopup="listbox"
       aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
       aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
@@ -189,7 +189,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       autocomplete=${ifDefined(this.autocomplete as never)}
       data-size=${ifDefined(this.size)}
       ?required=${this.required}
-      ?disabled=${this.disabled}
+      ?disabled=${this.off}
       aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined(this.describedBy())}
       aria-busy=${this.#remote.loading ? 'true' : nothing}

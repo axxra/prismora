@@ -47,7 +47,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
   #default?: string;
@@ -69,12 +69,11 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
 
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #segments() { return [...this.children].filter((e): e is PmSegment => e instanceof PmSegment); }
 
   override render() {
-    const group = html`<div class="pm-seg-box">${rowArrow('left', this._over, () => this.#step('left'))}<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.disabled ? 'true' : nothing}
+    const group = html`<div class="pm-seg-box">${rowArrow('left', this._over, () => this.#step('left'))}<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.off ? 'true' : nothing}
       aria-readonly=${this.readonly ? 'true' : nothing} aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-describedby=${this.field.describedBy ?? nothing}
       data-size=${this.size ?? nothing} ?data-full=${this.full} ?data-over-left=${this._over.left} ?data-over-right=${this._over.right}
       @scroll=${this.#measure}><slot @slotchange=${this.#sync}></slot></div>${rowArrow('right', this._over, () => this.#step('right'))}</div>`;
@@ -107,13 +106,13 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     for (const s of segs) {
       this.#ro?.observe(s);
       s.checked = s.value === this.value;
-      s.groupDisabled = this.disabled;
-      s.tabIndex = s === focusable && !this.disabled ? 0 : -1;
+      s.groupDisabled = this.off;
+      s.tabIndex = s === focusable && !this.off ? 0 : -1;
     }
   };
 
   #select(seg: PmSegment, focus = false) {
-    if (seg.disabled || this.disabled) return;
+    if (seg.disabled || this.off) return;
     if (focus) seg.focus();
     if (seg.value === this.value || this.readonly) return;
     this.value = seg.value;

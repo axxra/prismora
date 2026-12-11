@@ -106,7 +106,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
       <input class="pm-input pm-pin-cell" part="cell" id=${i === 0 ? this.controlId : `${this.controlId}-${i}`}
         ?data-control=${i === 0} type=${this.mask ? 'password' : 'text'} inputmode=${this.type === 'numeric' ? 'numeric' : 'text'}
         autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} .value=${chars[i] ?? ''}
-        aria-label=${`Character ${i + 1} of ${this.length}`} ?disabled=${this.disabled} ?readonly=${this.readonly}
+        aria-label=${`Character ${i + 1} of ${this.length}`} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 ? this.describedBy() : undefined)}
         @input=${(e: InputEvent) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
         @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} @blur=${this.onBlur} />`);
