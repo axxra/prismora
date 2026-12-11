@@ -2440,7 +2440,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "start-hour: number",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
-      "view: week | day",
+      "view: month | week | day",
       "week-start: number",
     ],
     "events": [
