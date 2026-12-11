@@ -1,0 +1,34 @@
+/* Crop step of <pm-file-upload crop>: a dialog (dialog.css) with a frame of a fixed shape over the picture, which is
+   moved and zoomed under it, a zoom slider (slider.css) and Cancel / Apply. Only the element builds this markup. */
+@layer pm.components {
+  :where(.pm-crop) { --pm-dialog-width: 32rem; }
+  :where(.pm-crop-stage) { display: grid; place-items: center; min-block-size: 0; }
+  :where(.pm-crop-frame) {
+    position: relative; overflow: hidden; max-inline-size: 100%;
+    border-radius: var(--pm-radius-md);
+    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    &:active { cursor: grabbing; }
+    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 3px; }
+  }
+  /* Physical left and top: the crop maths is in screen coordinates, the same in a right-to-left page. */
+  :where(.pm-crop-img) { position: absolute; left: 0; top: 0; max-inline-size: none; max-block-size: none; transform-origin: 0 0; pointer-events: none; }
+  /* Thirds, and the frame's edge, in the colour of a raised piece: visible over any picture, in every theme. */
+  :where(.pm-crop-grid) {
+    position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    --_line: color-mix(in oklab, var(--pm-sf-raise-bg) 65%, transparent);
+    background:
+      linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),
+      linear-gradient(to bottom, transparent calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px));
+    box-shadow: inset 0 0 0 1px var(--_line);
+  }
+  :where(.pm-crop-zoom) {
+    display: flex; align-items: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4);
+    font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
+    & > :where(input) { flex: 1; min-inline-size: 0; }
+  }
+  :where(.pm-crop-hint) { margin: var(--pm-space-2) 0 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+  /* The Crop button on a picture in the list. */
+  :where(.pm-file-crop) { min-block-size: max(2rem, var(--pm-touch-min-sm, 0px)); }
+  @media (forced-colors: active) { :where(.pm-crop-grid) { box-shadow: inset 0 0 0 2px CanvasText; background: none; } }
+}

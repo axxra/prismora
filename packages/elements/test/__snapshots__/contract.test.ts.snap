@@ -334,6 +334,34 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
     ],
   },
+  "pm-bulk-bar": {
+    "attributes": [
+      "clear-label: string",
+      "count: number",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "sticky: boolean",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-clear",
+    ],
+    "methods": [
+      "clear",
+    ],
+    "parts": [
+      "base",
+      "clear",
+      "count",
+    ],
+    "slots": [
+      "",
+    ],
+  },
   "pm-button": {
     "attributes": [
       "command: string",
@@ -528,13 +556,15 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "label: string",
       "labels: json",
       "loading: boolean",
+      "max: number",
+      "min: number",
       "motion: none | reduced | full",
       "radius: none | sharp | rounded | soft | pill",
       "series: json",
       "stacked: boolean",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
-      "type: bar | line | area | donut",
+      "type: bar | line | area | donut | combo | scatter | radar | funnel | heatmap | gauge",
       "value-prefix: string",
       "value-suffix: string",
       "values: json",
@@ -917,6 +947,8 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "label: string",
       "maxlength: number",
+      "mentions-label: string",
+      "mentions: json",
       "motion: none | reduced | full",
       "placeholder: string",
       "radius: none | sharp | rounded | soft | pill",
@@ -927,11 +959,14 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-input",
+      "pm-mention",
       "pm-send",
       "pm-stop",
     ],
     "methods": [],
-    "parts": [],
+    "parts": [
+      "mentions",
+    ],
     "slots": [
       "start",
       "top",
@@ -1402,6 +1437,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "attributes": [
       "accept: string",
       "capture: user | environment",
+      "crop: string",
       "density: compact | comfortable | spacious",
       "disabled: boolean",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
@@ -1422,6 +1458,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "events": [
       "pm-change",
+      "pm-crop",
       "pm-reject",
     ],
     "methods": [
@@ -1433,9 +1470,44 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "setStatus",
       "validate",
     ],
-    "parts": [],
+    "parts": [
+      "crop",
+    ],
     "slots": [
       "",
+    ],
+  },
+  "pm-filter-bar": {
+    "attributes": [
+      "active: number",
+      "clear-label: string",
+      "debounce: number",
+      "density: compact | comfortable | spacious",
+      "disabled: boolean",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "placeholder: string",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "value: string",
+    ],
+    "events": [
+      "pm-clear",
+      "pm-search",
+    ],
+    "methods": [
+      "clear",
+    ],
+    "parts": [
+      "base",
+      "clear",
+      "search",
+    ],
+    "slots": [
+      "",
+      "end",
     ],
   },
   "pm-form": {
@@ -1914,6 +1986,40 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "icon",
     ],
   },
+  "pm-notification-center": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "motion: none | reduced | full",
+      "notifications: json",
+      "open: boolean",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-close",
+      "pm-open",
+      "pm-read",
+      "pm-select",
+    ],
+    "methods": [
+      "hide",
+      "markAllRead",
+      "markRead",
+      "show",
+      "toggle",
+    ],
+    "parts": [
+      "badge",
+      "item",
+      "panel",
+      "trigger",
+    ],
+    "slots": [
+      "footer",
+    ],
+  },
   "pm-number-input": {
     "attributes": [
       "decrease-label: string",
@@ -2353,6 +2459,33 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "event",
     ],
     "slots": [],
+  },
+  "pm-scroll-area": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "edges: fade | shadow | none",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "orientation: vertical | horizontal | both",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-scroll-end",
+    ],
+    "methods": [
+      "scrollToEnd",
+      "scrollToStart",
+    ],
+    "parts": [
+      "base",
+      "frame",
+    ],
+    "slots": [
+      "",
+    ],
   },
   "pm-segment": {
     "attributes": [
@@ -3371,6 +3504,95 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [],
     "slots": [],
+  },
+  "pm-wizard": {
+    "attributes": [
+      "current: number",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-change",
+      "pm-finish",
+      "pm-invalid",
+    ],
+    "methods": [
+      "back",
+      "finish",
+      "goTo",
+      "next",
+      "validate",
+    ],
+    "parts": [
+      "base",
+      "body",
+      "footer",
+      "steps",
+      "title",
+    ],
+    "slots": [
+      "",
+    ],
+  },
+  "pm-wizard-step": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "description: string",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [],
+    "methods": [],
+    "parts": [],
+    "slots": [
+      "",
+    ],
+  },
+  "pm-zoom": {
+    "attributes": [
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "hide-controls: boolean",
+      "label: string",
+      "max: number",
+      "min: number",
+      "motion: none | reduced | full",
+      "radius: none | sharp | rounded | soft | pill",
+      "reset-label: string",
+      "scale: number",
+      "step: number",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "wheel: pan | zoom",
+      "zoom-in-label: string",
+      "zoom-out-label: string",
+    ],
+    "events": [
+      "pm-zoom-change",
+    ],
+    "methods": [
+      "reset",
+      "zoomIn",
+      "zoomOut",
+      "zoomTo",
+    ],
+    "parts": [
+      "base",
+      "content",
+      "controls",
+    ],
+    "slots": [
+      "",
+    ],
   },
 }
 `;

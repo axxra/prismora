@@ -3,6 +3,75 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.8.0 (2026-12-11)
+
+### Elements
+- `<pm-zoom>`: a view of any content (an image, a diagram, a chart, a map) that the reader zooms and pans: the buttons
+  (zoom out, the level, zoom in, reset), a pinch on touch or a trackpad, Ctrl or ⌘ with the wheel, a double click or
+  double tap, and the keys (`+`, `-`, `0`, arrows). The content stays inside the view, and at the smallest zoom a swipe
+  still scrolls the page. A press that does not move still clicks what is inside. `min`, `max`, `step`, `scale`,
+  `wheel="zoom"`, `hide-controls`, `pm-zoom-change`. `<pm-image zoomable>` uses it in its large view, which a click on
+  the image no longer closes (Close, Escape or a click around it do).
+- `<pm-scroll-area>`: the `.pm-scroll-area` block as an element. Its edges fade (or, with `edges="shadow"`, shade)
+  only while content is hidden past them, following the scroll position in every browser and from the keyboard as
+  well as the pointer; it is focusable only while its content overflows, a named region with `label`, scrolls one
+  way or both (`orientation`), and fires `pm-scroll-end` when the reader reaches the end. The class moved from
+  `components/helpers.css` to its own `components/scroll-area.css` (still in `prismora.css` and `core.css`).
+- `<pm-filter-bar>`: the `.pm-filter-bar` block as an element, with its own search field (`pm-search` a moment
+  after typing stops, at once on Enter), your filters in its default slot, view switches and actions in `end`, and a
+  "Clear all" button while the search has text or `active` says filters are applied (`pm-clear`). The search takes
+  the first row on a phone. **Migration:** `.pm-filter-bar` and `.pm-filter-group` moved from the page layout
+  (`layout.css`, part of `foundation.css`) to `components/filter-bar.css` (still in `prismora.css` and `core.css`):
+  a page that pairs `foundation.css` with the plain class imports `@prismora/elements/css/components/filter-bar.css` too
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-8)).
+- `<pm-bulk-bar>` and the `.pm-bulk-bar` block: what can be done with the rows picked in a list or table. The bar
+  shows while `count` is above 0, screen readers hear the new count ("3 selected", `label` with `{count}`) without
+  focus moving, the actions go in its slot, and its clear button or Escape fires `pm-clear` and hides it. `sticky`
+  keeps it at the bottom of the list while rows scroll under it.
+- `<pm-wizard>` and `<pm-wizard-step>`: a form in steps. The step indicator is `<pm-steps>`; Next checks the current
+  step's fields with the browser's constraint validation (native controls and Prismora's form controls alike), keeps
+  an invalid step, shows its messages, focuses the first invalid field and marks the step in the indicator; Back
+  never checks; Enter in a text field moves on; completed steps can be revisited from the indicator. Finish checks
+  every step, fires `pm-finish` and submits the form around the wizard unless that is cancelled. Focus moves to the
+  new step's title ("Step 2 of 3"). Events `pm-change` (cancelable) and `pm-invalid`; the text is in `strings`
+  (`WIZARD_STRINGS`).
+- `<pm-notification-center>`: a bell with the unread count (its name says it: "Notifications, 3 unread") that opens
+  a panel of `notifications` grouped by day (Today, Yesterday, then weekdays and dates in the page's language),
+  newest first, unread ones marked. Choosing one marks it read and fires `pm-select`; "Mark all as read" marks the
+  rest; each change is a `pm-read` event with the ids. Empty state, a `footer` slot, Up / Down between
+  notifications, focus back on the bell when it closes, and a bottom sheet in native mode on a phone. The text is in
+  `strings` (`NOTIFICATION_STRINGS`).
+- `<pm-composer>` mentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a
+  list of them that narrows as the name is typed (names that start with it first, accents ignored; an email address
+  is not a mention). Up / Down, Enter or Tab, Escape and the pointer work in it; the chosen name is written in
+  ("@Ada Lovelace") and fires `pm-mention`. `pm-send` now also reports the ids of the people the message still
+  mentions (`{ value, mentions }`). `mentions-label` names the list.
+- `<pm-file-upload crop>`: a crop step for pictures. Each picture opens in a dialog with a frame of the shape asked
+  for (`crop="1"`, `"16/9"`, `"4:3"`, or empty for its own shape); it is dragged, zoomed (slider, wheel, pinch, `+`
+  and `-`) and moved with the arrow keys under the frame, and Apply adds the cropped picture (drawn on a canvas, in
+  its own type, `pm-crop` with the original) instead of the original; Cancel leaves it out. A cropped picture in the
+  list can be cropped again from the original. The text is in `strings` (`CROP_STRINGS`). A file row now has a
+  column per button, so the crop button sits beside the remove button.
+
+### Charts
+- `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its
+  series; a series sets `kind` and `axis`, and its own `prefix` and `suffix`), `scatter` (series of `points`,
+  `[{ x, y, size?, label? }]`; with `size` they are bubbles whose area follows it, and `labels` names the axes),
+  `radar` (one spoke per label, one outline per series, anticlockwise in right-to-left pages), `funnel` (one stage
+  per label, with each stage's share of the first and of the one before), `heatmap` (one row per series and one
+  column per label, shaded in five steps of the tone, with its scale as the legend; a calendar is weekdays by weeks)
+  and `gauge` (one value on an arc). A stacked area chart is `type="area" stacked`; its tooltip now gives the total.
+- `min` and `max` fix the value axis (the y axis, a radar's centre and rim, a heat map's lightest and darkest step,
+  a gauge's ends) instead of working it out from the data.
+- Every type is read with the arrow keys (up and down move between the rows of a heat map and the stages of a
+  funnel), has a tooltip and a table for screen readers laid out the way it reads, and `pm-select` gives the point's
+  series as `detail.series` for heat maps and scatter charts. Marks fade in, and a gauge sweeps to its value, unless
+  motion is reduced.
+- The AI catalogue's `chart` takes the new kinds, series fields, `min` and `max`.
+- The chart is split into modules per type (`packages/elements/src/chart/`), with the arithmetic in a DOM-free,
+  unit-tested `logic.ts`. `ChartPoint` and `ChartType` are exported; `ChartSeries.values` is optional (a scatter
+  series may have `points` only).
+
 ## 0.7.1 (2026-12-11)
 
 ### Fixes

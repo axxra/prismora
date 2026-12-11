@@ -24,6 +24,7 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
     required: { type: Boolean as PropType<boolean>, default: undefined },
     capture: { type: String as PropType<'user' | 'environment'>, default: undefined },
     hideLabel: { type: Boolean as PropType<boolean>, default: undefined },
+    crop: { type: String as PropType<string>, default: undefined },
     readonly: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
@@ -31,22 +32,25 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
     density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    strings: { type: null as unknown as PropType<PmFileUpload['strings']>, default: undefined },
     files: { type: null as unknown as PropType<PmFileUpload['files']>, default: undefined },
   },
-  emits: ['pm-change', 'pm-reject'] as unknown as {
+  emits: ['pm-change', 'pm-reject', 'pm-crop'] as unknown as {
     'pm-change': (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => true;
     'pm-reject': (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => true;
+    'pm-crop': (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
-        if (/^(?:files)$/.test(k)) p[`.${k}`] = v;
+        if (/^(?:strings|files)$/.test(k)) p[`.${k}`] = v;
         else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => { emit('pm-change', ev); };
       p['onPm-reject'] = (ev: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => { emit('pm-reject', ev); };
+      p['onPm-crop'] = (ev: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => { emit('pm-crop', ev); };
       return h('pm-file-upload', p, slots.default?.());
     };
   },

@@ -4,8 +4,29 @@ import { byteSize } from '../byte-size';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import { elementLocale } from '../locale';
+import {
+  centredView, cropRect, frameSize, moveBy, outputSize, outputType, parseRatio, scaleAt, zoomLevel, zoomTo,
+  type CropView, type Size,
+} from '../file-upload/crop';
+import buttonCss from '../styles/button';
+import cropCss from '../styles/crop';
+import dialogCss from '../styles/dialog';
 import fieldCss from '../styles/field';
 import fileCss from '../styles/file-upload';
+import overlayCss from '../styles/overlay';
+import sliderCss from '../styles/slider';
+
+/** Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in. */
+export const CROP_STRINGS = {
+  title: 'Crop picture',
+  frame: 'Picture inside the frame',
+  hint: 'Drag the picture, or use the arrow keys, to move it. Zoom with the slider, the wheel, a pinch, or + and −.',
+  zoom: 'Zoom',
+  apply: 'Apply',
+  cancel: 'Cancel',
+  edit: 'Crop {name}',
+};
+export type CropStrings = typeof CROP_STRINGS;
 
 /** Does a file match an `accept` list (".pdf,image/*")? */
 export function acceptsFile(file: File, accept?: string): boolean {
@@ -20,7 +41,11 @@ export function acceptsFile(file: File, accept?: string): boolean {
 export interface PmFileUploadEvents {
   'pm-change': { files: File[] };
   'pm-reject': { file: File; reason: 'type' | 'size' | 'count' };
+  'pm-crop': { file: File; original: File };
 }
+
+/** A picture a canvas can crop (an SVG is drawn at any size already, and may not be read back). */
+const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/svg+xml';
 
 /**
  * File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count
@@ -28,20 +53,41 @@ export interface PmFileUploadEvents {
  *
  * Show upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.
  * `capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.
+ *
+ * `crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop="1"`
+ * square, `"16/9"`, `"4:3"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,
+ * pinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the
+ * picture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped
+ * again from the original. The dialog's text is in `strings` (`CROP_STRINGS`).
  * @tag pm-file-upload
  * @slot - Custom drop-zone text.
+ * @csspart crop - The crop dialog.
  * @fires pm-change - Files added or removed.
  * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
+ * @fires pm-crop - A picture was cropped: the cropped `file` and the `original`.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
  */
 export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
-  static override styles = [...PmFieldElement.styles, fieldCss, fileCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, fileCss, buttonCss, overlayCss, dialogCss, sliderCss, cropCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
   static override properties: PropertyDeclarations = {
     name: { reflect: true }, label: {}, hint: {}, error: {}, accept: {}, multiple: { type: Boolean }, maxSize: { type: Number, attribute: 'max-size' },
     maxFiles: { type: Number, attribute: 'max-files' }, disabled: { type: Boolean, reflect: true }, required: { type: Boolean, reflect: true },
     files: { attribute: false }, capture: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _dragging: { state: true }, _message: { state: true },
+    crop: {}, strings: { attribute: false }, _crop: { state: true },
   };
+  /** Crop pictures before they are added: the frame's shape (`"1"`, `"16/9"`, `"4:3"`), or empty for the picture's own. */
+  declare crop?: string;
+  /** Text of the crop step; see `CROP_STRINGS`. */
+  declare strings: Partial<CropStrings>;
+  /** The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view. */
+  declare _crop: { file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null;
+  /** Pictures waiting for their crop step. */
+  #queue: File[] = [];
+  /** The original of each cropped picture, to crop it again from the whole picture. */
+  #originals = new WeakMap<File, File>();
+  #pointers = new Map<number, { x: number; y: number }>();
+  #image?: HTMLImageElement;
   /** Phones: open the camera directly (`user` front, `environment` back). */
   declare capture?: 'user' | 'environment';
   #state = new Map<File, { progress?: number; status?: 'uploading' | 'done' | 'error'; message?: string }>();
@@ -97,11 +143,171 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   #size(n: number) { return byteSize(n, elementLocale(this)); }
   #urls = new Map<File, string>();
 
-  constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._message = ''; }
+  constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._message = ''; this.strings = {}; this._crop = null; }
 
   formResetCallback() { this.files = []; this.field.reset(); }
   formDisabledCallback(d: boolean) { this.disabled = d; }
-  override disconnectedCallback() { super.disconnectedCallback(); for (const u of this.#urls.values()) URL.revokeObjectURL(u); this.#urls.clear(); }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    for (const u of this.#urls.values()) URL.revokeObjectURL(u);
+    this.#urls.clear();
+    if (this._crop) URL.revokeObjectURL(this._crop.url);
+    this._crop = null;
+    this.#queue = [];
+  }
+
+  #t(key: keyof CropStrings, name = '') { return (this.strings?.[key] ?? CROP_STRINGS[key]).replace(/\{name\}/g, name); }
+  get #cropping() { return this.crop != null; }
+  get #dialog() { return this.renderRoot.querySelector<HTMLDialogElement>('.pm-crop'); }
+
+  /** Open the crop step for the next picture waiting for it. */
+  async #cropNext(replaces?: File, source?: File) {
+    const file = source ?? this.#queue.shift();
+    if (!file || this._crop) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch {
+      // Not a picture the browser can draw: it is added as it is.
+      URL.revokeObjectURL(url);
+      if (!replaces) this.#add([file]);
+      void this.#cropNext();
+      return;
+    }
+    this.#image = img;
+    const natural = { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
+    this._crop = { file, replaces, url, img: natural, frame: { w: 1, h: 1 }, view: { scale: 1, x: 0, y: 0 } };
+    await this.updateComplete;
+    const dialog = this.#dialog;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    this.#fit();
+    dialog.querySelector<HTMLElement>('.pm-crop-frame')?.focus();
+  }
+
+  /** The frame as large as the dialog allows, in the shape asked for, with the picture covering it. */
+  #fit() {
+    const c = this._crop;
+    const stage = this.renderRoot.querySelector<HTMLElement>('.pm-crop-stage');
+    if (!c || !stage) return;
+    const ratio = parseRatio(this.crop) ?? c.img.w / c.img.h;
+    const room = { w: Math.max(120, stage.clientWidth), h: Math.max(120, Math.min(innerHeight * 0.5, 22 * 16)) };
+    const frame = frameSize(ratio, room);
+    this._crop = { ...c, frame, view: centredView(c.img, frame) };
+  }
+
+  #setView(view: CropView) { if (this._crop) this._crop = { ...this._crop, view }; }
+
+  #finishCrop(apply: boolean) {
+    const c = this._crop;
+    if (!c) return;
+    const done = (file?: File) => {
+      URL.revokeObjectURL(c.url);
+      this._crop = null;
+      this.#image = undefined;
+      const dialog = this.#dialog;
+      if (dialog?.open) dialog.close();
+      if (file) {
+        this.#originals.set(file, this.#originals.get(c.file) ?? c.file);
+        if (c.replaces) {
+          this.files = this.files.map((f) => (f === c.replaces ? file : f));
+          this.emit('pm-change', { files: this.files });
+        } else this.#add([file]);
+        this.emit('pm-crop', { file, original: this.#originals.get(file)! }, { cancelable: false });
+      }
+      if (this.#queue.length) void this.#cropNext();
+      else this.renderRoot.querySelector<HTMLElement>('.pm-dropzone')?.focus();
+    };
+    if (!apply || !this.#image) { done(); return; }
+    const rect = cropRect(c.view, c.img, c.frame);
+    const size = outputSize(rect);
+    const canvas = document.createElement('canvas');
+    canvas.width = size.w;
+    canvas.height = size.h;
+    canvas.getContext('2d')?.drawImage(this.#image, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, size.w, size.h);
+    const type = outputType(c.file.type);
+    canvas.toBlob((blob) => {
+      if (!blob) { done(); return; }
+      const name = type === c.file.type ? c.file.name : c.file.name.replace(/\.[^.]+$/, '') + '.png';
+      done(new File([blob], name, { type, lastModified: Date.now() }));
+    }, type, 0.92);
+  }
+
+  #onCropKey(e: KeyboardEvent) {
+    const c = this._crop;
+    if (!c) return;
+    const step = e.shiftKey ? 50 : 10;
+    // The keys move the frame over the picture: Right shows more of the right, so the picture moves left.
+    const moves: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const move = moves[e.key];
+    if (move) { e.preventDefault(); this.#setView(moveBy(c.view, move[0], move[1], c.img, c.frame)); return; }
+    const level = zoomLevel(c.view, c.img, c.frame);
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); this.#setView(zoomTo(c.view, scaleAt(level + 0.1, c.img, c.frame), c.img, c.frame)); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); this.#setView(zoomTo(c.view, scaleAt(level - 0.1, c.img, c.frame), c.img, c.frame)); }
+    else if (e.key === '0') { e.preventDefault(); this.#setView(centredView(c.img, c.frame)); }
+    else if (e.key === 'Enter') { e.preventDefault(); this.#finishCrop(true); }
+  }
+
+  #onPointerDown(e: PointerEvent) {
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  #onPointerMove(e: PointerEvent) {
+    const c = this._crop;
+    const last = this.#pointers.get(e.pointerId);
+    if (!c || !last) return;
+    const others = [...this.#pointers].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
+    if (others.length === 1) {
+      // Two fingers: the distance between them zooms, about the point between them.
+      const o = others[0]!;
+      const before = Math.hypot(last.x - o.x, last.y - o.y);
+      const after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      if (before > 0) this.#setView(zoomTo(c.view, c.view.scale * (after / before), c.img, c.frame, { x: (e.clientX + o.x) / 2 - box.left, y: (e.clientY + o.y) / 2 - box.top }));
+    } else this.#setView(moveBy(c.view, e.clientX - last.x, e.clientY - last.y, c.img, c.frame));
+    this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  #onPointerUp(e: PointerEvent) { this.#pointers.delete(e.pointerId); }
+  #onWheel = {
+    handleEvent: (e: WheelEvent) => {
+      const c = this._crop;
+      if (!c) return;
+      e.preventDefault();
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top }));
+    },
+    passive: false,
+  };
+
+  #renderCrop() {
+    const c = this._crop;
+    const v = c?.view;
+    // The slider's fill follows the zoom (a plain .pm-slider paints its fill up to --pm-value).
+    const level = c && v ? zoomLevel(v, c.img, c.frame) : 0;
+    return html`<dialog class="pm-dialog pm-crop" part="crop" aria-labelledby=${`${this.#id}-ct`}
+      @cancel=${(e: Event) => { e.preventDefault(); this.#finishCrop(false); }}>
+      <header><h2 id=${`${this.#id}-ct`}>${this.#t('title')}</h2></header>
+      <div class="pm-dialog-body">
+        <div class="pm-crop-stage">
+          ${c && v ? html`<div class="pm-crop-frame" tabindex="0" role="group" aria-roledescription="crop frame" aria-label=${this.#t('frame')} aria-describedby=${`${this.#id}-ch`}
+            style=${`inline-size:${c.frame.w}px;block-size:${c.frame.h}px`}
+            @keydown=${this.#onCropKey} @pointerdown=${this.#onPointerDown} @pointermove=${this.#onPointerMove} @pointerup=${this.#onPointerUp} @pointercancel=${this.#onPointerUp} @wheel=${this.#onWheel}>
+            <img class="pm-crop-img" src=${c.url} alt="" draggable="false"
+              style=${`inline-size:${c.img.w}px;block-size:${c.img.h}px;transform:translate(${v.x}px, ${v.y}px) scale(${v.scale})`} />
+            <span class="pm-crop-grid" aria-hidden="true"></span>
+          </div>` : nothing}
+        </div>
+        <label class="pm-crop-zoom"><span>${this.#t('zoom')}</span>
+          <input type="range" class="pm-slider" min="0" max="1" step="0.01" .value=${String(level)} style=${`--pm-value: ${level * 100}%`}
+            @input=${(e: Event) => { const cc = this._crop; if (cc) this.#setView(zoomTo(cc.view, scaleAt(Number((e.target as HTMLInputElement).value), cc.img, cc.frame), cc.img, cc.frame)); }} /></label>
+        <p class="pm-crop-hint" id=${`${this.#id}-ch`}>${this.#t('hint')}</p>
+      </div>
+      <footer>
+        <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" @click=${() => this.#finishCrop(false)}>${this.#t('cancel')}</button>
+        <button type="button" class="pm-button" @click=${() => this.#finishCrop(true)}>${this.#t('apply')}</button>
+      </footer>
+    </dialog>`;
+  }
 
   protected override updated() {
     const data = new FormData();
@@ -127,12 +333,18 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
       accepted.push(file);
       if (!this.multiple) break;
     }
-    if (accepted.length) {
-      this.files = this.multiple ? [...this.files, ...accepted] : accepted.slice(0, 1);
-      this.emit('pm-change', { files: this.files });
-    }
+    // Pictures take their crop step first, one after another; the rest are added at once.
+    const later = this.#cropping ? accepted.filter(croppable) : [];
+    this.#add(accepted.filter((f) => !later.includes(f)));
     this._message = reasons.join('. ');
+    if (later.length) { this.#queue.push(...later); void this.#cropNext(); }
     return accepted;
+  }
+
+  #add(list: File[]) {
+    if (!list.length) return;
+    this.files = this.multiple ? [...this.files, ...list] : list.slice(0, 1);
+    this.emit('pm-change', { files: this.files });
   }
 
   /** Remove a chosen file. */
@@ -185,9 +397,12 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
           <span style="min-inline-size: 0; display: grid; gap: 2px"><span class="pm-file-name">${f.name}</span>
             <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${`Uploading ${f.name}`} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
-          ${this.readonly ? nothing : html`<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
+          ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" data-variant="ghost" data-tone="neutral" data-size="sm"
+            aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>
+            <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
             aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button>`}</li>`; })}
       </ul>` : nothing}
+      ${this.#cropping ? this.#renderCrop() : nothing}
     </div>`;
   }
 }

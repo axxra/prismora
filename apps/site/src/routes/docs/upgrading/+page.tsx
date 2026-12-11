@@ -11,6 +11,26 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-8">0.7 to 0.8</h2>
+<p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
+  these two points if you import stylesheets one by one.</p>
+<h3 id="v0-8-filter-bar"><code>.pm-filter-bar</code>{' '}with{' '}<code>foundation.css</code>{' '}alone</h3>
+<p>The filter bar is an element now (<a href="/components/filter-bar"><code>&lt;pm-filter-bar&gt;</code></a>), and the{' '}
+<code>.pm-filter-bar</code>{' '}and{' '}<code>.pm-filter-group</code>{' '}classes moved out of the page layout in{' '}
+<code>foundation.css</code>{' '}into a stylesheet of their own. Only if you load{' '}<code>foundation.css</code>{' '}alone and
+  write those classes by hand, add:</p>
+<Code code={`import '@prismora/elements/css/foundation.css';
+import '@prismora/elements/css/components/filter-bar.css';`} />
+<h3 id="v0-8-scroll-area"><code>.pm-scroll-area</code>{' '}with{' '}<code>components/helpers.css</code></h3>
+<p>The scroll area is an element too (<a href="/components/scroll-area"><code>&lt;pm-scroll-area&gt;</code></a>), and its
+  class moved from{' '}<code>components/helpers.css</code>{' '}to{' '}<code>components/scroll-area.css</code>. A page that
+  imports{' '}<code>helpers.css</code>{' '}for that class imports the new file instead:</p>
+<Code code={`import '@prismora/elements/css/components/scroll-area.css';`} />
+<h3 id="v0-8-notice">Changes you may notice</h3>
+<ul><li>The large view of{' '}<code>&lt;pm-image zoomable&gt;</code>{' '}zooms and pans (it is a{' '}<code>&lt;pm-zoom&gt;</code>), so a click
+  on the image no longer closes it: Close, Escape or a click around the image do.</li>
+<li>The detail of{' '}<code>pm-send</code>{' '}from{' '}<code>&lt;pm-composer&gt;</code>{' '}also has{' '}<code>mentions</code>, the ids of the
+  people the message names (an empty list without mentions).</li></ul>
 <h2 id="v0-7">0.6 to 0.7</h2>
 <p>Prismora is one package now:{' '}<code>@prismora/elements</code>{' '}has the elements, the CSS, the theme engine, tokens,
   colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href="https://github.com/axxra/prismora/blob/main/docs/rfcs/0001-one-package.md">why</a>).

@@ -7430,6 +7430,442 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/components/bulk-bar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows\nscroll under it.",
+          "name": "PmBulkBar",
+          "cssParts": [
+            {
+              "description": "The bar.",
+              "name": "base"
+            },
+            {
+              "description": "The \"3 selected\" text.",
+              "name": "count"
+            },
+            {
+              "description": "The clear button.",
+              "name": "clear"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The actions: buttons for what to do with the picked rows.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'bulk-bar'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "count",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many rows are picked: the bar shows above 0.",
+              "default": "0",
+              "attribute": "count",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The count as text; `{count}` is filled in (default \"{count} selected\").",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "clearLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the clear button (default \"Clear selection\").",
+              "attribute": "clear-label"
+            },
+            {
+              "kind": "field",
+              "name": "sticky",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay at the bottom of the scrolling list while rows scroll under it.",
+              "default": "false",
+              "attribute": "sticky",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "_said",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_said"
+            },
+            {
+              "kind": "field",
+              "name": "#id",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "clear",
+              "description": "Fire `pm-clear` and, unless it is cancelled, hide the bar (`count` 0)."
+            },
+            {
+              "kind": "field",
+              "name": "#text",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The selection is to be cleared (the clear button, or Escape in the bar). Cancel it to keep it.",
+              "name": "pm-clear"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "count",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many rows are picked: the bar shows above 0.",
+              "default": "0",
+              "fieldName": "count"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The count as text; `{count}` is filled in (default \"{count} selected\").",
+              "fieldName": "label"
+            },
+            {
+              "name": "clear-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the clear button (default \"Clear selection\").",
+              "fieldName": "clearLabel"
+            },
+            {
+              "name": "sticky",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stay at the bottom of the scrolling list while rows scroll under it.",
+              "default": "false",
+              "fieldName": "sticky"
+            },
+            {
+              "name": "_said",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_said"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-bulk-bar",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmBulkBar",
+          "declaration": {
+            "name": "PmBulkBar",
+            "module": "src/components/bulk-bar.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/components/button-group.ts",
       "declarations": [
         {
@@ -11472,36 +11908,8 @@
       "path": "src/components/chart.ts",
       "declarations": [
         {
-          "kind": "function",
-          "name": "niceTicks",
-          "return": {
-            "type": {
-              "text": "number[]"
-            }
-          },
-          "parameters": [
-            {
-              "name": "min",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "name": "max",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "name": "count",
-              "default": "4"
-            }
-          ],
-          "description": "Round axis steps: 1, 2 or 5 times a power of ten."
-        },
-        {
           "kind": "class",
-          "description": "Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles,\nso charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. A donut uses the first series: one slice per label.\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(Home/End jump, Escape clears). The same data is offered to screen readers as a table.",
+          "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate).\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
           "name": "PmChart",
           "members": [
             {
@@ -11523,9 +11931,9 @@
               "name": "type",
               "privacy": "public",
               "type": {
-                "text": "'bar' | 'line' | 'area' | 'donut' | undefined"
+                "text": "ChartType | undefined"
               },
-              "description": "bar (default), line, area or donut.",
+              "description": "bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge.",
               "attribute": "type",
               "reflects": true
             },
@@ -11546,7 +11954,7 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "Category names along the x axis (or donut slices): `labels=\"Jan,Feb,Mar\"` or an array.",
+              "description": "Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels=\"Jan,Feb,Mar\"` or an array.",
               "default": "[]",
               "attribute": "labels"
             },
@@ -11557,7 +11965,7 @@
               "type": {
                 "text": "ChartSeries[]"
               },
-              "description": "One or more data series: `[{ name, values, tone? }]`.",
+              "description": "One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`.",
               "default": "[]",
               "attribute": "series"
             },
@@ -11578,7 +11986,7 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Plot height in pixels (default 240; 200 for a donut).",
+              "description": "Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map).",
               "attribute": "height"
             },
             {
@@ -11598,7 +12006,7 @@
               "type": {
                 "text": "boolean | undefined"
               },
-              "description": "Hide the legend (shown by default for two or more series and for donuts).",
+              "description": "Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale).",
               "attribute": "hide-legend"
             },
             {
@@ -11620,6 +12028,26 @@
               },
               "description": "Text after each value, e.g. \"%\".",
               "attribute": "value-suffix"
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set.",
+              "attribute": "min"
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set.",
+              "attribute": "max"
             },
             {
               "kind": "field",
@@ -11680,10 +12108,19 @@
             },
             {
               "kind": "field",
+              "name": "#type",
+              "privacy": "private",
+              "type": {
+                "text": "ChartType"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#data",
               "privacy": "private",
               "type": {
-                "text": "ChartSeries[]"
+                "text": "Series[]"
               },
               "readonly": true
             },
@@ -11691,6 +12128,14 @@
               "kind": "field",
               "name": "#count",
               "privacy": "private",
+              "description": "Categories: labels, or the longest series.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "description": "What the arrow keys step through.",
               "readonly": true
             },
             {
@@ -11714,6 +12159,11 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#slice",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "#fmt",
               "privacy": "private",
@@ -11727,6 +12177,26 @@
                 {
                   "name": "compact",
                   "default": "false"
+                },
+                {
+                  "name": "s",
+                  "optional": true,
+                  "type": {
+                    "text": "ChartSeries"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#num",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": {
+                    "text": "number"
+                  }
                 }
               ]
             },
@@ -11770,6 +12240,25 @@
             },
             {
               "kind": "method",
+              "name": "#locate",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "[series: number, index: number]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where item `i` of a heat map or scatter chart is: its series and its index there."
+            },
+            {
+              "kind": "method",
               "name": "#select",
               "privacy": "private",
               "parameters": [
@@ -11783,64 +12272,73 @@
             },
             {
               "kind": "method",
-              "name": "#cartesian",
+              "name": "#reading",
               "privacy": "private",
               "return": {
                 "type": {
-                  "text": "TemplateResult"
+                  "text": "{ title: string; rows: Reading[] }"
                 }
               },
-              "parameters": [
-                {
-                  "name": "H",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#donut",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "TemplateResult"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "H",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#tip",
-              "privacy": "private",
               "parameters": [
                 {
                   "name": "i",
                   "type": {
                     "text": "number"
                   }
-                },
-                {
-                  "name": "x",
-                  "type": {
-                    "text": "number"
-                  }
-                },
+                }
+              ],
+              "description": "The title and rows of item `i`: its tooltip and what is read aloud."
+            },
+            {
+              "kind": "method",
+              "name": "#context",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "ChartContext"
+                }
+              },
+              "parameters": [
                 {
                   "name": "W",
-                  "type": {
-                    "text": "number"
-                  }
+                  "default": "this._w"
+                },
+                {
+                  "name": "H",
+                  "default": "0"
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#legend",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "TemplateResult | typeof nothing"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#table",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "TemplateResult"
+                }
+              },
+              "description": "The data as a table for screen readers, laid out the way each type reads."
+            },
+            {
+              "kind": "method",
+              "name": "#height",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              }
             },
             {
               "kind": "field",
@@ -12016,7 +12514,7 @@
           ],
           "events": [
             {
-              "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series.",
+              "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.",
               "name": "pm-select"
             },
             {
@@ -12034,9 +12532,9 @@
             {
               "name": "type",
               "type": {
-                "text": "'bar' | 'line' | 'area' | 'donut' | undefined"
+                "text": "ChartType | undefined"
               },
-              "description": "bar (default), line, area or donut.",
+              "description": "bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge.",
               "fieldName": "type"
             },
             {
@@ -12052,7 +12550,7 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "Category names along the x axis (or donut slices): `labels=\"Jan,Feb,Mar\"` or an array.",
+              "description": "Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels=\"Jan,Feb,Mar\"` or an array.",
               "default": "[]",
               "fieldName": "labels"
             },
@@ -12061,7 +12559,7 @@
               "type": {
                 "text": "ChartSeries[]"
               },
-              "description": "One or more data series: `[{ name, values, tone? }]`.",
+              "description": "One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`.",
               "default": "[]",
               "fieldName": "series"
             },
@@ -12078,7 +12576,7 @@
               "type": {
                 "text": "number | undefined"
               },
-              "description": "Plot height in pixels (default 240; 200 for a donut).",
+              "description": "Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map).",
               "fieldName": "height"
             },
             {
@@ -12094,7 +12592,7 @@
               "type": {
                 "text": "boolean | undefined"
               },
-              "description": "Hide the legend (shown by default for two or more series and for donuts).",
+              "description": "Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale).",
               "fieldName": "hideLegend"
             },
             {
@@ -12112,6 +12610,22 @@
               },
               "description": "Text after each value, e.g. \"%\".",
               "fieldName": "valueSuffix"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set.",
+              "fieldName": "min"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set.",
+              "fieldName": "max"
             },
             {
               "name": "loading",
@@ -12232,7 +12746,31 @@
           "name": "niceTicks",
           "declaration": {
             "name": "niceTicks",
-            "module": "src/components/chart.ts"
+            "module": "../chart/logic"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartPoint",
+          "declaration": {
+            "name": "ChartPoint",
+            "module": "../chart/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartSeries",
+          "declaration": {
+            "name": "ChartSeries",
+            "module": "../chart/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ChartType",
+          "declaration": {
+            "name": "ChartType",
+            "module": "../chart/types"
           }
         },
         {
@@ -13035,8 +13573,14 @@
         },
         {
           "kind": "class",
-          "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.",
+          "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.\n\nMentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that\nnarrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in (\"@Ada Lovelace\"),\nEscape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.",
           "name": "PmComposer",
+          "cssParts": [
+            {
+              "description": "The list of people that opens on `@`.",
+              "name": "mentions"
+            }
+          ],
           "slots": [
             {
               "description": "Buttons before the text (attach, emoji).",
@@ -13141,13 +13685,123 @@
               "attribute": "send-label"
             },
             {
+              "kind": "field",
+              "name": "mentions",
+              "privacy": "public",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "description": "People who can be mentioned: typing `@` lists them.",
+              "default": "[]",
+              "attribute": "mentions"
+            },
+            {
+              "kind": "field",
+              "name": "mentionsLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the mention list (default \"People\").",
+              "attribute": "mentions-label"
+            },
+            {
+              "kind": "field",
+              "name": "_mention",
+              "privacy": "public",
+              "type": {
+                "text": "{ start: number; query: string } | null"
+              },
+              "description": "The mention being typed: where its `@` is and the text after it.",
+              "default": "null",
+              "attribute": "_mention"
+            },
+            {
+              "kind": "field",
+              "name": "_active",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_active"
+            },
+            {
+              "kind": "field",
+              "name": "#listId",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#picked",
+              "privacy": "private",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "default": "[]",
+              "description": "People chosen from the list since the box was last cleared."
+            },
+            {
+              "kind": "field",
+              "name": "#detach",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#area",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#people",
+              "privacy": "private",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#matches",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "#send",
               "privacy": "private"
             },
             {
+              "kind": "method",
+              "name": "#findMention",
+              "privacy": "private",
+              "description": "Look for a mention being typed at the caret."
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "person",
+                  "type": {
+                    "text": "MentionCandidate | undefined"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#renderMentions",
               "privacy": "private"
             },
             {
@@ -13324,7 +13978,7 @@
           ],
           "events": [
             {
-              "description": "A message was submitted. The box clears unless the event is cancelled.",
+              "description": "A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.",
               "name": "pm-send"
             },
             {
@@ -13334,6 +13988,10 @@
             {
               "description": "The text changed.",
               "name": "pm-input"
+            },
+            {
+              "description": "Someone was chosen from the mention list and written into the text.",
+              "name": "pm-mention"
             },
             {
               "name": "name",
@@ -13399,6 +14057,40 @@
               },
               "description": "Text of the send button's accessible name (default \"Send\").",
               "fieldName": "sendLabel"
+            },
+            {
+              "name": "mentions",
+              "type": {
+                "text": "MentionCandidate[]"
+              },
+              "description": "People who can be mentioned: typing `@` lists them.",
+              "default": "[]",
+              "fieldName": "mentions"
+            },
+            {
+              "name": "mentions-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the mention list (default \"People\").",
+              "fieldName": "mentionsLabel"
+            },
+            {
+              "name": "_mention",
+              "type": {
+                "text": "{ start: number; query: string } | null"
+              },
+              "description": "The mention being typed: where its `@` is and the text after it.",
+              "default": "null",
+              "fieldName": "_mention"
+            },
+            {
+              "name": "_active",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_active"
             },
             {
               "name": "tone",
@@ -13482,6 +14174,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "MentionCandidate",
+          "declaration": {
+            "name": "MentionCandidate",
+            "module": "src/components/chat.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "PmChat",
@@ -31641,6 +32341,15 @@
       "path": "src/components/file-upload.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "CROP_STRINGS",
+          "type": {
+            "text": "object"
+          },
+          "default": "{ title: 'Crop picture', frame: 'Picture inside the frame', hint: 'Drag the picture, or use the arrow keys, to move it. Zoom with the slider, the wheel, a pinch, or + and −.', zoom: 'Zoom', apply: 'Apply', cancel: 'Cancel', edit: 'Crop {name}', }",
+          "description": "Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in."
+        },
+        {
           "kind": "function",
           "name": "acceptsFile",
           "return": {
@@ -31667,8 +32376,14 @@
         },
         {
           "kind": "class",
-          "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.",
+          "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
           "name": "PmFileUpload",
+          "cssParts": [
+            {
+              "description": "The crop dialog.",
+              "name": "crop"
+            }
+          ],
           "slots": [
             {
               "description": "Custom drop-zone text.",
@@ -31688,6 +32403,68 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "crop",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own.",
+              "attribute": "crop"
+            },
+            {
+              "kind": "field",
+              "name": "strings",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<CropStrings>"
+              },
+              "description": "Text of the crop step; see `CROP_STRINGS`.",
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "_crop",
+              "privacy": "public",
+              "type": {
+                "text": "{ file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null"
+              },
+              "description": "The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view.",
+              "default": "null",
+              "attribute": "_crop"
+            },
+            {
+              "kind": "field",
+              "name": "#queue",
+              "privacy": "private",
+              "type": {
+                "text": "File[]"
+              },
+              "default": "[]",
+              "description": "Pictures waiting for their crop step."
+            },
+            {
+              "kind": "field",
+              "name": "#originals",
+              "privacy": "private",
+              "default": "new WeakMap<File, File>()",
+              "description": "The original of each cropped picture, to crop it again from the whole picture."
+            },
+            {
+              "kind": "field",
+              "name": "#pointers",
+              "privacy": "private",
+              "default": "new Map<number, { x: number; y: number }>()"
+            },
+            {
+              "kind": "field",
+              "name": "#image",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | undefined"
               }
             },
             {
@@ -31961,6 +32738,155 @@
             },
             {
               "kind": "method",
+              "name": "#t",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "keyof CropStrings"
+                  }
+                },
+                {
+                  "name": "name",
+                  "default": "''"
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#cropping",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#dialog",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#cropNext",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "replaces",
+                  "optional": true,
+                  "type": {
+                    "text": "File"
+                  }
+                },
+                {
+                  "name": "source",
+                  "optional": true,
+                  "type": {
+                    "text": "File"
+                  }
+                }
+              ],
+              "description": "Open the crop step for the next picture waiting for it."
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "description": "The frame as large as the dialog allows, in the shape asked for, with the picture covering it."
+            },
+            {
+              "kind": "method",
+              "name": "#setView",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "view",
+                  "type": {
+                    "text": "CropView"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#finishCrop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "apply",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onCropKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerDown",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerMove",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onPointerUp",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onWheel",
+              "privacy": "private",
+              "type": {
+                "text": "object"
+              },
+              "default": "{ handleEvent: (e: WheelEvent) => { const c = this._crop; if (!c) return; e.preventDefault(); const box = (e.currentTarget as HTMLElement).getBoundingClientRect(); this.#setView(zoomTo(c.view, c.view.scale * Math.exp(-e.deltaY / 500), c.img, c.frame, { x: e.clientX - box.left, y: e.clientY - box.top })); }, passive: false, }"
+            },
+            {
+              "kind": "method",
+              "name": "#renderCrop",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "addFiles",
               "return": {
                 "type": {
@@ -31976,6 +32902,19 @@
                 }
               ],
               "description": "Add files (validated); returns the accepted ones. Works while `readonly` (code may add files)."
+            },
+            {
+              "kind": "method",
+              "name": "#add",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "list",
+                  "type": {
+                    "text": "File[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -32371,6 +33310,10 @@
               "name": "pm-reject"
             },
             {
+              "description": "A picture was cropped: the cropped `file` and the `original`.",
+              "name": "pm-crop"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -32499,6 +33442,23 @@
               "fieldName": "_message"
             },
             {
+              "name": "crop",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Crop pictures before they are added: the frame's shape (`\"1\"`, `\"16/9\"`, `\"4:3\"`), or empty for the picture's own.",
+              "fieldName": "crop"
+            },
+            {
+              "name": "_crop",
+              "type": {
+                "text": "{ file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null"
+              },
+              "description": "The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view.",
+              "default": "null",
+              "fieldName": "_crop"
+            },
+            {
               "name": "readonly",
               "type": {
                 "text": "boolean"
@@ -32595,6 +33555,14 @@
       "exports": [
         {
           "kind": "js",
+          "name": "CROP_STRINGS",
+          "declaration": {
+            "name": "CROP_STRINGS",
+            "module": "src/components/file-upload.ts"
+          }
+        },
+        {
+          "kind": "js",
           "name": "acceptsFile",
           "declaration": {
             "name": "acceptsFile",
@@ -32607,6 +33575,518 @@
           "declaration": {
             "name": "PmFileUpload",
             "module": "src/components/file-upload.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/filter-bar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Filter bar: a search field, your filters and view switches in one row above a list or table.\n\nIt is the `.pm-filter-bar` block as an element, with what the block leaves to you: its own search field, which\nfires `pm-search` a moment after typing stops (at once on Enter), and a \"Clear all\" button that shows while the\nsearch has text or `active` says filters are applied. Clear all empties the search and fires `pm-clear`: reset\nyour filters there and set `active` back to 0 (cancel the event to keep the search). Put filters (selects, a\nsegmented control, chips) in it and view switches or actions in the `end` slot. The row wraps on narrow screens,\nwith the search on a row of its own on a phone.",
+          "name": "PmFilterBar",
+          "cssParts": [
+            {
+              "description": "The row.",
+              "name": "base"
+            },
+            {
+              "description": "The search field.",
+              "name": "search"
+            },
+            {
+              "description": "The \"Clear all\" button.",
+              "name": "clear"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Filters: selects, a segmented control, toggle chips.",
+              "name": ""
+            },
+            {
+              "description": "View switches and actions, kept at the end of the row.",
+              "name": "end"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'filter-bar'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "description": "The search text.",
+              "default": "''",
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text in the empty search field (default: the label).",
+              "attribute": "placeholder"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the bar and its search field (default \"Search\").",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "active",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many filters are applied: above 0, \"Clear all\" shows even with an empty search.",
+              "default": "0",
+              "attribute": "active"
+            },
+            {
+              "kind": "field",
+              "name": "debounce",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds after the last key press before `pm-search` fires (default 250).",
+              "default": "250",
+              "attribute": "debounce"
+            },
+            {
+              "kind": "field",
+              "name": "clearLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the clear button (default \"Clear all\").",
+              "attribute": "clear-label"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The search field and the clear button cannot be used.",
+              "default": "false",
+              "attribute": "disabled",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#timer",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "method",
+              "name": "clear",
+              "description": "Empty the search and fire `pm-clear` (what the \"Clear all\" button does)."
+            },
+            {
+              "kind": "method",
+              "name": "#field",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onInput",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The search text changed (after `debounce` ms, or at once on Enter).",
+              "name": "pm-search"
+            },
+            {
+              "description": "Clear all was pressed: reset your filters. Cancel it to keep the search text.",
+              "name": "pm-clear"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "The search text.",
+              "default": "''",
+              "fieldName": "value"
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text in the empty search field (default: the label).",
+              "fieldName": "placeholder"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the bar and its search field (default \"Search\").",
+              "fieldName": "label"
+            },
+            {
+              "name": "active",
+              "type": {
+                "text": "number"
+              },
+              "description": "How many filters are applied: above 0, \"Clear all\" shows even with an empty search.",
+              "default": "0",
+              "fieldName": "active"
+            },
+            {
+              "name": "debounce",
+              "type": {
+                "text": "number"
+              },
+              "description": "Milliseconds after the last key press before `pm-search` fires (default 250).",
+              "default": "250",
+              "fieldName": "debounce"
+            },
+            {
+              "name": "clear-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Text of the clear button (default \"Clear all\").",
+              "fieldName": "clearLabel"
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The search field and the clear button cannot be used.",
+              "default": "false",
+              "fieldName": "disabled"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-filter-bar",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmFilterBar",
+          "declaration": {
+            "name": "PmFilterBar",
+            "module": "src/components/filter-bar.ts"
           }
         }
       ]
@@ -34449,7 +35929,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
+          "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
           "name": "PmImage",
           "slots": [
             {
@@ -34588,6 +36068,12 @@
               "kind": "method",
               "name": "#zoom",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#lightboxClick",
+              "privacy": "private",
+              "description": "The image zooms and pans inside the view (pm-zoom); a click around it, or on Close, closes the view."
             },
             {
               "kind": "field",
@@ -42410,6 +43896,554 @@
           "declaration": {
             "name": "PmNavItem",
             "module": "src/components/nav.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/notification-center.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Notification center: a bell with the unread count that opens a panel of notifications grouped by day.\n\nGive it `notifications` (a list of `{ id, title, body, time, read, href, icon, tone }`). The bell's badge shows\nhow many are unread and its name says so (\"Notifications, 3 unread\"). The panel lists them newest first under\nToday, Yesterday and earlier days, with unread ones marked; choosing one marks it read and fires `pm-select` (and\nfollows its `href`); \"Mark all as read\" marks the rest. Each change is a `pm-read` event with the ids, so the app\ncan save it. With none there is an empty state. Up and Down move between notifications, Escape or a click outside\ncloses it, and focus goes back to the bell. In native mode on a phone it opens as a bottom sheet.",
+          "name": "PmNotificationCenter",
+          "cssParts": [
+            {
+              "description": "The bell button.",
+              "name": "trigger"
+            },
+            {
+              "description": "The unread count on the bell.",
+              "name": "badge"
+            },
+            {
+              "description": "The panel.",
+              "name": "panel"
+            },
+            {
+              "description": "One notification.",
+              "name": "item"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Under the list: a \"View all\" link, settings.",
+              "name": "footer"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'notification-center'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "notifications",
+              "privacy": "public",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "description": "The notifications, in any order (they are shown newest first).",
+              "default": "[]",
+              "attribute": "notifications"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The panel is open.",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "strings",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<NotificationStrings>"
+              },
+              "description": "UI text (title, \"Mark all as read\", day names, the empty state); see `NOTIFICATION_STRINGS`.",
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "#id",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#undrag",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#t",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "keyof NotificationStrings"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#panel",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#trigger",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Open the panel."
+            },
+            {
+              "kind": "method",
+              "name": "hide",
+              "description": "Close the panel."
+            },
+            {
+              "kind": "method",
+              "name": "toggle",
+              "description": "Open or close the panel."
+            },
+            {
+              "kind": "method",
+              "name": "markRead",
+              "parameters": [
+                {
+                  "name": "ids",
+                  "type": {
+                    "text": "string[]"
+                  }
+                }
+              ],
+              "description": "Mark notifications read (fires `pm-read` with those that were unread)."
+            },
+            {
+              "kind": "method",
+              "name": "markAllRead",
+              "description": "Mark every notification read."
+            },
+            {
+              "kind": "method",
+              "name": "#wire",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBefore",
+              "privacy": "private",
+              "description": "Sheet or panel, decided before the first frame so it never jumps."
+            },
+            {
+              "kind": "field",
+              "name": "#onToggle",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "NotificationItem"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#item",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "n",
+                  "type": {
+                    "text": "NotificationItem"
+                  }
+                },
+                {
+                  "name": "locale",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "A notification was chosen (it is now read).",
+              "name": "pm-select"
+            },
+            {
+              "description": "Notifications were marked read: `ids`.",
+              "name": "pm-read"
+            },
+            {
+              "description": "The panel opened.",
+              "name": "pm-open"
+            },
+            {
+              "description": "The panel closed.",
+              "name": "pm-close"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "notifications",
+              "type": {
+                "text": "NotificationItem[]"
+              },
+              "description": "The notifications, in any order (they are shown newest first).",
+              "default": "[]",
+              "fieldName": "notifications"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The panel is open.",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-notification-center",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "NOTIFICATION_STRINGS",
+          "declaration": {
+            "name": "NOTIFICATION_STRINGS",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NotificationItem",
+          "declaration": {
+            "name": "NotificationItem",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NotificationStrings",
+          "declaration": {
+            "name": "NotificationStrings",
+            "module": "src/components/notification-center.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmNotificationCenter",
+          "declaration": {
+            "name": "PmNotificationCenter",
+            "module": "src/components/notification-center.ts"
           }
         }
       ]
@@ -52192,6 +54226,509 @@
           "declaration": {
             "name": "PmScheduler",
             "module": "src/components/scheduler.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/scroll-area.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+          "name": "PmScrollArea",
+          "cssProperties": [
+            {
+              "description": "Highest the box grows before it scrolls (default 20rem).",
+              "name": "--pm-scroll-height"
+            },
+            {
+              "description": "Length of an edge fade (default 1.5rem).",
+              "name": "--pm-scroll-fade"
+            },
+            {
+              "description": "Depth of an edge shadow (default 0.75rem).",
+              "name": "--pm-scroll-shadow"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The box around the scrolling part, which holds the edge shadows.",
+              "name": "frame"
+            },
+            {
+              "description": "The scrolling part.",
+              "name": "base"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content that scrolls.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'scroll-area'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "orientation",
+              "privacy": "public",
+              "type": {
+                "text": "'vertical' | 'horizontal' | 'both'"
+              },
+              "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`.",
+              "default": "'vertical'",
+              "attribute": "orientation",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "edges",
+              "privacy": "public",
+              "type": {
+                "text": "'fade' | 'shadow' | 'none'"
+              },
+              "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`.",
+              "default": "'fade'",
+              "attribute": "edges",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "_more",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_more"
+            },
+            {
+              "kind": "field",
+              "name": "_overflows",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_overflows"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#mo",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#atEnd",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#box",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "scrollToStart",
+              "parameters": [
+                {
+                  "name": "smooth",
+                  "default": "true"
+                }
+              ],
+              "description": "Scroll back to the start (the top, or the start of a row)."
+            },
+            {
+              "kind": "method",
+              "name": "scrollToEnd",
+              "parameters": [
+                {
+                  "name": "smooth",
+                  "default": "true"
+                }
+              ],
+              "description": "Scroll to the end (the bottom, or the end of a row)."
+            },
+            {
+              "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#measure",
+              "privacy": "private",
+              "description": "Which edges have content past them, in logical terms (scrollLeft runs negative in a right-to-left box)."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The reader scrolled to the end of the content (once each time it is reached).",
+              "name": "pm-scroll-end"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus.",
+              "fieldName": "label"
+            },
+            {
+              "name": "orientation",
+              "type": {
+                "text": "'vertical' | 'horizontal' | 'both'"
+              },
+              "description": "Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`.",
+              "default": "'vertical'",
+              "fieldName": "orientation"
+            },
+            {
+              "name": "edges",
+              "type": {
+                "text": "'fade' | 'shadow' | 'none'"
+              },
+              "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`.",
+              "default": "'fade'",
+              "fieldName": "edges"
+            },
+            {
+              "name": "_more",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_more"
+            },
+            {
+              "name": "_overflows",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_overflows"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-scroll-area",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmScrollArea",
+          "declaration": {
+            "name": "PmScrollArea",
+            "module": "src/components/scroll-area.ts"
           }
         }
       ]
@@ -73145,6 +75682,1829 @@
           "declaration": {
             "name": "PmVirtualList",
             "module": "src/components/virtual-list.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/wizard.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "WIZARD_STRINGS",
+          "type": {
+            "text": "object"
+          },
+          "default": "{ back: 'Back', next: 'Next', finish: 'Finish', progress: 'Step {n} of {total}', steps: 'Progress', }",
+          "description": "UI text; override any of it with the `strings` property (e.g. for translations). `{n}` and `{total}` are filled in."
+        },
+        {
+          "kind": "class",
+          "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
+          "name": "PmWizard",
+          "cssParts": [
+            {
+              "description": "The whole wizard.",
+              "name": "base"
+            },
+            {
+              "description": "The step indicator (`<pm-steps>`).",
+              "name": "steps"
+            },
+            {
+              "description": "The current step: its count, title and fields.",
+              "name": "body"
+            },
+            {
+              "description": "The current step's title.",
+              "name": "title"
+            },
+            {
+              "description": "The row of buttons.",
+              "name": "footer"
+            }
+          ],
+          "slots": [
+            {
+              "description": "`<pm-wizard-step>` elements, one per step.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'wizard'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Index (0-based) of the step on show.",
+              "default": "0",
+              "attribute": "current",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the wizard, e.g. \"New project\".",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "strings",
+              "privacy": "public",
+              "type": {
+                "text": "Partial<WizardStrings>"
+              },
+              "description": "UI text (Back, Next, Finish, \"Step {n} of {total}\"); see `WIZARD_STRINGS`.",
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "_steps",
+              "privacy": "public",
+              "type": {
+                "text": "PmWizardStep[]"
+              },
+              "default": "[]",
+              "attribute": "_steps"
+            },
+            {
+              "kind": "field",
+              "name": "_invalid",
+              "privacy": "public",
+              "type": {
+                "text": "ReadonlySet<number>"
+              },
+              "default": "new Set()",
+              "attribute": "_invalid"
+            },
+            {
+              "kind": "field",
+              "name": "#id",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#focusTitle",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The step changed by someone's action: focus its title once it is drawn."
+            },
+            {
+              "kind": "method",
+              "name": "#t",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "keyof WizardStrings"
+                  }
+                },
+                {
+                  "name": "vars",
+                  "default": "{}",
+                  "type": {
+                    "text": "Record<string, unknown>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#index",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#fields",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Field[]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "The fields of a step that take part in validation."
+            },
+            {
+              "kind": "method",
+              "name": "#mark",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "i",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "invalid",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "validate",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "index",
+                  "default": "this.#index"
+                },
+                {
+                  "name": "report",
+                  "default": "true"
+                }
+              ],
+              "description": "Check the fields of step `index` (default: the current one); `report` shows the messages, focuses the first invalid field and fires `pm-invalid`."
+            },
+            {
+              "kind": "method",
+              "name": "goTo",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Go to step `index`. Going forward checks every step on the way and stops at the first invalid one."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "to",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "next",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "The next step, after checking this one (Finish on the last step)."
+            },
+            {
+              "kind": "method",
+              "name": "back",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "The step before, without checking this one."
+            },
+            {
+              "kind": "method",
+              "name": "finish",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Check every step; when all are valid fire `pm-finish` and, unless it is cancelled, submit the form around the wizard."
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#recheck",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#sync",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The current step changed (`index`, and the `previous` one). Cancel it to stay.",
+              "name": "pm-change"
+            },
+            {
+              "description": "Next or Finish found an invalid field in step `index`.",
+              "name": "pm-invalid"
+            },
+            {
+              "description": "Finish was pressed and every step is valid. Cancel it to keep the form from being submitted.",
+              "name": "pm-finish"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "current",
+              "type": {
+                "text": "number"
+              },
+              "description": "Index (0-based) of the step on show.",
+              "default": "0",
+              "fieldName": "current"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the wizard, e.g. \"New project\".",
+              "fieldName": "label"
+            },
+            {
+              "name": "_steps",
+              "type": {
+                "text": "PmWizardStep[]"
+              },
+              "default": "[]",
+              "fieldName": "_steps"
+            },
+            {
+              "name": "_invalid",
+              "type": {
+                "text": "ReadonlySet<number>"
+              },
+              "default": "new Set()",
+              "fieldName": "_invalid"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-wizard",
+          "customElement": true
+        },
+        {
+          "kind": "class",
+          "description": "One step of a `<pm-wizard>`: its title in the step indicator and the fields it holds.",
+          "name": "PmWizardStep",
+          "slots": [
+            {
+              "description": "The step's fields and text.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'wizard-step'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title of the step, in the indicator and above its fields.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "description",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A line under the title in the indicator.",
+              "attribute": "description"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Title of the step, in the indicator and above its fields.",
+              "fieldName": "label"
+            },
+            {
+              "name": "description",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A line under the title in the indicator.",
+              "fieldName": "description"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-wizard-step",
+          "customElement": true,
+          "events": [
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WIZARD_STRINGS",
+          "declaration": {
+            "name": "WIZARD_STRINGS",
+            "module": "src/components/wizard.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmWizard",
+          "declaration": {
+            "name": "PmWizard",
+            "module": "src/components/wizard.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PmWizardStep",
+          "declaration": {
+            "name": "PmWizardStep",
+            "module": "src/components/wizard.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/zoom.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Zoom: a view of any content that the reader zooms and pans: an image, a diagram, a chart, a floor plan, a map.\n\nZoom with the buttons, a pinch (touch or trackpad), Ctrl or ⌘ with the wheel, a double click or double tap, or the\nkeyboard (`+`, `-`, `0`); zoomed in, drag or use the arrow keys to pan, and the wheel pans too. The content never\nleaves the view: it is held at its edges, and centred while it is smaller. At its smallest a swipe still scrolls\nthe page, so the view does not trap a phone reader. The content keeps its own size in the page (the view is as\ntall as the content), and links and buttons in it still work: a press only pans once it moves.",
+          "name": "PmZoom",
+          "cssProperties": [
+            {
+              "description": "Background of the view (default transparent).",
+              "name": "--pm-zoom-bg"
+            },
+            {
+              "description": "Corner radius of the view.",
+              "name": "--pm-zoom-radius"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The view (focusable, it takes the keyboard).",
+              "name": "base"
+            },
+            {
+              "description": "The part that is scaled and moved.",
+              "name": "content"
+            },
+            {
+              "description": "The bar with the buttons and the zoom level.",
+              "name": "controls"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content to zoom: an `<img>`, an `<svg>`, a `<canvas>` or any markup.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'zoom'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the view (what it shows: \"Floor plan\").",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "scale",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming.",
+              "default": "1",
+              "attribute": "scale",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Smallest zoom level (default 1).",
+              "default": "1",
+              "attribute": "min"
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Largest zoom level (default 4).",
+              "default": "4",
+              "attribute": "max"
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much one button press or key zooms, as a factor (default 1.5).",
+              "default": "1.5",
+              "attribute": "step"
+            },
+            {
+              "kind": "field",
+              "name": "wheel",
+              "privacy": "public",
+              "type": {
+                "text": "'pan' | 'zoom'"
+              },
+              "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`.",
+              "default": "'pan'",
+              "attribute": "wheel"
+            },
+            {
+              "kind": "field",
+              "name": "hideControls",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the bar with the buttons (the other ways to zoom stay).",
+              "default": "false",
+              "attribute": "hide-controls"
+            },
+            {
+              "kind": "field",
+              "name": "zoomInLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-in button (default \"Zoom in\").",
+              "attribute": "zoom-in-label"
+            },
+            {
+              "kind": "field",
+              "name": "zoomOutLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-out button (default \"Zoom out\").",
+              "attribute": "zoom-out-label"
+            },
+            {
+              "kind": "field",
+              "name": "resetLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the reset button (default \"Reset zoom\").",
+              "attribute": "reset-label"
+            },
+            {
+              "kind": "field",
+              "name": "_x",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_x"
+            },
+            {
+              "kind": "field",
+              "name": "_y",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_y"
+            },
+            {
+              "kind": "field",
+              "name": "_gesture",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_gesture"
+            },
+            {
+              "kind": "field",
+              "name": "_dragging",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_dragging"
+            },
+            {
+              "kind": "field",
+              "name": "#pointers",
+              "privacy": "private",
+              "default": "new Map<number, { x: number; y: number }>()"
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "type": {
+                "text": "{ id: number; x: number; y: number; panning: boolean } | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pinch",
+              "privacy": "private",
+              "type": {
+                "text": "{ distance: number; mid: { x: number; y: number } } | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#lastTap",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#view",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#content",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "zoomIn",
+              "description": "Zooms in one step, around the centre of the view."
+            },
+            {
+              "kind": "method",
+              "name": "zoomOut",
+              "description": "Zooms out one step, around the centre of the view."
+            },
+            {
+              "kind": "method",
+              "name": "reset",
+              "description": "Back to the smallest zoom level, the content in its place."
+            },
+            {
+              "kind": "method",
+              "name": "zoomTo",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "at",
+                  "optional": true,
+                  "type": {
+                    "text": "{ x: number; y: number }"
+                  }
+                }
+              ],
+              "description": "Zooms to `scale`, keeping the point `at` (in the view's own pixels, from its top-left corner) where it is; the\ncentre of the view without one."
+            },
+            {
+              "kind": "field",
+              "name": "#placing",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#clampScale",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "s",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#bounded",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where the content may sit at `scale`: held at the view's edges, centred while smaller than the view."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "scale",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "announce",
+                  "default": "true"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#point",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "{ clientX: number; clientY: number }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onWheel",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#settleTimer",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "method",
+              "name": "#settle",
+              "privacy": "private",
+              "description": "Turns the smooth transition back on once a gesture has stopped."
+            },
+            {
+              "kind": "field",
+              "name": "#onBar",
+              "privacy": "private",
+              "description": "A press on the buttons is theirs, not a pan or a double click on the view."
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerDown",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#capture",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Keeps a pointer's moves coming here when it leaves the view (a pointer that already ended cannot be captured)."
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerMove",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerUp",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#tap",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                }
+              ],
+              "description": "Two taps close together zoom in there, or back out when zoomed in."
+            },
+            {
+              "kind": "method",
+              "name": "#toggleAt",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "p",
+                  "type": {
+                    "text": "{ x: number; y: number }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onDblClick",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The zoom level changed (`detail.scale`).",
+              "name": "pm-zoom-change"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Accessible name of the view (what it shows: \"Floor plan\").",
+              "fieldName": "label"
+            },
+            {
+              "name": "scale",
+              "type": {
+                "text": "number"
+              },
+              "description": "Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming.",
+              "default": "1",
+              "fieldName": "scale"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "number"
+              },
+              "description": "Smallest zoom level (default 1).",
+              "default": "1",
+              "fieldName": "min"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "description": "Largest zoom level (default 4).",
+              "default": "4",
+              "fieldName": "max"
+            },
+            {
+              "name": "step",
+              "type": {
+                "text": "number"
+              },
+              "description": "How much one button press or key zooms, as a factor (default 1.5).",
+              "default": "1.5",
+              "fieldName": "step"
+            },
+            {
+              "name": "wheel",
+              "type": {
+                "text": "'pan' | 'zoom'"
+              },
+              "description": "What the wheel does: `pan` (default: pans once zoomed in; Ctrl or ⌘ with the wheel zooms) or `zoom`.",
+              "default": "'pan'",
+              "fieldName": "wheel"
+            },
+            {
+              "name": "hide-controls",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the bar with the buttons (the other ways to zoom stay).",
+              "default": "false",
+              "fieldName": "hideControls"
+            },
+            {
+              "name": "zoom-in-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-in button (default \"Zoom in\").",
+              "fieldName": "zoomInLabel"
+            },
+            {
+              "name": "zoom-out-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the zoom-out button (default \"Zoom out\").",
+              "fieldName": "zoomOutLabel"
+            },
+            {
+              "name": "reset-label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Label of the reset button (default \"Reset zoom\").",
+              "fieldName": "resetLabel"
+            },
+            {
+              "name": "_x",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_x"
+            },
+            {
+              "name": "_y",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_y"
+            },
+            {
+              "name": "_gesture",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_gesture"
+            },
+            {
+              "name": "_dragging",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_dragging"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-zoom",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmZoom",
+          "declaration": {
+            "name": "PmZoom",
+            "module": "src/components/zoom.ts"
           }
         }
       ]

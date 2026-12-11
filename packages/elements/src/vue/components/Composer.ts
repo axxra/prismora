@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmComposer } from '@prismora/elements/chat';
 import '@prismora/elements/chat';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { sendLabel: 'send-label' };
+const ATTR: Record<string, string> = { sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
 
 /** Message composer: a text box that grows with its content and a send button. — `<pm-composer>` */
 export const Composer = /* @__PURE__ */ defineComponent({
@@ -19,6 +19,8 @@ export const Composer = /* @__PURE__ */ defineComponent({
     busy: { type: Boolean as PropType<boolean>, default: undefined },
     maxlength: { type: Number as PropType<number>, default: undefined },
     sendLabel: { type: String as PropType<string>, default: undefined },
+    mentions: { type: [Array, Object, String] as PropType<NonNullable<PmComposer['mentions']>>, default: undefined },
+    mentionsLabel: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -26,10 +28,11 @@ export const Composer = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-send', 'pm-stop', 'pm-input'] as unknown as {
+  emits: ['pm-send', 'pm-stop', 'pm-input', 'pm-mention'] as unknown as {
     'pm-send': (event: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => true;
     'pm-stop': (event: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => true;
     'pm-input': (event: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => true;
+    'pm-mention': (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
@@ -38,6 +41,7 @@ export const Composer = /* @__PURE__ */ defineComponent({
       p['onPm-send'] = (ev: CustomEvent<EventDetail<PmComposer, 'pm-send'>>) => { emit('pm-send', ev); };
       p['onPm-stop'] = (ev: CustomEvent<EventDetail<PmComposer, 'pm-stop'>>) => { emit('pm-stop', ev); };
       p['onPm-input'] = (ev: CustomEvent<EventDetail<PmComposer, 'pm-input'>>) => { emit('pm-input', ev); };
+      p['onPm-mention'] = (ev: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => { emit('pm-mention', ev); };
       return h('pm-composer', p, slots.default?.());
     };
   },

@@ -15,6 +15,7 @@ import { Banner } from './components/Banner';
 import { BlockEditor } from './components/BlockEditor';
 import { Breadcrumb } from './components/Breadcrumb';
 import { BreadcrumbItem } from './components/BreadcrumbItem';
+import { BulkBar } from './components/BulkBar';
 import { Button } from './components/Button';
 import { ButtonGroup } from './components/ButtonGroup';
 import { Calendar } from './components/Calendar';
@@ -50,6 +51,7 @@ import { Editor } from './components/Editor';
 import { EmptyState } from './components/EmptyState';
 import { Fab } from './components/Fab';
 import { FileUpload } from './components/FileUpload';
+import { FilterBar } from './components/FilterBar';
 import { Form } from './components/Form';
 import { FormatNumber } from './components/FormatNumber';
 import { Icon } from './components/Icon';
@@ -68,6 +70,7 @@ import { Meter } from './components/Meter';
 import { Nav } from './components/Nav';
 import { NavGroup } from './components/NavGroup';
 import { NavItem } from './components/NavItem';
+import { NotificationCenter } from './components/NotificationCenter';
 import { NumberInput } from './components/NumberInput';
 import { Pagination } from './components/Pagination';
 import { PhoneInput } from './components/PhoneInput';
@@ -83,6 +86,7 @@ import { Rating } from './components/Rating';
 import { RelativeTime } from './components/RelativeTime';
 import { Result } from './components/Result';
 import { Scheduler } from './components/Scheduler';
+import { ScrollArea } from './components/ScrollArea';
 import { Segment } from './components/Segment';
 import { Segmented } from './components/Segmented';
 import { Select } from './components/Select';
@@ -122,6 +126,9 @@ import { TreeItem } from './components/TreeItem';
 import { TreeSelect } from './components/TreeSelect';
 import { Typewriter } from './components/Typewriter';
 import { VirtualList } from './components/VirtualList';
+import { Wizard } from './components/Wizard';
+import { WizardStep } from './components/WizardStep';
+import { Zoom } from './components/Zoom';
 
 /** Vue plugin: registers every wrapper globally as Pm<Name>. Convenient, but ships every component; prefer named imports. */
 export const Prismora = {
@@ -140,6 +147,7 @@ export const Prismora = {
     app.component('PmBlockEditor', BlockEditor);
     app.component('PmBreadcrumb', Breadcrumb);
     app.component('PmBreadcrumbItem', BreadcrumbItem);
+    app.component('PmBulkBar', BulkBar);
     app.component('PmButton', Button);
     app.component('PmButtonGroup', ButtonGroup);
     app.component('PmCalendar', Calendar);
@@ -175,6 +183,7 @@ export const Prismora = {
     app.component('PmEmptyState', EmptyState);
     app.component('PmFab', Fab);
     app.component('PmFileUpload', FileUpload);
+    app.component('PmFilterBar', FilterBar);
     app.component('PmForm', Form);
     app.component('PmFormatNumber', FormatNumber);
     app.component('PmIcon', Icon);
@@ -193,6 +202,7 @@ export const Prismora = {
     app.component('PmNav', Nav);
     app.component('PmNavGroup', NavGroup);
     app.component('PmNavItem', NavItem);
+    app.component('PmNotificationCenter', NotificationCenter);
     app.component('PmNumberInput', NumberInput);
     app.component('PmPagination', Pagination);
     app.component('PmPhoneInput', PhoneInput);
@@ -208,6 +218,7 @@ export const Prismora = {
     app.component('PmRelativeTime', RelativeTime);
     app.component('PmResult', Result);
     app.component('PmScheduler', Scheduler);
+    app.component('PmScrollArea', ScrollArea);
     app.component('PmSegment', Segment);
     app.component('PmSegmented', Segmented);
     app.component('PmSelect', Select);
@@ -247,6 +258,9 @@ export const Prismora = {
     app.component('PmTreeSelect', TreeSelect);
     app.component('PmTypewriter', Typewriter);
     app.component('PmVirtualList', VirtualList);
+    app.component('PmWizard', Wizard);
+    app.component('PmWizardStep', WizardStep);
+    app.component('PmZoom', Zoom);
   },
 };
 
@@ -267,6 +281,7 @@ declare module 'vue' {
     PmBlockEditor: typeof BlockEditor;
     PmBreadcrumb: typeof Breadcrumb;
     PmBreadcrumbItem: typeof BreadcrumbItem;
+    PmBulkBar: typeof BulkBar;
     PmButton: typeof Button;
     PmButtonGroup: typeof ButtonGroup;
     PmCalendar: typeof Calendar;
@@ -302,6 +317,7 @@ declare module 'vue' {
     PmEmptyState: typeof EmptyState;
     PmFab: typeof Fab;
     PmFileUpload: typeof FileUpload;
+    PmFilterBar: typeof FilterBar;
     PmForm: typeof Form;
     PmFormatNumber: typeof FormatNumber;
     PmIcon: typeof Icon;
@@ -320,6 +336,7 @@ declare module 'vue' {
     PmNav: typeof Nav;
     PmNavGroup: typeof NavGroup;
     PmNavItem: typeof NavItem;
+    PmNotificationCenter: typeof NotificationCenter;
     PmNumberInput: typeof NumberInput;
     PmPagination: typeof Pagination;
     PmPhoneInput: typeof PhoneInput;
@@ -335,6 +352,7 @@ declare module 'vue' {
     PmRelativeTime: typeof RelativeTime;
     PmResult: typeof Result;
     PmScheduler: typeof Scheduler;
+    PmScrollArea: typeof ScrollArea;
     PmSegment: typeof Segment;
     PmSegmented: typeof Segmented;
     PmSelect: typeof Select;
@@ -374,5 +392,8 @@ declare module 'vue' {
     PmTreeSelect: typeof TreeSelect;
     PmTypewriter: typeof Typewriter;
     PmVirtualList: typeof VirtualList;
+    PmWizard: typeof Wizard;
+    PmWizardStep: typeof WizardStep;
+    PmZoom: typeof Zoom;
   }
 }

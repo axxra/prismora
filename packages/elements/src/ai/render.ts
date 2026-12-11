@@ -214,7 +214,7 @@ class Renderer {
 
       case 'stat': return this.h('pm-stat', { label: p['label'], value: p['value'], delta: p['delta'], trend: p['trend'], description: p['description'], icon: p['icon'] });
       case 'table': return Object.assign(this.h('pm-table', { label: p['label'], striped: p['striped'] }), { columns: p['columns'], rows: p['rows'] });
-      case 'chart': return Object.assign(this.h('pm-chart', { type: p['kind'], label: p['label'], stacked: p['stacked'], height: p['height'], 'value-prefix': p['valuePrefix'], 'value-suffix': p['valueSuffix'] }),
+      case 'chart': return Object.assign(this.h('pm-chart', { type: p['kind'], label: p['label'], stacked: p['stacked'], min: p['min'], max: p['max'], height: p['height'], 'value-prefix': p['valuePrefix'], 'value-suffix': p['valueSuffix'] }),
         { labels: p['labels'], ...(p['series'] ? { series: p['series'] } : {}), ...(p['values'] ? { values: p['values'] } : {}) });
       case 'progress': return this.h('pm-progress', { label: p['label'], value: p['value'], max: p['max'], 'show-value': p['showValue'], variant: p['variant'] });
       case 'rating': return this.h('pm-rating', { label: p['label'], value: p['value'], max: p['max'], name: p['name'], readonly: !p['name'] });

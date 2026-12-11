@@ -3,6 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import imageCss from '../styles/image';
+import './zoom';
 
 export interface PmImageEvents {
   'pm-load': void;
@@ -12,6 +13,8 @@ export interface PmImageEvents {
 /**
  * Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional
  * click-to-zoom.
+ *
+ * `zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).
  *
  * Lazy by default; set `loading="eager"` for images visible on first paint.
  * @tag pm-image
@@ -63,6 +66,12 @@ export class PmImage extends PmElement<PmImageEvents> {
 
   #zoom() { this.renderRoot.querySelector<HTMLDialogElement>('dialog')?.showModal(); }
 
+  /** The image zooms and pans inside the view (pm-zoom); a click around it, or on Close, closes the view. */
+  #lightboxClick = (e: Event) => {
+    const dialog = e.currentTarget as HTMLDialogElement;
+    if (e.target === dialog || (e.target as Element).closest?.('.pm-lightbox-close')) dialog.close();
+  };
+
   override render() {
     const style = `${this.ratio ? `--pm-ratio:${this.ratio.replace(':', '/')};` : ''}${this.fit ? `--pm-image-fit:${this.fit};` : ''}`;
     return html`<div class="pm-image" part="base" data-state=${this._state} style=${style || nothing}>
@@ -72,8 +81,8 @@ export class PmImage extends PmElement<PmImageEvents> {
             width=${ifDefined(this.width)} height=${ifDefined(this.height)}
             @load=${() => { this._state = 'loaded'; this.emit('pm-load'); }} @error=${() => { this._state = 'error'; this.emit('pm-error'); }} />`}
       ${this.zoomable && this._state === 'loaded' ? html`<button type="button" class="pm-image-zoom" part="zoom" aria-label=${`View larger: ${this.alt || 'image'}`} @click=${this.#zoom}></button>
-        <dialog class="pm-lightbox" aria-label=${this.alt || 'Image'} @click=${(e: Event) => (e.currentTarget as HTMLDialogElement).close()}>
-          <img src=${ifDefined(this.src)} alt=${this.alt ?? ''} />
+        <dialog class="pm-lightbox" aria-label=${this.alt || 'Image'} @click=${this.#lightboxClick}>
+          <pm-zoom label=${this.alt || 'Image'} max="6"><img src=${ifDefined(this.src)} alt=${this.alt ?? ''} /></pm-zoom>
           <button type="button" class="pm-button pm-lightbox-close" data-variant="ghost" data-icon aria-label="Close">✕</button>
         </dialog>` : nothing}
     </div>`;

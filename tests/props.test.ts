@@ -86,6 +86,7 @@ const TRY: Record<string, string[]> = {
   'pm-slider.locale': ['de-DE'],
   'pm-table.sort': ['{"key":"seats","direction":"desc"}'],
   'pm-chart.values': ['[4, 8, 6, 3, 9, 5]'],
+  'pm-chart.min': ['4000'], // the demo's axis starts at 0, and the general numbers (up to 1,000) are rounded down to that 0
   'pm-tree.value': ['Button.ts'],
   'pm-tree-select.value': ['invoices'],
   'pm-ai-response.heading-level': ['4'],
@@ -111,6 +112,7 @@ const TICKING = new Set(['pm-countdown']);
 const KEEPS: Record<string, string> = {
   'pm-calendar.value': 'the calendar stays on the month it was showing',
   'pm-nav.auto-current': 'the page it marked stays marked: `current` belongs to the items',
+  'pm-notification-center.open': 'closing the panel hands focus back to the bell it was in, which then shows its focus ring',
   'pm-tree.value': 'without a value the tree leaves the selection as it is: items can carry `selected` themselves',
 };
 

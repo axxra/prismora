@@ -94,7 +94,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/elements/css/dist/prismora.css', 43.2],
+  // +1.1 (0.8.0, 2026-12-11): .pm-bulk-bar, the element versions of the scroll area (edge fades and shadows from the
+  // scroll position) and the filter bar (search field, Clear all, end group; moved here out of layout.css), and the
+  // chart types (combo axis captions, scatter points and bubbles, radar rings, heat-map cells and scale, gauge track
+  // and sweep, the line swatch and the marks fading in). Measured: 43.22 KB on 0.7.1, 44.27 with these, and 44.28 with
+  // the large view of pm-image holding a pm-zoom (one rule; pm-zoom's own stylesheet ships with the element).
+  ['packages/elements/css/dist/prismora.css', 44.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -125,7 +130,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/elements/css/dist/core.css', 35.9],
+  // +1.1 (0.8.0, 2026-12-11): the same bulk bar, scroll area, filter bar and chart rules as prismora.css above.
+  // Measured: 35.92 KB on 0.7.1, 36.98 with them.
+  ['packages/elements/css/dist/core.css', 37.0],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -170,7 +177,13 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (after 0.7.0): `pm-theme-switch` and `pm-theme-settings` take their controller through an accessor of their own
   // and compare what it holds with what they show, so being handed one on a page load draws nothing again (127 bytes
   // gzipped, 218.51 to 218.64 KB: the file was at its budget).
-  ['packages/elements/dist/prismora.standalone.js', 218.6],
+  // +18.7 (0.8.0, 2026-12-11): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center, the
+  // composer's @ mentions and the file upload's crop step, with their stylesheets; and <pm-chart> drawing combo,
+  // scatter and bubble, radar, funnel, heat map and gauge charts (one module each in src/chart/), with their tooltips,
+  // keys, tables and legends, which the AI catalogue describes. Measured: 218.63 KB on 0.7.1, 237.24 with these.
+  // +2.7 (0.8.0, 2026-12-11): pm-zoom (zoom and pan any content: buttons, pinch, wheel, drag, keys), also in pm-image's
+  // large view. Measured: 239.97 KB.
+  ['packages/elements/dist/prismora.standalone.js', 240.0],
 ];
 
 describe('size budgets (gzip KB)', () => {

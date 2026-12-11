@@ -199,6 +199,33 @@ export const CATALOG: CatalogEntry[] = [
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
+  { tag: 'pm-scroll-area', category: 'Display', playground: ['orientation', 'edges'],
+    demo: `<pm-scroll-area label="Activity" style="--pm-scroll-height: 12rem; inline-size: min(100%, 22rem)">
+  <ul class="pm-stack" role="list" style="--pm-gap: var(--pm-space-3); margin: 0; padding: var(--pm-space-1) 0; list-style: none">
+    <li><strong>Ada</strong> signed in<br><span class="pm-muted pm-text-sm">09:41</span></li>
+    <li><strong>Invoice 1042</strong> was paid<br><span class="pm-muted pm-text-sm">09:38</span></li>
+    <li><strong>Grace</strong> joined the team<br><span class="pm-muted pm-text-sm">09:12</span></li>
+    <li><strong>Plan</strong> changed to Pro<br><span class="pm-muted pm-text-sm">08:55</span></li>
+    <li><strong>Export</strong> finished<br><span class="pm-muted pm-text-sm">08:30</span></li>
+    <li><strong>Linus</strong> updated his password<br><span class="pm-muted pm-text-sm">08:02</span></li>
+    <li><strong>Backup</strong> completed<br><span class="pm-muted pm-text-sm">07:45</span></li>
+  </ul>
+</pm-scroll-area>
+<pm-scroll-area label="Topics" orientation="horizontal" edges="shadow" style="inline-size: min(100%, 22rem)">
+  <div class="pm-cluster" style="flex-wrap: nowrap; padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
+</pm-scroll-area>` },
+  { tag: 'pm-filter-bar', category: 'Data', playground: ['active', 'disabled'],
+    demo: `<pm-filter-bar label="Search orders" placeholder="Search orders" active="1" style="inline-size: 100%">
+  <pm-select label="Status" hide-label placeholder="Any status" value="paid"><option value="paid">Paid</option><option value="pending">Pending</option><option value="refunded">Refunded</option></pm-select>
+  <pm-segmented label="Period" value="30"><pm-segment value="7">7 days</pm-segment><pm-segment value="30">30 days</pm-segment><pm-segment value="all">All</pm-segment></pm-segmented>
+  <pm-button slot="end" variant="outline" tone="neutral" icon-start="download">Export</pm-button>
+</pm-filter-bar>` },
+  { tag: 'pm-bulk-bar', category: 'Data', playground: ['count', 'sticky'],
+    demo: `<pm-bulk-bar count="3" style="inline-size: min(100%, 34rem)">
+  <pm-button size="sm" variant="soft" tone="neutral" icon-start="download">Export</pm-button>
+  <pm-button size="sm" variant="soft" tone="neutral" icon-start="archive">Archive</pm-button>
+  <pm-button size="sm" variant="soft" tone="danger" icon-start="trash">Delete</pm-button>
+</pm-bulk-bar>` },
   { tag: 'pm-marquee', category: 'Display', playground: ['reverse', 'fade', 'paused', 'speed'],
     demo: `<pm-marquee label="Customers" fade><span class="pm-tag" data-size="lg">Northwind</span><span class="pm-tag" data-size="lg">Contoso</span><span class="pm-tag" data-size="lg">Fabrikam</span><span class="pm-tag" data-size="lg">Tailspin</span><span class="pm-tag" data-size="lg">Adatum</span><span class="pm-tag" data-size="lg">Litware</span></pm-marquee>
 <pm-marquee label="What customers say" vertical speed="24" fade style="--pm-marquee-size: 14rem; --pm-marquee-gap: var(--pm-space-3); inline-size: min(100%, 22rem)"><div class="pm-card" data-size="sm"><p>“We shipped the redesign in a week.”</p><p class="pm-muted pm-text-sm">Ada, Northwind</p></div><div class="pm-card" data-size="sm"><p>“The first theme our designers did not fight.”</p><p class="pm-muted pm-text-sm">Grace, Contoso</p></div><div class="pm-card" data-size="sm"><p>“Dark mode was one line.”</p><p class="pm-muted pm-text-sm">Linus, Fabrikam</p></div><div class="pm-card" data-size="sm"><p>“Our forms pass every audit now.”</p><p class="pm-muted pm-text-sm">Mina, Tailspin</p></div></pm-marquee>` },
@@ -237,6 +264,14 @@ export const CATALOG: CatalogEntry[] = [
 </pm-collapsible>` },
   { tag: 'pm-cookie-consent', category: 'Display',
     demo: `<pm-cookie-consent inline storage-key="docs-demo" heading="We use cookies">We use cookies to keep you signed in and, if you agree, to see which pages help. <a href="/docs">Read the privacy policy</a>.</pm-cookie-consent>` },
+  { tag: 'pm-zoom', category: 'Display', playground: ['wheel', 'max', 'hide-controls'],
+    choices: { wheel: ['pan', 'zoom'], max: ['2', '4', '6', '8'] },
+    demo: `<pm-zoom label="Office floor plan" max="6" style="inline-size: min(100%, 34rem)">
+  <svg viewBox="0 0 400 240" role="img" aria-label="Floor plan: four rooms around a corridor" style="inline-size: 100%; block-size: auto; color: var(--pm-color-fg)">
+    <g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="220" rx="4"/><path d="M10 120h150M240 120h150M160 10v80M240 10v80M160 150v80M240 150v80"/></g>
+    <g fill="currentColor" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle"><text x="85" y="65">Studio</text><text x="315" y="65">Meeting room</text><text x="85" y="180">Kitchen</text><text x="315" y="180">Library</text><text x="200" y="125" font-size="9">Corridor</text><text x="315" y="200" font-size="5">Shelf 3B: design books</text></g>
+  </svg>
+</pm-zoom>` },
   { tag: 'pm-image', category: 'Display', playground: ['ratio', 'fit', 'zoomable'],
     choices: { ratio: ['16/9', '4/3', '1/1', '3/4'] },
     demo: `<pm-image src="IMG" alt="Abstract mountains at sunset" ratio="16/9" zoomable></pm-image>
@@ -275,6 +310,10 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-drawer" command="--close">Cancel</pm-button>
   <pm-button slot="footer">Apply</pm-button>
 </pm-drawer>` },
+  { tag: 'pm-notification-center', category: 'Overlays',
+    demo: `<pm-notification-center notifications='[{"id":"n1","title":"Ada commented on Roadmap","body":"Can we move the launch to Thursday? The store listing is not ready yet.","time":"2026-12-09T09:41:00","icon":"message-circle"},{"id":"n2","title":"Invoice 1042 was paid","body":"Northwind paid $1,240.00 by card.","time":"2026-12-09T08:15:00","icon":"credit-card","tone":"success"},{"id":"n3","title":"Grace joined the Design team","time":"2026-12-08T16:20:00","icon":"user-plus","read":true},{"id":"n4","title":"Your export is ready","body":"orders-november.csv, 2.4 MB","time":"2026-12-05T11:02:00","icon":"download","read":true}]'>
+  <pm-button slot="footer" variant="ghost" size="sm" icon-start="settings">Notification settings</pm-button>
+</pm-notification-center>` },
   { tag: 'pm-popover', category: 'Overlays', playground: ['placement'],
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop" aria-label="Share">
@@ -460,7 +499,8 @@ export const CATALOG: CatalogEntry[] = [
 </pm-segmented>` },
   { tag: 'pm-segment', category: 'Forms', childOf: 'pm-segmented', demo: `<pm-segment value="list">List</pm-segment>` },
   { tag: 'pm-file-upload', category: 'Forms', playground: ['multiple', 'disabled', 'readonly', 'hide-label'],
-    demo: `<pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880" hint="PNG, JPG or PDF. You can also paste a screenshot."></pm-file-upload>` },
+    demo: `<pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880" hint="PNG, JPG or PDF. You can also paste a screenshot."></pm-file-upload>
+<pm-file-upload label="Profile picture" accept="image/*" crop="1" hint="A square picture: you can crop it before it is added."></pm-file-upload>` },
   { tag: 'pm-color-picker', category: 'Forms', playground: ['alpha', 'inline', 'size', 'disabled'],
     demo: `<pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#10b981,#f59e0b,#ef4444,#ec4899,#64748b,#111827"></pm-color-picker>` },
   { tag: 'pm-time-picker', category: 'Forms', playground: ['size', 'hour-cycle', 'disabled'],
@@ -553,10 +593,22 @@ export const CATALOG: CatalogEntry[] = [
   <pm-timeline-item heading="Delivered" time="Tomorrow">Estimated before noon.</pm-timeline-item>
 </pm-timeline>` },
   { tag: 'pm-timeline-item', category: 'Data', childOf: 'pm-timeline', demo: `<pm-timeline-item heading="Shipped" time="14:02">Handed to the courier.</pm-timeline-item>` },
-  { tag: 'pm-chart', category: 'Data', playground: ['type', 'stacked', 'hide-legend', 'loading', 'height'],
+  { tag: 'pm-chart', category: 'Data', playground: ['type', 'stacked', 'min', 'max', 'hide-legend', 'loading', 'height'],
     demo: `<pm-chart type="bar" label="Revenue and costs by month" value-prefix="$" labels="Jan,Feb,Mar,Apr,May,Jun"
   series='[{"name":"Revenue","values":[4200,5100,4800,6300,7200,8100]},{"name":"Costs","values":[2800,3000,3100,3300,3600,3900]}]'></pm-chart>
-<pm-chart type="donut" label="Traffic by source" labels="Search,Direct,Social,Referral" values="46,28,16,10" value-suffix="%"></pm-chart>` },
+<pm-chart type="donut" label="Traffic by source" labels="Search,Direct,Social,Referral" values="46,28,16,10" value-suffix="%"></pm-chart>
+<pm-chart type="area" stacked label="Sessions by device" labels="Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+  series='[{"name":"Desktop","values":[820,910,880,940,860,420,380]},{"name":"Phone","values":[540,580,610,590,640,780,820]},{"name":"Tablet","values":[120,110,130,125,140,210,230]}]'></pm-chart>
+<pm-chart type="combo" label="Orders and conversion rate by month" labels="Jan,Feb,Mar,Apr,May,Jun"
+  series='[{"name":"Orders","values":[310,342,298,401,455,502]},{"name":"Conversion","values":[2.1,2.4,2.2,2.9,3.1,3.4],"suffix":"%"}]'></pm-chart>
+<pm-chart type="scatter" label="Price, rating and reviews of products" labels="Price,Rating,Reviews"
+  series='[{"name":"Headphones","points":[{"x":59,"y":4.1,"size":320,"label":"Pulse"},{"x":129,"y":4.5,"size":890,"label":"Studio"},{"x":249,"y":4.7,"size":410,"label":"Pro"}]},{"name":"Speakers","points":[{"x":39,"y":3.8,"size":150,"label":"Mini"},{"x":99,"y":4.3,"size":620,"label":"Home"},{"x":189,"y":4.0,"size":240,"label":"Party"}]}]'></pm-chart>
+<pm-chart type="radar" label="Plans compared" labels="Speed,Storage,Support,Security,Price"
+  series='[{"name":"Starter","values":[3,2,2,3,5]},{"name":"Business","values":[4,4,5,5,3]}]'></pm-chart>
+<pm-chart type="funnel" label="Checkout funnel" labels="Visited,Added to cart,Checkout,Paid" values="12400,3720,1580,1210"></pm-chart>
+<pm-chart type="heatmap" label="Deploys per day, last 10 weeks" labels="W1,W2,W3,W4,W5,W6,W7,W8,W9,W10"
+  series='[{"name":"Mon","values":[4,6,3,7,5,8,6,9,7,10]},{"name":"Tue","values":[5,7,6,8,9,7,10,11,9,12]},{"name":"Wed","values":[3,4,5,6,4,7,8,6,9,8]},{"name":"Thu","values":[6,5,7,9,8,10,9,12,11,13]},{"name":"Fri","values":[2,3,2,4,3,5,4,3,5,4]},{"name":"Sat","values":[0,1,0,0,1,0,2,1,0,1]},{"name":"Sun","values":[0,0,1,0,0,1,0,0,1,0]}]'></pm-chart>
+<pm-chart type="gauge" label="Storage used" labels="of 2 TB plan" values="72" value-suffix="%"></pm-chart>` },
   { tag: 'pm-sparkline', category: 'Data', playground: ['type', 'tone'],
     demo: `<pm-sparkline values="4,6,5,8,7,11,12" label="Revenue, last 7 days" tone="success"></pm-sparkline>
 <pm-sparkline type="area" values="9,8,8,6,7,5,4" label="Errors, last 7 days" tone="danger"></pm-sparkline>
@@ -621,7 +673,7 @@ export default defineTheme({
   <pm-chat-message from="me" time="09:42" status="Read">Almost. I am adding the last two line items now.</pm-chat-message>
   <pm-chat-message name="Ada" typing><pm-avatar slot="avatar" name="Ada Lovelace" size="sm"></pm-avatar></pm-chat-message>
 </pm-chat>
-<pm-composer label="Message Ada" placeholder="Write a message">
+<pm-composer label="Message Ada" placeholder="Write a message, @ to mention someone" mentions-label="People in this chat" mentions='[{"id":"u1","label":"Ada Lovelace","description":"Engineering"},{"id":"u2","label":"Grace Hopper","description":"Design"},{"id":"u3","label":"Alan Turing","description":"Research"},{"id":"u4","label":"Katherine Johnson","description":"Finance"}]'>
   <pm-tag slot="top" icon-start="paperclip" removable>invoice-march.pdf</pm-tag>
   <pm-button slot="start" size="sm" variant="ghost" tone="neutral" icon icon-start="paperclip" label="Attach a file"></pm-button>
 </pm-composer>
@@ -629,7 +681,7 @@ export default defineTheme({
   { tag: 'pm-chat-message', category: 'Display', childOf: 'pm-chat', demo: `<pm-chat-message name="Ada" time="09:41">Hello</pm-chat-message>` },
   { tag: 'pm-ai-response', category: 'Display', playground: ['streaming', 'images'],
     demo: `<pm-ai-response value="Revenue grew **12%** this quarter, mostly from renewals.&#10;&#10;\`\`\`ui&#10;&#123;&quot;type&quot;:&quot;grid&quot;,&quot;children&quot;:[&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Revenue&quot;,&quot;value&quot;:&quot;$48,200&quot;,&quot;delta&quot;:&quot;+12%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;,&#10;  &#123;&quot;type&quot;:&quot;stat&quot;,&quot;label&quot;:&quot;Renewals&quot;,&quot;value&quot;:&quot;312&quot;,&quot;delta&quot;:&quot;+9%&quot;,&quot;trend&quot;:&quot;up&quot;&#125;&#10;]&#125;&#10;\`\`\`&#10;&#10;- Churn is down to **1.8%**&#10;- [Open the report](/docs)"></pm-ai-response>` },
-  { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message"></pm-composer>` },
+  { tag: 'pm-composer', category: 'Display', childOf: 'pm-chat', demo: `<pm-composer label="Message" placeholder="Write a message, @ to mention someone" mentions='[{"id":"u1","label":"Ada Lovelace"},{"id":"u2","label":"Grace Hopper"}]'></pm-composer>` },
   { tag: 'pm-description-list', category: 'Data', playground: ['layout', 'divided', 'columns'],
     demo: `<pm-description-list divided label="Subscription">
   <pm-description-item label="Plan">Pro <pm-badge tone="success">Active</pm-badge></pm-description-item>
@@ -719,6 +771,21 @@ export default defineTheme({
   { tag: 'pm-breadcrumb-item', category: 'Navigation', childOf: 'pm-breadcrumb', demo: `<pm-breadcrumb-item href="#">Projects</pm-breadcrumb-item>` },
   { tag: 'pm-pagination', category: 'Navigation', playground: ['variant', 'siblings', 'size', 'disabled'],
     demo: `<pm-pagination pages="24" page="7"></pm-pagination>` },
+  { tag: 'pm-wizard', category: 'Forms', playground: ['current'],
+    demo: `<pm-wizard label="New project" style="inline-size: min(100%, 36rem)">
+  <pm-wizard-step label="Project" description="Name and address">
+    <pm-input label="Project name" name="name" required></pm-input>
+    <pm-input label="Address" name="url" type="url" placeholder="https://"></pm-input>
+  </pm-wizard-step>
+  <pm-wizard-step label="Team" description="Who works on it">
+    <pm-input label="Invite by email" name="invite" type="email" hint="We send them a link."></pm-input>
+    <pm-radio-group label="Visibility" name="visibility" value="team"><pm-radio value="team">Team only</pm-radio><pm-radio value="public">Anyone with the link</pm-radio></pm-radio-group>
+  </pm-wizard-step>
+  <pm-wizard-step label="Review">
+    <p>Check the details, then create the project. You can change them later in its settings.</p>
+  </pm-wizard-step>
+</pm-wizard>` },
+  { tag: 'pm-wizard-step', category: 'Forms', childOf: 'pm-wizard', demo: `<pm-wizard-step label="Team" description="Who works on it"><pm-input label="Invite by email" type="email"></pm-input></pm-wizard-step>` },
   { tag: 'pm-steps', category: 'Navigation', playground: ['orientation', 'clickable'],
     demo: `<pm-steps current="1" label="Checkout">
   <pm-step label="Cart" description="3 items"></pm-step>

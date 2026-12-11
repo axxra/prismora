@@ -7,12 +7,12 @@ import '@prismora/elements/chart';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { hideLegend: 'hide-legend', valuePrefix: 'value-prefix', valueSuffix: 'value-suffix', emptyText: 'empty-text' };
 
-/** Chart: bar, line, area and donut charts drawn as SVG, with no dependencies. Colours come from the theme's roles, — `<pm-chart>` */
+/** Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies. — `<pm-chart>` */
 export const Chart = /* @__PURE__ */ defineComponent({
   name: 'PmChart',
   inheritAttrs: false,
   props: {
-    type: { type: String as PropType<'bar' | 'line' | 'area' | 'donut'>, default: undefined },
+    type: { type: String as PropType<'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge'>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     labels: { type: [Array, Object, String] as PropType<NonNullable<PmChart['labels']>>, default: undefined },
     series: { type: [Array, Object, String] as PropType<NonNullable<PmChart['series']>>, default: undefined },
@@ -22,6 +22,8 @@ export const Chart = /* @__PURE__ */ defineComponent({
     hideLegend: { type: Boolean as PropType<boolean>, default: undefined },
     valuePrefix: { type: String as PropType<string>, default: undefined },
     valueSuffix: { type: String as PropType<string>, default: undefined },
+    min: { type: Number as PropType<number>, default: undefined },
+    max: { type: Number as PropType<number>, default: undefined },
     loading: { type: Boolean as PropType<boolean>, default: undefined },
     emptyText: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },

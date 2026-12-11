@@ -112,6 +112,9 @@ const LIST = [
 ];
 const ANSWER = { data: { list: LIST }, meta: { count: 57 } };
 
+/** A zoom view with something to zoom in it. */
+const zoomView = (extra: string) => `<pm-zoom label="Plan" ${extra} style="inline-size: 300px"><div style="inline-size: 300px; block-size: 200px; background: linear-gradient(135deg, #ccc, #888)"></div></pm-zoom>`;
+
 const SELECT = { src: '/probe-api/options', 'options-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'group-key': 'area' };
 async function select(page: Page, drop?: string) {
   const calls = await api(page, ANSWER);
@@ -689,6 +692,59 @@ const CHECKS: Record<string, Check> = {
       await page.locator('#probe pm-range-slider input[part="thumb-low"]').focus();
       await page.keyboard.press('End');
       expect(await prop<string>(page, '#probe pm-range-slider', 'value')).toBe(value);
+    }
+  },
+  'pm-filter-bar.debounce': async (page) => {
+    // The fast bar (0 ms) reports each key at once; the slow one (1.5 s) waits until typing has stopped that long.
+    await listen(page, 'pm-search');
+    await mount(page, `<pm-filter-bar id="fb-slow" label="Slow" debounce="1500"></pm-filter-bar><pm-filter-bar id="fb-fast" label="Fast" debounce="0"></pm-filter-bar>`);
+    await page.locator('#fb-slow input').pressSequentially('ab');
+    await page.locator('#fb-fast input').pressSequentially('ab');
+    await pause(page, 300);
+    const early = await seen(page, 'pm-search');
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((e) => e.id === 'fb-fast')).toBe(true);
+    expect(early.at(-1)?.detail).toEqual({ value: 'ab' });
+    await heard(page, 'pm-search', early.length + 1);
+    expect((await seen(page, 'pm-search')).at(-1)).toMatchObject({ id: 'fb-slow', detail: { value: 'ab' } });
+  },
+  'pm-zoom.step': async (page) => {
+    // One press of + zooms by the step: to twice the size with step="2", to one and a half times without.
+    for (const [extra, scale] of [['step="2"', 2], ['', 1.5]] as const) {
+      await mount(page, zoomView(extra));
+      await page.locator('#probe pm-zoom .pm-zoom').focus();
+      await page.keyboard.press('+');
+      expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
+    }
+  },
+  'pm-zoom.max': async (page) => {
+    // Zooming in stops at max, where the zoom-in button goes off: twice the size with max="2", four times without.
+    for (const [extra, scale] of [['max="2"', 2], ['', 4]] as const) {
+      await mount(page, zoomView(extra));
+      await page.locator('#probe pm-zoom .pm-zoom').focus();
+      for (let i = 0; i < 6; i++) await page.keyboard.press('+');
+      expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
+      await page.waitForFunction(() => document.querySelector('#probe pm-zoom')!.shadowRoot!.querySelector<HTMLButtonElement>('.pm-zoom-btn[aria-label="Zoom in"]')!.disabled);
+    }
+  },
+  'pm-zoom.min': async (page) => {
+    // Zooming out stops at min: at half the size with min="0.5", never below the content's own size without.
+    for (const [extra, scale] of [['min="0.5"', 0.5], ['', 1]] as const) {
+      await mount(page, zoomView(extra));
+      await page.locator('#probe pm-zoom .pm-zoom').focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('-');
+      expect(await prop<number>(page, '#probe pm-zoom', 'scale')).toBe(scale);
+    }
+  },
+  'pm-zoom.wheel': async (page) => {
+    // The wheel alone zooms with wheel="zoom"; without, it is left to the page (Ctrl or ⌘ with the wheel zooms).
+    for (const [extra, zooms] of [['wheel="zoom"', true], ['', false]] as const) {
+      await mount(page, zoomView(extra));
+      await page.locator('#probe pm-zoom').hover();
+      await page.mouse.wheel(0, -200);
+      if (zooms) await page.waitForFunction(() => document.querySelector<HTMLElement & { scale: number }>('#probe pm-zoom')!.scale > 1);
+      else await pause(page);
+      expect(await prop<number>(page, '#probe pm-zoom', 'scale') > 1).toBe(zooms);
     }
   },
   'pm-file-upload.max-files': async (page) => {

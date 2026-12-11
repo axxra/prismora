@@ -19,6 +19,7 @@
     required?: boolean;
     capture?: 'user' | 'environment';
     hideLabel?: boolean;
+    crop?: string;
     readonly?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -26,18 +27,22 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** Text of the crop step; see `CROP_STRINGS`. */
+    strings?: PmFileUpload['strings'];
     /** Selected files. */
     files?: PmFileUpload['files'];
     onPmChange?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-change'>>) => void;
     onPmReject?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-reject'>>) => void;
+    onPmCrop?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmReject, ...rest }: Props = $props();
+  let {  children, onPmChange, onPmReject, onPmCrop, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   const handlePmReject = (e: Event) => { onPmReject?.(e as CustomEvent); };
+  const handlePmCrop = (e: Event) => { onPmCrop?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
@@ -48,4 +53,5 @@
 <pm-file-upload bind:this={element} {...out.attrs}
   onpm-change={handlePmChange}
   onpm-reject={handlePmReject}
+  onpm-crop={handlePmCrop}
 >{@render children?.()}</pm-file-upload>

@@ -1498,6 +1498,95 @@ describe('components', () => {
     expect(d).toEqual({ slices: 3, total: '100', empty: 'No data' });
   });
 
+  /** Shadow-root query helpers for the chart fixtures. */
+  const chart = <T>(id: string, fn: (root: ShadowRoot) => T) => page.evaluate(([i, f]) => new Function('root', `return (${f})(root)`)(document.getElementById(i!)!.shadowRoot!), [id, fn.toString()]) as Promise<T>;
+  const keys = async (id: string, ...pressed: string[]) => {
+    await page.evaluate((i) => (document.getElementById(i)!.shadowRoot!.querySelector('.pm-chart-plot') as HTMLElement).focus(), id);
+    for (const k of pressed) await page.keyboard.press(k);
+    return chart(id, (root) => root.querySelector('[aria-live]')!.textContent);
+  };
+
+  test('chart: a stacked area chart stacks its series and totals them in the tooltip', async () => {
+    const r = await chart('ch-stack', (root) => ({ areas: root.querySelectorAll('.pm-chart-area').length, ticks: [...root.querySelectorAll('svg text')].map((t) => t.textContent) }));
+    expect(r.areas).toBe(2);
+    expect(r.ticks).toContain('40');
+    expect(await keys('ch-stack', 'End')).toBe('Wed: Desktop 30, Phone 10, Total 40');
+    expect(await chart('ch-stack', (root) => root.querySelector('.pm-chart-tip')!.textContent)).toContain('Total');
+  });
+
+  test('chart: combo draws bars and a line on a second, captioned axis with its own suffix', async () => {
+    const r = await chart('ch-combo', (root) => ({
+      bars: root.querySelectorAll('rect.pm-chart-mark').length, lines: root.querySelectorAll('.pm-chart-line').length,
+      captions: [...root.querySelectorAll('.pm-chart-caption')].map((t) => t.textContent), ticks: [...root.querySelectorAll('svg text')].map((t) => t.textContent),
+      legend: [...root.querySelectorAll('.pm-chart-legend li')].map((l) => [l.textContent!.trim(), l.querySelector('[data-line]') !== null]),
+    }));
+    expect(r.bars).toBe(3);
+    expect(r.lines).toBe(1);
+    expect(r.captions).toEqual(['Orders', 'Rate']);
+    expect(r.ticks).toContain('4%');
+    expect(r.ticks).toContain('500');
+    expect(r.legend).toEqual([['Orders', false], ['Rate (right axis)', true]]);
+    expect(await keys('ch-combo', 'ArrowRight')).toBe('Jan: Orders 300, Rate 2%');
+  });
+
+  test('chart: scatter sizes bubbles by area, names its axes and reads points left to right', async () => {
+    const r = await chart('ch-scatter', (root) => ({
+      radii: [...root.querySelectorAll('.pm-chart-point')].map((c) => Math.round(Number(c.getAttribute('r')))),
+      captions: [...root.querySelectorAll('.pm-chart-caption')].map((t) => t.textContent),
+      head: [...root.querySelectorAll('thead th')].map((t) => t.textContent),
+    }));
+    expect(r.radii[1]).toBe(r.radii[0]! * 2);
+    expect(r.captions).toEqual(['Rating', 'Price']);
+    expect(r.head).toEqual(['Series', 'Point', 'Price', 'Rating', 'Reviews']);
+    await listen('ch-scatter', 'pm-select');
+    expect(await keys('ch-scatter', 'ArrowRight')).toBe('Cheap, A: Price 10, Rating 3, Reviews 400');
+    expect(await keys('ch-scatter', 'ArrowRight')).toBe('Mid, B: Price 20, Rating 5, Reviews 25');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toEqual({ index: 0, label: 'Mid', values: [20, 5, 25], series: 1 });
+    expect(await chart('ch-scatter', (root) => root.querySelectorAll('.pm-chart-point[data-active]').length)).toBe(1);
+  });
+
+  test('chart: radar draws a ring per tick, an outline per series and reads each spoke', async () => {
+    const r = await chart('ch-radar', (root) => ({ outlines: root.querySelectorAll('.pm-chart-line').length, rings: root.querySelectorAll('.pm-chart-ring').length, spokes: [...root.querySelectorAll('svg > text')].map((t) => t.textContent) }));
+    expect(r.outlines).toBe(2);
+    expect(r.rings).toBeGreaterThan(1);
+    expect(r.spokes.slice(0, 4)).toEqual(['Speed', 'Storage', 'Support', 'Price']);
+    expect(await keys('ch-radar', 'ArrowRight', 'ArrowRight')).toBe('Storage: Starter 2, Business 4');
+  });
+
+  test('chart: funnel narrows by value, reads shares, and steps with up and down', async () => {
+    const w = await chart('ch-funnel', (root) => [...root.querySelectorAll('rect.pm-chart-mark')].map((b) => Number(b.getAttribute('width'))));
+    expect(w[0]! / w[1]!).toBeCloseTo(2.5, 1);
+    expect(await keys('ch-funnel', 'ArrowDown', 'ArrowDown')).toBe('Cart: 400, Of first 40%, Of previous 40%');
+    expect(await keys('ch-funnel', 'ArrowUp')).toBe('Visited: 1,000, Of first 100%');
+    expect(await chart('ch-funnel', (root) => [...root.querySelectorAll('tbody tr')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim()))).toEqual(['Visited1,000100%', 'Cart40040%', 'Paid10010%']);
+  });
+
+  test('chart: heat map shades cells in steps, marks missing ones, moves by rows and shows its scale', async () => {
+    const r = await chart('ch-heat', (root) => ({
+      cells: [...root.querySelectorAll('.pm-chart-cell')].map((c) => (c.hasAttribute('data-empty') ? 'empty' : c.getAttribute('fill')!.match(/\d+%/)![0])),
+      scale: [...root.querySelectorAll('.pm-chart-scale span')].map((s) => s.textContent || 'swatch'),
+      rows: [...root.querySelectorAll('tbody th')].map((t) => t.textContent),
+    }));
+    expect(r.cells).toEqual(['20%', '60%', '100%', '20%', '40%', 'empty']);
+    expect(r.scale).toEqual(['0', 'swatch', 'swatch', 'swatch', 'swatch', 'swatch', '10']);
+    expect(r.rows).toEqual(['Mon', 'Tue']);
+    await listen('ch-heat', 'pm-select');
+    expect(await keys('ch-heat', 'ArrowRight', 'ArrowRight', 'ArrowDown')).toBe('Tue, W2: 4');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toEqual({ index: 1, label: 'W2', values: [4], series: 1 });
+  });
+
+  test('chart: gauge fills its arc to the value and names the range', async () => {
+    const r = await chart('ch-gauge', (root) => ({ dash: root.querySelector('.pm-chart-gauge')!.getAttribute('stroke-dasharray'), text: [...root.querySelectorAll('svg text')].map((t) => t.textContent), cells: [...root.querySelectorAll('tbody td')].map((t) => t.textContent) }));
+    expect(r.dash).toBe('72.00 200');
+    expect(r.text).toEqual(['72%', '0%', '100%']);
+    expect(r.cells).toEqual(['72%', '0%', '100%']);
+    expect(await keys('ch-gauge', 'ArrowRight')).toBe('Storage used: 72% (0% to 100%)');
+    await page.evaluate(() => { const g = document.getElementById('ch-gauge') as HTMLElement & { max: number }; g.max = 80; });
+    await page.waitForFunction(() => document.getElementById('ch-gauge')!.shadowRoot!.querySelector('.pm-chart-gauge')!.getAttribute('stroke-dasharray') === '90.00 200');
+  });
+
   test('sparkline, meter and description list expose their meaning', async () => {
     const r = await page.evaluate(() => {
       const sp = document.getElementById('sp')!.shadowRoot!.querySelector('svg')!;
@@ -1522,6 +1611,14 @@ describe('components', () => {
     expect(ratio).toBe(1.33);
     await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom') as HTMLElement).click());
     expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(true);
+    // The large image zooms and pans in a pm-zoom: a click on it is not a close; Close and Escape are.
+    const dlg = (q: string) => page.evaluate((s) => { const d = document.getElementById('im')!.shadowRoot!.querySelector('dialog')!; return s ? !!d.querySelector(s) : d.open; }, q);
+    expect(await dlg('pm-zoom > img')).toBe(true);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('dialog pm-zoom img') as HTMLElement).click());
+    expect(await dlg('')).toBe(true);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-lightbox-close') as HTMLElement).click());
+    expect(await dlg('')).toBe(false);
+    await page.evaluate(() => (document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom') as HTMLElement).click());
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.getElementById('im')!.shadowRoot!.querySelector('dialog')!.open)).toBe(false);
   });
@@ -1609,7 +1706,7 @@ describe('components', () => {
     await page.keyboard.type('Line two');
     expect(await got('pm-send')).toBeUndefined();
     await page.keyboard.press('Enter');
-    expect(await got('pm-send')).toEqual({ value: 'Line one\nLine two' });
+    expect(await got('pm-send')).toEqual({ value: 'Line one\nLine two', mentions: [] });
     expect(await prop('comp', 'value')).toBe('');
     expect(await page.evaluate(() => (document.getElementById('comp')!.shadowRoot!.querySelector('[part="send"]') as HTMLButtonElement).disabled)).toBe(true);
   });
@@ -2808,6 +2905,354 @@ describe('components', () => {
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.getElementById('tip-gone')!.remove());
     expect(errors.slice(before)).toEqual([]);
+  });
+
+  test('zoom: buttons, keys, Ctrl + wheel, pinch and drag zoom and pan inside the edges; a press without a drag still clicks', async () => {
+    const view = page.locator('#zm .pm-zoom');
+    const state = () => page.evaluate(() => {
+      const z = document.getElementById('zm') as HTMLElement & { scale: number };
+      const m = getComputedStyle(z.shadowRoot!.querySelector('.pm-zoom-content')!).transform.match(/matrix\(([^)]+)\)/);
+      const [a, , , , x, y] = (m?.[1] ?? '1,0,0,1,0,0').split(',').map(Number);
+      return { scale: z.scale, matrix: Math.round(a! * 100) / 100, x: Math.round(x!), y: Math.round(y!), level: z.shadowRoot!.querySelector('.pm-zoom-level')!.textContent };
+    });
+    const settled = () => page.waitForFunction(() => { const c = document.getElementById('zm')!.shadowRoot!.querySelector('.pm-zoom-content')!; return !c.getAnimations().length; });
+    const btn = (label: string) => page.locator(`#zm .pm-zoom-btn[aria-label="${label}"]`);
+    expect(await view.getAttribute('role')).toBe('group');
+    expect(await view.getAttribute('aria-label')).toBe('Plan');
+    expect(await state()).toMatchObject({ scale: 1, level: '100%' });
+    expect(await btn('Zoom out').isDisabled()).toBe(true);
+    expect(await btn('Reset zoom').isDisabled()).toBe(true);
+    // The buttons' icons are drawn (SVG paths, not HTML elements of that name).
+    expect(await page.locator('#zm .pm-zoom-btn path').evaluateAll((ps) => ps.length > 0 && ps.every((p) => p instanceof SVGPathElement && p.getBBox().width + p.getBBox().height > 0))).toBe(true);
+    await listen('zm', 'pm-zoom-change');
+    // A button zooms around the centre: 300 × 200 at 1.5 is 450 × 300, so the content moves by half the growth.
+    await btn('Zoom in').click();
+    await settled();
+    expect(await state()).toMatchObject({ scale: 1.5, matrix: 1.5, x: -75, y: -50, level: '150%' });
+    expect(await got('pm-zoom-change')).toMatchObject({ scale: 1.5 });
+    // The keys pan, but never past an edge.
+    await view.focus();
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+    await settled();
+    expect((await state()).x).toBe(-150);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
+    await settled();
+    expect((await state()).y).toBe(0);
+    await page.keyboard.press('0');
+    await settled();
+    expect(await state()).toMatchObject({ scale: 1, x: 0, y: 0 });
+    // At its smallest, the wheel is the page's; Ctrl + wheel (and a trackpad pinch) zooms at the pointer.
+    expect(await view.evaluate((el) => { const e = new WheelEvent('wheel', { deltaY: 100, cancelable: true, bubbles: true }); el.dispatchEvent(e); return e.defaultPrevented; })).toBe(false);
+    const box = (await view.boundingBox())!;
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -200);
+    await page.keyboard.up('Control');
+    await settled();
+    const wheeled = await state();
+    expect(wheeled.scale).toBeGreaterThan(1.5);
+    // The point under the pointer stays put: (10 - x) / scale is the same content point as before (10).
+    expect(Math.abs((10 - wheeled.x) / wheeled.scale - 10)).toBeLessThan(1);
+    await page.evaluate(() => (document.getElementById('zm') as HTMLElement & { reset(): void }).reset());
+    await settled();
+    // A pinch: two touch pointers moving apart double the scale.
+    await view.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const fire = (type: string, id: number, x: number) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: r.left + x, clientY: r.top + 100, bubbles: true, composed: true }));
+      fire('pointerdown', 1, 100); fire('pointerdown', 2, 150);
+      fire('pointermove', 2, 200);
+      fire('pointerup', 1, 100); fire('pointerup', 2, 200);
+    });
+    await settled();
+    expect((await state()).scale).toBe(2);
+    // Zoomed in, a mouse drag pans by as far as it moved.
+    const before = await state();
+    await page.mouse.move(box.x + 150, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 170, box.y + 110, { steps: 4 });
+    await page.mouse.up();
+    await settled();
+    const after = await state();
+    expect(after.x - before.x).toBe(Math.min(20, -before.x));
+    expect(after.y - before.y).toBe(Math.min(10, -before.y));
+    // A press that does not move is a click on the content.
+    await page.evaluate(() => { (document.getElementById('zm') as HTMLElement & { reset(): void }).reset(); (window as unknown as { zmClicks: number }).zmClicks = 0; document.getElementById('zm-link')!.addEventListener('click', (e) => { e.preventDefault(); (window as unknown as { zmClicks: number }).zmClicks++; }); });
+    await settled();
+    await page.locator('#zm-link').click();
+    expect(await page.evaluate(() => (window as unknown as { zmClicks: number }).zmClicks)).toBe(1);
+    // Set from outside: the scale attribute zooms, held to max.
+    await page.evaluate(() => document.getElementById('zm')!.setAttribute('scale', '100'));
+    await settled();
+    expect((await state()).scale).toBe(4);
+    await page.evaluate(() => (document.getElementById('zm') as HTMLElement & { reset(): void }).reset());
+  });
+
+  test('scroll area: edges follow the scroll position, keys scroll it, the end is announced once', async () => {
+    const more = (id: string, sel = '.pm-scroll-area') => page.evaluate(([i, s]) => document.getElementById(i!)!.shadowRoot!.querySelector(s!)!.getAttribute('data-more'), [id, sel]);
+    const box = page.locator('#sa .pm-scroll-area');
+    expect(await more('sa')).toBe('bottom');
+    expect(await box.getAttribute('tabindex')).toBe('0');
+    expect(await box.getAttribute('role')).toBe('region');
+    expect(await box.getAttribute('aria-label')).toBe('Log');
+    expect(await box.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient');
+    await listen('sa', 'pm-scroll-end');
+    await box.focus();
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => document.getElementById('sa')!.shadowRoot!.querySelector('.pm-scroll-area')!.getAttribute('data-more') === 'top');
+    expect(await got('pm-scroll-end')).toBe(true);
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => document.getElementById('sa')!.shadowRoot!.querySelector('.pm-scroll-area')!.getAttribute('data-more') === 'bottom');
+    // A row with shadows: the end side is shaded until the reader scrolls there.
+    expect(await more('sa-row', '.pm-scroll-frame')).toBe('end');
+    expect(await page.locator('#sa-row .pm-scroll-edge[data-side="end"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
+    expect(await page.locator('#sa-row .pm-scroll-edge[data-side="start"]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+    await page.evaluate(() => (document.getElementById('sa-row') as HTMLElement & { scrollToEnd(smooth?: boolean): void }).scrollToEnd(false));
+    await page.waitForFunction(() => document.getElementById('sa-row')!.shadowRoot!.querySelector('.pm-scroll-frame')!.getAttribute('data-more') === 'start');
+    // Nothing to scroll: no tab stop and no edges.
+    expect(await page.locator('#sa-short .pm-scroll-area').getAttribute('tabindex')).toBeNull();
+    expect(await more('sa-short')).toBe('');
+  });
+
+  test('filter bar: search fires after a pause and on Enter, Clear all empties it and fires pm-clear', async () => {
+    const field = page.locator('#fb input[type="search"]');
+    expect(await field.getAttribute('aria-label')).toBe('Search people');
+    expect(await page.locator('#fb .pm-filter-bar').getAttribute('role')).toBe('search');
+    expect(await page.locator('#fb .pm-filter-clear').count()).toBe(0);
+    // The end group takes no room while nothing is in it.
+    expect(await page.locator('#fb .pm-filter-end').evaluate((el) => (el as HTMLElement).hidden)).toBe(true);
+    expect(await page.locator('#fb-end .pm-filter-end').evaluate((el) => (el as HTMLElement).hidden)).toBe(false);
+    await listen('fb', 'pm-search');
+    await field.fill('ada');
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-search'] !== undefined);
+    expect(await got('pm-search')).toEqual({ value: 'ada' });
+    await listen('fb', 'pm-search');
+    await field.press('Enter');
+    expect(await got('pm-search')).toEqual({ value: 'ada' });
+    await listen('fb', 'pm-clear');
+    await page.locator('#fb .pm-filter-clear').click();
+    expect(await got('pm-clear')).toBe(true);
+    expect(await prop('fb', 'value')).toBe('');
+    expect(await page.locator('#fb .pm-filter-clear').count()).toBe(0);
+    expect(await page.evaluate(() => document.getElementById('fb')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    // Filters applied without a search: Clear all shows, and stays until the page says nothing is filtered.
+    expect(await page.locator('#fb-end .pm-filter-clear').textContent()).toBe('Clear all');
+    await page.evaluate(() => { document.getElementById('fb-end')!.addEventListener('pm-clear', (e) => { (e.target as HTMLElement & { active: number }).active = 0; }, { once: true }); });
+    await page.locator('#fb-end .pm-filter-clear').click();
+    expect(await page.locator('#fb-end .pm-filter-clear').count()).toBe(0);
+  });
+
+  test('bulk bar: shows above 0, announces the count, clears with its button or Escape', async () => {
+    const bar = page.locator('#bb .pm-bulk-bar');
+    const status = page.locator('#bb [role="status"]');
+    expect(await bar.isVisible()).toBe(false);
+    expect(await status.textContent()).toBe('');
+    await page.evaluate(() => { (document.getElementById('bb') as HTMLElement & { count: number }).count = 1240; document.documentElement.lang = 'en-GB'; });
+    await page.waitForFunction(() => document.getElementById('bb')!.shadowRoot!.querySelector('[role="status"]')!.textContent === '1,240 picked');
+    expect(await bar.isVisible()).toBe(true);
+    expect(await bar.getAttribute('role')).toBe('group');
+    expect(await page.locator('#bb .pm-bulk-count').textContent()).toBe('1,240 picked');
+    await listen('bb', 'pm-clear');
+    await page.locator('#bb-act').focus();
+    await page.keyboard.press('Escape');
+    expect(await got('pm-clear')).toBe(true);
+    expect(await prop('bb', 'count')).toBe(0);
+    expect(await bar.isVisible()).toBe(false);
+    // Cancelled: the bar stays.
+    await page.evaluate(() => { const el = document.getElementById('bb') as HTMLElement & { count: number }; el.count = 2; el.addEventListener('pm-clear', (e) => e.preventDefault(), { once: true }); });
+    await page.locator('#bb [part="clear"]').click();
+    expect(await prop('bb', 'count')).toBe(2);
+    await page.locator('#bb [part="clear"]').click();
+    expect(await prop('bb', 'count')).toBe(0);
+  });
+
+  test('wizard: Next checks the step, Enter moves on, focus goes to the title, Finish checks all and submits', async () => {
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('#wz pm-wizard-step')].map((s) => !(s as HTMLElement).hidden));
+    const inShadow = (sel: string) => page.locator(`#wz ${sel}`);
+    expect(await shown()).toEqual([true, false, false]);
+    expect(await inShadow('.pm-wizard-back').count()).toBe(0);
+    expect(await inShadow('.pm-wizard-next').textContent()).toBe('Next');
+    expect(await inShadow('.pm-wizard-count').textContent()).toBe('Step 1 of 3');
+    await listen('wz', 'pm-invalid');
+    // A Prismora field shows its own message: the browser's popup is not asked for on top of it.
+    await page.evaluate(() => { Object.assign(document.getElementById('wz-name')!, { reportValidity: () => { (window as unknown as Record<string, unknown>).wzPopup = true; return false; } }); });
+    await inShadow('.pm-wizard-next').click();
+    expect(await got('pm-invalid')).toEqual({ index: 0 });
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).wzPopup)).toBeUndefined();
+    expect(await page.locator('#wz-name').evaluate((el) => (el as HTMLElement & { validationMessage: string }).validationMessage)).not.toBe('');
+    expect(await shown()).toEqual([true, false, false]);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('wz-name');
+    expect(await page.evaluate(() => document.getElementById('wz')!.shadowRoot!.querySelector('pm-step')!.getAttribute('status'))).toBe('error');
+    // Fixed fields clear the mark.
+    await page.locator('#wz-name input').fill('Ada');
+    await page.locator('#wz-code').fill('12');
+    await page.waitForFunction(() => !document.getElementById('wz')!.shadowRoot!.querySelector('pm-step')!.hasAttribute('status'));
+    await listen('wz', 'pm-change');
+    await page.locator('#wz-code').press('Enter');
+    expect(await got('pm-change')).toEqual({ index: 1, previous: 0 });
+    expect(await shown()).toEqual([false, true, false]);
+    expect(await page.evaluate(() => document.getElementById('wz')!.shadowRoot!.activeElement?.className)).toBe('pm-wizard-title');
+    expect(await inShadow('.pm-wizard-title').textContent()).toBe('Profile');
+    expect(await inShadow('.pm-wizard-count').textContent()).toBe('Step 2 of 3');
+    await inShadow('.pm-wizard-back').click();
+    expect(await shown()).toEqual([true, false, false]);
+    await inShadow('.pm-wizard-next').click();
+    await inShadow('.pm-wizard-next').click();
+    expect(await shown()).toEqual([false, false, true]);
+    expect(await inShadow('.pm-wizard-next').textContent()).toBe('Finish');
+    // The indicator goes back to a completed step.
+    await page.locator('#wz pm-step').nth(1).locator('.pm-step-hit').click();
+    expect(await shown()).toEqual([false, true, false]);
+    await inShadow('.pm-wizard-next').click();
+    await page.evaluate(() => {
+      const w = window as unknown as { wzSubmits: number };
+      w.wzSubmits = 0;
+      document.getElementById('wz-form')!.addEventListener('submit', (e) => { e.preventDefault(); w.wzSubmits += 1; });
+    });
+    await listen('wz', 'pm-finish');
+    await inShadow('.pm-wizard-next').click();
+    expect(await got('pm-finish')).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
+    // Finish with an earlier step made invalid goes back to it.
+    await page.locator('#wz-code').evaluate((el) => { (el as HTMLInputElement).value = 'x'; });
+    await inShadow('.pm-wizard-next').click();
+    expect(await shown()).toEqual([true, false, false]);
+    await page.waitForFunction(() => document.activeElement?.id === 'wz-code');
+    expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
+  });
+
+  test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {
+    const trigger = page.locator('#nc [part="trigger"]');
+    expect(await trigger.getAttribute('aria-label')).toBe('Notifications, 2 unread');
+    // The bell is drawn (its paths are SVG elements, with a size).
+    expect(await trigger.locator('svg path').first().evaluate((p) => (p as SVGPathElement).getBBox().width)).toBeGreaterThan(0);
+    expect(await page.locator('#nc [part="badge"]').textContent()).toBe('2');
+    await listen('nc', 'pm-open');
+    await trigger.click();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-open'] === true);
+    expect(await prop('nc', 'open')).toBe(true);
+    expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(true);
+    expect(await page.locator('#nc .pm-notify-day').allTextContents()).toEqual(['Today', expect.any(String)]);
+    // Newest first, and focus on the first one.
+    expect(await page.locator('#nc .pm-notify-item-title').allTextContents()).toEqual(['Ada replied', 'Invoice paid', 'Old news']);
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.textContent)).toContain('Ada replied');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.textContent)).toContain('Invoice paid');
+    await listen('nc', 'pm-select');
+    await listen('nc', 'pm-read');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-select')).toMatchObject({ id: 'b' });
+    expect(await got('pm-read')).toEqual({ ids: ['b'] });
+    expect(await page.locator('#nc [part="badge"]').textContent()).toBe('1');
+    await listen('nc', 'pm-read');
+    await page.locator('#nc header .pm-button').click();
+    expect(await got('pm-read')).toEqual({ ids: ['a'] });
+    expect(await page.locator('#nc [part="badge"]').count()).toBe(0);
+    expect(await trigger.getAttribute('aria-label')).toBe('Notifications');
+    expect(await page.locator('#nc header .pm-button').isDisabled()).toBe(true);
+    await listen('nc', 'pm-close');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-close'] === true);
+    expect(await prop('nc', 'open')).toBe(false);
+    expect(await page.evaluate(() => document.getElementById('nc')!.shadowRoot!.activeElement?.getAttribute('part'))).toBe('trigger');
+    await page.evaluate(() => { const el = document.getElementById('nc') as HTMLElement & { notifications: unknown[]; open: boolean }; el.notifications = []; el.open = true; });
+    expect(await page.locator('#nc .pm-empty-state-title').textContent()).toBe('You are all caught up');
+    await page.evaluate(() => { (document.getElementById('nc') as HTMLElement & { open: boolean }).open = false; });
+    expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(false);
+  });
+
+  test('composer mentions: @ opens the people, keys choose, the name is written in, pm-send reports the ids', async () => {
+    const area = page.locator('#comp-m textarea');
+    const popup = page.locator('#comp-m [part="mentions"]');
+    const options = () => page.locator('#comp-m [role="option"]').allTextContents();
+    expect(await area.getAttribute('aria-autocomplete')).toBe('list');
+    await area.click();
+    await page.keyboard.type('Thanks @');
+    await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Grace Hopper', 'Alan Turing']);
+    expect(await area.getAttribute('aria-activedescendant')).toMatch(/-0$/);
+    await page.keyboard.type('a');
+    // "a": names that start with it first.
+    expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Alan Turing', 'Grace Hopper']);
+    await page.keyboard.press('ArrowDown');
+    expect(await area.getAttribute('aria-activedescendant')).toMatch(/-1$/);
+    await listen('comp-m', 'pm-mention');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-mention')).toEqual({ id: 'u3', label: 'Alan Turing' });
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing ');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    // Escape closes the list and keeps the text; the pointer chooses too.
+    await page.keyboard.type('and @gr');
+    await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    await page.keyboard.press('Escape');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing and @gr');
+    await page.keyboard.type('a');
+    await page.locator('#comp-m [role="option"]').first().click();
+    expect(await prop('comp-m', 'value')).toBe('Thanks @Alan Turing and @Grace Hopper ');
+    // An email address is not a mention.
+    await page.keyboard.type('mail ada@x');
+    expect(await popup.evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    await listen('comp-m', 'pm-send');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-send')).toEqual({ value: 'Thanks @Alan Turing and @Grace Hopper mail ada@x', mentions: ['u3', 'u2'] });
+    expect(await prop('comp-m', 'value')).toBe('');
+  });
+
+  test('file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture', async () => {
+    // A 400×200 picture: left half red, right half blue.
+    const add = () => page.evaluate(async () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#f00'; g.fillRect(0, 0, 200, 200); g.fillStyle = '#00f'; g.fillRect(200, 0, 200, 200);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+      (document.getElementById('fu-crop') as HTMLElement & { addFiles(f: File[]): File[] }).addFiles([new File([blob], 'photo.png', { type: 'image/png' })]);
+    });
+    const dialog = page.locator('#fu-crop .pm-crop');
+    const view = () => page.locator('#fu-crop .pm-crop-img').evaluate((el) => (el as HTMLElement).style.transform);
+    await add();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    // Not added until it is cropped; the square frame and the focus are on the picture.
+    expect(await prop<File[]>('fu-crop', 'files')).toEqual([]);
+    const frame = await page.locator('#fu-crop .pm-crop-frame').boundingBox();
+    expect(Math.round(frame!.width)).toBe(Math.round(frame!.height));
+    expect(await page.evaluate(() => document.getElementById('fu-crop')!.shadowRoot!.activeElement?.className)).toBe('pm-crop-frame');
+    const start = await view();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect(await view()).not.toBe(start);
+    // The left edge of the picture is as far as it goes: more Left changes nothing.
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
+    // Firefox writes a move with nothing down as `translate(0px)`.
+    expect(await view()).toMatch(/translate\(0px(?:, 0px)?\)/);
+    await page.keyboard.press('+');
+    expect(Number(await page.locator('#fu-crop .pm-crop-zoom input').inputValue())).toBeGreaterThan(0);
+    await page.keyboard.press('0');
+    await page.keyboard.press('Shift+ArrowLeft');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await listen('fu-crop', 'pm-crop');
+    await page.locator('#fu-crop .pm-crop footer .pm-button').nth(1).click();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>)['ev_pm-crop'] !== undefined);
+    expect(await dialog.evaluate((el) => (el as HTMLDialogElement).open)).toBe(false);
+    // The cropped picture: square, the left (red) half of the original, at its own resolution.
+    const out = await page.evaluate(async () => {
+      const f = (document.getElementById('fu-crop') as HTMLElement & { files: File[] }).files[0]!;
+      const bmp = await createImageBitmap(f);
+      const c = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+      const g = c.getContext('2d')!;
+      g.drawImage(bmp, 0, 0);
+      return { name: f.name, type: f.type, w: bmp.width, h: bmp.height, centre: [...g.getImageData(100, 100, 1, 1).data] };
+    });
+    expect(out).toEqual({ name: 'photo.png', type: 'image/png', w: 200, h: 200, centre: [255, 0, 0, 255] });
+    // Cancel (Escape) leaves a picture out; the list offers to crop one again.
+    await add();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    expect((await prop<File[]>('fu-crop', 'files')).length).toBe(1);
+    expect(await page.locator('#fu-crop .pm-file-crop').getAttribute('aria-label')).toBe('Crop photo.png');
+    await page.locator('#fu-crop .pm-file-crop').click();
+    await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    await page.keyboard.press('Escape');
   });
 
   test('no console or page errors', () => {
