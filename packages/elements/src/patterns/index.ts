@@ -41,6 +41,8 @@ import { careers } from './careers';
 import { blog } from './blog';
 import { docs } from './docs';
 import { status } from './status';
+import { feed } from './feed';
+import { wallet } from './wallet';
 import { food } from './food';
 import { groupedSettings } from './grouped-settings';
 import { usage } from './usage';
@@ -55,7 +57,7 @@ export const PATTERNS: Pattern[] = [
   pricing, product, cart, checkout,
   landing, article, changelog, help, contact, comingSoon, notFound, serverError,
   onboarding, booking, survey,
-  features, about, careers, blog, docs, status, usage, food, groupedSettings,
+  features, about, careers, blog, docs, status, usage, feed, wallet, food, groupedSettings,
 ];
 
 export const patternById = (id: string): Pattern | undefined => PATTERNS.find((p) => p.id === id);
@@ -69,5 +71,5 @@ export const PATTERN_ROUTES: Record<string, string> = {
   '/profile': 'profile', '/settings': 'settings', '/sign-in': 'sign-in', '/sign-up': 'sign-up', '/verify': 'verify', '/forgot-password': 'forgot-password', '/reset-password': 'reset-password',
   '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
   '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'blog', '/onboarding': 'onboarding', '/bookings': 'booking',
-  '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/food': 'food', '/account': 'grouped-settings',
+  '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/feed': 'feed', '/wallet': 'wallet', '/food': 'food', '/account': 'grouped-settings',
 };
