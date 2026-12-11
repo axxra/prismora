@@ -70853,7 +70853,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
+          "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it, and it shows the page's mode whoever set it: two switches on a page agree. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
           "name": "PmThemeSwitch",
           "members": [
             {
@@ -70958,6 +70958,15 @@
             },
             {
               "kind": "field",
+              "name": "#page",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              },
+              "description": "Without a controller: the page's `data-mode`, which every switch on the page writes and all of them follow."
+            },
+            {
+              "kind": "field",
               "name": "controller",
               "privacy": "public",
               "type": {
@@ -70983,6 +70992,11 @@
             {
               "kind": "field",
               "name": "#onMq",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#readPage",
               "privacy": "private"
             },
             {

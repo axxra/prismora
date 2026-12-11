@@ -191,6 +191,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   saved choice goes over, and `reset()`, `set({ mobile: null })` and `tune({ token: null })` put it back.
   **Migration**: the text of `noFlashScript` changed, so a Content-Security-Policy that allows it by hash needs the
   new hash ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-no-flash)) (GPT audit, T2).
+- `<pm-theme-switch>` without a controller shows the page's mode whoever set it. Two switches on one page (a header
+  and a settings panel) disagreed after one was used: each read `data-mode` once and then knew only its own clicks
+  (GPT audit, T3).
 
 ## 0.8.0 (2026-12-11)
 

@@ -942,6 +942,29 @@ describe('theme runtime', () => {
     expect(await root()).toMatchObject({ mobile: null, depth: '' });
   });
 
+  test('two pm-theme-switch without a controller show the same mode (T3)', async () => {
+    await mount(`<pm-theme-switch id="one"></pm-theme-switch><pm-theme-switch id="two"></pm-theme-switch><pm-theme-switch id="three" variant="toggle"></pm-theme-switch>`);
+    const shown = () => page.evaluate(async () => {
+      const out: (string | null | undefined)[] = [document.documentElement.dataset.mode ?? null];
+      for (const id of ['one', 'two', 'three']) {
+        const el = document.getElementById(id) as HTMLElement & { mode: string; updateComplete: Promise<unknown> };
+        await el.updateComplete;
+        out.push(el.mode, el.shadowRoot!.querySelector<HTMLInputElement>('input:checked')?.value);
+      }
+      return out;
+    });
+    await page.locator('#one input[value="dark"]').click({ force: true });
+    // Before: the second still had System checked.
+    expect(await shown()).toEqual(['dark', 'dark', 'dark', 'dark', 'dark', 'dark', undefined]);
+    await page.locator('#two input[value="light"]').click({ force: true });
+    expect(await shown()).toEqual(['light', 'light', 'light', 'light', 'light', 'light', undefined]);
+    await page.locator('#three button').click();
+    expect(await shown()).toEqual(['dark', 'dark', 'dark', 'dark', 'dark', 'dark', undefined]);
+    // The page's mode changed by anything else (an app's own code) is followed too.
+    await page.evaluate(() => { delete document.documentElement.dataset.mode; });
+    expect(await shown()).toEqual([null, 'system', 'system', 'system', 'system', 'system', undefined]);
+  });
+
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });
