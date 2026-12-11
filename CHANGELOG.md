@@ -9,6 +9,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 - **One package.** `@prismora/elements` now has the CSS, the theme engine, tokens, colour, motion and the React, Vue, Svelte, Solid and Angular wrappers as subpaths: `@prismora/elements/css`, `/theme`, `/tokens`, `/color`, `/motion`, `/react`, `/vue`, `/svelte`, `/solid`, `/angular` ([why](docs/rfcs/0001-one-package.md)). The frameworks are optional peer dependencies. `@prismora/cli`, `@prismora/icons`, `@prismora/fonts` and `@prismora/mcp` stay separate. `prismora init` installs `@prismora/elements` alone and `prismora add` writes the new imports. **Migration:** nothing breaks: `@prismora/css`, `tokens`, `theme`, `color`, `motion`, `react`, `vue`, `svelte`, `solid` and `angular` get one last release, 0.7.0, that re-exports its new path (old CSS paths included), and are then deprecated. Move each import to its new path and remove the old packages; `prismora doctor` lists them, and the [upgrade guide](https://www.prismora.design/docs/upgrading#v0-7) has the table.
 
+### Fixes
+
+- Code in `.pm-prose` is never hyphenated: `hyphens: auto` of the prose reached inline `code`, `kbd` and `pre`, so an identifier like `revalidate` broke as "revali-date" and a table column shrank to the hyphenated word. They still wrap where they must.
+
 ## 0.6.0 (2026-12-11)
 
 ### Features

@@ -12,6 +12,8 @@
     overflow-wrap: break-word;
     hyphens: auto;
 
+    /* Code is never hyphenated: `revalidate` is one identifier, not revali-date. It still wraps where it must. */
+    & :where(code, kbd, pre) { hyphens: manual; }
     /* The same rhythm inside a <section> (CMS output often wraps each part in one). */
     & > :where(* + *), & > :where(section) > :where(* + *) { margin-block-start: 1.1em; }
     & :where(h1, h2, h3, h4, h5, h6) {

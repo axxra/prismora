@@ -282,5 +282,10 @@ describe('basics', () => {
     expect(b.size).toBeGreaterThan(a.size);
   });
 
+  test('prose hyphenates its text and never its code', async () => {
+    const hyphens = await page.evaluate(() => Object.fromEntries(['p', 'code', 'kbd', 'pre'].map((t) => [t, getComputedStyle(document.querySelector(`#prose ${t}`)!).hyphens])));
+    expect(hyphens).toEqual({ p: 'auto', code: 'manual', kbd: 'manual', pre: 'manual' });
+  });
+
   test('no console errors', () => { expect(errors).toEqual([]); });
 });
