@@ -2156,12 +2156,46 @@ describe('components', () => {
     await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-views button').click()`);
     await page.waitForTimeout(80);
     expect(await inShadow<number>('sch', `(r) => r.querySelectorAll('.pm-scheduler-day').length`)).toBe(1);
-    // Narrow container: one day, no view switch.
+    // Narrow container: one day; the view switch offers Day and Month only.
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.style.inlineSize = '22rem'; });
     await page.waitForTimeout(150);
-    expect(await inShadow<(number | boolean)[]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, !!r.querySelector('.pm-scheduler-views')]`)).toEqual([1, false]);
+    expect(await inShadow<(number | string)[]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']);
+    // A narrow month keeps its grid, with the number of events on a day instead of their titles.
+    await page.evaluate(() => { document.getElementById('sch')!.setAttribute('view', 'month'); });
+    await page.waitForTimeout(80);
+    expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-more').getAttribute('aria-label')`)).toMatch(/^3 events on Monday/);
     await page.evaluate(() => { document.getElementById('sch')!.style.inlineSize = '60rem'; });
     await page.waitForTimeout(150);
+  });
+
+  test('scheduler: month view with whole weeks, events per day, a day opens from its number, months step', async () => {
+    await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'month'); s.setAttribute('date', '2026-12-14'); });
+    await page.waitForTimeout(80);
+    const info = await inShadow<{ cells: number; outside: number; title: string; first: string; events: string[] }>('sch', `(r) => ({
+      cells: r.querySelectorAll('.pm-scheduler-cell').length,
+      outside: r.querySelectorAll('.pm-scheduler-cell[data-outside]').length,
+      title: r.querySelector('.pm-scheduler-title').textContent.trim(),
+      first: r.querySelector('.pm-scheduler-date').getAttribute('aria-label'),
+      events: [...r.querySelectorAll('.pm-scheduler-cell')].find((c) => c.querySelector('.pm-scheduler-date').textContent === '14' && !c.hasAttribute('data-outside')).querySelectorAll('.pm-scheduler-event, .pm-scheduler-more').length,
+    })`);
+    // December 2026 starts on a Tuesday: five weeks from Monday 30 November to Sunday 3 January.
+    expect(info.cells).toBe(35);
+    expect(info.outside).toBe(4);
+    expect(info.title).toMatch(/December 2026/);
+    expect(info.first).toMatch(/Monday.*30.*November|Monday, November 30/);
+    // Three events on the 14th fit in the cell.
+    expect(info.events).toBe(3);
+    await listen('sch', 'pm-navigate');
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Next month"]').click()`);
+    await page.waitForTimeout(80);
+    expect(await got('pm-navigate')).toEqual({ date: '2027-01-14', view: 'month', from: '2026-12-28', to: '2027-01-31' });
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous month"]').click()`);
+    await page.waitForTimeout(80);
+    await inShadow('sch', `(r) => [...r.querySelectorAll('.pm-scheduler-date')].find((b) => b.textContent === '17').click()`);
+    await page.waitForTimeout(80);
+    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, r.querySelector('.pm-scheduler-allday .pm-scheduler-event').textContent.trim()]`)).toEqual([1, 'Release, all day']);
+    await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.setAttribute('date', '2026-12-14'); });
+    await page.waitForTimeout(80);
   });
 
   test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
