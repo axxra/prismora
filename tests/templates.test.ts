@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { PATTERNS, PATTERN_ROUTES } from '../packages/elements/src/patterns';
-import { BROWSER, launch, serve } from './serve';
+import { BROWSER, launch, serve, tap } from './serve';
 
 setDefaultTimeout(60_000);
 let browser: Browser;
@@ -352,12 +352,12 @@ describe('app shell: workspace switcher and command palette', () => {
     const shown = (sel: string) => page.locator(sel).evaluate((e) => e.getClientRects().length > 0);
     expect(await shown('.pm-app-side pm-button.pm-workspace')).toBe(false);
     expect(await shown('pm-app-bar pm-button.pm-workspace')).toBe(true);
-    await page.locator('pm-app-bar pm-button.pm-workspace').tap();
+    await tap(page.locator('pm-app-bar pm-button.pm-workspace'));
     await page.waitForFunction(() => document.getElementById('workspace-menu')!.matches(':popover-open'));
     expect(await page.evaluate(() => { const m = document.getElementById('workspace-menu')!; return m.hasAttribute('data-sheet') && Math.abs(m.getBoundingClientRect().bottom - innerHeight) <= 1; })).toBe(true);
-    await page.locator('#workspace-menu [data-workspace="northwind"]').tap();
+    await tap(page.locator('#workspace-menu [data-workspace="northwind"]'));
     expect(await page.locator('pm-app-bar pm-button.pm-workspace [data-ref="workspace-name"]').textContent()).toBe('Northwind Traders');
-    await page.locator('pm-button.pm-app-search').tap();
+    await tap(page.locator('pm-button.pm-app-search'));
     await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
     expect(await page.evaluate(() => document.getElementById('command-palette')!.shadowRoot!.querySelector('dialog')!.getBoundingClientRect().width)).toBeLessThanOrEqual(390);
     await done(page);
@@ -388,6 +388,9 @@ describe('native phone layouts without the shell: "Step 2 of 4", a pinned action
     };
   });
 
+  /** The flow has moved on: a tap's click comes after the touch, later in Firefox and Safari than in Chrome. */
+  const atStep = (page: Page, count: string) => page.waitForFunction((c) => document.querySelector('[data-ref="step-count"]')?.textContent === c, count);
+
   test('checkout: the header counts the steps and the actions are pinned to the bottom edge', async () => {
     const page = await open('checkout', 390, PHONE, 844);
     expect(await flow(page)).toMatchObject({ header: true, steps: false, count: 'Step 1 of 3', next: 'Next: Delivery', progress: 1, bar: { position: 'fixed', bottom: true, width: 390 } });
@@ -395,7 +398,8 @@ describe('native phone layouts without the shell: "Step 2 of 4", a pinned action
     for (const [name, value] of [['email', 'ada@example.com'], ['name', 'Ada Lovelace'], ['address', '12 St James Square'], ['city', 'London'], ['postcode', 'SW1Y 4JH']]) {
       await page.locator(`[data-field="${name}"] input`).fill(value!);
     }
-    await page.locator('form[data-step="0"] pm-button[type="submit"]').tap();
+    await tap(page.locator('form[data-step="0"] pm-button[type="submit"]'));
+    await atStep(page, 'Step 2 of 3');
     expect(await flow(page)).toMatchObject({ count: 'Step 2 of 3', next: 'Next: Payment', progress: 2, bar: { position: 'fixed', bottom: true } });
     // Back and Continue share the bar.
     const widths = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('form[data-step="1"] .pm-action-bar > pm-button')].map((b) => Math.round(b.getBoundingClientRect().width)));
@@ -403,7 +407,8 @@ describe('native phone layouts without the shell: "Step 2 of 4", a pinned action
     expect(widths.length).toBe(2);
     expect(widths[0]! + widths[1]!).toBeGreaterThan(330);
     expect(Math.min(...widths)).toBeGreaterThan(120);
-    await page.locator('form[data-step="1"] pm-button[type="submit"]').tap();
+    await tap(page.locator('form[data-step="1"] pm-button[type="submit"]'));
+    await atStep(page, 'Step 3 of 3');
     expect(await flow(page)).toMatchObject({ count: 'Step 3 of 3', next: 'Last step', progress: 3 });
     // The last bit of the page is not under the bar.
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -2945,7 +2950,8 @@ describe('files: every control works', () => {
 
     await page.locator('[data-select="f3"]').click();
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download"]').click()]);
-    expect(file.suggestedFilename()).toBe('Team offsite.mp4');
+    // Safari's engine writes the space of a download's name as an underscore.
+    expect(file.suggestedFilename()).toMatch(/^Team[ _]offsite\.mp4$/);
     await page.locator('[data-action="delete"]').click();
     await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForFunction(() => ![...document.querySelectorAll('[data-ref="grid"] pm-button')].some((b) => b.textContent === 'Team offsite.mp4'));
