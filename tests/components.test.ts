@@ -2013,6 +2013,9 @@ describe('components', () => {
     expect(await value()).toBe('<h2>Title</h2><p>Hello <strong>world</strong></p><p>Safe bad <a href="https://example.com" rel="noopener noreferrer">good</a></p>');
     expect(await page.evaluate(() => new FormData(document.getElementById('be-form') as HTMLFormElement).get('body'))).toBe(await value());
     expect(await page.locator('#be .pm-be-foot').textContent()).toMatch(/^6 words · 1 min read$/);
+    // An address a browser reads as another site ('//…', '/\…') is not kept as a link; a path on this site is.
+    await page.evaluate((html) => { (document.getElementById('be') as unknown as { value: string }).value = html; }, '<p><a href="/\\evil.example">a</a> <a href="//evil.example">b</a> <a href="/docs">c</a></p>');
+    expect(await value()).toBe('<p>a b <a href="/docs">c</a></p>');
     // Start fresh and type with Markdown shortcuts.
     await page.evaluate(() => { (document.getElementById('be') as unknown as { value: string }).value = ''; });
     expect(await page.evaluate(() => document.querySelector('#be .pm-be-doc')!.hasAttribute('data-empty'))).toBe(true);
@@ -2228,6 +2231,9 @@ describe('components', () => {
     // Script, event handler, javascript: link and target attribute are gone; text and the safe link stay.
     expect(await value()).toBe('<p>Hello <b>world</b></p><p>Safe bad link <a href="https://example.com" rel="noopener noreferrer">good link</a></p>');
     expect(await page.evaluate(() => new FormData(document.getElementById('ed-form') as HTMLFormElement).get('notes'))).toBe(await value());
+    // An address a browser reads as another site ('//…', '/\…') is not kept as a link; a path on this site is.
+    await page.evaluate((html) => { (document.getElementById('ed') as unknown as { value: string }).value = html; }, '<p><a href="/\\evil.example">a</a> <a href="//evil.example">b</a> <a href="/docs">c</a></p>');
+    expect(await value()).toBe('<p>a b <a href="/docs">c</a></p>');
     const area = page.locator('#ed .pm-editor-area');
     await page.evaluate(() => { (document.getElementById('ed') as unknown as { value: string }).value = ''; });
     expect(await page.evaluate(() => [document.querySelector('#ed .pm-editor-area')!.hasAttribute('data-empty'), (document.getElementById('ed-form') as HTMLFormElement).checkValidity()])).toEqual([true, false]);

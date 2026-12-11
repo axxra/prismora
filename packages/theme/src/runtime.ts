@@ -51,11 +51,14 @@ type Pref = keyof typeof PREFS;
 /** One value for every preference of PREFS, so reading and resetting cannot leave one out. */
 const prefs = (value: (key: Pref) => string | null) => Object.fromEntries((Object.keys(PREFS) as Pref[]).map((k) => [k, value(k)])) as Record<Pref, string | null>;
 
+/** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 /**
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${JSON.stringify(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n]))d.style.setProperty(n,t[n]);}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n]))d.style.setProperty(n,t[n]);}catch(e){}})();`;
 
 /** Inject (or replace) a runtime-generated theme stylesheet. Returns the CSS. */
 export function createTheme(config: ThemeConfig, target: Document | ShadowRoot = document): string {

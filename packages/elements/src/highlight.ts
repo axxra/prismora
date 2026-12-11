@@ -85,12 +85,12 @@ function tag(text: string): string {
   ]);
   return `${span('p', m[1]!)}${span('x', m[2]!)}${attrs}${span('p', m[4]!)}`;
 }
-const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s>]+))?|\{[^{}]*\}))*\s*\/?>/y;
+const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s"'=<>`{][^\s"'=<>`]*))?|\{[^{}]*\}))*\s*\/?>/y;
 const markup: Rule[] = [
   ['c', /<!--[\s\S]*?-->/y],
   // <script> and <style> blocks use their own language
-  ['', /<script\b[^>]*>[\s\S]*?<\/script>/y, (t) => { const m = /^(<script\b[^>]*>)([\s\S]*?)(<\/script>)$/.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
-  ['', /<style\b[^>]*>[\s\S]*?<\/style>/y, (t) => { const m = /^(<style\b[^>]*>)([\s\S]*?)(<\/style>)$/.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
+  ['', /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/iy, (t) => { const m = /^(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
+  ['', /<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/iy, (t) => { const m = /^(<style\b[^>]*>)([\s\S]*?)(<\/style\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
   ['', TAG, tag],
   ['k', /\{[#:/@][a-z]+|\{\/[a-z]+\}/y],
 ];

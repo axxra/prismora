@@ -42,6 +42,16 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   changelog asks for; and the READMEs name every entry point (`@prismora/elements/confirm`, `/sheet`,
   `/layout`, `/qr`, `/highlight`, `@prismora/css/core.css`, `@prismora/theme/browser`, `@prismora/mcp/tools`,
   `@prismora/fonts/all.css`, …).
+- **Security: links that lead to another site are refused like `//host`.** `pm-editor` and `pm-block-editor` kept a
+  link to `/\evil.example`, which browsers open as `//evil.example`; only paths on the site (`/docs`) pass now.
+- **The code highlighter no longer freezes on a pasted tag.** An unclosed tag with many empty attribute values
+  (`<a !="" !="" …`) made its pattern backtrack exponentially (two seconds at 40 values, doubling with each one); it is
+  linear now. `<SCRIPT>`, `<Style>` and `</script >` are highlighted as script and style too.
+- Generated code: a style value keeps its backslashes (`content: '\2014'` in React), a snippet that uses no
+  Prismora wrapper has no empty `import {  } from '@prismora/react'`, and `from: './lib/'` gives `./lib/data`.
+- `icon()` escapes the icon's name and stroke width in the markup it returns, as it did its label and class.
+- `prismora validate` and the MCP `validate_markup` tool check a label's text in one pass, and the inline no-flash
+  script escapes its JSON (`noFlashScript`'s output is unchanged).
 
 ### Cards
 - `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
@@ -55,7 +65,7 @@ the 15 `@prismora/*` packages are released together under one version ([how vers
   longer run together (a grid of anything else keeps its own gap).
 
 ### Frameworks
-- **Fyrqo 0.7.** `examples/fyrqo` and the site run Fyrqo 0.7.1, which is one package: the static adapter is
+- **Fyrqo 0.8.** `examples/fyrqo` and the site run Fyrqo 0.8.0, which is one package: the static adapter is
   `fyrqo/adapters/static`, and `@fyrqo/adapter-static` is gone from both. The daily version check builds the
   reference app on Fyrqo 0.1 (with its `@fyrqo/adapter-static`) and on the latest release. Nothing changes in
   Prismora: an app on Fyrqo moves with `bunx fyrqo migrate one-package`.

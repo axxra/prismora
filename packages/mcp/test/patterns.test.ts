@@ -57,7 +57,7 @@ describe.each(PATTERNS.map((p) => [p.id, p] as const))('%s', (_id, p) => {
   test('one h1 and one main; no comments or scripts', () => {
     expect(count(p.html, /<h1[\s>]/g)).toBe(1);
     expect(count(p.html, /<main[\s>]/g)).toBe(1);
-    expect(p.html).not.toMatch(/<!--|<script/);
+    expect(p.html).not.toMatch(/<!--|<script/i);
   });
   test('ids are unique and every reference points at one', () => {
     const ids = [...p.html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);

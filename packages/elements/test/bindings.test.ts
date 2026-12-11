@@ -252,3 +252,25 @@ test('every event has a typed detail, and the generated wrappers read it from th
   // The event maps and `EventDetail` come with the data types.
   for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/src/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
 });
+
+test('React: a style value keeps its backslashes and quotes (`content: "\\2014"`)', () => {
+  const css = String.raw`content: '\2014'; --label: 'it\'s'`;
+  const out = snippet(`<p style="${css.replace(/"/g, '&quot;')}">x</p>`, 'react', 'Demo');
+  const literal = /style=\{(\{.*\}) as CSSProperties\}/.exec(out)?.[1];
+  expect(literal).toBeDefined();
+  // The object literal, read as JavaScript, gives back exactly the CSS values.
+  expect(new Function(`return ${literal}`)()).toEqual({ content: String.raw`'\2014'`, '--label': String.raw`'it\'s'` });
+});
+
+test('`from` with trailing slashes gives one slash before the module name', () => {
+  const out = snippet('<p>{{title}}</p>', 'react', 'Demo', { data: { title: 'Hi' }, from: './lib///' });
+  expect(out).toContain(`from './lib/data'`);
+});
+
+test('a snippet that uses no Prismora wrapper has no empty wrapper import', () => {
+  for (const fw of ['react', 'vue', 'svelte'] as const) {
+    for (const out of [snippet('<p>Plain</p>', fw, 'Demo'), snippet('<p>{{title}}</p>', fw, 'Demo', { data: { title: 'Hi' } })]) {
+      expect(out).not.toMatch(/import \{\s*\}/);
+    }
+  }
+});

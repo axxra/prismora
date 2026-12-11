@@ -62,7 +62,7 @@ function entries(p: Pkg): string[] {
     const [before, after] = file.split('*') as [string, string];
     const dir = join(OUT, p.dir, before);
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir)) if (f.endsWith(after)) specs.push(`${p.name}/${key.slice(2).replace('*', f.slice(0, -after.length))}`);
+    for (const f of readdirSync(dir)) if (f.endsWith(after)) specs.push(`${p.name}/${key.slice(2).replaceAll('*', f.slice(0, -after.length))}`);
   }
   return specs.filter((s) => !SKIP_ENTRY.has(s));
 }

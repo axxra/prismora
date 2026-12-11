@@ -264,8 +264,8 @@ function styleLines(file: string, text: string): { n: number; line: string }[] {
   const out: { n: number; line: string }[] = [];
   let inside: 'script' | 'style' | undefined;
   for (const { n, line } of lines) {
-    if (!inside && /<script[\s>]/.test(line)) inside = 'script';
-    else if (!inside && /<style[\s>]/.test(line)) inside = 'style';
+    if (!inside && /<script[\s>]/i.test(line)) inside = 'script';
+    else if (!inside && /<style[\s>]/i.test(line)) inside = 'style';
     else if (inside === 'style' && !line.includes('</style>')) out.push({ n, line });
     else if (!inside && !line.includes('`')) {
       for (const [, name, value] of line.matchAll(/\s(style|fill|stroke)="([^"]*)"/g)) out.push({ n, line: name === 'style' ? value! : `${name}: ${value}` });

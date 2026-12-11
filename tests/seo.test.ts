@@ -17,7 +17,7 @@ const fileOf = (route: string) => {
 const decode = (s: string) => s.replace(/&(quot|#39|lt|gt|amp);/g, (_, e) => ({ quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' })[e as string]!);
 const attr = (html: string, re: RegExp) => { const v = html.match(re)?.[1]; return v == null ? v : decode(v); };
 const meta = (html: string, key: string) =>
-  attr(html, new RegExp(`<meta[^>]+(?:name|property)="${key.replace(/[.:]/g, '\\$&')}"[^>]+content="([^"]*)"`));
+  attr(html, new RegExp(`<meta[^>]+(?:name|property)="${key.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&')}"[^>]+content="([^"]*)"`));
 
 const pages = sitePages().filter((p) => !p.startsWith('/og/'));
 const read = Object.fromEntries(pages.map((p) => [p, readFileSync(fileOf(p), 'utf8')]));

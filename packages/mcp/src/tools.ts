@@ -17,6 +17,17 @@ export const SITE = 'https://www.prismora.design';
 export type { ApiAttribute, ApiComponent } from '@prismora/elements/manifest';
 export { COMPONENTS };
 
+/** Whether markup has text outside its tags (one linear pass, no regex). */
+function hasText(markup: string): boolean {
+  let inTag = false;
+  for (const c of markup) {
+    if (c === '<') inTag = true;
+    else if (c === '>') inTag = false;
+    else if (!inTag && c.trim()) return true;
+  }
+  return false;
+}
+
 /** Accepts `pm-button`, `button`, `Button`, `ButtonGroup`, `button-group`. */
 export function findComponent(name: string): ApiComponent | undefined {
   const n = name.trim().replace(/^<|>$/g, '');
@@ -274,8 +285,7 @@ export function validateMarkup(markup: string) {
     if (LABELLED.has(tag) && !hasName) issues.push({ level: 'error', line, tag, message: `<${tag}> needs label="…" (use hide-label to hide it visually).` });
     if (TEXT_LABELLED.has(tag) && !hasName && !selfClosing) {
       const close = markup.indexOf(`</${raw}>`, index);
-      const inner = close > 0 ? markup.slice(end, close).replace(/<[^>]+>/g, '').trim() : '';
-      if (!inner) issues.push({ level: 'error', line, tag, message: `<${tag}> needs a text label as its content or label="…".` });
+      if (!(close > 0 && hasText(markup.slice(end, close)))) issues.push({ level: 'error', line, tag, message: `<${tag}> needs a text label as its content or label="…".` });
     }
     if (tag === 'pm-button' && attrs.has('icon') && !hasName) issues.push({ level: 'error', line, tag, message: 'Icon-only <pm-button icon> needs label="…" for its accessible name.' });
     if (tag === 'pm-tooltip' && !attrs.has('for')) issues.push({ level: 'error', line, tag, message: '<pm-tooltip> needs for="trigger-id".' });
