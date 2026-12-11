@@ -2677,7 +2677,8 @@ describe('components', () => {
     await page.waitForTimeout(50);
     expect(await shown()).toBe(false);
     await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 200; });
-    await page.waitForTimeout(80);
+    // It appears on the panel's scroll event, which a busy machine can send later than a fixed wait allows.
+    await page.waitForFunction(() => !document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
     expect(await shown()).toBe(true);
     // Floats inside the panel, not in the window corner.
     const [btn, box] = await page.evaluate(() => [document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.getBoundingClientRect().toJSON(), document.getElementById('bttx-box')!.getBoundingClientRect().toJSON()]);
