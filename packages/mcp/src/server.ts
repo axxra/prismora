@@ -15,7 +15,7 @@ import {
 } from './tools';
 
 const framework = z.enum(FRAMEWORKS).default('html').describe(`Output flavour: ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
-/** The frameworks with a wrapper package, as names: React/Vue/… */
+/** The frameworks with a wrapper (@prismora/elements/<framework>), as names: React/Vue/… */
 const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
 /** The values of a shared attribute, from the manifest (which takes them from the tokens). */
 const context = (name: string) => z.enum(MANIFEST.contextAttributes[name] as [string, ...string[]]);
@@ -27,7 +27,7 @@ export function createServer() {
   const server = new McpServer(
     { name: 'prismora', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
     {
-      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}).
+      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}), in one npm package: @prismora/elements (CSS at @prismora/elements/css, theme at /theme, wrappers at /react, /vue, /svelte, /solid, /angular).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.
 Shared attributes on every component: variant, tone, size, surface, radius, density, motion. Docs: ${SITE}/llms.txt`,
     },
