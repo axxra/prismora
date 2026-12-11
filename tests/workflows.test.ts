@@ -233,6 +233,39 @@ describe('pm-form', () => {
   });
 });
 
+describe('pm-form and its submit buttons', () => {
+  const busy = () => page.evaluate(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  const buttons = () => page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#pf button')].map((b) => b.disabled));
+
+  test('a save that ends leaves a button the app had disabled as it was (A3)', async () => {
+    await mount(`<pm-form id="pf"><form><input name="title" value="Post" aria-label="Title"><button id="save" type="submit">Save</button><button id="publish" type="submit" disabled>Publish</button></form></pm-form>`);
+    await record('title', true);
+    await page.locator('#save').click();
+    expect(await busy()).toBe(true);
+    expect(await buttons()).toEqual([true, true]);
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    // Before: every submit button was enabled, Publish too, and a click on it submitted.
+    expect(await buttons()).toEqual([false, true]);
+    await page.locator('#publish').click({ force: true });
+    expect(await saved()).toEqual(['Post']);
+  });
+
+  test('a button the app disables while a save runs stays disabled after it (A3)', async () => {
+    await mount(`<pm-form id="pf"><form><input name="title" value="Post" aria-label="Title"><button id="save" type="submit">Save</button><button id="publish" type="submit">Publish</button><pm-button id="send" type="submit" loading>Send</pm-button></form></pm-form>`);
+    await record('title', true);
+    await page.locator('#save').click();
+    expect(await buttons()).toEqual([true, true]);
+    // The app's own rule, decided while the save is on its way: publishing is not possible any more.
+    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#publish')!.disabled = true; });
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    expect(await buttons()).toEqual([false, true]);
+    // A Prismora button that was loading for the app's own reason is still loading.
+    expect(await page.evaluate(() => (document.getElementById('send') as HTMLElement & { loading: boolean }).loading)).toBe(true);
+  });
+});
+
 /**
  * One of each form-associated element with a value, by tag. `name="f"` on each, so its form entries are `getAll('f')`.
  * The list is checked against the manifest: a new form control has to be added here.

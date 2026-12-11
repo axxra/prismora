@@ -148,6 +148,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `form.checkValidity()` answered for it, so an autosave or a submit-on-change handler saved the previous edit (a
   cleared required `pm-input` read as filled and valid, a `pm-checkbox` just checked was missing). Every form
   control now brings both up to date before it fires an event (GPT audit, F2).
+- `<pm-form>`: when a save ends, a submit button the app had disabled stays disabled. The helper disabled every
+  submit button while the save ran and enabled every one after, so a Publish button waiting for its own condition
+  became available. Only the buttons the helper changed are handed back: one that was disabled (or, for
+  `<pm-button>`, loading) before stays so, and so does a native button the app disables while the save runs
+  (GPT audit, A3).
 
 ## 0.8.0 (2026-12-11)
 

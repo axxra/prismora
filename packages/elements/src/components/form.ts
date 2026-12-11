@@ -50,6 +50,10 @@ export class PmForm extends SafeHTMLElement {
   #server = new Map<Field, { value: unknown; undo(): void }>();
   /** The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped. */
   #save: object | null = null;
+  /** The submit buttons the helper is holding while a save runs, to hand back as they were. */
+  #held = new Set<Field>();
+  /** Records the app writing `disabled` on a held native button: from then on the button is the app's. */
+  #touched?: MutationObserver;
   /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
   #swap?: MutationObserver;
 
@@ -68,7 +72,7 @@ export class PmForm extends SafeHTMLElement {
       old.querySelector('.pm-form-summary')?.remove();
       this.#clear();
       // Its save may still answer: the busy state it put on is taken off now, and the answer finds nothing to do.
-      if (this.#busy) { this.#setBusy(false, old); this.#setBusy(false); }
+      if (this.#busy) this.#setBusy(false, old);
       this.#save = null;
     }
     // The helper shows the problems itself: without this the browser checks first and never sends `submit`.
@@ -178,13 +182,35 @@ export class PmForm extends SafeHTMLElement {
     this.#summarise(problems);
   }
 
+  /**
+   * Busy while a save runs: every submit button in the helper is held (a Prismora button loads, a native one is
+   * disabled), and handed back after. Only what the helper changed: a button that was disabled or loading already is
+   * the app's, and so is one the app disables meanwhile. Enabling them all would offer an action the app had ruled out.
+   */
   #setBusy(on: boolean, form: HTMLFormElement | null = this.#form) {
     this.#busy = on;
     if (on) form?.setAttribute('aria-busy', 'true'); else form?.removeAttribute('aria-busy');
-    // The buttons of the form (also when it has left the page) and, for the form in use, the ones beside it in the helper.
-    for (const b of (form === this.#form ? this : form)?.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]') ?? []) {
-      if (b.localName === 'pm-button') b.loading = on; else b.disabled = on;
+    if (on) {
+      // A write of `disabled` by the app while the save runs, even of the value it has, is on record here.
+      this.#touched = new MutationObserver((changes) => this.#release(changes));
+      for (const b of this.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]')) {
+        const key = holdKey(b);
+        if (b[key]) continue;
+        b[key] = true;
+        this.#held.add(b);
+        if (key === 'disabled') this.#touched.observe(b, { attributes: true, attributeFilter: ['disabled'] });
+      }
+      return;
     }
+    this.#release(this.#touched?.takeRecords() ?? []);
+    this.#touched?.disconnect();
+    for (const b of this.#held) b[holdKey(b)] = false;
+    this.#held.clear();
+  }
+
+  /** Buttons the app wrote `disabled` on while they were held are no longer the helper's to enable. */
+  #release(changes: MutationRecord[]) {
+    for (const change of changes) this.#held.delete(change.target as Field);
   }
 
   #onSubmit = (e: Event) => {
@@ -215,6 +241,8 @@ export class PmForm extends SafeHTMLElement {
   };
 }
 
+/** How a submit button is held while a save runs: a Prismora button shows its spinner, a native one is disabled. */
+const holdKey = (b: Field): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');
 /** The events an edit can come with: typing, and a choice (a date or an option is chosen, not typed). */
 const EDITS = ['input', 'change', 'pm-input', 'pm-change'] as const;
 /** A control of the browser's own (or one with the same API): its error is set with `setCustomValidity`, not with `error`. */
