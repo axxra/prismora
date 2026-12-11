@@ -26,7 +26,7 @@
   :where(.pm-zoom-btn) {
     display: grid; place-items: center; inline-size: max(2rem, var(--pm-touch-min-sm, 0px)); block-size: max(2rem, var(--pm-touch-min-sm, 0px));
     padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; font: inherit;
-    @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); } }
+    @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:active:not(:disabled) { box-shadow: var(--pm-sf-press); }
     &:disabled { opacity: 0.4; cursor: default; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
