@@ -17,12 +17,22 @@ export const moduleFor = (tag: string) => MODULES.get(tag);
 /** Declared type of an attribute on a Prismora element (undefined for unknown/native attributes). */
 export const attrType = (tag: string, attr: string) => ATTR_TYPES.get(`${tag}|${attr}`);
 
+/** `import { A, B } from '<pkg>';` and a line break, or nothing when the snippet uses no wrapper. */
+const importLine = (names: string, pkg: string, indent = '') => (names ? `${indent}import { ${names} } from '${pkg}';\n` : '');
+
+/** `path` without its trailing slashes (a loop: a regex here is quadratic on many slashes). */
+function trimSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
+
 /** "a: b; --x: y" → "{{ a: 'b', '--x': 'y' }}" for JSX. */
 function reactStyle(css: string): string {
   const parts = css.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
     const i = d.indexOf(':');
     const prop = d.slice(0, i).trim();
-    const val = d.slice(i + 1).trim().replace(/'/g, "\\'");
+    const val = d.slice(i + 1).trim().replace(/[\\']/g, '\\$&');
     const key = prop.startsWith('--') ? `'${prop}'` : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
     return `${key}: '${val}'`;
   });
@@ -1143,11 +1153,11 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
       // Imported through the module script so any bundler (Vite, Parcel, …) resolves the package; a <link href> cannot.
       return `<script type="module">\n  import '@prismora/css';\n  ${imports.join('\n  ')}\n${iconBlock('  ')}</script>\n\n${body}`;
     case 'react':
-      return `${usesCssProperties ? "import type { CSSProperties } from 'react';\n" : ''}import { ${names} } from '@prismora/react';\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `${usesCssProperties ? "import type { CSSProperties } from 'react';\n" : ''}${importLine(names, '@prismora/react')}${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
     case 'vue':
-      return `<script setup lang="ts">\nimport { ${names} } from '@prismora/vue';\n${iconBlock()}</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
+      return `<script setup lang="ts">\n${importLine(names, '@prismora/vue')}${iconBlock()}</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
     case 'svelte':
-      return `<script lang="ts">\n  import { ${names} } from '@prismora/svelte';\n${iconBlock('  ')}</script>\n\n${body}`;
+      return `<script lang="ts">\n${importLine(names, '@prismora/svelte', '  ')}${iconBlock('  ')}</script>\n\n${body}`;
     case 'angular': {
       // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
       const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -1210,7 +1220,7 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   const elementImports = [...new Set(tags.map((t) => moduleFor(t) ?? '@prismora/elements/define'))].sort().map((m) => `import '${m}';`);
-  const from = `${(opts.from ?? './').replace(/\/+$/, '')}/`;
+  const from = `${trimSlashes(opts.from ?? './')}/`;
   const imports = [
     ...(iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${icons.map((i) => (i.local === i.id ? i.id : `${i.id} as ${i.local}`)).join(', ')} } from '@prismora/icons';`] : []),
     ...(opts.data ? [`import { data } from '${from}data';`] : []),
@@ -1229,18 +1239,18 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
         opts.behavior ? `  setup(${args('document.body')});` : false, `</script>`, '', body);
     case 'react':
       return lines(opts.behavior && `'use client';`, opts.behavior && `import { useEffect, useRef } from 'react';`, usesCssProperties && `import type { CSSProperties } from 'react';`,
-        `import { ${names} } from '@prismora/react';`, ...imports, '', ...statements, statements.length ? '' : false,
+        !!names && `import { ${names} } from '@prismora/react';`, ...imports, '', ...statements, statements.length ? '' : false,
         `export default function ${name}() {`,
         opts.behavior && `  const root = useRef<HTMLDivElement>(null);`,
         opts.behavior && `  useEffect(() => setup(${args('root.current!')}), []);`,
         `  return (`, opts.behavior ? `    <div ref={root} className="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
     case 'vue':
-      return lines(`<script setup lang="ts">`, opts.behavior && `import { onBeforeUnmount, onMounted, ref } from 'vue';`, `import { ${names} } from '@prismora/vue';`, ...imports, '', ...statements,
+      return lines(`<script setup lang="ts">`, opts.behavior && `import { onBeforeUnmount, onMounted, ref } from 'vue';`, !!names && `import { ${names} } from '@prismora/vue';`, ...imports, '', ...statements,
         opts.behavior && `const root = ref<HTMLElement>();`, opts.behavior && `let stop: (() => void) | undefined;`,
         opts.behavior && `onMounted(() => { stop = setup(${args('root.value!')}); });`, opts.behavior && `onBeforeUnmount(() => stop?.());`,
         `</script>`, '', `<template>`, opts.behavior ? `  <div ref="root" class="pm-contents">` : false, indent(body, opts.behavior ? '    ' : '  '), opts.behavior ? `  </div>` : false, `</template>`);
     case 'svelte':
-      return lines(`<script lang="ts">`, `  import { ${names} } from '@prismora/svelte';`, indent(imports.join('\n'), '  '), '', indent(statements.join('\n'), '  '),
+      return lines(`<script lang="ts">`, !!names && `  import { ${names} } from '@prismora/svelte';`, indent(imports.join('\n'), '  '), '', indent(statements.join('\n'), '  '),
         opts.behavior && `  let root = $state<HTMLElement>();`, opts.behavior && `  $effect(() => (root ? setup(${args('root')}) : undefined));`,
         `</script>`, '', opts.behavior ? `<div bind:this={root} class="pm-contents">` : false, opts.behavior ? indent(body, '  ') : body, opts.behavior ? `</div>` : false);
     case 'solid':

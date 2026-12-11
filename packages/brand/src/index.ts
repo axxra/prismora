@@ -64,7 +64,17 @@ export function monoSvg(): string {
 }
 
 /** Inner markup of a mark (for embedding inside another SVG). */
-export const innerOf = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title[^>]*>.*?<\/title>/, '').trim();
+export function innerOf(svg: string): string {
+  // indexOf, not regexes: linear on any input.
+  const open = svg.indexOf('<svg');
+  const start = open < 0 ? 0 : svg.indexOf('>', open) + 1;
+  const close = svg.lastIndexOf('</svg>');
+  let inner = svg.slice(start, close >= start ? close : svg.length);
+  const title = inner.indexOf('<title');
+  const titleEnd = title < 0 ? -1 : inner.indexOf('</title>', title);
+  if (titleEnd >= 0) inner = inner.slice(0, title) + inner.slice(titleEnd + '</title>'.length);
+  return inner.trim();
+}
 
 export function appIconSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">

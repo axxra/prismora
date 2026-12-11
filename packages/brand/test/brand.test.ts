@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COPIES, brandFile } from '../../../tools/build-brand';
-import { OUTLINE, FACETS } from '../src';
+import { FACETS, OUTLINE, innerOf } from '../src';
 
 const root = join(import.meta.dir, '../../..');
 
@@ -29,4 +29,13 @@ test('every example app, playground and the site link the brand favicon', () => 
   // Next.js and Nuxt declare it in config.
   expect(readFileSync(join(root, 'examples/nextjs/app/layout.tsx'), 'utf8')).toContain("icons: '/favicon.svg'");
   expect(readFileSync(join(root, 'examples/nuxt/nuxt.config.ts'), 'utf8')).toContain("href: '/favicon.svg'");
+});
+
+test('innerOf takes the markup inside <svg>, without its <title>, in linear time', () => {
+  expect(innerOf('<?xml?>\n<svg viewBox="0 0 1 1"><title>Mark</title><path d="M0"/></svg>\n')).toBe('<path d="M0"/>');
+  expect(innerOf('<svg><g/></svg>')).toBe('<g/>');
+  const start = performance.now();
+  innerOf('<svg'.repeat(20000));
+  innerOf(`<svg>${'<title'.repeat(20000)}`);
+  expect(performance.now() - start).toBeLessThan(200);
 });

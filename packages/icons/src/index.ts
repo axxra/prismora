@@ -35,7 +35,7 @@ export function icon(data: IconData, opts: IconOptions = {}): string {
   const size = typeof opts.size === 'number' ? `${opts.size}px` : (opts.size ?? '1em');
   const a11y = opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true" focusable="false"';
   const sw = opts.strokeWidth ?? 'var(--pm-icon-stroke, 2)';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${data.name}" style="stroke-width:${sw};flex:none" ${a11y}>${data.body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${esc(String(data.name))}" style="stroke-width:${esc(String(sw))};flex:none" ${a11y}>${data.body}</svg>`;
 }
 
 /** Same as `icon()` but returns an SVGElement (browser only). */

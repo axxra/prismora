@@ -8,7 +8,7 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 
 const ALLOWED = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'A']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK']);
-const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
+const SAFE_URL = /^(https?:|mailto:|tel:|\/(?![/\\])|#)/i;
 
 /**
  * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept),

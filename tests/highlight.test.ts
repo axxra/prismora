@@ -7,7 +7,9 @@ import { CATALOG, FRAMEWORKS, snippet } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { detectLang, highlight } from '../packages/elements/src/highlight';
 
-const decode = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', amp: '&' };
+/** The highlighter's text: tags out, then its three entities decoded in one pass. */
+const decode = (html: string) => html.split(/<[^>]*>/).join('').replace(/&(lt|gt|amp);/g, (_m, n: string) => ENTITIES[n] ?? '');
 
 describe('docs highlighter', () => {
   test('keeps every character of every demo and template, in every framework', () => {
@@ -34,5 +36,22 @@ describe('docs highlighter', () => {
   test('escapes markup so code can never inject HTML', () => {
     expect(highlight('<img src=x onerror="alert(1)">')).not.toContain('<img');
     expect(highlight('</code><script>alert(1)</script>', 'text')).not.toContain('<script');
+  });
+});
+
+describe('docs highlighter on hostile input', () => {
+  test('an unclosed tag with many empty values finishes at once (no exponential backtracking)', () => {
+    const code = `<A ${'!="" '.repeat(40)}`;
+    const start = performance.now();
+    expect(decode(highlight(code, 'markup'))).toBe(code);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+  test('script and style blocks are found in any case, and with a space before the closing >', () => {
+    // Their content is coloured as JS or CSS (`let` a keyword, `color` a property), not left as text.
+    for (const [code, inner] of [['<SCRIPT>let a = 1</SCRIPT >', '<span class="t-k">let</span>'], ['<Style>a { color: red }</style >', '<span class="t-a">color</span>']] as const) {
+      const out = highlight(code, 'markup');
+      expect(decode(out)).toBe(code);
+      expect(out).toContain(inner);
+    }
   });
 });

@@ -3,13 +3,16 @@
  * anchors, so their anchors always agree.
  */
 
+const ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'", nbsp: ' ' };
+
 /** Visible text of a heading's inner markup: tags and Svelte expressions removed, entities decoded. */
 function headingText(inner: string): string {
   return inner
     .replace(/\{'([^']*)'\}|\{"([^"]*)"\}|\{`([^`]*)`\}/g, (_m, a?: string, b?: string, c?: string) => a ?? b ?? c ?? '')
     .replace(/\{[^}]*\}/g, '')
     .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ')
+    // One pass, so `&amp;lt;` decodes to `&lt;`, not `<`.
+    .replace(/&(lt|gt|amp|quot|#39|nbsp);/g, (_m, name: string) => ENTITIES[name] ?? '')
     .replace(/\s+/g, ' ').trim();
 }
 
@@ -24,7 +27,7 @@ const HEADING = /<h([23])(\s[^>]*)?>([\s\S]*?)<\/h\1>/g;
 export interface Heading { level: number; id: string; text: string }
 
 export function pageHeadings(source: string): Heading[] {
-  const markup = source.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '');
+  const markup = source.replace(/<script\b[\s\S]*?<\/script\s*>|<style\b[\s\S]*?<\/style\s*>/gi, '');
   const used = new Set<string>();
   const out: Heading[] = [];
   for (const m of markup.matchAll(HEADING)) {

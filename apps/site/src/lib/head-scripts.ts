@@ -8,6 +8,9 @@ import { pairingFontsLink } from '#lib/other-fonts.ts';
  * their hashes in the Content Security Policy (Fyrqo hashes its own inline scripts and those in `app.head`).
  */
 
+/** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 /** The pairings a page's markup shows (`data-font="…"`, the typography docs), as links its first paint waits for. */
 export function shownPairingLinks(html: string): string {
   const ids = new Set([...html.matchAll(/ data-font="([a-z0-9-]+)"/g)].map((m) => m[1] ?? ''));
@@ -18,7 +21,7 @@ export function shownPairingLinks(html: string): string {
  * Written while the head is read, the link holds up the first paint like one in the markup, in every browser.
  * Only that pairing: the default pairing's fonts are in the page's stylesheet, and the others load when shown.
  */
-export const SAVED_FONTS = `(()=>{var f=document.documentElement.dataset.font,h=${JSON.stringify(PAIRING_FONTS_HREF)}[f];if(h&&!document.getElementById('pm-fonts-'+f))document.write('<link id="pm-fonts-'+f+'" rel="stylesheet" href="'+h+'" data-fyrqo-keep>')})()`;
+export const SAVED_FONTS = `(()=>{var f=document.documentElement.dataset.font,h=${scriptJson(PAIRING_FONTS_HREF)}[f];if(h&&!document.getElementById('pm-fonts-'+f))document.write('<link id="pm-fonts-'+f+'" rel="stylesheet" href="'+h+'" data-fyrqo-keep>')})()`;
 
 /** A visitor who stopped the backdrop animation (PrismField) never sees it start. */
 const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')document.documentElement.dataset.field='still'}catch(e){}`;
