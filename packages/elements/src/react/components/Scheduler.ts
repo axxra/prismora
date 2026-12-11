@@ -6,14 +6,14 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmScheduler } from '@prismora/elements/scheduler';
 import { createComponent } from '../create-component';
 
-/** Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
+/** Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
 export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
   events?: NonNullable<PmScheduler['events']>;
   /** A day in the period to show, as YYYY-MM-DD (default today). */
   date?: string;
-  /** week (default) or day. Narrow containers always show one day. */
-  view?: 'week' | 'day';
+  /** month, week (default) or day. Narrow containers show one day instead of a week. */
+  view?: 'month' | 'week' | 'day';
   /** First hour on the grid, 0 to 23 (default 7). */
   startHour?: number;
   /** Hour the grid ends at, 1 to 24 (default 20). */

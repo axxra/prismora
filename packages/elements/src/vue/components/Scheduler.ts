@@ -7,14 +7,14 @@ import '@prismora/elements/scheduler';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { startHour: 'start-hour', endHour: 'end-hour', weekStart: 'week-start', hideWeekends: 'hide-weekends' };
 
-/** Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
+/** Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
 export const Scheduler = /* @__PURE__ */ defineComponent({
   name: 'PmScheduler',
   inheritAttrs: false,
   props: {
     events: { type: [Array, Object, String] as PropType<NonNullable<PmScheduler['events']>>, default: undefined },
     date: { type: String as PropType<string>, default: undefined },
-    view: { type: String as PropType<'week' | 'day'>, default: undefined },
+    view: { type: String as PropType<'month' | 'week' | 'day'>, default: undefined },
     startHour: { type: Number as PropType<number>, default: undefined },
     endHour: { type: Number as PropType<number>, default: undefined },
     weekStart: { type: Number as PropType<number>, default: undefined },
