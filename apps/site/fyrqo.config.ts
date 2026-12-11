@@ -36,7 +36,10 @@ export default defineConfig({
   // clientJs counts every file the build emits. 2026-12-10: 640 → 920 for the icons on demand: 1,111 modules of a few
   // hundred bytes each, compressed one by one, of which a page loads only the icons it shows (before, every page with a
   // component loaded the whole set, ~240 KB). Per-page budgets in Fyrqo (RFC 0009) will measure what a page loads.
-  budgets: { clientJs: 920, css: 24 },
+  // 920 → 933 (0.8.0, 2026-12-11): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center and
+  // pm-zoom with their pages, the composer's mentions, the file upload's crop step and pm-chart's six new types
+  // (combo, scatter, radar, funnel, heat map, gauge). Measured: 897.75 KB on 0.7.1 (CI), 930.4 KB with them (+32.7).
+  budgets: { clientJs: 933, css: 24 },
   app: {
     lang: 'en',
     head: [
