@@ -42,7 +42,7 @@ export default defineConfig({
   // 933 → 991 (0.9.0, 2026-12-11): 25 more templates (58 now), whose markup, data and behaviour the template preview
   // page carries in one file (71.4 → 127.0 KB, +55.6), with the app shell's workspace switcher and command palette
   // started by every application template; the rest (+2.1) is the templates' own pages, the scheduler's month view
-  // and the Brand page. Measured: 930.39 KB on 0.8.0, 988.13 KB with them (+57.7).
+  // and the Brand page. Measured: 930.39 KB on 0.8.0, 988.17 KB with them (+57.8).
   budgets: { clientJs: 991, css: 24 },
   app: {
     lang: 'en',

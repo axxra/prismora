@@ -112,6 +112,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   meta stay muted. Before, the tone reached nothing in the row.
 - `<pm-chart>`: a series with its own `prefix` or `suffix` uses only its own, so a "%" margin beside a chart with
   `value-prefix="$"` reads "38%", not "$38%". Series that set neither still take the chart's.
+- `<pm-steps>` whose steps have descriptions and `<pm-scheduler>` in its month view no longer raise a "ResizeObserver
+  loop completed with undelivered notifications" error when they turn narrow or wide (they redraw at another height;
+  the error goes to `window`, where error monitors record it). A `<pm-wizard>` of four steps raised it as it started
+  on a phone.
 - Code block: on a narrow screen a long line was cut off at the block's edge and could not be scrolled, because the
   block's grid column grew with the longest line. It now scrolls inside the block.
 - `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a

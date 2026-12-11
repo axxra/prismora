@@ -961,6 +961,42 @@ describe('components', () => {
     expect(out.wide).toEqual([true, true, true, true]);
   });
 
+  test('steps and a month calendar follow their width without a "ResizeObserver loop" error', async () => {
+    // Both redraw at another height when they turn narrow or wide (steps drop their descriptions, a month its event
+    // titles). A browser that sees that from the observer that reported the width raises the error on `window`, where
+    // error monitors listen; Safari's engine also makes it a page error, which fails the last test of this suite.
+    const out = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const note = (e: ErrorEvent) => { if (/ResizeObserver/.test(e.message)) seen.push(e.message); };
+      addEventListener('error', note);
+      const host = document.createElement('main');
+      host.style.inlineSize = '288px';
+      host.innerHTML = `<pm-steps label="Set-up" current="1"><pm-step label="Method" description="App or text message"></pm-step><pm-step label="Connect" description="Scan or receive"></pm-step><pm-step label="Verify" description="Enter a code"></pm-step><pm-step label="Codes" description="For a lost phone"></pm-step></pm-steps>
+        <pm-scheduler label="Month" view="month" date="2026-12-14" events='[{"id":"a","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"b","title":"Review","start":"2026-12-14T11:00","end":"2026-12-14T12:00"}]'></pm-scheduler>`;
+      document.body.append(host);
+      const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(res))));
+      const steps = host.querySelector('pm-steps')!;
+      const month = host.querySelector('pm-scheduler')!;
+      const look = async () => {
+        await frames();
+        return { compact: !!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), narrow: !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]'), height: Math.round(steps.getBoundingClientRect().height + month.getBoundingClientRect().height) };
+      };
+      try {
+        const narrow = await look();
+        host.style.inlineSize = '960px';
+        const wide = await look();
+        host.style.inlineSize = '288px';
+        const again = await look();
+        return { seen, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
+      } finally { removeEventListener('error', note); host.remove(); }
+    });
+    expect(out.narrow).toEqual([true, true]);
+    expect(out.wide).toEqual([false, false]);
+    expect(out.again).toEqual([true, true]);
+    expect(out.moved).toBe(true);
+    expect(out.seen).toEqual([]);
+  });
+
   test('the content of an overlay is not in the page before its element is defined', async () => {
     // A tag that is never defined stands for "the script has not run yet"; the rule lists the real overlay tags.
     const out = await page.evaluate(() => {

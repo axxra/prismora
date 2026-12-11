@@ -199,7 +199,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // switcher and search button (0.21), a drawer following mobile-variant on phones with its sizes (0.13), a list row's
   // tone, the renamed page button, a menu's tick and the code block's column (0.09), and a chart series' own prefix
   // and suffix (0.05). Measured: 239.97 KB on 0.8.0, 241.36 with them.
-  ['packages/elements/dist/prismora.standalone.js', 241.4],
+  // +0.1 (0.9.0, 2026-12-11): pm-steps and pm-scheduler look away for a frame after they turn narrow or wide, so the
+  // new height is not a "ResizeObserver loop" error (87 bytes; the file was at its budget). Measured: 241.45 KB.
+  ['packages/elements/dist/prismora.standalone.js', 241.5],
 ];
 
 describe('size budgets (gzip KB)', () => {

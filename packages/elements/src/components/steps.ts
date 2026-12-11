@@ -42,15 +42,23 @@ export class PmSteps extends PmElement<PmStepsEvents> {
   // Too narrow for every label (about 5.5rem a step): only the current step keeps its label on screen.
   #narrow = false;
   #resize?: ResizeObserver;
+  #frame = 0;
   override connectedCallback() {
     super.connectedCallback();
     this.#resize = new ResizeObserver(() => {
       const narrow = this.clientWidth < this.#steps().length * 88;
-      if (narrow !== this.#narrow) { this.#narrow = narrow; this.#sync(); }
+      if (narrow === this.#narrow) return;
+      this.#narrow = narrow;
+      this.#sync();
+      // Steps without their descriptions are shorter. Seen by this observer in the frame it reported in, the new
+      // height is a "ResizeObserver loop" error, which error monitors record: it looks away until the next frame (and
+      // is told the size again then, so a resize in between is not lost).
+      this.#resize?.unobserve(this);
+      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
     });
     this.#resize.observe(this);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); }
 
   #steps() { return [...this.children].filter((e): e is PmStep => e instanceof PmStep); }
 

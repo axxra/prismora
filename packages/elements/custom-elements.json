@@ -53672,6 +53672,15 @@
             },
             {
               "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
               "name": "#timer",
               "privacy": "private",
               "type": {
@@ -62212,6 +62221,15 @@
               "type": {
                 "text": "ResizeObserver | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
             },
             {
               "kind": "method",

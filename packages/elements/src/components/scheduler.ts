@@ -110,6 +110,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   declare _narrow: boolean;
   declare _now: number;
   #resize?: ResizeObserver;
+  #frame = 0;
   #timer = 0;
 
   constructor() {
@@ -119,11 +120,20 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   }
   override connectedCallback() {
     super.connectedCallback();
-    this.#resize = new ResizeObserver(([entry]) => { this._narrow = (entry?.contentRect.width ?? 999) < 544; });
+    this.#resize = new ResizeObserver(([entry]) => {
+      const narrow = (entry?.contentRect.width ?? 999) < 544;
+      if (narrow === this._narrow) return;
+      this._narrow = narrow;
+      // A narrow month has shorter days, so the change redraws the calendar at another height. Seen by this observer
+      // in the frame it reported in, that is a "ResizeObserver loop" error, which error monitors record: it looks away
+      // until the next frame (and is told the size again then, so a resize in between is not lost).
+      this.#resize?.unobserve(this);
+      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
+    });
     this.#resize.observe(this);
     this.#timer = window.setInterval(() => { this._now = Date.now(); }, 60_000);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); clearInterval(this.#timer); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); clearInterval(this.#timer); }
 
   get #locale() { return elementLocale(this, this.locale); }
   get #focus(): Date {
