@@ -12,5 +12,5 @@ const rows = [{ id: 'bea', name: 'Bea' }];
 export const OptOuts = () =>
   createElement('section', { mobile: '' },
     createElement(Menu, { id: 'menu', mobile: false }),
-    createElement(Dialog, { id: 'dialog', label: 'Details', mobile: false }),
-    createElement(DataTable, { id: 'table', label: 'Customers', columnMenu: false, sortable: false, columns, rows }));
+    createElement(Dialog, { id: 'dialog', heading: 'Details', mobile: false }),
+    createElement(DataTable, { id: 'table', label: 'Customers', columnMenu: false, columns, rows }));

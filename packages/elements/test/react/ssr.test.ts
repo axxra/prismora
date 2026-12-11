@@ -12,7 +12,7 @@ import { Button, DataTable, Dialog, Input, Menu } from '../../src/react';
 test('`false` is written for an inherited boolean and for one that is on unless switched off', () => {
   const html = renderToString(createElement('div', null,
     createElement(Menu, { mobile: false }),
-    createElement(Dialog, { label: 'Details', mobile: false }),
+    createElement(Dialog, { heading: 'Details', mobile: false }),
     createElement(DataTable, { label: 'Orders', columnMenu: false })));
   // Before: <pm-menu></pm-menu> and <pm-data-table label="Orders"></pm-data-table>.
   expect(html.match(/mobile="false"/g)?.length).toBe(2);

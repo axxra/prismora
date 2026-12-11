@@ -6,6 +6,7 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "src/svelte"
+    "src/svelte",
+    "test/svelte/Types.svelte"
   ]
 }

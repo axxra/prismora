@@ -210,6 +210,15 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   the element loaded, so until then, and for an element that was already registered, the menu took `mobile` from
   its ancestors and the table drew its column menus. An ordinary boolean that is `false` is still left out
   (GPT audit, P2).
+- `@prismora/elements/react` and `/svelte`: `Table` and `DataTable` keep the row type. The generated wrappers took
+  the element as `PmTable<any>`, so `format: (value, row) => row.totla.toFixed(2)` and
+  `onPmRowClick={(e) => e.detail.row.totla}` compiled and failed on the first row drawn. Both wrappers are generic
+  now, as the elements are: the row type comes from `rows` (or is given: `<DataTable<Order>>`,
+  `DataTableProps<Order>`) and reaches the columns' callbacks, every event and the ref; a row type written as an
+  `interface` fits too. In Vue, `Table` and `DataTable` are unchanged and `tableOf<Order>()` and
+  `dataTableOf<Order>()` return the same components typed for one row. **Migration**: code that read a field the
+  row type does not have, or used a row of no declared type as `any`, no longer compiles
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-table-rows)) (GPT audit, P1).
 
 ## 0.8.0 (2026-12-11)
 

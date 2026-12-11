@@ -97,3 +97,73 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     };
   },
 });
+/** The props and events of `DataTable` for one row type. Only the type is used, by `dataTableOf`: what runs is `DataTable`. */
+const typed = <R extends object = object>() => defineComponent({
+  props: {
+    columns: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>>, default: undefined },
+    rows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>>, default: undefined },
+    label: { type: String as PropType<string>, default: undefined },
+    rowKey: { type: String as PropType<string>, default: undefined },
+    stack: { type: String as PropType<'auto' | 'never'>, default: undefined },
+    selectable: { type: Boolean as PropType<boolean>, default: undefined },
+    selection: { type: String as PropType<'single' | 'multiple'>, default: undefined },
+    filter: { type: String as PropType<string>, default: undefined },
+    pageSize: { type: Number as PropType<number>, default: undefined },
+    page: { type: Number as PropType<number>, default: undefined },
+    total: { type: Number as PropType<number>, default: undefined },
+    manual: { type: Boolean as PropType<boolean>, default: undefined },
+    loading: { type: Boolean as PropType<boolean>, default: undefined },
+    striped: { type: Boolean as PropType<boolean>, default: undefined },
+    emptyText: { type: String as PropType<string>, default: undefined },
+    rowClickable: { type: Boolean as PropType<boolean>, default: undefined },
+    searchable: { type: Boolean as PropType<boolean>, default: undefined },
+    columnPicker: { type: Boolean as PropType<boolean>, default: undefined },
+    exportable: { type: Boolean as PropType<boolean>, default: undefined },
+    columnMenu: { type: Boolean as PropType<boolean>, default: undefined },
+    groupBy: { type: String as PropType<string>, default: undefined },
+    expandable: { type: Boolean as PropType<boolean>, default: undefined },
+    pinnedRows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pinnedRows']>>, default: undefined },
+    locale: { type: String as PropType<string>, default: undefined },
+    maxHeight: { type: String as PropType<string>, default: undefined },
+    persist: { type: String as PropType<string>, default: undefined },
+    pageSizes: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pageSizes']>>, default: undefined },
+    src: { type: String as PropType<string>, default: undefined },
+    rowsPath: { type: String as PropType<string>, default: undefined },
+    totalPath: { type: String as PropType<string>, default: undefined },
+    debounce: { type: Number as PropType<number>, default: undefined },
+    tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
+    surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
+    radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
+    density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
+    motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
+    elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+    selected: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected']>, default: undefined },
+    sorts: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts']>, default: undefined },
+    filters: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['filters']>, default: undefined },
+    renderDetail: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['renderDetail']>, default: undefined },
+    strings: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['strings']>, default: undefined },
+    loader: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['loader']>, default: undefined },
+    mapRow: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['mapRow']>, default: undefined },
+    sort: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>, default: undefined },
+    state: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['state']>, default: undefined },
+  },
+  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
+    'pm-sort': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => true;
+    'pm-filter': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => true;
+    'pm-selection-change': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => true;
+    'pm-page': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => true;
+    'pm-row-click': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => true;
+    'pm-expand': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => true;
+    'pm-cell-edit': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-cell-edit'>>) => true;
+    'pm-state-change': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-state-change'>>) => true;
+    'pm-column-resize': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-column-resize'>>) => true;
+    'pm-load': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load'>>) => true;
+    'pm-load-error': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-load-error'>>) => true;
+    'pm-end-reached': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-end-reached'>>) => true;
+  },
+});
+/**
+ * `DataTable` for rows of one type: `const Orders = dataTableOf<Order>()`. Its rows, its columns' callbacks and its events are
+ * checked against that type, in a template and in `h()`. The same component as `DataTable`: nothing more is loaded.
+ */
+export const dataTableOf = <R extends object = object>() => DataTable as unknown as ReturnType<typeof typed<R>>;

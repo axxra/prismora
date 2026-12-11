@@ -645,7 +645,7 @@ const EDIT: Record<string, (el: Locator) => Promise<void>> = {
   'pm-range-slider': async (el) => { await el.locator('input').first().focus(); await page.keyboard.press('ArrowRight'); },
   'pm-rating': (el) => el.locator('button').nth(4).click(),
   'pm-segmented': (el) => el.locator('pm-segment').nth(1).click(),
-  'pm-select': (el) => el.locator('select').selectOption('se'),
+  'pm-select': async (el) => { await el.locator('select').selectOption('se'); },
   'pm-signature': async (el) => {
     const box = (await el.locator('canvas').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 20);
@@ -825,7 +825,8 @@ describe('pm-menu', () => {
 test('pm-data-table: a selection that is taken away is an empty one, and the table draws (A9)', async () => {
   await mount(`<pm-data-table id="dt" label="Customers" selectable></pm-data-table>`);
   const result = await page.evaluate(async () => {
-    const table = document.getElementById('dt') as HTMLElement & { rows: unknown[]; columns: unknown[]; selected: Set<string> | undefined | null; toCsv(o?: { selectedOnly?: boolean }): string; updateComplete: Promise<unknown> };
+    const table = document.getElementById('dt') as HTMLElement & { rows: unknown[]; columns: unknown[]; selected: unknown; toCsv(o?: { selectedOnly?: boolean }): string; updateComplete: Promise<unknown> };
+    const size = (value: unknown) => value instanceof Set && value.size;
     table.columns = [{ key: 'name', label: 'Customer' }];
     table.rows = [{ id: 'bea', name: 'Bea' }];
     table.selected = new Set(['bea']);
@@ -835,7 +836,7 @@ test('pm-data-table: a selection that is taken away is an empty one, and the tab
       table.rows = [{ id: 'cara', name: 'Cara' }];
       table.selected = none;
       // Read at once, before the next draw, and after it.
-      out.push(table.selected instanceof Set && table.selected.size, table.toCsv({ selectedOnly: true }).includes('Cara'));
+      out.push(size(table.selected), table.toCsv({ selectedOnly: true }).includes('Cara'));
       out.push(await table.updateComplete.then(() => 'drawn', (e) => `threw: ${String(e)}`));
       out.push([...table.shadowRoot!.querySelectorAll('tbody tr[data-key] td:not(:first-child)')].map((td) => td.textContent?.trim()).join());
       table.selected = new Set(['cara']);

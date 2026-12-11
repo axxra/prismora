@@ -6,6 +6,7 @@
     "jsx": "react-jsx"
   },
   "include": [
-    "src/react"
+    "src/react",
+    "test/react/types.tsx"
   ]
 }

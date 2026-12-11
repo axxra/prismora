@@ -141,6 +141,30 @@ export default defineNuxtConfig({
   {/snippet}
 </Card>`} />
 <p>Wrappers are SSR-safe: elements register in the browser only. This documentation site is a static SvelteKit build that uses Prismora throughout.</p>
+<h2 id="typed-table-rows">Typed table rows</h2>
+<p><code>&lt;pm-table&gt;</code>{' '}and{' '}<code>&lt;pm-data-table&gt;</code>{' '}are generic in their row, and so are their React and
+  Svelte wrappers: the row type comes from{' '}<code>rows</code>, and the columns' callbacks, the events and the ref all
+  speak of it. A field that is not in the row does not compile.</p>
+<Code code={`type Order = { id: string; total: number };   // an interface works too
+
+<DataTable
+  rows={orders}                                              // Order[]
+  columns={[{ key: 'total', label: 'Total', format: (_value, row) => row.total.toFixed(2) }]}
+  onPmRowClick={(e) => open(e.detail.row.id)}                // row: Order
+/>
+
+// React: the row type can be given, and types the ref and the props
+const table = useRef<PmDataTable<Order>>(null);
+<DataTable<Order> ref={table} rows={orders} columns={columns} />
+const props: DataTableProps<Order> = { rows: orders };`} />
+<p>In Vue a component cannot take the row type from its props in a render function, so{' '}<code>Table</code>{' '}and{' '}
+<code>DataTable</code>{' '}take any row, and{' '}<code>tableOf&lt;Row&gt;()</code>{' '}and{' '}<code>dataTableOf&lt;Row&gt;()</code>{' '}give the
+  same component typed for one:</p>
+<Code code={`import { dataTableOf } from '@prismora/elements/vue';
+
+const Orders = dataTableOf<Order>();   // the same component as DataTable; nothing more is loaded
+// <Orders :rows="orders" :columns="columns" @pm-row-click="(e) => open(e.detail.row.id)" />`} />
+<p>Without rows or a row type a row is a plain record: any key, values of type{' '}<code>unknown</code>.</p>
 <h2 id="solid">Solid</h2>
 <Code code={`import '@prismora/elements/css/foundation.css';
 import type {} from '@prismora/elements/solid';  // JSX typings for <pm-*>

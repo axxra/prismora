@@ -41,13 +41,27 @@ const eventProp = (event: string) => `on${cap(camelCase(event))}`;
 
 /**
  * The type of the element's own property, e.g. `PmTour['steps']`. A generic class (`PmTable<R>`, R being the row type)
- * is taken as `PmTable<any>`: its default, a plain record, would reject columns written for a row type of the app
- * (`TableColumn<Order>[]`), because their callbacks take that row.
+ * keeps its parameters where the wrapper has them too (`kept`: React, Svelte, Vue's `tableOf<R>()`): the rows, the
+ * columns' callbacks, the events and the ref then all speak of one row type, and a field that is not in it does not
+ * compile. Where a wrapper cannot be generic (Solid's tag typings, Vue's plain component) it is `PmTable<any>`: the
+ * default, a plain record, would reject columns written for a row type of the app (`TableColumn<Order>[]`).
  */
-const classType = (c: ApiComponent) => `${c.className}${c.typeParameters ? `<${c.typeParameters.map(() => 'any').join(', ')}>` : ''}`;
-const propertyType = (c: ApiComponent, property: string) => `${classType(c)}['${property}']`;
+const classType = (c: ApiComponent, kept = false) => `${c.className}${c.typeParameters ? `<${c.typeParameters.map((p, i) => (kept ? `object extends ${p} ? ${classDefault(c, i)} : { [K in keyof ${p}]: ${p}[K] }` : 'any')).join(', ')}>` : ''}`;
+/** What a generic class takes for its parameter i when none is given (`Row` for `PmTable`), read from the class itself, never copied. */
+const classDefault = (c: ApiComponent, i: number) => `(${c.className} extends ${c.className}<${(c.typeParameters ?? []).map((_, j) => `infer T${j}`).join(', ')}> ? T${i} : never)`;
+const propertyType = (c: ApiComponent, property: string, kept = false) => `${classType(c, kept)}['${property}']`;
 /** The event a handler receives. Its detail is read from the map the element class declares (`PmInputEvents`), never copied here. */
-const eventType = (c: ApiComponent, event: string) => `CustomEvent<EventDetail<${classType(c)}, '${event}'>>`;
+const eventType = (c: ApiComponent, event: string, kept = false) => `CustomEvent<EventDetail<${classType(c, kept)}, '${event}'>>`;
+/**
+ * The type parameters of a generic class, declared again for its wrapper: `R extends object = object`.
+ *
+ * The element is then taken (see classType) with the parameter's own fields, `{ [K in keyof R]: R[K] }`: the same
+ * fields and types as R, but a row type an app wrote as an `interface` fits too (an interface has no index
+ * signature, so it is not a plain record as it stands, and the wrappers took such rows before they were generic).
+ * With no row type at all (`object`: no rows to take it from, or a wrapper handed to `memo()` or `createElement()`,
+ * which cannot carry a parameter) the element is taken as it is by default, a table of plain records.
+ */
+const typeParameters = (c: ApiComponent): string => (c.typeParameters ?? []).map((p) => `${p} extends object = object`).join(', ');
 /** Type-only, and from the module that registers nothing: importing it loads no element. */
 const EVENT_DETAIL = "import type { EventDetail } from '@prismora/elements/base';";
 /**
@@ -60,12 +74,12 @@ const attributeKeys = (c: ApiComponent, data = false) => c.attributes.filter((a)
 /** Booleans that can say "off": inherited ones (`mobile`) and ones that are on unless switched off (`columnMenu`). */
 const offProps = (c: ApiComponent) => c.attributes.filter((a) => a.inherited || (a.type === 'boolean' && a.default === 'true')).map((a) => a.property);
 
-function tsType(a: ApiAttribute, c: ApiComponent): string {
+function tsType(a: ApiAttribute, c: ApiComponent, kept = false): string {
   if (a.type === 'enum') return a.values!.map((v) => `'${v}'`).join(' | ');
   if (a.type === 'boolean') return 'boolean';
   if (a.type === 'number') return 'number';
   // Data (arrays, objects): the element's type, minus the `undefined` an optional property carries.
-  if (a.type === 'json') return `NonNullable<${propertyType(c, a.property)}>`;
+  if (a.type === 'json') return `NonNullable<${propertyType(c, a.property, kept)}>`;
   return 'string';
 }
 /** Whether a component's props or events name the element class, so its file needs the type-only import. */
@@ -92,10 +106,11 @@ function modelOf(c: ApiComponent): { prop: 'value' | 'checked'; event: string } 
   return null;
 }
 
-function tsconfig(fw: string, extra: Record<string, unknown> = {}) {
+/** `checks`: files of test/<fw> that are type tests, what an app may and may not write against the wrappers. */
+function tsconfig(fw: string, extra: Record<string, unknown> = {}, checks: string[] = []) {
   write(
     join(root, `packages/elements/tsconfig.${fw}.json`),
-    `${JSON.stringify({ extends: '../../tsconfig.base.json', compilerOptions: { noEmit: true, types: [], ...extra }, include: [`src/${fw}`] }, null, 2)}\n`,
+    `${JSON.stringify({ extends: '../../tsconfig.base.json', compilerOptions: { noEmit: true, types: [], ...extra }, include: [`src/${fw}`, ...checks] }, null, 2)}\n`,
   );
 }
 
@@ -135,9 +150,13 @@ function react() {
   const index: string[] = [HEADER, "'use client';"];
   for (const c of comps) {
     const name = pascal(c.tag);
-    const events = c.events.map((e) => `  ${eventProp(e.name)}?: (event: ${eventType(c, e.name)}) => void;`).join('\n');
-    const attrs = c.attributes.map((a) => `${docLine(a)}  ${propName(a)}?: ${tsType(a, c)};`).join('\n');
-    const properties = c.properties.map((p) => `${docLine(p)}  ${p.name}?: ${propertyType(c, p.name)};`);
+    const events = c.events.map((e) => `  ${eventProp(e.name)}?: (event: ${eventType(c, e.name, true)}) => void;`).join('\n');
+    const attrs = c.attributes.map((a) => `${docLine(a)}  ${propName(a)}?: ${tsType(a, c, true)};`).join('\n');
+    const properties = c.properties.map((p) => `${docLine(p)}  ${p.name}?: ${propertyType(c, p.name, true)};`);
+    // A generic element (`PmTable<R>`) has a generic wrapper: `<Table rows={orders} …>` takes R from its rows, or it
+    // is given (`<Table<Order> …>`). What runs is one component for every row type; only its type says which.
+    const generic = typeParameters(c);
+    const signature = generic ? ` as unknown as <${generic}>(props: ${name}Props<${c.typeParameters!.join(', ')}> & React.RefAttributes<${classType(c, true)}>) => React.ReactElement | null` : '';
     const file = [
       HEADER,
       "'use client';",
@@ -147,13 +166,13 @@ function react() {
       "import { createComponent } from '../create-component';",
       '',
       `/** ${c.description.split('\n')[0]} — \`<${c.tag}>\` */`,
-      `export interface ${name}Props extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {`,
+      `export interface ${name}Props${generic ? `<${generic}>` : ''} extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {`,
       attrs,
       ...properties,
       events,
       '  children?: React.ReactNode;',
       '}',
-      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }, () => import('${c.module}')${reactArgs(c)});`,
+      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }, () => import('${c.module}')${reactArgs(c)})${signature};`,
       '',
     ].join('\n');
     write(join(root, `packages/elements/src/react/components/${name}.ts`), file);
@@ -292,12 +311,13 @@ function vue() {
     names.push(name);
     const model = modelOf(c);
     // Runtime check and TypeScript type of an attribute's prop; v-model takes the ones of `value`, whatever it holds.
-    const propOf = (a: ApiAttribute) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? 'Number' : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c)}>, default: undefined }`;
-    const props = [
-      ...c.attributes.map((a) => `    ${propName(a)}: ${propOf(a)},`),
+    const propOf = (a: ApiAttribute, kept = false) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? 'Number' : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c, kept)}>, default: undefined }`;
+    const propsOf = (kept = false) => [
+      ...c.attributes.map((a) => `    ${propName(a)}: ${propOf(a, kept)},`),
       // No attribute, so no text form: any value is allowed at runtime and the type is the element's.
-      ...c.properties.map((p) => `    ${p.name}: { type: null as unknown as PropType<${propertyType(c, p.name)}>, default: undefined },`),
+      ...c.properties.map((p) => `    ${p.name}: { type: null as unknown as PropType<${propertyType(c, p.name, kept)}>, default: undefined },`),
     ].join('\n');
+    const props = propsOf();
     const keys = attributeKeys(c);
     const key = keys.length ? "(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k" : 'k';
     // `false` is "not set" for an ordinary boolean (no attribute). It says "off" for an inherited one (`mobile`) and
@@ -324,7 +344,29 @@ function vue() {
     const emits = [...c.events.map((e) => `'${e.name}'`), ...(model ? ["'update:modelValue'"] : [])].join(', ');
     // The list of names is what runs (no validators, as before); its type is Vue's object form, which is what gives
     // `@pm-change` handlers and `emit()` the event with its detail. Types only: the bundle does not change.
-    const emitTypes = [...c.events.map((e) => `    '${e.name}': (event: ${eventType(c, e.name)}) => true;`), ...(model ? [`    'update:modelValue': (value: ${modelType}) => true;`] : [])];
+    const emitTypesOf = (kept = false) => [...c.events.map((e) => `    '${e.name}': (event: ${eventType(c, e.name, kept)}) => true;`), ...(model ? [`    'update:modelValue': (value: ${modelType}) => true;`] : [])];
+    const emitTypes = emitTypesOf();
+    // A generic element (`PmTable<R>`): Vue's component stays as it is, for any row (a render function cannot hand
+    // a row type to a component, and a typed column list must still fit), and `tableOf<Order>()` is the same
+    // component with its props and events typed for one row. `typed` exists for that type alone: nothing calls it.
+    const generic = typeParameters(c);
+    const helper = `${name[0]!.toLowerCase()}${name.slice(1)}Of`;
+    const typed = generic
+      ? [
+          `/** The props and events of \`${name}\` for one row type. Only the type is used, by \`${helper}\`: what runs is \`${name}\`. */`,
+          `const typed = <${generic}>() => defineComponent({`,
+          '  props: {',
+          propsOf(true),
+          '  },',
+          `  emits: [${emits}] as unknown as {\n${emitTypesOf(true).join('\n')}\n  },`,
+          '});',
+          '/**',
+          ` * \`${name}\` for rows of one type: \`const Orders = ${helper}<Order>()\`. Its rows, its columns' callbacks and its events are`,
+          ` * checked against that type, in a template and in \`h()\`. The same component as \`${name}\`: nothing more is loaded.`,
+          ' */',
+          `export const ${helper} = <${generic}>() => ${name} as unknown as ReturnType<typeof typed<${c.typeParameters!.join(', ')}>>;`,
+        ]
+      : [];
     const out = [
       HEADER,
       "import { defineComponent, h, type PropType } from 'vue';",
@@ -355,10 +397,11 @@ function vue() {
       '    };',
       '  },',
       '});',
+      ...typed,
       '',
     ];
     write(join(root, `packages/elements/src/vue/components/${name}.ts`), out.filter((l) => l !== '').join('\n') + '\n');
-    index.push(`export { ${name} } from './components/${name}';`);
+    index.push(`export { ${name}${generic ? `, ${helper}` : ''} } from './components/${name}';`);
   }
   write(
     join(root, 'packages/elements/src/vue/plugin.ts'),
@@ -399,10 +442,12 @@ function svelte() {
     // A prop with no attribute needs its type, and a name of one word: Svelte lowercases the names it spreads on an
     // element, so every prop with more than one word goes through `split` (props.ts, written below).
     const propsType = [
-      ...c.attributes.map((a) => `    ${propName(a)}?: ${tsType(a, c)};`),
-      ...c.properties.map((p) => `${docLine(p, '    ')}    ${p.name}?: ${propertyType(c, p.name)};`),
+      ...c.attributes.map((a) => `    ${propName(a)}?: ${tsType(a, c, true)};`),
+      ...c.properties.map((p) => `${docLine(p, '    ')}    ${p.name}?: ${propertyType(c, p.name, true)};`),
     ].join('\n');
-    const events = c.events.map((e) => `    ${eventProp(e.name)}?: (event: ${eventType(c, e.name)}) => void;`).join('\n');
+    const events = c.events.map((e) => `    ${eventProp(e.name)}?: (event: ${eventType(c, e.name, true)}) => void;`).join('\n');
+    // A generic element has a generic component: `<Table rows={orders} …>` takes the row type from its rows.
+    const generic = typeParameters(c);
     const bind = model ? `${model.prop} = $bindable(),` : '';
     const keys = attributeKeys(c, true);
     const off = offProps(c).filter((p) => /[A-Z]/.test(p));
@@ -426,20 +471,15 @@ function svelte() {
       .map((e) => `\n  const ${handler(e.name)} = (e: Event) => { ${model && model.event === e.name ? 'sync(e); ' : ''}${eventProp(e.name)}?.(e as CustomEvent); };`)
       .join('');
     const evAttrs = c.events.map((e) => `on${e.name}={${handler(e.name)}}`).join('\n  ');
+    // A generic component writes the type where it is used: an interface in a generic script cannot be named by the
+    // component's own type ("has or is using private name 'Props'").
+    const propsBody = `{\n${propsType}\n${events}\n${slotProps}\n    children?: Snippet;\n    [key: string]: unknown;\n  }`;
     const file = `<!-- Generated by tools/codegen-wrappers.ts — do not edit. -->
-<script lang="ts">
+<script lang="ts"${generic ? ` generics="${generic}"` : ''}>
   import type { Snippet } from 'svelte';${c.events.length ? `\n  ${EVENT_DETAIL}` : ''}${usesClass(c) ? `\n  import type { ${c.className} } from '${c.module}';` : ''}
   import '${c.module}';${split ? "\n  import { split } from './props';" : ''}
 
-  interface Props {
-${propsType}
-${events}
-${slotProps}
-    children?: Snippet;
-    [key: string]: unknown;
-  }
-
-  let { ${bind} children, ${[...c.events.map((e) => eventProp(e.name)), ...slots.map((sl) => sl.prop)].map((x) => `${x}, `).join('')}...rest }: Props = $props();${sync}${evHandlers}${split ? `
+  ${generic ? '' : `interface Props ${propsBody}\n\n  `}let { ${bind} children, ${[...c.events.map((e) => eventProp(e.name)), ...slots.map((sl) => sl.prop)].map((x) => `${x}, `).join('')}...rest }: ${generic ? propsBody : 'Props'} = $props();${sync}${evHandlers}${split ? `
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { ${keys.join(', ')} };
   let element: HTMLElement | undefined = $state();
@@ -634,10 +674,10 @@ vue();
 svelte();
 solid();
 angular();
-tsconfig('react', { jsx: 'react-jsx', types: [] });
-tsconfig('vue');
+tsconfig('react', { jsx: 'react-jsx', types: [] }, ['test/react/types.tsx']);
+tsconfig('vue', {}, ['test/vue/types.ts']);
 tsconfig('solid', { jsx: 'preserve', jsxImportSource: 'solid-js' });
 tsconfig('angular', { experimentalDecorators: true });
-tsconfig('svelte', { verbatimModuleSyntax: true });
+tsconfig('svelte', { verbatimModuleSyntax: true }, ['test/svelte/Types.svelte']);
 peers();
 console.log(`codegen: react, vue, svelte (${comps.length} components), solid typings, angular forms`);

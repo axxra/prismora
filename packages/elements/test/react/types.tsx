@@ -1,0 +1,107 @@
+/**
+ * Type tests for @prismora/elements/react (checked by `bun run typecheck:wrappers`, never run). The tables are
+ * generic in their row: the rows, the columns' callbacks, the events and the ref speak of one row type, so a field
+ * that is not in it does not compile. Each `@ts-expect-error` is a mistake that used to pass: the row was `any`.
+ */
+import { createElement, memo, useRef } from 'react';
+import type { PmDataTable, PmTable } from '@prismora/elements';
+import { DataTable, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
+
+type Order = { id: string; total: number };
+const orders: Order[] = [{ id: 'a', total: 12 }];
+const money = (n: number) => n.toFixed(2);
+
+/** The row type comes from `rows`: nothing to write. */
+export const Inferred = () => (
+  <>
+    <DataTable
+      rows={orders}
+      columns={[{ key: 'total', label: 'Total', format: (_value, row) => money(row.total), render: (row) => row.id }]}
+      onPmRowClick={(e) => money(e.detail.row.total)}
+      onPmSelectionChange={(e) => e.detail.rows.map((row) => row.id)}
+    />
+    <Table rows={orders} columns={[{ key: 'total', label: 'Total', format: (_value, row) => money(row.total) }]} onPmRowClick={(e) => money(e.detail.row.total)} />
+  </>
+);
+
+/** A field that is not in the row: in a formatter, a renderer and a row event. */
+export const Misspelled = () => (
+  <>
+    <DataTable
+      rows={orders}
+      columns={[
+        // @ts-expect-error Property 'totla' does not exist on type 'Order'
+        { key: 'total', label: 'Total', format: (_value, row) => money(row.totla) },
+        // @ts-expect-error Property 'idd' does not exist on type 'Order'
+        { key: 'id', label: 'Order', render: (row) => row.idd },
+      ]}
+      // @ts-expect-error Property 'totla' does not exist on type 'Order'
+      onPmRowClick={(e) => money(e.detail.row.totla)}
+    />
+    <Table
+      rows={orders}
+      // @ts-expect-error Property 'totla' does not exist on type 'Order'
+      columns={[{ key: 'total', label: 'Total', format: (_value, row) => money(row.totla) }]}
+      // @ts-expect-error Property 'totla' does not exist on type 'Order'
+      onPmRowClick={(e) => money(e.detail.row.totla)}
+    />
+  </>
+);
+
+/** The row type given: columns written apart, the props type, and the ref. */
+const columns: DataTableColumn<Order>[] = [{ key: 'total', label: 'Total', format: (_value, row) => money(row.total) }];
+const plain: TableColumn<Order>[] = [{ key: 'id', label: 'Order' }];
+const props: DataTableProps<Order> = { rows: orders, columns, onPmCellEdit: (e) => e.detail.row.id };
+// @ts-expect-error Property 'totla' does not exist on type 'Order'
+const wrong: TableProps<Order> = { rows: orders, onPmRowClick: (e) => e.detail.row.totla };
+export const Given = () => {
+  const table = useRef<PmDataTable<Order>>(null);
+  const light = useRef<PmTable<Order>>(null);
+  const firstTotal = () => table.current?.rows[0]?.total.toFixed(2);
+  return (
+    <>
+      <DataTable<Order> ref={table} {...props} onPmLoad={(e) => e.detail.rows.map((row) => row.total)} />
+      <DataTable<Order> rows={orders} columns={columns} onClick={firstTotal} />
+      <Table<Order> ref={light} rows={orders} columns={plain} {...wrong} />
+      {/* @ts-expect-error rows of another type than the one given */}
+      <DataTable<Order> rows={[{ name: 'Ada' }]} />
+    </>
+  );
+};
+
+/** A row type written as an interface: it has no index signature, and is taken all the same. */
+interface Invoice { id: string; total: number; paid?: boolean }
+const invoices: Invoice[] = [];
+export const Interfaces = () => {
+  const table = useRef<PmDataTable<{ [K in keyof Invoice]: Invoice[K] }>>(null);
+  return (
+    <>
+      <DataTable ref={table} rows={invoices} columns={[{ key: 'total', label: 'Total', format: (_value, row) => money(row.total) }]} onPmRowClick={(e) => e.detail.row.paid === true} />
+      <Table<Invoice> rows={invoices} onPmRowClick={(e) => money(e.detail.row.total)} />
+      {/* @ts-expect-error Property 'totla' does not exist */}
+      <DataTable rows={invoices} columns={[{ key: 'total', label: 'Total', format: (_value, row) => money(row.totla) }]} />
+      {/* @ts-expect-error Property 'totla' does not exist */}
+      <Table rows={invoices} onPmRowClick={(e) => money(e.detail.row.totla)} />
+    </>
+  );
+};
+
+/** Handed on by something that cannot carry the row type, the wrapper is a table of plain records, as with no rows. */
+const Memo = memo(DataTable);
+export const handedOn = [
+  createElement(DataTable, { label: 'Orders', rows: [{ id: 'a' }] }),
+  createElement(Table, { rows: [{ id: 'a' }], onPmRowClick: (e) => String(e.detail.row.id) }),
+  <Memo rows={[{ id: 'a' }]} columns={[{ key: 'id', label: 'Order', format: (_value, row) => String(row.id) }]} />,
+  // The row type given: the instantiated wrapper.
+  createElement(DataTable<Order>, { rows: orders, onPmRowClick: (e) => money(e.detail.row.total) }),
+];
+
+/** Without rows or a row type it is a plain record: any key, values of unknown type. */
+export const Untyped = () => (
+  <>
+    <DataTable label="Orders" columns={[{ key: 'total', label: 'Total', format: (value, row) => `${String(value)} ${String(row.anything)}` }]} />
+    <Table rows={[{ id: 'a', total: 1 }, { id: 'b', total: 2 }]} columns={[{ key: 'id', label: 'Order' }]} />
+    {/* @ts-expect-error a value of a plain record is unknown: it has no toFixed */}
+    <Table columns={[{ key: 'total', label: 'Total', format: (_value, row) => row.total.toFixed(2) }]} />
+  </>
+);

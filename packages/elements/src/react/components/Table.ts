@@ -7,15 +7,15 @@ import type { PmTable } from '@prismora/elements/table';
 import { createComponent } from '../create-component';
 
 /** Basic table: columns and rows in, an accessible table out. — `<pm-table>` */
-export interface TableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Column definitions: key, label, type, sorting, formatting and rendering. */
-  columns?: NonNullable<PmTable<any>['columns']>;
+  columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
   /** Row objects (or a JSON string). */
-  rows?: NonNullable<PmTable<any>['rows']>;
+  rows?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
   /** Accessible name (caption). */
   label?: string;
   /** Current sort: `{ key, direction }`. */
-  sort?: NonNullable<PmTable<any>['sort']>;
+  sort?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>;
   /** Shade alternate rows. */
   striped?: boolean;
   /** Show a loading state (and mark the region busy for assistive tech). */
@@ -44,8 +44,8 @@ export interface TableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  onPmSort?: (event: CustomEvent<EventDetail<PmTable<any>, 'pm-sort'>>) => void;
-  onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<any>, 'pm-row-click'>>) => void;
+  onPmSort?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
+  onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
   children?: React.ReactNode;
 }
-export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'), 'emptyText maxHeight rowClickable');
+export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'), 'emptyText maxHeight rowClickable') as unknown as <R extends object = object>(props: TableProps<R> & React.RefAttributes<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
