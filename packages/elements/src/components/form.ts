@@ -5,6 +5,7 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 type Field = HTMLElement & { name?: string; label?: string; error?: string; value?: unknown; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
 export interface FormSubmitDetail {
   form: HTMLFormElement;
+  /** What the form sends, with the entry of the submit button that was pressed when it has a `name`. */
   data: FormData;
   /** Field values by name; a name used more than once becomes an array. */
   values: Record<string, FormDataEntryValue | FormDataEntryValue[]>;
@@ -25,7 +26,8 @@ export interface PmFormEvents {
  * the right fields.
  *
  * Listen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never
- * reloads the page.
+ * reloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in
+ * `detail.data` and `detail.values`, and a button with `formnovalidate` ("Save draft") submits without the check.
  *
  * The `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is
  * the one that is checked and saved from then on, and a save of the old one that is still running is dropped.
@@ -218,8 +220,12 @@ export class PmForm extends SafeHTMLElement {
     if (!form || e.target !== form) return;
     if (this.#busy) { e.preventDefault(); return; }
     this.#clear();
-    if (!this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
-    const data = new FormData(form);
+    // The button that was pressed, as in a native form: its `formnovalidate` lets an unfinished form through
+    // ("Save draft"), and its name and value are part of what is sent. A submit from code has none.
+    const submitter = e instanceof SubmitEvent ? e.submitter : null;
+    const unchecked = !!submitter && 'formNoValidate' in submitter && submitter.formNoValidate === true;
+    if (!unchecked && !this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
+    const data = entries(form, submitter);
     const values: FormSubmitDetail['values'] = {};
     for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
     let pending: Promise<unknown> | undefined;
@@ -241,6 +247,11 @@ export class PmForm extends SafeHTMLElement {
   };
 }
 
+/** What the form sends, with the entry of the button that submitted it when it has a name. */
+function entries(form: HTMLFormElement, submitter: HTMLElement | null): FormData {
+  // The browser refuses a submitter that is not a submit button of this form: then the form alone.
+  try { return new FormData(form, submitter); } catch { return new FormData(form); }
+}
 /** How a submit button is held while a save runs: a Prismora button shows its spinner, a native one is disabled. */
 const holdKey = (b: Field): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');
 /** The events an edit can come with: typing, and a choice (a date or an option is chosen, not typed). */

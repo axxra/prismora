@@ -153,6 +153,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   became available. Only the buttons the helper changed are handed back: one that was disabled (or, for
   `<pm-button>`, loading) before stays so, and so does a native button the app disables while the save runs
   (GPT audit, A3).
+- `<pm-form>`: the submit button that was pressed counts, as in a native form. Its `name` and `value` are in
+  `detail.data` and `detail.values` of `pm-submit` (two buttons `name="intent"` with `value="draft"` and
+  `value="publish"` both delivered the fields alone), and a button with `formnovalidate` submits an unfinished form
+  without the check, where the helper refused it. A submit from code (`requestSubmit()` without a button) is
+  checked as before (GPT audit, A4).
 
 ## 0.8.0 (2026-12-11)
 

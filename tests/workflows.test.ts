@@ -264,6 +264,47 @@ describe('pm-form and its submit buttons', () => {
     // A Prismora button that was loading for the app's own reason is still loading.
     expect(await page.evaluate(() => (document.getElementById('send') as HTMLElement & { loading: boolean }).loading)).toBe(true);
   });
+
+  const drafts = (email: string) => `<pm-form id="pf"><form><input id="email" name="email" type="email" required value="${email}" aria-label="Email">
+    <button id="draft" type="submit" name="intent" value="draft" formnovalidate>Save draft</button><button id="publish" type="submit" name="intent" value="publish">Publish</button></form></pm-form>`;
+  const sent = () => page.evaluate(() => (window as unknown as { sent: unknown[] }).sent);
+  const recordAll = () => page.evaluate(() => {
+    const w = window as unknown as { sent: unknown[] };
+    w.sent = [];
+    document.getElementById('pf')!.addEventListener('pm-submit', (e) => {
+      const detail = (e as CustomEvent<{ values: Record<string, unknown>; data: FormData }>).detail;
+      w.sent.push({ values: detail.values, data: [...detail.data].map(([k, v]) => `${k}=${String(v)}`) });
+    });
+  });
+
+  test('the button that was pressed is in the data, as in a native form (A4)', async () => {
+    await mount(drafts('ada@example.com'));
+    await recordAll();
+    await page.locator('#draft').click();
+    await page.locator('#publish').click();
+    // Before: both saves delivered { email } alone, and the app could not tell a draft from a publication.
+    expect(await sent()).toEqual([
+      { values: { email: 'ada@example.com', intent: 'draft' }, data: ['email=ada@example.com', 'intent=draft'] },
+      { values: { email: 'ada@example.com', intent: 'publish' }, data: ['email=ada@example.com', 'intent=publish'] },
+    ]);
+    // Submitted from code there is no button, and none is invented.
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('#pf form')!.requestSubmit());
+    expect((await sent())[2]).toEqual({ values: { email: 'ada@example.com' }, data: ['email=ada@example.com'] });
+  });
+
+  test('a button with formnovalidate saves an unfinished form; the others still check it (A4)', async () => {
+    await mount(drafts(''));
+    await recordAll();
+    await page.locator('#publish').click();
+    expect(await sent()).toEqual([]);
+    expect(await page.locator('#pf .pm-form-summary li').count()).toBe(1);
+    // Before: Save draft was refused too, although the button says not to validate.
+    await page.locator('#draft').click();
+    expect(await sent()).toEqual([{ values: { email: '', intent: 'draft' }, data: ['email=', 'intent=draft'] }]);
+    expect(await page.locator('#pf .pm-form-summary').count()).toBe(0);
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('#pf form')!.requestSubmit());
+    expect(await sent()).toHaveLength(1);
+  });
 });
 
 /**

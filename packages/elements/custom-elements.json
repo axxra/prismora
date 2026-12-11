@@ -36556,7 +36556,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
+          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
           "name": "PmForm",
           "slots": [
             {
@@ -36600,6 +36600,22 @@
               },
               "default": "null",
               "description": "The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped."
+            },
+            {
+              "kind": "field",
+              "name": "#held",
+              "privacy": "private",
+              "default": "new Set<Field>()",
+              "description": "The submit buttons the helper is holding while a save runs, to hand back as they were."
+            },
+            {
+              "kind": "field",
+              "name": "#touched",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              },
+              "description": "Records the app writing `disabled` on a held native button: from then on the button is the app's."
             },
             {
               "kind": "field",
@@ -36738,7 +36754,22 @@
                     "text": "HTMLFormElement | null"
                   }
                 }
-              ]
+              ],
+              "description": "Busy while a save runs: every submit button in the helper is held (a Prismora button loads, a native one is\ndisabled), and handed back after. Only what the helper changed: a button that was disabled or loading already is\nthe app's, and so is one the app disables meanwhile. Enabling them all would offer an action the app had ruled out."
+            },
+            {
+              "kind": "method",
+              "name": "#release",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "changes",
+                  "type": {
+                    "text": "MutationRecord[]"
+                  }
+                }
+              ],
+              "description": "Buttons the app wrote `disabled` on while they were held are no longer the helper's to enable."
             },
             {
               "kind": "field",
