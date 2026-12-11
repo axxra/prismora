@@ -60,7 +60,7 @@ ${storeHeader('{{items}}')}
             <div class="pm-cluster pm-justify-between"><span class="pm-muted">Delivery</span><span class="pm-tabular" data-ref="shipping">{{delivery}}</span></div>
             <div class="pm-cluster pm-justify-between pm-text-lg pm-weight-semibold"><span>Total</span><span class="pm-tabular" data-ref="total">{{total}}</span></div>
           </div>
-          <pm-button class="pm-full" size="lg" icon-start="lock" href="/checkout" data-ref="checkout">Check out</pm-button>
+          <div class="pm-action-bar"><pm-button class="pm-full" size="lg" icon-start="lock" href="/checkout" data-ref="checkout">Check out</pm-button></div>
           <p class="pm-text-xs pm-muted">Taxes are included. Free returns for 30 days.</p>
         </div>
       </pm-card>

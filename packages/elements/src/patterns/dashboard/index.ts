@@ -124,7 +124,7 @@ export const dashboard = definePattern({
   tags: ['dashboard', 'chart', 'kpi', 'table'],
   description: 'Overview with a period switch that recalculates the page: KPI trends, revenue chart, channels, top products, recent orders, tasks and goals.',
   states: ['loading', 'empty', 'error'],
-  source: shell('dashboard', page, { search: 'Search orders, customers, products' }),
+  source: shell('dashboard', page),
   data,
   behavior: setup,
 });

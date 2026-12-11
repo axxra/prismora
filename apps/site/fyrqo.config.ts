@@ -39,7 +39,11 @@ export default defineConfig({
   // 920 → 933 (0.8.0, 2026-12-11): pm-scroll-area, pm-filter-bar, pm-bulk-bar, pm-wizard, pm-notification-center and
   // pm-zoom with their pages, the composer's mentions, the file upload's crop step and pm-chart's six new types
   // (combo, scatter, radar, funnel, heat map, gauge). Measured: 897.75 KB on 0.7.1 (CI), 930.4 KB with them (+32.7).
-  budgets: { clientJs: 933, css: 24 },
+  // 933 → 991 (0.9.0, 2026-12-11): 25 more templates (58 now), whose markup, data and behaviour the template preview
+  // page carries in one file (71.4 → 127.0 KB, +55.6), with the app shell's workspace switcher and command palette
+  // started by every application template; the rest (+2.1) is the templates' own pages, the scheduler's month view
+  // and the Brand page. Measured: 930.39 KB on 0.8.0, 988.17 KB with them (+57.8).
+  budgets: { clientJs: 991, css: 24 },
   app: {
     lang: 'en',
     head: [

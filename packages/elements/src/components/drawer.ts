@@ -7,7 +7,14 @@ import drawerCss from '../styles/drawer';
 /**
  * Side sheet / drawer (a modal dialog anchored to an edge). `side="bottom"` is a bottom sheet with a grab handle
  * that can be swiped down to close on touch screens.
+ *
+ * `size` sets the width of a start or end drawer: `sm` (20rem), `md` (24rem, the default, or `--pm-drawer-size`), `lg`
+ * (32rem) or `full` (the screen); a top or bottom drawer is as wide as the screen, and `full` makes it as tall too.
+ * With native mobile on (`mobile` here or on an ancestor, or `setMobile(true)`), a phone shows every drawer the way
+ * `mobile-variant` says: a bottom sheet (`sheet`, the default), the whole screen (`fullscreen`) or a dialog in the
+ * middle (`center`). `mobile="false"` keeps it at its side.
  * @tag pm-drawer
+ * @cssprop --pm-drawer-size - Width of a start or end drawer without `size` (default 24rem).
  * @cssprop --pm-drawer-max-size - Tallest a top or bottom drawer grows (default 85dvh); below that it is as tall as its content.
  * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
  * @cssprop --pm-dialog-backdrop-filter - Filter on the page behind it (default a small blur; `none` keeps it sharp).
@@ -19,7 +26,6 @@ export class PmDrawer extends PmDialog {
   static override properties: PropertyDeclarations = { side: { reflect: true } };
   /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
   declare side: 'start' | 'end' | 'top' | 'bottom';
-  protected override cls = 'pm-drawer';
   constructor() {
     super();
     this.side = 'end';
@@ -34,8 +40,12 @@ export class PmDrawer extends PmDialog {
     deprecated('pm-drawer `placement`', '0.3.0', '`side`');
     this.side = value;
   }
-  protected override get sheet() { return this.side === 'bottom'; }
-  protected override get edge() { return this.side === 'end' ? undefined : this.side; }
+  /** What `mobile-variant` makes of it on a phone in native mode; nothing elsewhere. */
+  get #phone() { return this._compact ? this.mobileVariant ?? 'sheet' : undefined; }
+  protected override get sheet() { return this.side === 'bottom' || this.#phone === 'sheet'; }
+  protected override get edge() { return this.#phone === 'sheet' ? 'bottom' : this.side === 'end' ? undefined : this.side; }
+  /** `mobile-variant="center"` on a phone draws it as a dialog. */
+  protected override get cls() { return this.#phone === 'center' ? 'pm-dialog' : 'pm-drawer'; }
 }
 
 defineElement('pm-drawer', PmDrawer);

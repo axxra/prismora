@@ -1,0 +1,88 @@
+/**
+ * Sample data for the Audit log page. Replace `entries` with events from your API (newest first): the filters, the
+ * counts and the detail pane are worked out from it, and the page and `behavior.ts` read nothing else.
+ */
+import type { DataTableColumn } from '../../data-table/types';
+
+export type AuditArea = 'Sign-in' | 'Members' | 'Billing' | 'Settings' | 'API';
+export type AuditResult = 'Success' | 'Failed';
+
+/** One recorded event. A type alias, not an interface: table rows must be assignable to a plain record. */
+export type AuditEntry = {
+  id: string;
+  /** ISO date and time in UTC (`2026-12-09T16:42:00Z`). */
+  time: string;
+  actor: string;
+  email: string;
+  /** Machine name of what happened, e.g. `member.invited`. */
+  action: string;
+  area: AuditArea;
+  /** What it happened to. */
+  target: string;
+  ip: string;
+  location: string;
+  result: AuditResult;
+};
+
+type Kind = [action: string, area: AuditArea, target: (i: number) => string];
+const KINDS: Kind[] = [
+  ['user.signed_in', 'Sign-in', () => 'Web app'],
+  ['member.invited', 'Members', (i) => `invitee${i}@example.com`],
+  ['api_key.created', 'API', (i) => `Deploy key ${i}`],
+  ['user.signed_in', 'Sign-in', () => 'Mobile app'],
+  ['settings.updated', 'Settings', () => 'Workspace name'],
+  ['invoice.paid', 'Billing', (i) => `INV-${2100 - i}`],
+  ['member.role_changed', 'Members', () => 'Editor to Admin'],
+  ['user.sign_in_failed', 'Sign-in', () => 'Web app'],
+  ['api_key.revoked', 'API', (i) => `CI key ${i}`],
+  ['settings.sso_enabled', 'Settings', () => 'Okta'],
+  ['plan.changed', 'Billing', () => 'Team to Business'],
+  ['member.removed', 'Members', (i) => `former${i}@example.com`],
+];
+const PEOPLE: [name: string, ip: string, location: string][] = [
+  ['Grace Hopper', '203.0.113.24', 'New York, US'], ['Alan Turing', '198.51.100.7', 'London, GB'], ['Margaret Hamilton', '192.0.2.81', 'Boston, US'],
+  ['Linus Torvalds', '203.0.113.90', 'Helsinki, FI'], ['Hedy Lamarr', '198.51.100.45', 'Vienna, AT'],
+];
+
+/** The same entries every time, newest first, about every 97 minutes from a fixed moment. */
+function sample(count: number): AuditEntry[] {
+  const last = Date.UTC(2026, 11, 9, 16, 42);
+  return Array.from({ length: count }, (_, i) => {
+    const [action, area, target] = KINDS[(i * 5) % KINDS.length]!;
+    const [actor, ip, location] = PEOPLE[(i * 3) % PEOPLE.length]!;
+    const failed = action === 'user.sign_in_failed';
+    return {
+      id: `evt_${(9400 - i).toString(36)}`,
+      time: new Date(last - i * 97 * 60_000).toISOString().replace('.000', ''),
+      actor, email: `${actor.split(' ')[0]!.toLowerCase()}@lumen.example`, action, area, target: target(i + 1),
+      ip, location, result: failed ? 'Failed' : 'Success',
+    };
+  });
+}
+
+export const entries: AuditEntry[] = sample(64);
+
+const columns: DataTableColumn<AuditEntry>[] = [
+  { key: 'time', label: 'Time', type: 'datetime', sortable: true, formatOptions: { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' } },
+  { key: 'actor', label: 'Who', sortable: true, stack: 'title', width: '11rem' },
+  { key: 'action', label: 'Action', sortable: true },
+  { key: 'target', label: 'Target', stack: 'hide' },
+  { key: 'area', label: 'Area', sortable: true, stack: 'hide' },
+  { key: 'result', label: 'Result', type: 'badge', sortable: true, tones: { Success: 'success', Failed: 'danger' } },
+  { key: 'ip', label: 'IP address', stack: 'hide', hidden: true },
+];
+
+const distinct = <T,>(list: T[]) => [...new Set(list)].sort();
+
+export const data = {
+  entries,
+  columns,
+  /** Line above the table; the page updates it as filters change. */
+  summary: `${entries.length} events`,
+  actors: [{ value: 'all', label: 'Anyone' }, ...distinct(entries.map((e) => e.actor)).map((a) => ({ value: a, label: a }))],
+  areas: [{ value: 'all', label: 'Every area' }, ...(['Sign-in', 'Members', 'Billing', 'Settings', 'API'] as const).map((a) => ({ value: a as string, label: a as string }))],
+  /** Kept for 90 days on this plan; the alert under the header says so. */
+  retention: 90,
+};
+
+export type AuditLogData = typeof data;

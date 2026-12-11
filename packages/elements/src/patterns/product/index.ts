@@ -44,8 +44,10 @@ ${storeHeader('{{cart}}')}
       </div>
       <div class="pm-cluster pm-items-end">
         <pm-number-input size="lg" label="Quantity" value="1" min="1" max="10" data-ref="quantity"></pm-number-input>
-        <pm-button class="pm-grow" type="submit" size="lg" icon-start="shopping-cart" data-ref="add">Add to cart</pm-button>
-        <pm-toggle size="lg" label="Save for later" data-ref="save"><pm-icon name="heart"></pm-icon></pm-toggle>
+        <div class="pm-action-bar pm-grow">
+          <pm-button class="pm-grow" type="submit" size="lg" icon-start="shopping-cart" data-ref="add">Add to cart</pm-button>
+          <pm-toggle class="pm-shrink-0" size="lg" label="Save for later" data-ref="save"><pm-icon name="heart"></pm-icon></pm-toggle>
+        </div>
       </div>
       <pm-list bordered divided label="Delivery and returns">
         <pm-list-item icon-start="truck" heading="Free delivery over $100" description="Order before 3 pm and it leaves today"></pm-list-item>

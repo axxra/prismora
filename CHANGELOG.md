@@ -3,6 +3,124 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### App shell
+- A workspace switcher at the top of the shell's sidebar: the open workspace's avatar and name, opening a menu of
+  the workspaces (each with its plan and number of members, a tick on the open one) and "Create workspace". In an
+  icon sidebar or a rail only the avatar shows, its name still the button's name for screen readers; beside a
+  phone's tab bar, where the sidebar is not drawn, an avatar in the bar opens the same menu as a bottom sheet.
+  Plain HTML: `.pm-workspace`, `.pm-workspace-name`, `.pm-workspace-chevron` and `.pm-tab-bar-only` (shown only
+  while the navigation is a tab bar).
+- A command palette (`pm-command`) in the shell, opened with ⌘K / Ctrl+K or from the search field in the bar, which
+  is now a button (`.pm-app-search`) with the shortcut as the reader's keyboard writes it. It lists every page of
+  the shell, recent items, actions (new project, invite people, copy the link, display settings, sign out) and the
+  other workspaces. Actions run once the palette has closed, so focus lands where they put it. The field says
+  "Search or jump to…" on every page.
+- Both work in every framework and in plain HTML from one behaviour module, `prismora/app-shell/behavior.ts`, with
+  the workspaces and palette entries as typed sample data in `prismora/app-shell/data.ts`. Every application
+  template starts it from its own behaviour; `prismora add <template>` and the MCP `scaffold_page` hand both files
+  over with the page (a copy that is already there is kept, with your changes), and `prismora add app-shell` and
+  `scaffold_app_shell` give the layout with them, started in its mount hook.
+- The shell's sidebar and command palette list the new application pages: Tickets (Workspace), Reports, Calendar
+  and Files (Work), Integrations, API keys and Audit log (Admin). An order, an invoice and two-factor set-up are in
+  the palette and highlight the page above them (Orders, Billing, Settings).
+- `pm-menu` `data-tick="end"`: the tick of a checked radio or checkbox item is a check mark after its text.
+
+### Native phone layouts without the shell
+- `.pm-action-bar` outside the app shell (no tab bar under it) is fixed to the bottom edge of the screen on a phone
+  in native mode (or with `data-pinned`), over the whole width, even inside a card; the page ends above it. Icon
+  buttons and `.pm-shrink-0` in a pinned bar keep their size. The checkout, onboarding, cart and product templates
+  pin their main actions there.
+- `data-lane` on a grid: on a phone in native mode its cards become a lane that snaps card by card, one card to the
+  screen with the next one showing at the edge, out to the screen's edges. The pricing template's plans are such a
+  lane, and it opens on the most popular plan.
+- `.pm-step-header` ("Step 2 of 4", what comes next, and a progress bar): on a phone in native mode it stands in for
+  the step indicator after it (`.pm-step-count`, `.pm-step-next`). The checkout and onboarding templates have one,
+  kept up to date by their behaviour.
+
+### Templates: store, content and phone-first
+- Fourteen new templates, each with typed sample data, one behaviour file for every framework, a test of every
+  control and a phone layout. Store: **storefront** home, **catalogue** with `pm-filter-bar`, facets, sort and
+  pagination, **order tracking**. Public pages: **features**, **about**, **careers** (roles with filters and a job
+  detail with an application form), **blog** index, **docs** page (sidebar, contents that follow the reader, prose),
+  **status** page (components with uptime drawn as a heat map, incidents). Phone-first, in a new `Phone` gallery
+  category and a shared `phone.ts` frame (native tab bar, large titles, sheets): **feed**, **wallet**, **food order**
+  (menu, search, order sheet with a smallest order) and **grouped settings** (iOS / Android-style grouped lists with
+  switches, choices in a sheet, storage and sign-out). And **usage**, an app page without the app shell for projects
+  that already have their own (meters against plan limits, a warning, a chart, cost by project, export, states).
+- The template links now make a longer prototype: `/blog` opens the blog index (the article is
+  `/blog/faster-order-list`), and the store's departments, the footer's About, Careers and Status links open their
+  templates.
+
+### Application templates
+- `<pm-scheduler>` has a month view (`view="month"`): whole weeks from the one with the 1st to the one with the
+  last day, each day's events (all-day first) with a "+2" button when more than three, the days of the months around
+  dimmed, and Previous / Next moving a month at a time (31 January goes to 28 February). A day's number opens that
+  day. On a narrow container the month stays a month with the number of events per day, and the view switch offers
+  Day and Month (it had no switch there before). `pm-navigate` reports `view: "month"`; the type is `SchedulerView`.
+- Eleven application templates, each with typed sample data, one behaviour module that runs in every framework,
+  a phone layout and browser tests of every control:
+  - Order detail (`order-detail`): one order's items and totals, customer, shipping and payment, a history with team
+    notes, shipping with a checked tracking number, a confirmed refund, and loading and error states.
+  - Calendar (`calendar`): month, week and day views of `pm-scheduler`, calendars to show or hide, upcoming events,
+    a dialog to add, edit, move (date and time fields, so no drag is needed) and delete events, .ics export, and
+    loading, empty and error states.
+  - Files (`files`): a file manager with a folder tree and breadcrumb, grid and list views, search and a kind filter,
+    bulk actions in `pm-bulk-bar` (download, move, rename, delete with confirmation), upload with `pm-file-upload`,
+    new folders, a storage meter, and empty, loading and error states.
+  - Audit log (`audit-log`): workspace events filtered with `pm-filter-bar` (who, area, result, dates), a detail pane
+    with the event's JSON in `pm-code-block`, CSV export, and loading, empty and error states.
+  - API keys (`api-keys`): create a key with permissions and an expiry, see and copy it once, open a key's details and
+    revoke it after a confirmation; loading and empty states.
+  - Integrations (`integrations`): apps searched and filtered with `pm-filter-bar`; connect one with its account and
+    permissions, configure it in a drawer, disconnect after a confirmation.
+  - Support tickets (`tickets`): filters, bulk assign and close with `pm-bulk-bar`, a detail pane with the
+    conversation, a reply box and status, priority and assignee; loading, empty and error states.
+  - Reports (`reports`): a period switch that recalculates everything; revenue and margin on two axes (combo), a
+    target gauge, a checkout funnel, channels and a heat map of order times; CSV export; loading and empty states.
+  - Printable invoice (`invoice`): prints as a light sheet without the app's navigation and bars, with lines, tax,
+    payment details, download, send and mark as paid.
+  - Two-factor set-up (`two-factor`): a `pm-wizard` from method to QR code and typed key, a checked code, recovery
+    codes to copy or download, then a summary with new codes and turning it off.
+  - Accept an invitation (`invitation`): who invited you, to which workspace and role, joining with a new account or
+    the signed-in one, a confirmed decline, and an expired-link state.
+- Print rules in the page layout: the app shell prints its content only (no sidebar, bar, detail pane, toasts or
+  pinned action bar), and `data-print="hide"` leaves out anything else that has no use on paper. Cards are not split
+  across two sheets.
+
+### Site
+- A [Brand page](https://www.prismora.design/brand), linked under Project in the footer: the mark, the wordmark (light
+  and dark), the app icon and the favicon as SVG downloads, the app icon as PNG, the colours of the prism, and how to
+  use them.
+
+### Fixes
+- A page laid out with `.pm-page` is no longer centred and cut to the height of a button: the pagination's page
+  buttons had the same class name. They are now `.pm-page-btn`. **Migration:** plain HTML pagination that writes
+  `<a class="pm-page">` or `<button class="pm-page">` should write `pm-page-btn`; the old name is deprecated and
+  still drawn as a page button inside a `.pm-pagination` (and only there) until the next major. `<pm-pagination>`
+  needs no change (style its buttons with `::part(page)`)
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9)).
+- `<pm-drawer size>` sets the width of a start or end drawer: `sm` (20rem), `md` (24rem, the default, or
+  `--pm-drawer-size`), `lg` (32rem) or `full`; a top or bottom drawer with `size="full"` fills the screen's height.
+  Before, `size` did nothing on a drawer.
+- `<pm-drawer>` follows `mobile-variant` on a phone in native mode, as `<pm-dialog>` does: a bottom sheet (the
+  default), `fullscreen` or a centred dialog (`center`). Before, only `side="bottom"` was ever a sheet and
+  `mobile-variant` did nothing. A drawer that should stay at its side on phones sets `mobile="false"`
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-notice)).
+- `<pm-list-item tone="danger">` (or any tone) colours the row's text and leading icon; the description and trailing
+  meta stay muted. Before, the tone reached nothing in the row.
+- `<pm-chart>`: a series with its own `prefix` or `suffix` uses only its own, so a "%" margin beside a chart with
+  `value-prefix="$"` reads "38%", not "$38%". Series that set neither still take the chart's.
+- `<pm-steps>` whose steps have descriptions and `<pm-scheduler>` in its month view no longer raise a "ResizeObserver
+  loop completed with undelivered notifications" error when they turn narrow or wide (they redraw at another height;
+  the error goes to `window`, where error monitors record it). A `<pm-wizard>` of four steps raised it as it started
+  on a phone.
+- Code block: on a narrow screen a long line was cut off at the block's edge and could not be scrolled, because the
+  block's grid column grew with the longest line. It now scrolls inside the block.
+- `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a
+  `*` export (`./utils/*`) exists.
+
 ## 0.8.0 (2026-12-11)
 
 ### Elements

@@ -35,6 +35,31 @@ import { customer } from './customer';
 import { billing } from './billing';
 import { survey } from './survey';
 import { team } from './team';
+import { storefront } from './storefront';
+import { catalogue } from './catalogue';
+import { tracking } from './tracking';
+import { features } from './features';
+import { about } from './about';
+import { careers } from './careers';
+import { blog } from './blog';
+import { docs } from './docs';
+import { status } from './status';
+import { feed } from './feed';
+import { wallet } from './wallet';
+import { food } from './food';
+import { groupedSettings } from './grouped-settings';
+import { usage } from './usage';
+import { orderDetail } from './order-detail';
+import { calendar } from './calendar';
+import { files } from './files';
+import { auditLog } from './audit-log';
+import { apiKeys } from './api-keys';
+import { integrations } from './integrations';
+import { tickets } from './tickets';
+import { reports } from './reports';
+import { invoice } from './invoice';
+import { twoFactor } from './two-factor';
+import { invitation } from './invitation';
 import type { Pattern } from './types';
 
 export { shellLayout } from './shell';
@@ -46,6 +71,8 @@ export const PATTERNS: Pattern[] = [
   pricing, product, cart, checkout,
   landing, article, changelog, help, contact, comingSoon, notFound, serverError,
   onboarding, booking, survey,
+  storefront, catalogue, tracking, features, about, careers, blog, docs, status, usage, feed, wallet, food, groupedSettings,
+  orderDetail, calendar, files, auditLog, apiKeys, integrations, tickets, reports, invoice, twoFactor, invitation,
 ];
 
 export const patternById = (id: string): Pattern | undefined => PATTERNS.find((p) => p.id === id);
@@ -58,5 +85,8 @@ export const PATTERN_ROUTES: Record<string, string> = {
   '/': 'landing', '/dashboard': 'dashboard', '/orders': 'orders', '/inbox': 'inbox', '/projects': 'board',
   '/profile': 'profile', '/settings': 'settings', '/sign-in': 'sign-in', '/sign-up': 'sign-up', '/verify': 'verify', '/forgot-password': 'forgot-password', '/reset-password': 'reset-password',
   '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
-  '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'article', '/onboarding': 'onboarding', '/bookings': 'booking',
+  '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'blog', '/onboarding': 'onboarding', '/bookings': 'booking',
+  '/shop': 'storefront', '/bags': 'catalogue', '/track': 'tracking', '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/feed': 'feed', '/wallet': 'wallet', '/food': 'food', '/account': 'grouped-settings',
+  '/orders/4821': 'order-detail', '/calendar': 'calendar', '/files': 'files', '/audit-log': 'audit-log', '/settings/api-keys': 'api-keys', '/integrations': 'integrations',
+  '/tickets': 'tickets', '/reports': 'reports', '/invoices/INV-2061': 'invoice', '/security/two-factor': 'two-factor', '/invite': 'invitation',
 };

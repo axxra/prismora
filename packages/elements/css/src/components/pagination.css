@@ -1,4 +1,7 @@
-/* Pagination — <nav class="pm-pagination"><a class="pm-page" aria-current="page">1</a>…</nav> */
+/* Pagination — <nav class="pm-pagination"><a class="pm-page-btn" aria-current="page">1</a>…</nav>
+   A page button is .pm-page-btn. It was .pm-page, the name of the page layout (layout.css), whose centring and height
+   then landed on every page: the old name is deprecated and still drawn as a page button, but only inside a
+   .pm-pagination, so a page that uses the layout class is left alone. Remove it in the next major. */
 @layer pm.components {
   :where(.pm-pagination) {
     display: flex;
@@ -8,7 +11,7 @@
     font-size: var(--pm-font-size-sm);
     font-variant-numeric: tabular-nums;
   }
-  :where(.pm-page) {
+  :where(.pm-page-btn, .pm-pagination > .pm-page) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -28,18 +31,18 @@
     &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); cursor: default; }
     &:disabled { opacity: 0.45; cursor: not-allowed; }
   }
-  :where(.pm-pagination[data-size="sm"]) { font-size: var(--pm-font-size-xs); & :where(.pm-page) { min-inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-1); } }
-  :where(.pm-pagination[data-size="lg"]) { font-size: var(--pm-font-size-md); & :where(.pm-page) { min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); } }
+  :where(.pm-pagination[data-size="sm"]) { font-size: var(--pm-font-size-xs); & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-1); } }
+  :where(.pm-pagination[data-size="lg"]) { font-size: var(--pm-font-size-md); & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); } }
   :where(.pm-page-gap) { min-inline-size: 1.5rem; text-align: center; color: var(--pm-color-fg-muted); }
   :where(.pm-page-status) { padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); }
-  @media (forced-colors: active) { :where(.pm-page[aria-current="page"]) { border-color: Highlight; } }
+  @media (forced-colors: active) { :where(.pm-page-btn[aria-current="page"], .pm-pagination > .pm-page[aria-current="page"]) { border-color: Highlight; } }
   :where(.pm-page-compact) { display: none; }
   @media (width < 40rem) {
     :where(.pm-pagination:has(.pm-page-compact)) {
       flex-wrap: nowrap;
-      & > :where(.pm-page:not(:first-child, :last-child), .pm-page-gap) { display: none; }
+      & > :where(.pm-page-btn:not(:first-child, :last-child), .pm-page:not(:first-child, :last-child), .pm-page-gap) { display: none; }
       & > :where(.pm-page-compact) { display: inline; }
-      & > :where(.pm-page:is(:first-child, :last-child)) > :where(span) { display: none; }
+      & > :where(.pm-page-btn:is(:first-child, :last-child), .pm-page:is(:first-child, :last-child)) > :where(span) { display: none; }
     }
   }
 }

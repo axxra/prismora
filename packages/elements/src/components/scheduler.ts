@@ -15,6 +15,8 @@ export interface SchedulerEvent {
   /** Shown in the row above the hours instead of on the time grid. */
   allDay?: boolean;
 }
+/** What the scheduler shows: a month of days, a week or one day of hours. */
+export type SchedulerView = 'month' | 'week' | 'day';
 type Placed = { event: SchedulerEvent; top: number; height: number; column: number; columns: number; start: Date; end: Date };
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -57,14 +59,15 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
 export interface PmSchedulerEvents {
   'pm-event-click': { event: SchedulerEvent };
   'pm-slot-click': { start: string; end: string };
-  'pm-navigate': { date: string | undefined; view: 'week' | 'day'; from: string; to: string };
+  'pm-navigate': { date: string | undefined; view: SchedulerView; from: string; to: string };
 }
 
 /**
- * Scheduler: a week or day calendar with events on an hourly grid (bookings, shifts, meetings).
+ * Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).
  *
  * Overlapping events sit side by side, all-day events get their own row and a line marks the current time. It
- * switches to one day when narrow. Every event is a button named with its title and times; each day has an "Add"
+ * switches to one day when narrow (a month stays a month, with a count per day). In the month view each day's
+ * number opens that day, and a day with more events than fit has a "more" button that does the same. Every event is a button named with its title and times; each day has an "Add"
  * button so new events do not depend on clicking the grid. The element shows events; your code stores them.
  * @tag pm-scheduler
  * @fires pm-event-click - An event was activated.
@@ -88,8 +91,8 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   declare events: SchedulerEvent[];
   /** A day in the period to show, as YYYY-MM-DD (default today). */
   declare date?: string;
-  /** week (default) or day. Narrow containers always show one day. */
-  declare view: 'week' | 'day';
+  /** month, week (default) or day. Narrow containers show one day instead of a week. */
+  declare view: SchedulerView;
   /** First hour on the grid, 0 to 23 (default 7). */
   declare startHour: number;
   /** Hour the grid ends at, 1 to 24 (default 20). */
@@ -107,6 +110,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   declare _narrow: boolean;
   declare _now: number;
   #resize?: ResizeObserver;
+  #frame = 0;
   #timer = 0;
 
   constructor() {
@@ -116,24 +120,37 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   }
   override connectedCallback() {
     super.connectedCallback();
-    this.#resize = new ResizeObserver(([entry]) => { this._narrow = (entry?.contentRect.width ?? 999) < 544; });
+    this.#resize = new ResizeObserver(([entry]) => {
+      const narrow = (entry?.contentRect.width ?? 999) < 544;
+      if (narrow === this._narrow) return;
+      this._narrow = narrow;
+      // A narrow month has shorter days, so the change redraws the calendar at another height. Seen by this observer
+      // in the frame it reported in, that is a "ResizeObserver loop" error, which error monitors record: it looks away
+      // until the next frame (and is told the size again then, so a resize in between is not lost).
+      this.#resize?.unobserve(this);
+      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
+    });
     this.#resize.observe(this);
     this.#timer = window.setInterval(() => { this._now = Date.now(); }, 60_000);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); clearInterval(this.#timer); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); clearInterval(this.#timer); }
 
   get #locale() { return elementLocale(this, this.locale); }
   get #focus(): Date {
     const m = this.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : startOfDay(new Date(this._now));
   }
-  get #mode(): 'week' | 'day' { return this._narrow || this.view === 'day' ? 'day' : 'week'; }
-  /** The days on screen. */
+  get #mode(): SchedulerView { return this.view === 'month' ? 'month' : this._narrow || this.view === 'day' ? 'day' : 'week'; }
+  /** The days on screen (in the month view, whole weeks from the one with the 1st to the one with the last day). */
   get days(): Date[] {
     const focus = this.#focus;
-    if (this.#mode === 'day') return [focus];
-    const first = addDays(focus, -((focus.getDay() - this.weekStart + 7) % 7));
-    return Array.from({ length: 7 }, (_x, i) => addDays(first, i)).filter((d) => !this.hideWeekends || (d.getDay() !== 0 && d.getDay() !== 6));
+    const mode = this.#mode;
+    if (mode === 'day') return [focus];
+    const from = mode === 'month' ? new Date(focus.getFullYear(), focus.getMonth(), 1) : focus;
+    const first = addDays(from, -((from.getDay() - this.weekStart + 7) % 7));
+    const last = mode === 'month' ? new Date(focus.getFullYear(), focus.getMonth() + 1, 0) : first;
+    const weeks = Math.floor(Math.round((last.getTime() - first.getTime()) / 86_400_000) / 7) + 1;
+    return Array.from({ length: 7 * weeks }, (_x, i) => addDays(first, i)).filter((d) => !this.hideWeekends || (d.getDay() !== 0 && d.getDay() !== 6));
   }
   #go(to: Date, view = this.view) {
     this.date = isoDay(to);
@@ -144,7 +161,20 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     });
   }
   /** Show the previous or next period (-1 or 1). */
-  step(dir: 1 | -1) { this.#go(addDays(this.#focus, dir * (this.#mode === 'day' ? 1 : 7))); }
+  step(dir: 1 | -1) {
+    const f = this.#focus;
+    const mode = this.#mode;
+    // A month step keeps the day where it can (31 January goes to 28 February, not to 3 March).
+    this.#go(mode === 'month' ? new Date(f.getFullYear(), f.getMonth() + dir, Math.min(f.getDate(), new Date(f.getFullYear(), f.getMonth() + dir + 1, 0).getDate())) : addDays(f, dir * (mode === 'day' ? 1 : 7)));
+  }
+  /** Every event on a day, all-day ones first, then by start time. */
+  #onDay(d: Date): SchedulerEvent[] {
+    const from = startOfDay(d).getTime();
+    const to = addDays(d, 1).getTime();
+    const timed = this.events.filter((e) => !e.allDay && new Date(e.start).getTime() < to && new Date(e.end).getTime() > from)
+      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+    return [...this.#allDay(d), ...timed];
+  }
   /** Show today. */
   today() { this.#go(startOfDay(new Date())); }
 
@@ -152,7 +182,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   #allDay(d: Date): SchedulerEvent[] {
     return this.events.filter((e) => e.allDay && startOfDay(new Date(e.start)).getTime() <= d.getTime() && d.getTime() <= startOfDay(new Date(Math.max(new Date(e.start).getTime(), new Date(e.end).getTime() - 1))).getTime());
   }
-  #any(days: Date[]) { return days.some((d) => this.#allDay(d).length || layoutDay(this.events, d, this.startHour, this.endHour).length); }
+  #any(days: Date[]) { return days.some((d) => (this.#mode === 'month' ? this.#onDay(d).length : this.#allDay(d).length || layoutDay(this.events, d, this.startHour, this.endHour).length)); }
   #time(d: Date) { return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit' }).format(d); }
   #slot(day: Date, minutes: number) {
     const start = new Date(startOfDay(day).getTime() + this.startHour * 3_600_000 + minutes * 60_000);
@@ -168,6 +198,32 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     this.#slot(day, Math.max(0, minutes));
   }
 
+  /** The month grid: a cell per day with its events, or only their number when narrow. */
+  #month(days: Date[], today: Date, fmtFull: Intl.DateTimeFormat) {
+    const focus = this.#focus;
+    const fmtDay = new Intl.DateTimeFormat(this.#locale, { weekday: 'short' });
+    const fit = this._narrow ? 0 : 3;
+    const open = (d: Date) => this.#go(d, 'day');
+    return html`<div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${new Intl.DateTimeFormat(this.#locale, { month: 'long', year: 'numeric' }).format(focus)}">
+      <div class="pm-scheduler-month" ?data-narrow=${this._narrow}>
+        ${days.slice(0, this.hideWeekends ? 5 : 7).map((d) => html`<span class="pm-scheduler-weekday" aria-hidden="true">${fmtDay.format(d)}</span>`)}
+        ${days.map((d) => {
+          const list = this.#onDay(d);
+          const shown = !fit ? [] : list.length <= fit ? list : list.slice(0, fit - 1);
+          const more = list.length - shown.length;
+          const name = fmtFull.format(d);
+          return html`<div class="pm-scheduler-cell" part="day" ?data-today=${sameDay(d, today)} ?data-outside=${d.getMonth() !== focus.getMonth()}
+            @click=${(e: MouseEvent) => { if (!(e.target as HTMLElement).closest('button')) this.#slot(d, 120); }}>
+            <h3><button type="button" class="pm-scheduler-date" aria-label="${name}${sameDay(d, today) ? ', today' : ''}" @click=${() => open(d)}>${d.getDate()}</button></h3>
+            ${shown.length ? html`<ul aria-label="Events on ${name}">${shown.map((ev) => html`<li><button type="button" class="pm-scheduler-event" part="event" data-short data-tone=${ev.tone ?? 'accent'}
+              @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? 'all day' : `${this.#time(new Date(ev.start))} to ${this.#time(new Date(ev.end))}`}</span></button></li>`)}</ul>` : nothing}
+            ${more ? html`<button type="button" class="pm-scheduler-more" aria-label="${fit ? `${more} more` : `${more} ${more === 1 ? 'event' : 'events'}`} on ${name}" @click=${() => open(d)}>${fit ? `+${more}` : more}</button>` : nothing}
+          </div>`;
+        })}
+      </div>
+    </div>`;
+  }
+
   override render() {
     const days = this.days;
     const loc = this.#locale;
@@ -176,7 +232,8 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     const mode = this.#mode;
     const fmtDay = new Intl.DateTimeFormat(loc, { weekday: 'short' });
     const fmtFull = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long' });
-    const title = mode === 'day'
+    const title = mode === 'month' ? new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric' }).format(this.#focus)
+      : mode === 'day'
       ? new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(days[0])
       : new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(days[0]!, days[days.length - 1]!);
     const hourLabel = new Intl.DateTimeFormat(loc, { hour: 'numeric' });
@@ -184,18 +241,19 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     // Short or all-day events show only their title; the time stays in the accessible name.
     const evButton = (ev: SchedulerEvent, range: string, style?: string, short = !style) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
       ?data-short=${short} @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${short ? 'pm-visually-hidden' : ''}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
-    return html`<section class="pm-scheduler" part="base" aria-label=${this.label} style="--_days: ${days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
+    return html`<section class="pm-scheduler" part="base" aria-label=${this.label} style="--_days: ${mode === 'month' ? (this.hideWeekends ? 5 : 7) : days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
       <div class="pm-scheduler-bar" part="bar">
         <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>Today</button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'day' ? 'Previous day' : 'Previous week'} @click=${() => this.step(-1)}><span aria-hidden="true">‹</span></button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'day' ? 'Next day' : 'Next week'} @click=${() => this.step(1)}><span aria-hidden="true">›</span></button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? 'Previous month' : mode === 'day' ? 'Previous day' : 'Previous week'} @click=${() => this.step(-1)}><span aria-hidden="true">‹</span></button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? 'Next month' : mode === 'day' ? 'Next day' : 'Next week'} @click=${() => this.step(1)}><span aria-hidden="true">›</span></button>
         <h2 class="pm-scheduler-title" aria-live="polite">${title}</h2>
-        ${this._narrow ? nothing : html`<div class="pm-scheduler-views" role="group" aria-label="View">
+        <div class="pm-scheduler-views" role="group" aria-label="View">
           <button type="button" aria-pressed=${String(mode === 'day')} @click=${() => this.#go(this.#focus, 'day')}>Day</button>
-          <button type="button" aria-pressed=${String(mode === 'week')} @click=${() => this.#go(this.#focus, 'week')}>Week</button>
-        </div>`}
+          ${this._narrow ? nothing : html`<button type="button" aria-pressed=${String(mode === 'week')} @click=${() => this.#go(this.#focus, 'week')}>Week</button>`}
+          <button type="button" aria-pressed=${String(mode === 'month')} @click=${() => this.#go(this.#focus, 'month')}>Month</button>
+        </div>
       </div>
-      <div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${title}">
+      ${mode === 'month' ? this.#month(days, today, fmtFull) : html`      <div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${title}">
         <div class="pm-scheduler-grid">
           <div class="pm-scheduler-corner"></div>
           ${days.map((d) => {
@@ -216,7 +274,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
             </div>`;
           })}
         </div>
-      </div>
+      </div>`}
       ${this.#any(days) ? nothing : html`<p class="pm-scheduler-empty" role="status">No events in this period.</p>`}
     </section>`;
   }

@@ -10,6 +10,7 @@ import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type Folder, type InboxData, type Message, incoming } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Valued = HTMLElement & { value: string; error?: string };
 type Props = Record<string, unknown>;
@@ -23,6 +24,8 @@ function make(tag: string, props: Props = {}, attrs: Record<string, string> = {}
 }
 
 export function setup(root: HTMLElement, data: InboxData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -222,5 +225,5 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
   (ref('star') as HTMLElement & { pressed: boolean }).pressed = !!first?.starred;
   paint();
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

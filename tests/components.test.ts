@@ -961,6 +961,42 @@ describe('components', () => {
     expect(out.wide).toEqual([true, true, true, true]);
   });
 
+  test('steps and a month calendar follow their width without a "ResizeObserver loop" error', async () => {
+    // Both redraw at another height when they turn narrow or wide (steps drop their descriptions, a month its event
+    // titles). A browser that sees that from the observer that reported the width raises the error on `window`, where
+    // error monitors listen; Safari's engine also makes it a page error, which fails the last test of this suite.
+    const out = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const note = (e: ErrorEvent) => { if (/ResizeObserver/.test(e.message)) seen.push(e.message); };
+      addEventListener('error', note);
+      const host = document.createElement('main');
+      host.style.inlineSize = '288px';
+      host.innerHTML = `<pm-steps label="Set-up" current="1"><pm-step label="Method" description="App or text message"></pm-step><pm-step label="Connect" description="Scan or receive"></pm-step><pm-step label="Verify" description="Enter a code"></pm-step><pm-step label="Codes" description="For a lost phone"></pm-step></pm-steps>
+        <pm-scheduler label="Month" view="month" date="2026-12-14" events='[{"id":"a","title":"Stand-up","start":"2026-12-14T09:30","end":"2026-12-14T10:00"},{"id":"b","title":"Review","start":"2026-12-14T11:00","end":"2026-12-14T12:00"}]'></pm-scheduler>`;
+      document.body.append(host);
+      const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(res))));
+      const steps = host.querySelector('pm-steps')!;
+      const month = host.querySelector('pm-scheduler')!;
+      const look = async () => {
+        await frames();
+        return { compact: !!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), narrow: !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]'), height: Math.round(steps.getBoundingClientRect().height + month.getBoundingClientRect().height) };
+      };
+      try {
+        const narrow = await look();
+        host.style.inlineSize = '960px';
+        const wide = await look();
+        host.style.inlineSize = '288px';
+        const again = await look();
+        return { seen, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
+      } finally { removeEventListener('error', note); host.remove(); }
+    });
+    expect(out.narrow).toEqual([true, true]);
+    expect(out.wide).toEqual([false, false]);
+    expect(out.again).toEqual([true, true]);
+    expect(out.moved).toBe(true);
+    expect(out.seen).toEqual([]);
+  });
+
   test('the content of an overlay is not in the page before its element is defined', async () => {
     // A tag that is never defined stands for "the script has not run yet"; the rule lists the real overlay tags.
     const out = await page.evaluate(() => {
@@ -1115,7 +1151,7 @@ describe('components', () => {
       sr('da').querySelector('summary')!.click();
       await new Promise((res) => setTimeout(res, 50));
       const accOpen = (document.getElementById('da') as HTMLElement & { open: boolean }).open;
-      const pages = [...sr('xpg').querySelectorAll<HTMLButtonElement>('button.pm-page')];
+      const pages = [...sr('xpg').querySelectorAll<HTMLButtonElement>('button.pm-page-btn')];
       pages[3]?.click();
       const out = { copyDisabled, accOpen, allPagesDisabled: pages.length > 0 && pages.every((b) => b.disabled),
         page: (document.getElementById('xpg') as HTMLElement & { page: number }).page,
@@ -1128,6 +1164,92 @@ describe('components', () => {
     expect(r.allPagesDisabled).toBe(true);
     expect(r.page).toBe(2);
     expect(r.pageHeight).toBeGreaterThanOrEqual(36);
+  });
+
+  test('chart: a series with its own suffix does not take the chart\'s value-prefix', async () => {
+    const cells = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-chart id="cfx" type="combo" label="Revenue and margin" value-prefix="$" labels='["Jan","Feb"]'
+        series='[{"name":"Revenue","values":[1200,1500]},{"name":"Margin","values":[38,41],"suffix":"%","axis":"secondary","kind":"line"}]'></pm-chart>`;
+      document.body.append(host);
+      const el = document.getElementById('cfx') as HTMLElement & { updateComplete: Promise<unknown> };
+      await el.updateComplete;
+      const out = [...el.shadowRoot!.querySelectorAll('table tbody td')].map((td) => td.textContent!.trim()).join(' ');
+      host.remove();
+      return out;
+    });
+    expect(cells).toBe('$1,200 38% $1,500 41%');
+  });
+
+  test('list item: its own tone colours the row (text and leading icon), not the description; a list tone does not', async () => {
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<p class="pm-text-danger" id="ref">x</p>
+        <pm-list label="Account"><pm-list-item id="lt1" interactive tone="danger" heading="Sign out" description="On this phone" icon-start="log-out"></pm-list-item>
+        <pm-list-item id="lt2" interactive heading="Profile" icon-start="user"></pm-list-item></pm-list>
+        <pm-list label="Toned" tone="danger"><pm-list-item id="lt3" heading="Plain"></pm-list-item></pm-list>`;
+      document.body.append(host);
+      await Promise.all(['lt1', 'lt2', 'lt3'].map((id) => (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+      const color = (id: string, sel: string) => getComputedStyle(document.getElementById(id)!.shadowRoot!.querySelector(sel)!).color;
+      const danger = getComputedStyle(document.getElementById('ref')!).color;
+      const out = {
+        heading: color('lt1', '.pm-list-heading') === danger,
+        icon: color('lt1', '.pm-list-start') === danger,
+        description: color('lt1', '.pm-list-desc') === danger,
+        plain: color('lt2', '.pm-list-heading') === danger,
+        listTone: color('lt3', '.pm-list-heading') === danger,
+      };
+      host.remove();
+      return out;
+    });
+    expect(r).toEqual({ heading: true, icon: true, description: false, plain: false, listTone: false });
+  });
+
+  test('drawer: size sets the width of a side drawer; full makes a bottom drawer as tall as the screen', async () => {
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = ['sm', 'md', 'lg', 'full', ''].map((s) => `<pm-drawer id="dz-${s || 'none'}" heading="Size" ${s ? `size="${s}"` : ''}>Body</pm-drawer>`).join('')
+        + '<pm-drawer id="dz-start" side="start" size="lg" heading="Start">Body</pm-drawer><pm-drawer id="dz-bottom" side="bottom" size="full" heading="Bottom">Body</pm-drawer>';
+      document.body.append(host);
+      const out: Record<string, number> = {};
+      for (const el of host.querySelectorAll<HTMLElement & { show(): void; hide(): Promise<void>; updateComplete: Promise<unknown> }>('pm-drawer')) {
+        el.show();
+        await el.updateComplete;
+        for (const a of el.shadowRoot!.getAnimations()) a.finish();
+        const box = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        out[el.id.slice(3)] = Math.round(el.id === 'dz-bottom' ? box.height : box.width);
+        await el.hide();
+      }
+      out.vh = innerHeight;
+      host.remove();
+      return out;
+    });
+    const rem = 16;
+    expect([r.sm, r.md, r.lg, r.full, r.none, r.start]).toEqual([20 * rem, 24 * rem, 32 * rem, 1280, 24 * rem, 32 * rem]);
+    expect(r.bottom).toBe(r.vh);
+  });
+
+  test('the page layout class is not a pagination button; plain pagination markup still draws page buttons', async () => {
+    const r = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.innerHTML = `<div class="pm-page" id="lp"><h1>Title</h1><p>Text</p><p>More text</p></div>
+        <nav class="pm-pagination"><button class="pm-page-btn" id="pb">1</button><button class="pm-page" id="po">2</button></nav>`;
+      document.body.append(host);
+      const cs = (id: string) => getComputedStyle(document.getElementById(id)!);
+      const out = {
+        layout: `${cs('lp').display} ${cs('lp').flexDirection} ${cs('lp').alignItems} ${cs('lp').cursor}`,
+        layoutTall: document.getElementById('lp')!.getBoundingClientRect().height > 60,
+        button: `${cs('pb').display} ${cs('pb').justifyContent}`,
+        // The old name, deprecated: still a page button inside a pagination.
+        old: `${cs('po').display} ${cs('po').justifyContent} ${cs('po').blockSize === cs('pb').blockSize}`,
+      };
+      host.remove();
+      return out;
+    });
+    expect(r.layout).toBe('flex column normal auto');
+    expect(r.layoutTall).toBe(true);
+    expect(r.button).toBe('flex center'); // inline-flex, made a block by the flex row it sits in
+    expect(r.old).toBe('flex center true');
   });
 
   test('stat: the arrow follows the direction; inverse flips only the colour', async () => {
@@ -1913,6 +2035,25 @@ describe('components', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   });
 
+  test('code block: a long line scrolls inside a narrow block instead of being cut off', async () => {
+    const m = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.style.cssText = 'inline-size: 200px';
+      const el = document.createElement('pm-code-block');
+      el.textContent = `const line = '${'x'.repeat(200)}';`;
+      box.append(el);
+      document.body.append(box);
+      await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+      const pre = el.shadowRoot!.querySelector('pre')!;
+      const r = { block: el.getBoundingClientRect().width, pre: pre.getBoundingClientRect().width, scrolls: pre.scrollWidth > pre.clientWidth };
+      box.remove();
+      return r;
+    });
+    expect(m.block).toBeLessThanOrEqual(200);
+    expect(m.pre).toBeLessThanOrEqual(m.block);
+    expect(m.scrolls).toBe(true);
+  });
+
   test('code block: reads and dedents its text, colours tokens, numbers lines, collapses and copies', async () => {
     const sr = (sel: string) => page.evaluate((q) => { const r = document.getElementById('cblock')!.shadowRoot!; const el = r.querySelector(q); return el ? { text: el.textContent, n: r.querySelectorAll(q).length } : null; }, sel);
     expect(await prop<string>('cblock', 'value')).toBe('const a = 1;\nconst b = "two";\n// three\nexport { a, b };');
@@ -1989,25 +2130,35 @@ describe('components', () => {
 
   test('tour: steps through targets, moves and returns focus, Escape skips', async () => {
     const state = () => page.evaluate(() => { const t = document.getElementById('tour') as unknown as { index: number }; const card = document.querySelector('.pm-tour-card'); return { index: t.index, title: card?.querySelector('.pm-tour-title')?.textContent, count: card?.querySelector('.pm-tour-count')?.textContent, inCard: !!card?.contains(document.activeElement), buttons: [...(card?.querySelectorAll('button') ?? [])].map((b) => b.textContent) }; });
+    // Waits are for what is read next, not for a time: the card is drawn for a step and holds focus. A step scrolls its
+    // target into view smoothly and puts the ring on it in the frame after each scroll event, so a fixed pause could
+    // read the ring before it was placed or while the page still moved under it (WebKit on a busy machine).
+    const atStep = (title: string) => page.waitForFunction((t) => { const card = document.querySelector('.pm-tour-card'); return card?.querySelector('.pm-tour-title')?.textContent === t && card.contains(document.activeElement); }, title);
     await page.locator('#tour-t1').focus();
     await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
-    await page.waitForTimeout(150);
+    await atStep('One');
     expect(await state()).toEqual({ index: 0, title: 'One', count: '1 of 3', inCard: true, buttons: ['Skip', 'Next'] });
-    // The ring surrounds the target.
-    expect(await page.evaluate(() => { const r = document.querySelector('.pm-tour-ring')!.getBoundingClientRect(); const t = document.getElementById('tour-t1')!.getBoundingClientRect(); return r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom; })).toBe(true);
+    // The ring surrounds the target, and still does once the page has stopped moving (two frames with both in one place).
+    await page.waitForFunction(() => {
+      const r = document.querySelector('.pm-tour-ring')!.getBoundingClientRect(); const t = document.getElementById('tour-t1')!.getBoundingClientRect();
+      const w = window as unknown as { __tourAt?: string };
+      const at = `${r.left},${r.top},${r.width},${r.height},${t.left},${t.top}`, still = w.__tourAt === at;
+      w.__tourAt = at;
+      return still && r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom;
+    });
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await atStep('Two');
     expect(await state()).toEqual({ index: 1, title: 'Two', count: '2 of 3', inCard: true, buttons: ['Skip', 'Back', 'Next'] });
     await listen('tour', 'pm-finish');
     await page.evaluate(() => { const t = document.getElementById('tour') as unknown as { next(): void }; t.next(); });
-    await page.waitForTimeout(100);
+    await atStep('Three');
     expect((await state()).buttons).toEqual(['Back', 'Done']);
     await page.evaluate(() => (document.querySelector('.pm-tour-card [data-act="next"]') as HTMLElement).click());
     expect(await got('pm-finish')).toEqual({ index: 2 });
     expect(await page.evaluate(() => [document.querySelector('.pm-tour-card'), document.activeElement?.id])).toEqual([null, 'tour-t1']);
     await listen('tour', 'pm-skip');
     await page.evaluate(() => (document.getElementById('tour') as unknown as { start(): void }).start());
-    await page.waitForTimeout(100);
+    await atStep('One');
     await page.keyboard.press('Escape');
     expect(await got('pm-skip')).toEqual({ index: 0 });
     expect(await page.evaluate(() => document.querySelector('.pm-tour-card'))).toBe(null);
@@ -2156,12 +2307,46 @@ describe('components', () => {
     await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-views button').click()`);
     await page.waitForTimeout(80);
     expect(await inShadow<number>('sch', `(r) => r.querySelectorAll('.pm-scheduler-day').length`)).toBe(1);
-    // Narrow container: one day, no view switch.
+    // Narrow container: one day; the view switch offers Day and Month only.
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.style.inlineSize = '22rem'; });
     await page.waitForTimeout(150);
-    expect(await inShadow<(number | boolean)[]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, !!r.querySelector('.pm-scheduler-views')]`)).toEqual([1, false]);
+    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']);
+    // A narrow month keeps its grid, with the number of events on a day instead of their titles.
+    await page.evaluate(() => { document.getElementById('sch')!.setAttribute('view', 'month'); });
+    await page.waitForTimeout(80);
+    expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-more').getAttribute('aria-label')`)).toMatch(/^3 events on Monday/);
     await page.evaluate(() => { document.getElementById('sch')!.style.inlineSize = '60rem'; });
     await page.waitForTimeout(150);
+  });
+
+  test('scheduler: month view with whole weeks, events per day, a day opens from its number, months step', async () => {
+    await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'month'); s.setAttribute('date', '2026-12-14'); });
+    await page.waitForTimeout(80);
+    const info = await inShadow<{ cells: number; outside: number; title: string; first: string; events: number }>('sch', `(r) => ({
+      cells: r.querySelectorAll('.pm-scheduler-cell').length,
+      outside: r.querySelectorAll('.pm-scheduler-cell[data-outside]').length,
+      title: r.querySelector('.pm-scheduler-title').textContent.trim(),
+      first: r.querySelector('.pm-scheduler-date').getAttribute('aria-label'),
+      events: [...r.querySelectorAll('.pm-scheduler-cell')].find((c) => c.querySelector('.pm-scheduler-date').textContent === '14' && !c.hasAttribute('data-outside')).querySelectorAll('.pm-scheduler-event, .pm-scheduler-more').length,
+    })`);
+    // December 2026 starts on a Tuesday: five weeks from Monday 30 November to Sunday 3 January.
+    expect(info.cells).toBe(35);
+    expect(info.outside).toBe(4);
+    expect(info.title).toMatch(/December 2026/);
+    expect(info.first).toMatch(/Monday.*30.*November|Monday, November 30/);
+    // Three events on the 14th fit in the cell.
+    expect(info.events).toBe(3);
+    await listen('sch', 'pm-navigate');
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Next month"]').click()`);
+    await page.waitForTimeout(80);
+    expect(await got('pm-navigate')).toEqual({ date: '2027-01-14', view: 'month', from: '2026-12-28', to: '2027-01-31' });
+    await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous month"]').click()`);
+    await page.waitForTimeout(80);
+    await inShadow('sch', `(r) => [...r.querySelectorAll('.pm-scheduler-date')].find((b) => b.textContent === '17').click()`);
+    await page.waitForTimeout(80);
+    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, r.querySelector('.pm-scheduler-allday .pm-scheduler-event').textContent.trim()]`)).toEqual([1, 'Release, all day']);
+    await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.setAttribute('date', '2026-12-14'); });
+    await page.waitForTimeout(80);
   });
 
   test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
@@ -2492,7 +2677,8 @@ describe('components', () => {
     await page.waitForTimeout(50);
     expect(await shown()).toBe(false);
     await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 200; });
-    await page.waitForTimeout(80);
+    // It appears on the panel's scroll event, which a busy machine can send later than a fixed wait allows.
+    await page.waitForFunction(() => !document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
     expect(await shown()).toBe(true);
     // Floats inside the panel, not in the window corner.
     const [btn, box] = await page.evaluate(() => [document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.getBoundingClientRect().toJSON(), document.getElementById('bttx-box')!.getBoundingClientRect().toJSON()]);

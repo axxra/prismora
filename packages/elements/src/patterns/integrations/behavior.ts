@@ -1,0 +1,137 @@
+/**
+ * Behaviour of the Integrations page: search and filters, connecting an app with the permissions it asks for, its
+ * settings drawer, and disconnecting it after a confirmation.
+ *
+ * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
+ * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
+ * When you move this state into your own store, delete the matching block here: each block stands alone.
+ * In a real app "Connect" sends the person to the other app's OAuth page and back.
+ */
+import type { PmDialog } from '../../components/dialog';
+import type { PmDrawer } from '../../components/drawer';
+import { confirm } from '../../confirm';
+import { toast } from '../../toast';
+import type { Integration, IntegrationsData } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
+
+type Field = HTMLElement & { value: string; error: string };
+
+export function setup(root: HTMLElement, data: IntegrationsData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const apps: Integration[] = data.integrations.map((a) => ({ ...a }));
+  const byId = (id: string | undefined) => apps.find((a) => a.id === id);
+  const card = (id: string) => root.querySelector<HTMLElement>(`[data-integration="${id}"]`)!;
+  const filters = ref<Field & { active: number }>('filters');
+  const category = ref<Field>('category');
+  const show = ref<Field>('show');
+  let query = '';
+  let current: Integration | undefined;
+
+  /* ---- Search and filters hide the cards that do not match ---- */
+  const apply = () => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const cat = category.value || 'all';
+    const status = show.value || 'all';
+    let shown = 0;
+    for (const a of apps) {
+      const match = (cat === 'all' || a.category === cat) && (status === 'all' || (status === 'connected') === a.connected)
+        && words.every((w) => `${a.name} ${a.category} ${a.description}`.toLowerCase().includes(w));
+      card(a.id).hidden = !match;
+      if (match) shown++;
+    }
+    ref('none').hidden = shown > 0;
+    ref('grid').hidden = shown === 0;
+    filters.active = Number(cat !== 'all') + Number(status !== 'all');
+  };
+  filters.addEventListener('pm-search', (e) => { query = (e as CustomEvent<{ value: string }>).detail.value; apply(); }, on);
+  filters.addEventListener('pm-clear', () => { query = ''; category.value = 'all'; show.value = 'all'; apply(); }, on);
+  category.addEventListener('pm-change', apply, on);
+  show.addEventListener('pm-change', apply, on);
+  const clear = () => { query = ''; filters.value = ''; category.value = 'all'; show.value = 'all'; apply(); };
+
+  /* ---- A card shows whether its app is connected, and to which account ---- */
+  const paint = (a: Integration) => {
+    const c = card(a.id);
+    c.querySelector<HTMLElement>('[data-connected]')!.hidden = !a.connected;
+    const account = c.querySelector<HTMLElement>('[data-account]')!;
+    account.hidden = !a.connected;
+    account.textContent = a.account;
+    c.querySelector<HTMLElement>('[data-action="connect"]')!.hidden = a.connected;
+    c.querySelector<HTMLElement>('[data-action="configure"]')!.hidden = !a.connected;
+    const n = apps.filter((x) => x.connected).length;
+    ref('summary').textContent = `${n} of ${apps.length} connected`;
+    apply();
+  };
+
+  /* ---- Connect: the account and the permissions the app asks for ---- */
+  const connectDialog = ref<PmDialog>('connect-dialog');
+  const account = ref<Field>('connect-account');
+  const permissions = ref<Field>('connect-permissions');
+  const startConnect = (a: Integration) => {
+    current = a;
+    connectDialog.setAttribute('heading', `Connect ${a.name}`);
+    ref('connect-text').textContent = a.description;
+    account.value = ''; account.error = ''; permissions.error = '';
+    permissions.replaceChildren(...a.permissions.map((p) => Object.assign(document.createElement('pm-choice'), { value: p.value, textContent: p.label })));
+    permissions.value = a.permissions.map((p) => p.value).join(',');
+    void connectDialog.show();
+  };
+  const connect = () => {
+    const a = current;
+    if (!a) return;
+    account.error = account.value.trim() ? '' : `Enter the ${a.name} account to connect.`;
+    permissions.error = permissions.value ? '' : 'Allow at least one thing, or cancel.';
+    if (account.error || permissions.error) { (account.error ? account : permissions).focus(); return; }
+    a.connected = true;
+    a.available = false;
+    a.account = account.value.trim();
+    void connectDialog.close();
+    paint(a);
+    toast({ title: `${a.name} connected`, description: `To ${a.account}.`, tone: 'success' });
+  };
+  ref('connect-form').addEventListener('submit', (e) => { e.preventDefault(); connect(); }, on);
+
+  /* ---- Settings drawer and disconnecting ---- */
+  const drawer = ref<PmDrawer>('config');
+  const configure = (a: Integration) => {
+    current = a;
+    drawer.setAttribute('heading', `${a.name} settings`);
+    ref('config-account').textContent = a.account;
+    ref('config-category').textContent = a.category;
+    drawer.show();
+  };
+  const disconnect = async () => {
+    const a = current;
+    if (!a) return;
+    const ok = await confirm({ title: `Disconnect ${a.name}?`, description: `Lumen stops sending to ${a.account}. You can connect it again at any time.`, confirmLabel: 'Disconnect', tone: 'danger' });
+    if (!ok) return;
+    a.connected = false;
+    a.available = true;
+    a.account = '';
+    void drawer.hide();
+    paint(a);
+    toast({ title: `${a.name} disconnected` });
+  };
+
+  /* ---- Buttons ---- */
+  const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
+    connect: (b) => { const a = byId(b.dataset['id']); if (a) startConnect(a); },
+    configure: (b) => { const a = byId(b.dataset['id']); if (a) configure(a); },
+    'cancel-connect': () => void connectDialog.close(),
+    'confirm-connect': connect,
+    disconnect,
+    'save-config': () => { void drawer.hide(); toast({ title: 'Settings saved', description: current?.name ?? '', tone: 'success' }); },
+    clear,
+  };
+  root.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    const run = button && actions[button.dataset['action']!];
+    if (run) void run(button);
+  }, on);
+
+  return () => { off.abort(); stopShell(); };
+}

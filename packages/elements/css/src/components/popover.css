@@ -82,6 +82,10 @@
     }
     & :where([role="menuitemradio"])::before { mask: none; border-radius: 50%; scale: 0.45; }
     & :where([aria-checked="true"])::before { opacity: 1; }
+    /* data-tick="end": the tick of a checked item is a check mark after its text (a list of workspaces, accounts). */
+    &:where([data-tick="end"]) :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
+      order: 1; margin-inline-start: auto; mask: var(--pm-check-mask) center / contain no-repeat; border-radius: 0; scale: 1; color: var(--pm-color-accent-text);
+    }
     /* Items that open a submenu point to it. */
     & :where([role="menuitem"][popovertarget])::after {
       content: ""; flex: none; margin-inline-start: auto; inline-size: 0.45em; block-size: 0.45em;

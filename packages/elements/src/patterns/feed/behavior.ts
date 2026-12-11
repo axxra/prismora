@@ -1,0 +1,197 @@
+/**
+ * Behaviour of the neighbourhood feed: For you / Following and a person's posts narrow the feed; likes count; comments
+ * open in a sheet and take replies; a new post is written in a sheet; pulling down (or Refresh) brings newer posts and
+ * "Load more" the next page; the empty and error states have their way back.
+ *
+ * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
+ * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
+ * In a real app, posting, liking, replying and loading are requests to your server.
+ */
+import type { PmDialog } from '../../components/dialog';
+import { toast } from '../../toast';
+import { type FeedData, type Post, commentText } from './data';
+
+type Field = HTMLElement & { value: string; error?: string; focus(): void };
+type Toggle = HTMLElement & { pressed: boolean };
+
+export function setup(root: HTMLElement, data: FeedData): () => void {
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const region = ref('region');
+  const list = ref('posts');
+  const view = ref<Field>('view');
+  const posts = new Map<string, Post>([...data.posts, ...data.incoming, ...data.older].map((p) => [p.id, structuredClone(p)]));
+  let person = '';
+  let refreshed = false;
+  let page = 1;
+  let serial = 0;
+  let open = '';
+
+  const make = (tag: string, props: Record<string, unknown> = {}, className = '', children: (Node | string)[] = []) => {
+    const el = Object.assign(document.createElement(tag), props);
+    if (className) el.className = className;
+    el.append(...children);
+    return el;
+  };
+  /** The same card the page draws for a post, for posts that arrive later. */
+  const card = (p: Post) => {
+    const like = make('pm-toggle', { size: 'sm', variant: 'ghost', pressed: p.liked }, '', [
+      make('pm-icon', { name: 'heart' }), make('span', { textContent: String(p.likes) }), make('span', { textContent: ' likes' }, 'pm-visually-hidden'),
+    ]);
+    like.setAttribute('data-like', '');
+    const comments = make('pm-button', { variant: 'ghost', tone: 'neutral', size: 'sm', textContent: commentText(p.comments.length) });
+    comments.setAttribute('icon-start', 'message-circle');
+    comments.dataset['action'] = 'comments';
+    comments.dataset['comments'] = '';
+    const share = make('pm-share-button');
+    for (const [k, v] of Object.entries({ variant: 'ghost', size: 'sm', 'icon-only': '', label: `Share the post by ${p.author}`, 'share-title': `Post by ${p.author}`, text: p.text })) share.setAttribute(k, v);
+    const body: Node[] = [
+      make('div', {}, 'pm-cluster pm-gap-3', [
+        make('pm-avatar', { name: p.author, size: 'sm' }),
+        make('span', {}, 'pm-stack pm-gap-0 pm-grow', [make('strong', { textContent: p.author }), make('span', { textContent: `${p.place} · ${p.time}` }, 'pm-text-xs pm-muted')]),
+      ]),
+      make('p', { textContent: p.text }),
+    ];
+    if (p.photo) {
+      const art = make('div', {}, 'pm-art', [make('pm-icon', { name: p.photo.icon })]);
+      Object.assign(art.dataset, { tone: p.photo.tone });
+      art.setAttribute('role', 'img');
+      art.setAttribute('aria-label', p.photo.label);
+      body.push(art);
+    }
+    body.push(make('div', {}, 'pm-cluster pm-gap-2', [like, comments, make('span', {}, 'pm-spacer'), share]));
+    const article = make('article', {}, 'pm-stack pm-gap-3', body);
+    article.setAttribute('aria-label', `Post by ${p.author}`);
+    const el = make('pm-card', {}, '', [article]);
+    Object.assign(el.dataset, { post: p.id, author: p.author, group: p.group });
+    return el;
+  };
+
+  /* ---- Which posts show: the view, then one person ---- */
+  const paint = () => {
+    let shown = 0;
+    for (const el of list.querySelectorAll<HTMLElement>('[data-post]')) {
+      el.hidden = (view.value === 'following' && el.dataset['group'] !== 'following') || (!!person && el.dataset['author'] !== person);
+      if (!el.hidden) shown++;
+    }
+    for (const t of root.querySelectorAll<Toggle & { dataset: DOMStringMap }>('[data-person]')) t.pressed = t.dataset['person'] === person;
+    ref('person-filter').hidden = !person;
+    ref('person-name').textContent = person;
+    if (region.dataset['state'] === 'ready' || region.dataset['state'] === 'empty') region.dataset['state'] = shown ? 'ready' : 'empty';
+  };
+  view.addEventListener('pm-change', paint, on);
+  root.addEventListener('pm-change', (e) => {
+    const t = (e.target as HTMLElement).closest<Toggle>('[data-person]');
+    if (t) { person = t.pressed ? t.dataset['person']! : ''; paint(); return; }
+    const like = (e.target as HTMLElement).closest<Toggle>('[data-like]');
+    if (!like) return;
+    const p = posts.get(like.closest<HTMLElement>('[data-post]')!.dataset['post']!)!;
+    p.liked = like.pressed;
+    p.likes += like.pressed ? 1 : -1;
+    like.querySelector('span')!.textContent = String(p.likes);
+  }, on);
+
+  /* ---- Comments: a sheet with the post's comments and a reply field ---- */
+  const sheet = ref<PmDialog>('comments');
+  const thread = ref('thread');
+  const reply = ref<Field>('reply');
+  const showComments = (id: string) => {
+    const p = posts.get(id)!;
+    open = id;
+    sheet.setAttribute('heading', `Comments on ${p.author}’s post`);
+    thread.replaceChildren(...p.comments.map((c) => make('pm-list-item', { heading: c.author, description: c.text }, '', [
+      make('pm-avatar', { name: c.author, size: 'sm', slot: 'start' }),
+      make('span', { textContent: c.time, slot: 'end' }, 'pm-text-xs pm-muted'),
+    ])));
+    thread.hidden = !p.comments.length;
+    ref('no-comments').hidden = !!p.comments.length;
+    reply.value = '';
+    reply.error = '';
+    void sheet.show();
+  };
+  const sendReply = () => {
+    const text = reply.value.trim();
+    reply.error = text ? '' : 'Write a comment first.';
+    if (!text) { reply.focus(); return; }
+    const p = posts.get(open)!;
+    p.comments.push({ author: data.me, text, time: 'Just now' });
+    thread.append(make('pm-list-item', { heading: data.me, description: text }, '', [
+      make('pm-avatar', { name: data.me, size: 'sm', slot: 'start' }),
+      make('span', { textContent: 'Just now', slot: 'end' }, 'pm-text-xs pm-muted'),
+    ]));
+    thread.hidden = false;
+    ref('no-comments').hidden = true;
+    reply.value = '';
+    list.querySelector<HTMLElement>(`[data-post="${open}"] [data-comments]`)!.textContent = commentText(p.comments.length);
+  };
+  ref<HTMLFormElement>('reply-form').addEventListener('submit', (e) => { e.preventDefault(); sendReply(); }, on);
+
+  /* ---- A new post ---- */
+  const compose = ref<PmDialog>('compose');
+  const draft = ref<Field>('draft');
+  const publish = () => {
+    const text = draft.value.trim();
+    draft.error = text.length >= 3 ? '' : 'Write a few words first.';
+    if (draft.error) { draft.focus(); return; }
+    const p: Post = { id: `new-${++serial}`, author: data.me, place: 'Your street', time: 'Just now', group: 'following', text, likes: 0, liked: false, comments: [] };
+    posts.set(p.id, p);
+    list.prepend(card(p));
+    void compose.close();
+    person = '';
+    if (region.dataset['state'] !== 'ready') region.dataset['state'] = 'ready';
+    paint();
+    toast({ title: 'Posted to your neighbourhood', tone: 'success' });
+  };
+  ref<HTMLFormElement>('compose-form').addEventListener('submit', (e) => { e.preventDefault(); publish(); }, on);
+
+  /* ---- Newer posts (pull down or Refresh) and older ones (Load more) ---- */
+  const refresh = async () => {
+    const button = ref<HTMLElement & { loading: boolean }>('refresh');
+    button.loading = true;
+    await new Promise((done) => setTimeout(done, 600));
+    if (off.signal.aborted) return;
+    button.loading = false;
+    if (refreshed) { toast({ title: 'You are up to date', tone: 'neutral' }); return; }
+    refreshed = true;
+    for (const p of [...data.incoming].reverse()) list.prepend(card(posts.get(p.id)!));
+    paint();
+    toast({ title: `${data.incoming.length} new ${data.incoming.length === 1 ? 'post' : 'posts'}`, tone: 'info' });
+  };
+  ref('pull').addEventListener('pm-refresh', (e) => (e as CustomEvent<{ waitUntil(p: Promise<unknown>): void }>).detail.waitUntil(refresh()), on);
+  const more = async () => {
+    const button = ref<HTMLElement & { loading: boolean }>('more');
+    button.loading = true;
+    await new Promise((done) => setTimeout(done, 500));
+    if (off.signal.aborted) return;
+    button.loading = false;
+    page++;
+    for (const p of data.older) list.append(card(posts.get(p.id)!));
+    button.hidden = true;
+    ref('end').hidden = false;
+    paint();
+  };
+
+  const actions: Record<string, (el: HTMLElement) => void> = {
+    comments: (el) => showComments(el.closest<HTMLElement>('[data-post]')!.dataset['post']!),
+    'close-comments': () => void sheet.close(),
+    reply: sendReply,
+    compose: () => { draft.value = ''; draft.error = ''; void compose.show(); },
+    'cancel-compose': () => void compose.close(),
+    publish,
+    refresh: () => void refresh(),
+    more: () => { if (page === 1) void more(); },
+    everyone: () => { person = ''; paint(); },
+    'for-you': () => { view.value = 'all'; person = ''; region.dataset['state'] = 'ready'; paint(); },
+    retry: () => {
+      region.dataset['state'] = 'loading';
+      setTimeout(() => { if (!off.signal.aborted) { region.dataset['state'] = 'ready'; paint(); } }, 600);
+    },
+  };
+  root.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    if (button) actions[button.dataset['action']!]?.(button);
+  }, on);
+
+  return () => off.abort();
+}

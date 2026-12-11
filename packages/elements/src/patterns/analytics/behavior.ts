@@ -10,10 +10,13 @@ import type { PmChart } from '../../components/chart';
 import type { PmDataTable } from '../../components/data-table';
 import { toast } from '../../toast';
 import { type AnalyticsData, type PeriodId, SOURCES } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Valued = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: AnalyticsData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -96,5 +99,5 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
     if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }

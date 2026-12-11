@@ -1,0 +1,76 @@
+/**
+ * Behaviour of the features page: the job switch narrows the features to one job, the integrations are searched by
+ * name or kind, and the sign-up form checks the address before confirming in place. The tabs of the product window,
+ * the questions and the menu work by themselves.
+ *
+ * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
+ * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
+ */
+import type { FeaturesData } from './data';
+
+type Field = HTMLElement & { value: string; error?: string; focus(): void };
+
+export function setup(root: HTMLElement, data: FeaturesData): () => void {
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+
+  /* ---- Features by job ---- */
+  const job = ref<Field>('job');
+  const showJob = () => {
+    const want = job.value || 'all';
+    let shown = 0;
+    for (const card of root.querySelectorAll<HTMLElement>('[data-ref="features"] [data-job]')) {
+      card.hidden = want !== 'all' && card.dataset['job'] !== want;
+      if (!card.hidden) shown++;
+    }
+    const label = data.jobs.find((j) => j.value === want)?.label ?? '';
+    ref('feature-count').textContent = want === 'all' ? `${shown} features` : `${shown} features to ${label.toLowerCase()}`;
+  };
+  job.addEventListener('pm-change', showJob, on);
+
+  /* ---- Integrations: search by name, text or kind ---- */
+  const search = ref<Field>('integration-search');
+  const findIntegrations = () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const card of root.querySelectorAll<HTMLElement>('[data-ref="integrations"] [data-integration]')) {
+      const text = (card.dataset['integration'] ?? '').toLowerCase();
+      card.hidden = !words.every((w) => text.includes(w));
+      if (!card.hidden) shown++;
+    }
+    ref('no-integrations').hidden = shown > 0;
+  };
+  search.addEventListener('pm-input', findIntegrations, on);
+  search.addEventListener('pm-clear', findIntegrations, on);
+
+  /* ---- Sign-up: replace this with a request to your API ---- */
+  const form = ref<HTMLFormElement>('signup');
+  const email = ref<Field>('email');
+  const done = ref<HTMLElement & { description?: string }>('done');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const address = email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      email.error = address ? 'Enter a full email address, like you@company.com.' : 'Enter your work email.';
+      email.focus();
+      return;
+    }
+    email.error = '';
+    done.description = `We sent a link to ${address}. It is good for one hour.`;
+    form.hidden = true;
+    done.hidden = false;
+  }, on);
+  email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
+
+  const actions: Record<string, () => void> = {
+    'clear-search': () => { search.value = ''; findIntegrations(); search.focus(); },
+    again: () => { done.hidden = true; form.hidden = false; email.value = ''; email.focus(); },
+  };
+  root.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    if (button) actions[button.dataset['action']!]?.();
+  }, on);
+
+  return () => off.abort();
+}

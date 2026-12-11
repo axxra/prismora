@@ -4,6 +4,16 @@
  */
 import type { ChartPoint, ChartType, Series } from './types';
 
+/**
+ * The text around a series' values. A series that sets its own `prefix` or `suffix` is formatted by itself alone:
+ * the chart's `value-prefix` and `value-suffix` are for series that set neither ("$" on the chart, a "%" rate beside
+ * it, never "$38%").
+ */
+export function affixes(series: Pick<Series, 'prefix' | 'suffix'> | undefined, prefix = '', suffix = ''): [string, string] {
+  if (series && (series.prefix !== undefined || series.suffix !== undefined)) return [series.prefix ?? '', series.suffix ?? ''];
+  return [prefix, suffix];
+}
+
 /** Round axis steps: 1, 2 or 5 times a power of ten. */
 export function niceTicks(min: number, max: number, count = 4): number[] {
   if (min > max) [min, max] = [max, min];

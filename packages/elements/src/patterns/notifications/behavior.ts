@@ -8,10 +8,13 @@
  */
 import { toast } from '../../toast';
 import type { NotificationsData } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: NotificationsData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -74,5 +77,5 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
   }, on);
 
   customElements.whenDefined('pm-checkbox-group').then(() => { if (!off.signal.aborted) paint(); });
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

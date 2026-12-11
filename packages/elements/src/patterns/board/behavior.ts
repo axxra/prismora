@@ -13,6 +13,7 @@ import type { KanbanMove, PmKanban } from '../../components/kanban';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type BoardData, STAGE_LABEL, type Priority, type Stage, rows, task } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Task = BoardData['tasks'][number];
 type Valued = HTMLElement & { value: string };
@@ -20,6 +21,8 @@ const PRIORITY_TONE: Record<Priority, string> = { High: 'danger', Medium: 'warni
 const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 
 export function setup(root: HTMLElement, data: BoardData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -189,5 +192,5 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     if (run) void run();
   }, on);
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

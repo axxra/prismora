@@ -9,11 +9,14 @@
  */
 import { toast } from '../../toast';
 import { type AssistantData, ask } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Bubble = HTMLElement & { streaming: boolean };
 type Answer = HTMLElement & { value: string; streaming: boolean };
 
 export function setup(root: HTMLElement, data: AssistantData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -101,5 +104,5 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   const first = thread.querySelector<HTMLElement>('pm-chat-message[variant="plain"]');
   if (first) addActions(first, data.first.question, data.first.answer);
 
-  return () => { off.abort(); stop?.(); };
+  return () => { off.abort(); stop?.(); stopShell(); };
 }

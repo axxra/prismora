@@ -8,6 +8,11 @@ ${storeHeader('{{items}}')}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-stack" data-ref="flow">
     <h1 class="pm-page-title">Checkout</h1>
+    <div class="pm-step-header">
+      <span class="pm-step-count" data-ref="step-count">Step 1 of 3</span>
+      <span class="pm-step-next" data-ref="step-next">Next: Delivery</span>
+      <pm-progress label="Checkout progress" hide-label size="sm" value="1" max="3" data-ref="step-progress"></pm-progress>
+    </div>
     <pm-steps label="Checkout steps" current="0" clickable data-ref="steps">
       <pm-step label="Details" description="Contact and address"></pm-step>
       <pm-step label="Delivery"></pm-step>
@@ -25,7 +30,7 @@ ${storeHeader('{{items}}')}
             <pm-input label="Postcode" autocomplete="shipping postal-code" required data-field="postcode"></pm-input>
           </div>
           <pm-select label="Country" autocomplete="shipping country" options="{{countries}}" value="{{country}}" data-field="country"></pm-select>
-          <div class="pm-cluster pm-justify-end"><pm-button type="submit" icon-end="arrow-right">Continue to delivery</pm-button></div>
+          <div class="pm-action-bar pm-justify-end"><pm-button type="submit" icon-end="arrow-right">Continue to delivery</pm-button></div>
         </form>
         <form class="pm-stack" novalidate data-step="1" hidden>
           <h2 class="pm-section-title">Delivery</h2>
@@ -35,7 +40,7 @@ ${storeHeader('{{items}}')}
             </template>
           </pm-radio-group>
           <pm-checkbox label="Leave it with a neighbour if I am out" data-ref="neighbour"></pm-checkbox>
-          <div class="pm-cluster pm-justify-between">
+          <div class="pm-action-bar pm-justify-between">
             <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" data-action="back">Back</pm-button>
             <pm-button type="submit" icon-end="arrow-right">Continue to payment</pm-button>
           </div>
@@ -55,7 +60,7 @@ ${storeHeader('{{items}}')}
             <pm-input label="Expires" inputmode="numeric" autocomplete="cc-exp" mask="99/99" placeholder="MM/YY" required data-field="card-exp"></pm-input>
             <pm-input label="Security code" inputmode="numeric" autocomplete="cc-csc" mask="999" placeholder="123" required data-field="card-code"></pm-input>
           </div>
-          <div class="pm-cluster pm-justify-between">
+          <div class="pm-action-bar pm-justify-between">
             <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" data-action="back">Back</pm-button>
             <pm-button type="submit" size="lg" icon-start="lock" data-ref="pay">Pay <span data-ref="pay-total">{{total}}</span></pm-button>
           </div>

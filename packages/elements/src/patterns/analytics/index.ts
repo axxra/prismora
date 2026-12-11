@@ -97,7 +97,7 @@ export const analytics = definePattern({
   tags: ['analytics', 'chart', 'funnel', 'table', 'states'],
   description: 'Traffic with a period switch and comparison, visitors and sources charts, a sign-up funnel, countries, and a top pages table filtered by source.',
   states: ['loading', 'empty', 'error'],
-  source: shell('analytics', page, { search: 'Search pages…' }),
+  source: shell('analytics', page),
   data,
   behavior: setup,
 });

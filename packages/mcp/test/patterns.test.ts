@@ -35,6 +35,21 @@ test('the markup of a template does not depend on the day it is built', () => {
   expect(today.filter((line, i) => line !== later[i]).map((line) => line.split(' ')[0])).toEqual([]);
 });
 
+test('every page of the app shell can be reached from it: the navigation, the bar or the command palette', () => {
+  const html = PATTERNS.find((p) => p.id === 'dashboard')!.html;
+  const palette = html.slice(html.indexOf('<pm-command '));
+  const outside = html.slice(0, html.indexOf('<pm-command '));
+  const missing: string[] = [];
+  for (const p of PATTERNS.filter((x) => x.html.includes('id="command-palette"'))) {
+    const route = Object.entries(PATTERN_ROUTES).find(([, id]) => id === p.id)?.[0];
+    if (!route) { missing.push(`${p.id}: no route`); continue; }
+    if (!palette.includes(`href="${route}"`)) missing.push(`${p.id}: ${route} is not in the palette`);
+    // In the sidebar or the bar (profile, notifications); or below a page that is, whose item it highlights (an order: Orders).
+    if (!outside.includes(`href="${route}"`) && !/<pm-nav-item [^>]*\scurrent[\s>]/.test(p.html)) missing.push(`${p.id}: ${route} is in neither the navigation nor the bar, and highlights nothing`);
+  }
+  expect(missing).toEqual([]);
+});
+
 /**
  * Layout comes from classes (.pm-page-header, .pm-filter-bar, .pm-bento, …), not from inline styles. A template may
  * keep at most two style attributes, and only to set --pm-* variables.

@@ -387,6 +387,49 @@ describe('native helpers and page transitions', () => {
   });
 });
 
+describe('workspace switcher', () => {
+  /** Each switcher button: shown, its width, whether the workspace's name is drawn. */
+  const switcher = (page: Page) => page.evaluate(() => ['workspace', 'bar-workspace'].map((id) => {
+    const b = document.getElementById(id)!.getBoundingClientRect();
+    const name = document.querySelector('#workspace .pm-workspace-name')!.getBoundingClientRect();
+    return { shown: b.width > 0 && b.height > 0, width: Math.round(b.width), name: id === 'workspace' && name.width > 1 };
+  }));
+  test('sidebar: the full-width button with the name; rail and icon sidebar: the avatar alone; tab bar: an avatar in the bar', async () => {
+    const [side, bar] = await switcher(await open('desktop', false));
+    expect(side).toMatchObject({ shown: true, name: true });
+    expect(side!.width).toBeGreaterThan(200);
+    expect(bar!.shown).toBe(false);
+    for (const native of [false, true]) {
+      const [rail, inBar] = await switcher(await open('tablet', native));
+      expect(rail).toMatchObject({ shown: true, name: false });
+      expect(rail!.width).toBeLessThanOrEqual(48);
+      expect(inBar!.shown).toBe(false);
+    }
+    const phone = await open('phone', true);
+    const [hidden, avatar] = await switcher(phone);
+    expect(hidden!.shown).toBe(false);
+    expect(avatar!.shown).toBe(true);
+    // Its menu is a bottom sheet there, with the open workspace ticked.
+    await tap(phone.locator('#bar-workspace'));
+    await phone.waitForFunction(() => document.getElementById('workspace-menu')!.matches(':popover-open'));
+    expect(await phone.evaluate(() => {
+      const m = document.getElementById('workspace-menu')!;
+      const tick = getComputedStyle(m.querySelector('[aria-checked="true"]')!, '::before');
+      return { sheet: m.hasAttribute('data-sheet'), bottom: Math.round(m.getBoundingClientRect().bottom) === innerHeight, tick: tick.opacity, order: tick.order };
+    })).toEqual({ sheet: true, bottom: true, tick: '1', order: '1' });
+    // Picking another moves the tick.
+    await tap(phone.locator('#workspace-menu [role="menuitemradio"]').nth(1));
+    expect(await phone.locator('#workspace-menu [role="menuitemradio"]').evaluateAll((items) => items.map((i) => i.getAttribute('aria-checked')))).toEqual(['false', 'true']);
+  });
+  test('the name is still the button\'s name for assistive technology where only the avatar shows', async () => {
+    const page = await open('tablet', true);
+    await expect(page.getByRole('button', { name: 'Analytical Engines', exact: true }).count()).resolves.toBe(1);
+    // The copy in the bar beside a tab bar too.
+    const phone = await open('phone', true);
+    await expect(phone.getByRole('button', { name: 'Analytical Engines', exact: true }).count()).resolves.toBe(1);
+  });
+});
+
 describe('accessibility (axe, WCAG 2.2 AA)', () => {
   for (const size of ['phone', 'tablet', 'desktop'] as const) {
     for (const native of [false, true]) {

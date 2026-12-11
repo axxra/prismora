@@ -24,9 +24,9 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   stacked?: boolean;
   /** Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale). */
   hideLegend?: boolean;
-  /** Text before each value, e.g. "$". */
+  /** Text before each value, e.g. "$" (a series with its own `prefix` or `suffix` uses only its own). */
   valuePrefix?: string;
-  /** Text after each value, e.g. "%". */
+  /** Text after each value, e.g. "%" (a series with its own `prefix` or `suffix` uses only its own). */
   valueSuffix?: string;
   /** Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set. */
   min?: number;

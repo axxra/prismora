@@ -97,10 +97,10 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   #item(page: number, content: unknown, opts: { label?: string; disabled?: boolean; current?: boolean; dir?: string } = {}) {
     if (this.disabled) opts = { ...opts, disabled: true };
     if (this.hrefTemplate && !opts.disabled && !opts.current) {
-      return html`<a class="pm-page" part="page" href=${this.hrefTemplate.replace('{page}', String(page))} aria-label=${opts.label ?? nothing}
+      return html`<a class="pm-page-btn" part="page" href=${this.hrefTemplate.replace('{page}', String(page))} aria-label=${opts.label ?? nothing}
         @click=${() => { this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
     }
-    return html`<button type="button" class="pm-page" part="page" aria-label=${opts.label ?? nothing}
+    return html`<button type="button" class="pm-page-btn" part="page" aria-label=${opts.label ?? nothing}
       aria-current=${opts.current ? 'page' : nothing} ?disabled=${opts.disabled} @click=${() => !opts.current && this.goTo(page)}>${content}</button>`;
   }
 

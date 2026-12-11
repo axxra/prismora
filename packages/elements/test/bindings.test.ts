@@ -8,7 +8,7 @@ import { FRAMEWORKS, expand, pascalName, snippet } from '../src/catalog';
 import { COMPONENTS } from '../src/manifest';
 import { PATTERNS } from '../src/patterns';
 import { PATTERN_SOURCES } from '../src/patterns/sources';
-import { build } from '../../../tools/build-patterns';
+import { build, importable, rewriteImports } from '../../../tools/build-patterns';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -165,9 +165,28 @@ describe('templates with data and behaviour', () => {
       if (p.behavior) expect(code).toContain('export function setup(');
       expect(code).not.toMatch(/from '(react|vue|svelte|solid-js|@angular)[/']/);
       expect(code).not.toMatch(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/);
-      // What an app gets imports package names only.
-      for (const f of Object.values(PATTERN_SOURCES[p.id] ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\//);
+      // What an app gets imports package names only, and the app shell's files from their own folder beside it.
+      for (const f of Object.values(PATTERN_SOURCES[p.id] ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\/(?!app-shell\/)/);
+      // Every template in the app shell starts the shell's behaviour, and only those do (a phone app has its own frame).
+      expect(code.includes("from '../app-shell/behavior'"), p.id).toBe(p.html.includes('id="command-palette"'));
     }
+  });
+  test('the app shell\'s behaviour ships too, with package imports only', () => {
+    const shell = PATTERN_SOURCES['app-shell'];
+    expect(shell?.behavior?.ts).toContain('export function setup(root: HTMLElement, data: ShellData = sample)');
+    for (const f of Object.values(shell ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\//);
+  });
+  test('support files may import what a `*` export covers, over one line or several', () => {
+    expect(importable('utils/download')).toBe(true);
+    expect(importable('utils')).toBe(true);
+    expect(importable('toast')).toBe(true);
+    // A star is one file name that exists, not a deeper path or a module the package does not have.
+    expect(importable('utils/nothing-here')).toBe(false);
+    expect(importable('utils/a/b')).toBe(false);
+    expect(rewriteImports("import { downloadCsv, toCsv } from '../../utils/download';\n", 'x.ts')).toBe("import { downloadCsv, toCsv } from '@prismora/elements/utils/download';\n");
+    expect(rewriteImports("import {\n  downloadCsv,\n  toCsv,\n} from '../../utils/download';\nimport { toast } from '../../toast';\n", 'x.ts'))
+      .toBe("import {\n  downloadCsv,\n  toCsv,\n} from '@prismora/elements/utils/download';\nimport { toast } from '@prismora/elements/toast';\n");
+    expect(() => rewriteImports("import { csvField } from '../../csv-field';\n", 'x.ts')).toThrow('not something an app can import');
   });
   test('patterns/sources.ts is up to date (bun run build:patterns)', () => {
     expect(readFileSync(join(import.meta.dir, '../src/patterns/sources.ts'), 'utf8')).toBe(build());

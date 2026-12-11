@@ -9,7 +9,7 @@
   interface Props {
     events?: NonNullable<PmScheduler['events']>;
     date?: string;
-    view?: 'week' | 'day';
+    view?: 'month' | 'week' | 'day';
     startHour?: number;
     endHour?: number;
     weekStart?: number;
