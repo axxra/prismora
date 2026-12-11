@@ -21,6 +21,10 @@
     <pm-button slot="footer" variant="ghost">Cancel</pm-button><pm-button slot="footer" tone="danger">Delete</pm-button>
   </pm-dialog>
   <pm-dialog id="dlg-c" heading="Centred" mobile-variant="center"><p>Stays centred on phones.</p></pm-dialog>
+  <pm-drawer id="drw" heading="Filters" side="end" size="lg"><p>A bottom sheet on phones.</p></pm-drawer>
+  <pm-drawer id="drw-full" heading="Details" side="start" mobile-variant="fullscreen"><p>The whole screen on phones.</p></pm-drawer>
+  <pm-drawer id="drw-c" heading="Centred" mobile-variant="center"><p>A dialog in the middle on phones.</p></pm-drawer>
+  <pm-drawer id="drw-web" heading="At its side" mobile="false"><p>Stays a side drawer.</p></pm-drawer>
   <button class="pm-button" id="menu-btn" popovertarget="menu">Actions</button>
   <pm-select id="msel" label="Country" placeholder="Choose a country"><option value="de">Germany</option><option value="se">Sweden</option><option value="in">India</option></pm-select>
   <pm-select id="msel-web" label="Web select" mobile="false"><option value="a">A</option><option value="b">B</option></pm-select>

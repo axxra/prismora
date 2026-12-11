@@ -84,7 +84,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   protected get sheet() { return this._compact && (this.mobileVariant ?? 'sheet') === 'sheet'; }
   /** The edge it is anchored to, written to `data-side` (a drawer); none for a dialog. */
   protected get edge(): string | undefined { return undefined; }
-  protected cls = 'pm-dialog';
+  /** The class of the native `<dialog>`, which picks its stylesheet rules. */
+  protected get cls() { return 'pm-dialog'; }
   #titleId = nextId('dlg-title');
   #descId = nextId('dlg-desc');
 

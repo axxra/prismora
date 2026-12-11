@@ -1130,6 +1130,30 @@ describe('components', () => {
     expect(r.pageHeight).toBeGreaterThanOrEqual(36);
   });
 
+  test('drawer: size sets the width of a side drawer; full makes a bottom drawer as tall as the screen', async () => {
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = ['sm', 'md', 'lg', 'full', ''].map((s) => `<pm-drawer id="dz-${s || 'none'}" heading="Size" ${s ? `size="${s}"` : ''}>Body</pm-drawer>`).join('')
+        + '<pm-drawer id="dz-start" side="start" size="lg" heading="Start">Body</pm-drawer><pm-drawer id="dz-bottom" side="bottom" size="full" heading="Bottom">Body</pm-drawer>';
+      document.body.append(host);
+      const out: Record<string, number> = {};
+      for (const el of host.querySelectorAll<HTMLElement & { show(): void; hide(): Promise<void>; updateComplete: Promise<unknown> }>('pm-drawer')) {
+        el.show();
+        await el.updateComplete;
+        for (const a of el.shadowRoot!.getAnimations()) a.finish();
+        const box = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        out[el.id.slice(3)] = Math.round(el.id === 'dz-bottom' ? box.height : box.width);
+        await el.hide();
+      }
+      out.vh = innerHeight;
+      host.remove();
+      return out;
+    });
+    const rem = 16;
+    expect([r.sm, r.md, r.lg, r.full, r.none, r.start]).toEqual([20 * rem, 24 * rem, 32 * rem, 1280, 24 * rem, 32 * rem]);
+    expect(r.bottom).toBe(r.vh);
+  });
+
   test('the page layout class is not a pagination button; plain pagination markup still draws page buttons', async () => {
     const r = await page.evaluate(() => {
       const host = document.createElement('div');

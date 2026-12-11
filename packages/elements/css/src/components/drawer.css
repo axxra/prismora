@@ -15,6 +15,11 @@
     border-inline-end: 0;
     @media (prefers-reduced-motion: no-preference) { translate: 100% 0; }
   }
+  /* size: the width of a start or end drawer (md is the default above, or --pm-drawer-size). The attribute is the
+     instance's own choice, so it wins over a --pm-drawer-size set further out. */
+  :where(.pm-drawer[data-size="sm"]) { --_size: min(100vw, 20rem); }
+  :where(.pm-drawer[data-size="lg"]) { --_size: min(100vw, var(--pm-width-narrow)); }
+  :where(.pm-drawer[data-size="full"]) { --_size: 100vw; }
   :where(.pm-drawer[data-side="start"]) {
     inset-inline: 0 auto;
     border-inline-start: 0;
@@ -42,6 +47,19 @@
     border-end-start-radius: var(--pm-radius-2xl);
     border-end-end-radius: var(--pm-radius-2xl);
     @media (prefers-reduced-motion: no-preference) { translate: 0 -100%; }
+  }
+  /* A top or bottom drawer is as wide as the screen; `full` makes it as tall as the screen too. */
+  :where(.pm-drawer[data-size="full"]:is([data-side="top"], [data-side="bottom"])) { block-size: 100dvh; max-block-size: none; border-radius: 0; }
+  /* mobile-variant="fullscreen" on a phone in native mode: the whole screen, still sliding in from its side. */
+  :where(.pm-drawer[data-fullscreen]) {
+    inline-size: 100vw;
+    block-size: 100dvh;
+    max-block-size: none;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px));
+    padding-block-end: max(var(--pm-space-6), var(--pm-safe-bottom, 0px));
   }
   :is(.pm-drawer[open]):where(:not([data-closing])) {
     @media (prefers-reduced-motion: no-preference) {
