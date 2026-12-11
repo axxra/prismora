@@ -185,6 +185,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   written for the host (`:host`, `:host([data-mode="dark"])`, …): the theme reaches the host and its tree and nothing
   outside, and two roots can carry two themes. Where constructable sheets are missing, the `<style>` goes into the
   shadow root, not the document's head (GPT audit, T1).
+- `ThemeController.reset()` gives the page back as it was written. With `<html mobile>` and a saved
+  `mobile: 'web'`, a reset took the attribute off altogether; a style control tuned over an inline
+  `--pm-shadow-depth: 0.4` and let go left no inline value. The no-flash script and the controller now keep what a
+  saved choice goes over, and `reset()`, `set({ mobile: null })` and `tune({ token: null })` put it back.
+  **Migration**: the text of `noFlashScript` changed, so a Content-Security-Policy that allows it by hash needs the
+  new hash ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-no-flash)) (GPT audit, T2).
 
 ## 0.8.0 (2026-12-11)
 

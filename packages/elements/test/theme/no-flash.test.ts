@@ -10,6 +10,7 @@ function run(stored: string | null, initial: Record<string, string> = {}, opts: 
   const dataset: Record<string, string> = {};
   const root = {
     dataset,
+    getAttribute: (k: string) => attrs.get(k) ?? null,
     setAttribute: (k: string, v: string) => attrs.set(k, v),
     removeAttribute: (k: string) => attrs.delete(k),
   };
@@ -33,6 +34,24 @@ describe('noFlashScript', () => {
     expect(run(JSON.stringify({ mobile: 'native' })).attrs).toEqual({ mobile: '' });
     expect(run(JSON.stringify({ mobile: 'web' }), { mobile: '' }).attrs).toEqual({ mobile: 'false' });
     expect(run(JSON.stringify({}), { mobile: '' }).attrs).toEqual({ mobile: '' });
+  });
+
+  test('what the page was written with is kept where a saved choice goes over it, for a reset to put back', () => {
+    const run2 = (stored: object, mobile: string | null, depth: string) => {
+      const inline: Record<string, string> = depth ? { '--pm-shadow-depth': depth } : {};
+      const root: Record<string, unknown> = {
+        dataset: {},
+        getAttribute: () => mobile,
+        setAttribute() {},
+        style: { getPropertyValue: (k: string) => inline[k] ?? '', setProperty: (k: string, v: string) => { inline[k] = v; } },
+      };
+      new Function('document', 'localStorage', noFlashScript)({ documentElement: root }, { getItem: () => JSON.stringify(stored) });
+      return root.__pmAuthored;
+    };
+    expect(run2({ mobile: 'web', tune: { '--pm-shadow-depth': '1.5' } }, '', '0.4')).toEqual({ mobile: '', tune: { '--pm-shadow-depth': '0.4' } });
+    expect(run2({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } }, null, '')).toEqual({ mobile: null, tune: { '--pm-shadow-depth': '' } });
+    // Nothing saved goes over nothing: the controller reads the page itself.
+    expect(run2({ mode: 'dark' }, '', '0.4')).toEqual({ tune: {} });
   });
 
   test('ignores values that are not simple tokens', () => {

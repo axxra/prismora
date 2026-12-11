@@ -13,8 +13,8 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
 </p>
 <h2 id="v0-9">0.8 to 0.9</h2>
 <p>Most projects need no change. Check the first point if you write pagination as plain HTML, the second if the
-  options of a multiple choice can have a comma in their value, and the list under them if you use native mode on
-  phones.</p>
+  options of a multiple choice can have a comma in their value, the third if your Content-Security-Policy allows
+  the no-flash script by hash, and the list under them if you use native mode on phones.</p>
 <h3 id="v0-9-pagination">Pagination written as plain HTML</h3>
 <p>A page button is{' '}<code>.pm-page-btn</code>{' '}now. It was{' '}<code>.pm-page</code>, which is also the class of the page
   layout, so a page laid out with{' '}<code>.pm-page</code>{' '}was centred and cut to the height of a button. Rename the
@@ -40,6 +40,12 @@ group.values = ['Portland, OR', 'Salem'];
 group.values;   // ['Portland, OR', 'Salem']
 group.value;    // 'Portland, OR,Salem' (the short form, for values without a comma)`} />
 <p><code>value="a,b"</code>{' '}still means two choices.</p>
+<h3 id="v0-9-no-flash">A Content-Security-Policy that allows the no-flash script by hash</h3>
+<p>The text of{' '}<code>noFlashScript</code>{' '}changed: it now keeps what the page was written with (<code>&lt;html mobile&gt;</code>,
+  a style control set inline) where a saved choice goes over it, so that{' '}<code>ThemeController.reset()</code>{' '}can put
+  it back. A policy that allows the script by its hash needs the new one:{' '}
+  <a href="/docs/troubleshooting#csp">Troubleshooting</a>{' '}shows the hash of the version you
+  read it for, or work it out from the string your build inlines. A policy with a nonce needs no change.</p>
 <h3 id="v0-9-notice">Changes you may notice</h3>
 <ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
   as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole

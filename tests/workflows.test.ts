@@ -888,6 +888,60 @@ describe('theme runtime', () => {
     expect(await page.evaluate(() => { pmTheme.createTheme({ seed: '#a855f7' }); return getComputedStyle(document.getElementById('outside')!).getPropertyValue('--pm-accent-9').trim(); })).not.toBe(tokens.outside![1]);
   });
 
+  /** A page as an author wrote it, served with the no-flash script in its head, so a reload is a real one. */
+  const authored = async (html: string) => {
+    const address = url.replace('workflows.html', 'authored.html');
+    await ctx.route('**/tests/fixtures/authored.html', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.goto(address);
+    await withTheme();
+  };
+  const noFlash = () => page.evaluate(() => pmTheme.noFlashScript);
+  const root = () => page.evaluate(() => ({ mobile: document.documentElement.getAttribute('mobile'), depth: document.documentElement.style.getPropertyValue('--pm-shadow-depth'), saved: JSON.parse(localStorage.getItem('pm-theme') ?? '{}') as Record<string, unknown> }));
+
+  test('reset puts back what the page was written with: <html mobile> and an inline token (T2)', async () => {
+    await withTheme();
+    const script = await noFlash();
+    const html = `<!doctype html><html lang="en" mobile style="--pm-shadow-depth: 0.4"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Authored</title><script>${script}</script></head><body><main><h1>Authored</h1></main></body></html>`;
+    await authored(html);
+    await page.evaluate(() => localStorage.removeItem('pm-theme'));
+    await page.reload();
+    await withTheme();
+    // A first visit: the page's own values, and a controller that leaves them.
+    await page.evaluate(() => { (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme = new pmTheme.ThemeController(); });
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    // The visitor chooses web layout on phones and a deeper shadow.
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'web' }); await t.tune({ '--pm-shadow-depth': 1.5 }); });
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    // The next visit: the no-flash script applies both before the controller exists.
+    await page.reload();
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    await withTheme();
+    await page.evaluate(() => { (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme = new pmTheme.ThemeController(); });
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    // A changed override, then one control put back: the page's own depth returns, not nothing.
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'native' }); await t.tune({ '--pm-shadow-depth': null }); });
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'web' }); await t.tune({ '--pm-shadow-depth': 2 }); });
+    await page.reload();
+    await withTheme();
+    await page.evaluate(async () => { const t = new pmTheme.ThemeController(); await t.reset(); });
+    // Before: reset took `mobile` off the page altogether and left the inline token empty.
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    expect((await root()).saved).toMatchObject({ mobile: null, tune: null });
+  });
+
+  test('reset on a page written without them leaves neither behind (T2)', async () => {
+    await withTheme();
+    const script = await noFlash();
+    await authored(`<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Plain</title><script>${script}</script></head><body><main><h1>Plain</h1></main></body></html>`);
+    await page.evaluate(() => localStorage.setItem('pm-theme', JSON.stringify({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } })));
+    await page.reload();
+    expect(await root()).toMatchObject({ mobile: '', depth: '1.5' });
+    await withTheme();
+    await page.evaluate(async () => { await new pmTheme.ThemeController().reset(); });
+    expect(await root()).toMatchObject({ mobile: null, depth: '' });
+  });
+
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

@@ -55,10 +55,24 @@ const prefs = (value: (key: Pref) => string | null) => Object.fromEntries((Objec
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /**
+ * What a root was written with where a saved choice went over it: its `mobile` attribute and its inline style
+ * controls. Kept on the root itself, because the first to write there is the no-flash script, before any controller
+ * exists: without it nobody could tell a page's own `<html mobile>` from one a saved choice put there, and a reset
+ * could only guess. `mobile` is there once one was written over (null: the page had none), a control likewise
+ * ('': none).
+ */
+interface Authored { mobile?: string | null; tune: Record<string, string> }
+const AUTHORED = '__pmAuthored';
+const authored = (root: HTMLElement): Authored => {
+  const holder: HTMLElement & { [AUTHORED]?: Authored } = root;
+  return (holder[AUTHORED] ??= { tune: {} });
+};
+
+/**
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);if(s.mobile==='native')d.setAttribute('mobile','');else if(s.mobile==='web')d.setAttribute('mobile','false');var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n]))d.style.setProperty(n,t[n]);}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}});if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
 
 /**
  * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
@@ -156,15 +170,15 @@ export class ThemeController {
   #state: ThemeState;
   #listeners = new Set<Listener>();
   #root: HTMLElement;
-  /** The page's own `mobile` attribute before any saved choice (restored on reset). */
-  #pageMobile: string | null | undefined;
-  /** The style controls this controller (or the no-flash script) wrote on the root. */
-  #tuned: Set<string>;
+  /** What the root was written with, where the no-flash script or a controller went over it (put back on reset). */
+  #authored: Authored;
 
   constructor(root: HTMLElement = document.documentElement) {
     this.#root = root;
     this.#state = ThemeController.read();
-    this.#tuned = new Set(Object.keys(this.#state.tune ?? {}));
+    this.#authored = authored(root);
+    // Nothing wrote `mobile` before this controller: what is there is the page's own.
+    if (!('mobile' in this.#authored)) this.#authored.mobile = root.getAttribute('mobile');
     this.#apply();
     addEventListener('storage', (e: StorageEvent) => {
       if (e.key !== STORAGE_KEY) return;
@@ -267,7 +281,10 @@ export class ThemeController {
     return this.set({ mode: next }, origin);
   }
 
-  /** Forget every saved preference (back to system mode and the theme's defaults). */
+  /**
+   * Forget every saved preference: back to system mode, the theme's defaults, and what the page itself was written
+   * with (`<html mobile>`, a style control set inline).
+   */
   reset(origin?: { x: number; y: number }) {
     return this.set({ mode: 'system', theme: null, ...prefs(() => null), mobile: null, tune: null }, origin);
   }
@@ -294,16 +311,24 @@ export class ThemeController {
       const v = this.#state[k as Pref];
       if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
     }
-    // Only touch `mobile` when the user chose; otherwise the page's own markup decides.
-    if (this.#pageMobile === undefined) this.#pageMobile = this.#state.mobile ? null : this.#root.getAttribute('mobile');
-    const m = this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#pageMobile;
+    // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
+    const m = this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#authored.mobile ?? null;
     if (m === null) this.#root.removeAttribute('mobile'); else this.#root.setAttribute('mobile', m);
-    // Style controls: only the ones written here are taken off again, so a page's own inline values stay.
+    // Style controls: one written here goes back to what the page had inline (a value, or nothing) when it is let
+    // go. The others are never touched, so a page's own inline values stay.
     const tune = this.#state.tune ?? {};
+    const was = this.#authored.tune;
+    const style = this.#root.style;
     for (const { token } of STYLE_CONTROLS) {
       const value = tune[token];
-      if (value !== undefined) { this.#root.style.setProperty(token, value); this.#tuned.add(token); }
-      else if (this.#tuned.delete(token)) this.#root.style.removeProperty(token);
+      if (value !== undefined) {
+        if (!(token in was)) was[token] = style.getPropertyValue(token);
+        style.setProperty(token, value);
+      } else if (token in was) {
+        const before = was[token];
+        delete was[token];
+        if (before) style.setProperty(token, before); else style.removeProperty(token);
+      }
     }
   }
 
