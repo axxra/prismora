@@ -26,6 +26,9 @@ export interface PmFormEvents {
  *
  * Listen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never
  * reloads the page.
+ *
+ * The `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is
+ * the one that is checked and saved from then on, and a save of the old one that is still running is dropped.
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
  * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
@@ -40,11 +43,37 @@ export class PmForm extends SafeHTMLElement {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmFormEvents;
+  /** The form the helper has set up: the first `<form>` inside, as of the last look. */
   #form: HTMLFormElement | null = null;
   #busy = false;
   #server = new Set<Field>();
+  /** The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped. */
+  #save: object | null = null;
+  /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
+  #swap?: MutationObserver;
 
-  get form(): HTMLFormElement | null { return this.#form ?? (this.#form = this.querySelector('form')); }
+  /**
+   * The native `<form>` inside, as it is now. An app can replace it (another record, a framework's `key`): the new
+   * one is taken over, and what belonged to the old one (its summary, its server errors, a save still running) is let go.
+   */
+  get form(): HTMLFormElement | null { return this.#adopt(); }
+
+  #adopt(): HTMLFormElement | null {
+    const now = this.querySelector('form');
+    const old = this.#form;
+    if (now === old) return now;
+    this.#form = now;
+    if (old) {
+      old.querySelector('.pm-form-summary')?.remove();
+      this.#clear();
+      // Its save may still answer: the busy state it put on is taken off now, and the answer finds nothing to do.
+      if (this.#busy) { this.#setBusy(false, old); this.#setBusy(false); }
+      this.#save = null;
+    }
+    // The helper shows the problems itself: without this the browser checks first and never sends `submit`.
+    now?.setAttribute('novalidate', '');
+    return now;
+  }
   /** True while a `waitUntil` promise is pending. */
   get busy() { return this.#busy; }
 
@@ -54,9 +83,13 @@ export class PmForm extends SafeHTMLElement {
     this.addEventListener('reset', this.#clear);
     this.addEventListener('pm-input', this.#onEdit);
     this.addEventListener('input', this.#onEdit);
-    queueMicrotask(() => this.form?.setAttribute('novalidate', ''));
+    // Children can arrive after the element (the parser, a framework's render): look now and at every change.
+    this.#adopt();
+    this.#swap = new MutationObserver(() => { this.#adopt(); });
+    this.#swap.observe(this, { childList: true, subtree: true });
   }
   disconnectedCallback() {
+    this.#swap?.disconnect();
     this.removeEventListener('submit', this.#onSubmit, true);
     this.removeEventListener('reset', this.#clear);
     this.removeEventListener('pm-input', this.#onEdit);
@@ -120,11 +153,11 @@ export class PmForm extends SafeHTMLElement {
     this.#summarise(problems);
   }
 
-  #setBusy(on: boolean) {
+  #setBusy(on: boolean, form: HTMLFormElement | null = this.#form) {
     this.#busy = on;
-    this.form?.toggleAttribute('aria-busy', on);
-    if (on) this.form?.setAttribute('aria-busy', 'true');
-    for (const b of this.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]')) {
+    if (on) form?.setAttribute('aria-busy', 'true'); else form?.removeAttribute('aria-busy');
+    // The buttons of the form (also when it has left the page) and, for the form in use, the ones beside it in the helper.
+    for (const b of (form === this.#form ? this : form)?.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]') ?? []) {
       if (b.localName === 'pm-button') b.loading = on; else b.disabled = on;
     }
   }
@@ -144,7 +177,11 @@ export class PmForm extends SafeHTMLElement {
     if (!go || pending || !form.hasAttribute('action')) e.preventDefault();
     if (!pending) return;
     this.#setBusy(true);
+    const save = (this.#save = {});
     const done = (result: unknown) => {
+      // The form was replaced while this ran: the save and its errors were that form's.
+      if (this.#save !== save) return;
+      this.#save = null;
       this.#setBusy(false);
       const errors = (result as { errors?: Record<string, string> } | undefined)?.errors;
       if (errors && typeof errors === 'object') this.setErrors(errors);

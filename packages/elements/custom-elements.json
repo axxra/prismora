@@ -34803,7 +34803,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page.",
+          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
           "name": "PmForm",
           "slots": [
             {
@@ -34819,7 +34819,8 @@
               "type": {
                 "text": "HTMLFormElement | null"
               },
-              "default": "null"
+              "default": "null",
+              "description": "The form the helper has set up: the first `<form>` inside, as of the last look."
             },
             {
               "kind": "field",
@@ -34838,11 +34839,41 @@
             },
             {
               "kind": "field",
+              "name": "#save",
+              "privacy": "private",
+              "type": {
+                "text": "object | null"
+              },
+              "default": "null",
+              "description": "The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped."
+            },
+            {
+              "kind": "field",
+              "name": "#swap",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              },
+              "description": "Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save."
+            },
+            {
+              "kind": "field",
               "name": "form",
               "type": {
                 "text": "HTMLFormElement | null"
               },
+              "description": "The native `<form>` inside, as it is now. An app can replace it (another record, a framework's `key`): the new\none is taken over, and what belonged to the old one (its summary, its server errors, a save still running) is let go.",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#adopt",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLFormElement | null"
+                }
+              }
             },
             {
               "kind": "field",
@@ -34929,6 +34960,13 @@
                   "name": "on",
                   "type": {
                     "text": "boolean"
+                  }
+                },
+                {
+                  "name": "form",
+                  "default": "this.#form",
+                  "type": {
+                    "text": "HTMLFormElement | null"
                   }
                 }
               ]

@@ -120,6 +120,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   block's grid column grew with the longest line. It now scrolls inside the block.
 - `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a
   `*` export (`./utils/*`) exists.
+- `<pm-form>`: when an app replaces the `<form>` inside it (another record, React's `key`), Save reaches `pm-submit`
+  again. The helper kept the first form it saw: a submit of the new one was not its own, so the handler was skipped
+  and the browser sent the form as a GET. The form that is there now is the one that is checked and saved; it gets
+  `novalidate`, and the old form's summary, server errors and a save still running are let go (its late answer
+  shows no errors on the new record) (GPT audit, A1).
 
 ## 0.8.0 (2026-12-11)
 

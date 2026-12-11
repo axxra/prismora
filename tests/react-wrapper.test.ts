@@ -5,7 +5,7 @@
  * something re-rendered. The wrapper now writes the element's own attribute names and sets objects and `false` as
  * properties once the element is defined. This suite renders before definition and checks both.
  */
-import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,11 +21,13 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const built = await Bun.build({
-    entrypoints: [join(import.meta.dir, '../packages/elements/test/react/first-render.tsx')], outdir: dir, target: 'browser', splitting: true, minify: false,
+    entrypoints: ['first-render', 'records'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}.tsx`)), outdir: dir, target: 'browser', splitting: true, minify: false,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>React wrappers</title></head><body><div id="root"></div><script type="module" src="./first-render.js"></script></body></html>');
+  const html = (entry: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>React wrappers</title></head><body><div id="root"></div><script type="module" src="./${entry}.js"></script></body></html>`;
+  writeFileSync(join(dir, 'index.html'), html('first-render'));
+  writeFileSync(join(dir, 'records.html'), html('records'));
   server = serve(dir);
   browser = await launch();
   page = await browser.newPage();
@@ -91,6 +93,26 @@ test('later renders update attributes and properties, in both directions', async
   // The element turns undefined into its own empty value.
   expect((await prop<unknown[] | undefined>('table', 'columns')) ?? []).toHaveLength(0);
   expect(await prop<unknown[]>('table', 'rows')).toHaveLength(1);
+});
+
+describe('an app that switches record', () => {
+  beforeAll(async () => {
+    await page.goto(`http://localhost:${server.port}/records.html`);
+    await page.waitForFunction(() => !!customElements.get('pm-form'));
+  });
+
+  test('<Form> around a form keyed by record: Save reaches onPmSubmit for the new record, and the page stays (A1)', async () => {
+    const address = page.url();
+    await page.locator('#records button').click();
+    await page.waitForFunction(() => document.getElementById('saved')!.textContent === 'Ada');
+    await page.locator('#to-bea').click();
+    await page.waitForFunction(() => !!document.getElementById('form-Bea'));
+    await page.locator('#records button').click();
+    // Before: the helper still held Ada's form, so Bea's submit was the browser's own, a GET to ?customer=Bea.
+    await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'Ada,Bea', undefined, { timeout: 3000 }).catch(() => undefined);
+    expect(page.url()).toBe(address);
+    expect(await page.locator('#saved').textContent()).toBe('Ada,Bea');
+  });
 });
 
 test('no errors were logged', () => { expect(errors).toEqual([]); });
