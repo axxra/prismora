@@ -1781,6 +1781,175 @@ describe('account pages: every control works', () => {
   });
 });
 
+describe('food order, grouped settings and usage: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).first().innerText();
+  const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).first().evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+  const waitOpen = (page: Page, ref: string, open = true) => page.waitForFunction(([r, o]) => !!document.querySelector(`[data-ref="${r}"]`)!.shadowRoot!.querySelector('dialog')?.open === o, [ref, open] as const);
+  const add = (page: Page, id: string) => page.locator(`[data-action="add"][data-id="${id}"]`).click();
+
+  test('food: dishes go into the order; the sheet changes quantities; pick-up changes the fee; a small order is refused', async () => {
+    const page = await open('food', 1280, '', 1000);
+    expect(await page.locator('[data-ref="cart-bar"]').isVisible()).toBe(false);
+    await add(page, 'margherita');
+    await add(page, 'margherita');
+    await add(page, 'diavola');
+    expect(await prop(page, 'cart-count', 'count')).toBe(3);
+    expect(await page.locator('[data-count="margherita"]').evaluate((el) => (el as HTMLElement & { count: number }).count)).toBe(2);
+    expect(await text(page, 'bar-text')).toBe('View order · 3 items · $41.32');
+    await page.locator('[data-ref="cart-bar"] [data-action="open-cart"]').click();
+    await waitOpen(page, 'cart');
+    expect(await page.locator('[data-ref="lines"] [data-line]').count()).toBe(2);
+    expect(await text(page, 'total')).toBe('$41.32');
+    await page.keyboard.press('Escape');
+    await waitOpen(page, 'cart', false);
+
+    await page.locator('[data-ref="mode"] pm-segment[value="pickup"]').click();
+    expect(await text(page, 'eta')).toBe('Ready in 15 min');
+    expect(await text(page, 'delivery')).toBe('Free');
+    expect(await text(page, 'total')).toBe('$38.33');
+
+    // A quantity of 0 takes the dish out of the order.
+    await page.locator('[data-ref="lines"] [data-quantity="margherita"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = '0'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await page.locator('[data-ref="lines"] [data-line]').count()).toBe(1);
+    expect(await prop(page, 'cart-count', 'count')).toBe(1);
+    await page.locator('[data-ref="lines"] [data-quantity="diavola"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = '0'; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); });
+    expect(await prop(page, 'checkout', 'disabled')).toBe(true);
+
+    await add(page, 'espresso');
+    await page.locator('pm-app-bar [data-action="open-cart"]').click();
+    await waitOpen(page, 'cart');
+    await page.locator('[data-action="checkout"]').click();
+    expect(await page.locator('[data-ref="short"]').isVisible()).toBe(true);
+    expect(await text(page, 'short-text')).toContain('Add $9.00 more');
+    await page.keyboard.press('Escape');
+    await waitOpen(page, 'cart', false);
+    await add(page, 'carbonara');
+    await page.locator('pm-app-bar [data-action="open-cart"]').click();
+    await waitOpen(page, 'cart');
+    await page.locator('[data-action="checkout"]').click();
+    await page.locator('.pm-toast', { hasText: 'Order placed' }).waitFor();
+    await waitOpen(page, 'cart', false);
+    expect(await prop(page, 'cart-count', 'count')).toBe(0);
+    await done(page);
+  });
+
+  test('food: search narrows the menu, the empty state clears it, the section switch scrolls, the error state retries', async () => {
+    const page = await open('food', 1280);
+    const shown = () => page.locator('[data-dish]:visible').count();
+    expect(await shown()).toBe(8);
+    await page.locator('[data-ref="search"] input').fill('vegan');
+    expect(await shown()).toBe(2);
+    expect(await page.locator('[data-section="pizza"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="search"] input').fill('nothing like this');
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('empty');
+    await page.locator('[data-action="clear-search"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('ready');
+    expect(await shown()).toBe(8);
+    // The last section cannot reach the top of a tall screen: it is scrolled to as far as the page goes.
+    await page.locator('[data-ref="jump"] pm-segment[value="salads"]').click();
+    await page.waitForFunction(() => Math.abs(document.querySelector('[data-section="salads"]')!.getBoundingClientRect().top) < 2 || scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await done(page);
+
+    const error = await open('food', 1280, 'state=error');
+    await error.locator('[data-action="retry"]').click();
+    expect(await error.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await error.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(error);
+  });
+
+  test('food and grouped settings on a phone in native mode: a tab bar, the order as a bottom sheet, nothing wider than the screen', async () => {
+    for (const id of ['food', 'grouped-settings']) {
+      const page = await open(id, 390, 'mobile=native', 844);
+      expect(await page.evaluate(() => document.querySelector<HTMLElement>('pm-app')!.dataset.nav)).toBe('bar');
+      expect(await page.locator('pm-nav-item[current]').getAttribute('href')).toContain(`/examples/${id}`);
+      expect(await overflow(page)).toEqual([]);
+      if (id === 'food') {
+        await add(page, 'margherita');
+        // The bar with the order stays at the bottom of the screen while the menu scrolls.
+        const bar = await page.locator('[data-ref="cart-bar"]').boundingBox();
+        expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+        await page.locator('[data-ref="cart-bar"] [data-action="open-cart"]').click();
+        await waitOpen(page, 'cart');
+        expect(await page.locator('[data-ref="cart"]').evaluate((el) => !!el.shadowRoot!.querySelector('[data-sheet]'))).toBe(true);
+      } else {
+        await page.locator('[data-action="choose"][data-id="language"]').click();
+        await waitOpen(page, 'choice');
+        expect(await page.locator('[data-ref="choice"]').evaluate((el) => !!el.shadowRoot!.querySelector('[data-sheet]'))).toBe(true);
+      }
+      await done(page);
+    }
+  });
+
+  test('grouped settings: switches save with undo and push turns its own off; choices, storage, search and sign-out', async () => {
+    const page = await open('grouped-settings', 1280, '', 1000);
+    const setting = (id: string, name: string) => page.locator(`[data-setting="${id}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+    expect(await setting('sound', 'disabled')).toBe(false);
+    await page.locator('[data-setting="push"]').click();
+    expect(await setting('push', 'checked')).toBe(false);
+    expect(await setting('sound', 'disabled')).toBe(true);
+    expect(await setting('quiet', 'disabled')).toBe(true);
+    await page.locator('.pm-toast', { hasText: 'Push notifications off' }).getByRole('button', { name: 'Undo' }).click();
+    expect(await setting('push', 'checked')).toBe(true);
+    expect(await setting('sound', 'disabled')).toBe(false);
+
+    await page.locator('[data-action="choose"][data-id="language"]').click();
+    await waitOpen(page, 'choice');
+    expect(await page.locator('[data-ref="options"] pm-radio').count()).toBe(5);
+    expect(await prop(page, 'options', 'value')).toBe('English');
+    await page.locator('[data-ref="options"]').getByRole('radio', { name: 'Français' }).click();
+    await waitOpen(page, 'choice', false);
+    expect(await page.locator('[data-value="language"]').innerText()).toBe('Français');
+
+    await page.locator('[data-action="choose"][data-id="storage"]').click();
+    await waitOpen(page, 'storage');
+    expect(await text(page, 'cache')).toBe('860 MB');
+    await page.locator('[data-action="clear-cache"]').click();
+    expect(await text(page, 'cache')).toBe('0 MB');
+    expect(await prop(page, 'clear-cache', 'disabled')).toBe(true);
+    expect(await page.locator('[data-value="storage"]').innerText()).toBe('340 MB');
+    await page.locator('[data-action="close-storage"]').click();
+    await waitOpen(page, 'storage', false);
+
+    await page.locator('[data-ref="search"] input').fill('sound');
+    expect(await page.locator('[data-row]:visible').count()).toBe(1);
+    expect(await page.locator('[data-group="general"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="search"] input').fill('nothing like this');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+    await page.locator('[data-action="clear-search"]').click();
+    expect(await page.locator('[data-row]:visible').count()).toBe(14);
+
+    await page.locator('[data-action="sign-out"]').click();
+    await waitOpen(page, 'sign-out');
+    await page.locator('[data-action="confirm-sign-out"]').click();
+    await page.locator('.pm-toast', { hasText: 'Signed out' }).waitFor();
+    await done(page);
+  });
+
+  test('usage (page only): no shell; the period recalculates meters, warning, chart and table; export, refresh', async () => {
+    const page = await open('usage', 1280, '', 1000);
+    expect(await page.locator('pm-app, .pm-app-side, pm-app-bar').count()).toBe(0);
+    const meter = (key: string) => page.locator(`[data-meter="${key}"]`).evaluate((el) => (el as HTMLElement & { value: number }).value);
+    expect(await meter('storage')).toBe(86);
+    expect(await text(page, 'warning-text')).toBe('Storage is above 80% of the plan.');
+    expect(await text(page, 'estimate')).toBe('$7.62');
+    await page.locator('[data-ref="period"] pm-segment[value="quarter"]').click();
+    expect(await text(page, 'period-label')).toBe('September to November 2026');
+    expect(await meter('runs')).toBe(83);
+    expect(await text(page, 'warning-text')).toBe('Automation runs is above 80% of the plan.');
+    expect(await text(page, 'chart-note')).toBe('Requests per week');
+    expect(await page.locator('[data-ref="chart"]').evaluate((el) => (el as HTMLElement & { labels: string[] }).labels.length)).toBe(13);
+    expect(await text(page, 'estimate')).toBe('$892.92');
+
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
+    expect(file.suggestedFilename()).toBe('usage-quarter.csv');
+    await page.locator('[data-action="refresh"]').click();
+    expect(await page.locator('[data-ref="region"]').getAttribute('data-state')).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    expect(await meter('runs')).toBe(83);
+    await done(page);
+  });
+});
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();
