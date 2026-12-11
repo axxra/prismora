@@ -32,6 +32,8 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 beforeEach(async () => {
+  // A fresh document every time: going to the same address with another fragment (a test that followed a link) would keep the page.
+  await page.goto('about:blank');
   await page.goto(url);
   await page.waitForFunction(() => !!customElements.get('pm-form') && !!customElements.get('pm-input'));
 });
@@ -761,6 +763,55 @@ describe('pm-zoom', () => {
     // Limits that still hold the scale change nothing.
     await set({ max: 6, min: 1 });
     expect(await drawn()).toMatchObject({ scale: 2, drawn: 2 });
+  });
+});
+
+describe('pm-menu', () => {
+  const menu = `<button id="more" popovertarget="mn" aria-haspopup="menu">More</button>
+    <pm-menu id="mn"><a role="menuitem" id="go" href="#went">Open</a><a role="menuitem" id="aria-off" href="#aria-off-went" aria-disabled="true">Archive</a><a role="menuitem" id="attr-off" href="#attr-off-went" disabled>Delete</a></pm-menu>`;
+  const openMenu = async () => {
+    if (await page.evaluate(() => document.getElementById('mn')!.matches(':popover-open'))) return;
+    await page.locator('#more').click();
+    // Open, and the menu has heard so: it then moves focus to its first item.
+    await page.waitForFunction(() => document.getElementById('mn')!.matches(':popover-open') && document.activeElement?.id === 'go');
+  };
+  const selected = () => page.evaluate(() => (window as unknown as { picked: string[] }).picked);
+  const hear = () => page.evaluate(() => {
+    const w = window as unknown as { picked: string[] };
+    w.picked = [];
+    document.getElementById('mn')!.addEventListener('pm-select', (e) => w.picked.push((e as CustomEvent<{ item: HTMLElement }>).detail.item.id));
+  });
+  const state = async () => ({ hash: new URL(page.url()).hash, open: await page.evaluate(() => document.getElementById('mn')!.matches(':popover-open')), picked: await selected() });
+
+  test('a disabled link in a menu does nothing when clicked; an enabled one beside it navigates (C2)', async () => {
+    await mount(menu);
+    await hear();
+    for (const id of ['aria-off', 'attr-off']) {
+      await openMenu();
+      await page.locator(`#${id}`).click({ force: true });
+      // Before: aria-disabled followed its link, fired pm-select and closed the menu; `disabled` followed its link.
+      expect([id, await state()]).toEqual([id, { hash: '', open: true, picked: [] }]);
+    }
+    await page.locator('#go').click();
+    expect(await state()).toEqual({ hash: '#went', open: false, picked: ['go'] });
+  });
+
+  test('Enter on a disabled link in a menu does nothing; the arrow keys pass it (C2)', async () => {
+    await mount(menu);
+    await hear();
+    for (const id of ['aria-off', 'attr-off']) {
+      await openMenu();
+      await page.evaluate((i) => document.getElementById(i)!.focus(), id);
+      await page.keyboard.press('Enter');
+      expect([id, await state()]).toEqual([id, { hash: '', open: true, picked: [] }]);
+    }
+    // A disabled item is not a stop for Tab or the arrows.
+    expect(await page.evaluate(() => ['aria-off', 'attr-off'].map((id) => document.getElementById(id)!.tabIndex))).toEqual([-1, -1]);
+    await page.evaluate(() => document.getElementById('go')!.focus());
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('go');
+    await page.keyboard.press('Enter');
+    expect(await state()).toEqual({ hash: '#went', open: false, picked: ['go'] });
   });
 });
 

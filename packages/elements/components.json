@@ -11128,7 +11128,7 @@
       "tag": "pm-menu",
       "className": "PmMenu",
       "module": "@prismora/elements/menu",
-      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape.",
+      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.",
       "formAssociated": false,
       "attributes": [
         {

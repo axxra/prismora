@@ -176,6 +176,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-zoom>`: lowering `max` or raising `min` brings a scale that is now outside them inside at once, with the
   content kept within the view's edges. Before, `scale` and the picture stayed where they were until the next zoom
   gesture (GPT audit, C1).
+- `<pm-menu>`: a disabled link does nothing when it is clicked. `<a role="menuitem" aria-disabled="true">` followed
+  its address, fired `pm-select` and closed the menu, and one with `disabled` followed its address too: the browser
+  only holds back a disabled button. Both are now stopped in the menu, by a click and by Enter, and a disabled item
+  is no longer a stop for Tab (GPT audit, C2).
 
 ## 0.8.0 (2026-12-11)
 
