@@ -2081,6 +2081,115 @@ describe('features, about and careers: every control works', () => {
   });
 });
 
+describe('blog index, docs and status: every control works', () => {
+  const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
+  const prop = (page: Page, ref: string, name: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+  const state = (page: Page) => page.locator('[data-ref="region"]').getAttribute('data-state');
+
+  test('blog: the category and the search narrow the posts, pages follow, empty clears, subscribe is checked', async () => {
+    const page = await open('blog', 1280, '', 1000);
+    const cards = () => page.locator('[data-ref="posts"] [data-slug]:not([hidden])').count();
+    expect(await cards()).toBe(6);
+    expect(await text(page, 'summary')).toBe('13 posts');
+    expect(await prop(page, 'pages', 'pages')).toBe(3);
+    await page.locator('[data-ref="pages"] button', { hasText: /^3$/ }).click();
+    expect(await cards()).toBe(1);
+    await page.locator('[data-ref="category"] pm-segment[value="Engineering"]').click();
+    expect(await cards()).toBe(4);
+    expect(await text(page, 'summary')).toBe('4 of 13 posts');
+    expect(await page.locator('[data-ref="pages"]').isVisible()).toBe(false);
+    await page.locator('[data-ref="search"] input').fill('nothing like this');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'empty');
+    await page.locator('pm-empty-state [data-action="clear"]').click();
+    expect(await state(page)).toBe('ready');
+    expect(await cards()).toBe(6);
+    expect(await prop(page, 'category', 'value')).toBe('all');
+    expect(await page.locator('a[href*="/examples/article"]').count()).toBeGreaterThan(0);
+
+    await page.locator('[data-ref="form"] pm-button[type="submit"]').click();
+    expect(await prop(page, 'email', 'error')).toBe('Enter your email.');
+    await page.locator('[data-ref="email"] input').fill('ada@example.com');
+    await page.locator('[data-ref="form"] pm-button[type="submit"]').click();
+    expect(await page.locator('[data-ref="done"]').isVisible()).toBe(true);
+    await done(page);
+
+    const broken = await open('blog', 1280, 'state=error');
+    await broken.locator('[data-action="retry"]').click();
+    expect(await state(broken)).toBe('loading');
+    await broken.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(broken);
+  });
+
+  test('docs: the filter narrows the navigation, contents follow, versions, feedback; a menu on phones', async () => {
+    const page = await open('docs', 1280, '', 900);
+    const items = () => page.locator('[data-ref="nav"] pm-nav-item:not([hidden])').count();
+    expect(await items()).toBe(10);
+    await page.locator('[data-ref="filter"] input').fill('dark');
+    expect(await items()).toBe(1);
+    await page.locator('[data-ref="filter"] input').fill('zzz');
+    expect(await page.locator('[data-ref="none"]').isVisible()).toBe(true);
+
+    await page.locator('[data-ref="version"] select').selectOption({ index: 1 });
+    expect(await page.locator('[data-ref="old-version"]').isVisible()).toBe(true);
+    await page.locator('[data-action="old-latest"]').click();
+    expect(await page.locator('[data-ref="old-version"]').isVisible()).toBe(false);
+
+    await page.locator('#export').scrollIntoViewIfNeeded();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForFunction(() => document.querySelector('[data-ref="toc"] a:last-child')!.getAttribute('aria-current') === 'location');
+
+    await page.locator('[data-action="no"]').click();
+    await page.locator('[data-ref="why"] pm-button[type="submit"]').click();
+    expect(await prop(page, 'reason', 'error')).toBe('Tell us in a few words what was missing.');
+    await page.locator('[data-ref="reason"] textarea').fill('An example with Tailwind.');
+    await page.locator('[data-ref="why"] pm-button[type="submit"]').click();
+    expect(await text(page, 'thanks')).toBe('Thank you. We read every answer.');
+    await done(page);
+
+    const phone = await open('docs', 390, '', 844);
+    expect(await phone.locator('aside[aria-label="Documentation"]').isVisible()).toBe(false);
+    await phone.getByRole('button', { name: 'Contents' }).click();
+    await phone.waitForFunction(() => (document.querySelector('[data-ref="menu"]') as HTMLElement & { open: boolean }).open);
+    await phone.locator('[data-ref="menu-filter"] input').fill('forms');
+    expect(await phone.locator('[data-ref="menu-nav"] pm-nav-item:not([hidden])').count()).toBe(1);
+    await phone.locator('[data-ref="menu-nav"] pm-nav-item:not([hidden]) a').click();
+    await phone.waitForFunction(() => !(document.querySelector('[data-ref="menu"]') as HTMLElement & { open: boolean }).open);
+    await done(phone);
+  });
+
+  test('status: the period recalculates uptime and the bars, refresh and its states, subscribe with undo', async () => {
+    const page = await open('status', 1280, '', 1000);
+    const uptime = () => page.locator('[data-uptime="search"]').innerText();
+    expect(await uptime()).toBe('99.96%');
+    expect(await page.locator('[data-ref="bars"]').evaluate((el) => (el as HTMLElement & { labels: string[] }).labels.length)).toBe(90);
+    await page.locator('[data-ref="period"] pm-segment[value="30"]').click();
+    expect(await uptime()).toBe('99.89%');
+    expect(await page.locator('[data-ref="bars"]').evaluate((el) => { const c = el as HTMLElement & { labels: string[]; series: { values: number[] }[] }; return [c.labels.length, c.series.length, c.series[0]!.values.length, c.labels.at(-1)]; })).toEqual([30, 5, 30, '9 Dec']);
+    expect(await text(page, 'average-label')).toBe('Average uptime, last 30 days');
+
+    await page.locator('[data-action="refresh"]').first().click();
+    expect(await state(page)).toBe('loading');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    expect(await text(page, 'checked')).toBe('Checked just now');
+
+    // Enter in the field sends the form (the card is in a sticky column).
+    await page.locator('[data-ref="email"] input').fill('ada@');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await prop(page, 'email', 'error')).toContain('full email address');
+    await page.locator('[data-ref="email"] input').fill('ada@example.com');
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(await text(page, 'subscribed-text')).toContain('ada@example.com');
+    await page.locator('[data-action="unsubscribe"]').click();
+    expect(await page.locator('[data-ref="form"]').isVisible()).toBe(true);
+    await done(page);
+
+    const broken = await open('status', 1280, 'state=error');
+    await broken.locator('pm-alert[data-show="error"] [data-action="refresh"]').click();
+    await broken.waitForFunction(() => document.querySelector<HTMLElement>('[data-ref="region"]')!.dataset.state === 'ready');
+    await done(broken);
+  });
+});
+
 describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();
