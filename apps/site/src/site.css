@@ -45,10 +45,40 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 @media (width >= 80rem) { .site-below-80 { display: none !important; } }
 @media (scripting: none) { .site-below-52, .site-below-62, .site-below-80 { display: none !important; } }
 @media (width >= 60rem) { .site-menu-btn { display: none; } }
-/* The bar's nav is a row on wide screens. Narrower, it is in the menu drawer on the web and the tab bar in native
-   mode (below, once the tab bar is drawn as one): by the width here, never by a script, so the first paint fits. */
-@media (width < 60rem) { .site-nav { display: none; } }
+/* The bar's nav is in the page as a row (data-top) and as the tab bar (data-bar): the row on wide screens; narrower,
+   the tab bar in the native phone layout, and neither on the web, where the nav is the list in the menu drawer. By the
+   width and by `mobile` on <html> (a saved choice is put there before the first paint), never by a script: one that
+   picked the markup drew the header once as served and again when the page started. What is not shown is
+   `display: none`, so there is one main nav for assistive technology as well. */
+@media (width >= 60rem) { .site-nav > .pm-nav[data-bar] { display: none; } }
+@media (width < 60rem) {
+  .site-nav > .pm-nav[data-top] { display: none; }
+  :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-nav { display: none; }
+}
 @media (width < 60rem) { .site-wide-only { display: none; } }
+/* A choice is saved (Display settings): the dot on its button. Every saved choice is an attribute of <html> (the
+   style controls are inline custom properties), written before the first paint by the no-flash script and by each
+   change after it, so the dot is CSS's to show: added by a script, it appeared after the page had been drawn.
+   apps/site/test/chrome.test.ts fails when the theme saves a choice this list does not have. */
+:root:not([data-mode], [data-theme], [data-font], [data-surface], [data-radius], [data-density], [data-motion], [data-text-size], [data-theme-transition], [mobile], [dir="rtl"], [style*="--pm-"]) .site-changed-dot { display: none; }
+/* Controls that draw in a shadow root show nothing of it until they are defined, and what they show depends on a
+   saved choice the server does not know. Until then the page draws them itself, from the attributes on <html>:
+   - the colour mode switch (pm-theme-switch) holds the same control as plain markup (SiteChrome, .site-mode-standin);
+   - the phone layout switch (pm-segmented.site-layout-seg) has its options as children.
+   The checked choice is drawn as `.pm-segment[data-checked]` draws it (segmented.css), the others in its quiet colour;
+   tests/site.test.ts compares both controls before and after they are defined. */
+/* The switch is as large as the control in it, before it is defined and after: Prismora holds a box of that size for
+   an empty element, which is the same to a 64th of a pixel only. */
+.site-header pm-theme-switch:not(:defined) { inline-size: auto; block-size: auto; }
+.site-mode-standin > .pm-segment { cursor: default; }
+.site-layout-seg:not(:defined) > pm-segment { border-radius: var(--pm-radius-control, var(--pm-radius-md)); color: var(--pm-color-fg-muted); }
+:root:not([data-mode]) .site-mode-standin > [data-choice="system"],
+:root[data-mode="light"] .site-mode-standin > [data-choice="light"],
+:root[data-mode="dark"] .site-mode-standin > [data-choice="dark"],
+:root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-layout-seg:not(:defined) > pm-segment[value="web"],
+:root[mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) .site-layout-seg:not(:defined) > pm-segment[value="native"] {
+  background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border);
+}
 
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
    the fields scroll and Reset sits in its footer; on phones it is a bottom sheet (side="bottom", set in +layout). */
@@ -189,7 +219,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
     & .site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in oklab, var(--pm-sf-opaque) 50%, var(--pm-sf-page)); }
     & .site-menu-btn { display: none; }
     /* The main nav is Prismora's tab bar (class="pm-nav" data-bar), always shown: its panel only places it. */
-    & .site-nav:has(> .pm-nav[data-bar]) { display: block; position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
+    & .site-nav { position: fixed; inset: auto 0 0 0; z-index: var(--pm-z-sticky); }
   }
 }
 

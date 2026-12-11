@@ -39,6 +39,10 @@
     /* The well it sits in, as the defined control draws it: otherwise the track appears when the element starts. */
     border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+    /* Never wider than what holds it, as the defined control (whose row scrolls there): more options than fit a phone
+       made the whole page a few pixels wider until the element started, and everything fixed to the screen moved
+       when it did. Its well is painted where the defined one is, above the shadow of what stands before it. */
+    position: relative; box-sizing: border-box; max-inline-size: 100%; overflow: hidden;
   }
   :where(pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
   :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }

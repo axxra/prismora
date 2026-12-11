@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { SETTING_ATTRS, THEME_SETTINGS, THEME_STORAGE_KEY, type ThemeSettingKey } from '../theme-options';
+import { SETTING_ATTRS, THEME_SETTINGS, THEME_STORAGE_KEY, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -9,7 +9,7 @@ import selectCss from '../styles/select';
 
 type Mode = 'light' | 'dark' | 'system';
 type Key = ThemeSettingKey | 'theme' | 'mode';
-type State = Partial<Record<Key, string | null>>;
+type State = ThemeSettingsState;
 /** A `ThemeController` from @prismora/elements/theme, or anything with the same three members. */
 export interface ThemeSettingsController { state: State; set(patch: State): unknown; subscribe(fn: (s: State) => void): () => void }
 
@@ -55,11 +55,19 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     .pm-segment svg { inline-size: 1.1em; block-size: 1.1em; flex: none; }
     .reset { justify-self: start; }
   `];
-  static override properties: PropertyDeclarations = { themes: {}, controller: { attribute: false }, defaultLabels: { attribute: false }, _s: { state: true } };
+  static override properties: PropertyDeclarations = { themes: {},
+    // Its own accessor below: a controller that holds what is already showing must not draw the settings again.
+    controller: { attribute: false, noAccessor: true }, defaultLabels: { attribute: false }, _s: { state: true } };
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
   declare themes?: string;
+  #controller?: ThemeSettingsController;
   /** A `ThemeController` to drive instead of the attributes and storage. */
-  declare controller?: ThemeSettingsController;
+  get controller(): ThemeSettingsController | undefined { return this.#controller; }
+  set controller(next: ThemeSettingsController | undefined) {
+    if (next === this.#controller) return;
+    this.#controller = next;
+    this.#follow();
+  }
   /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
   declare defaultLabels?: Partial<Record<Key, string>>;
   declare _s: State;
@@ -69,21 +77,28 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
 
   // Without a controller the page is the record: whatever changes its attributes (a theme switch, the app's own
   // code) shows here too.
-  #mo = new MutationObserver(() => { if (!this.controller) this._s = this.#read(); });
+  #mo = new MutationObserver(() => { if (!this.#controller) this.#show(this.#read()); });
   override connectedCallback() {
     super.connectedCallback();
-    if (!this.controller) this._s = this.#read();
+    this.#follow();
     this.#mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', ...Object.values(SETTING_ATTRS)] });
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#off?.(); this.#off = undefined; this.#mo.disconnect(); }
-  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
-    super.willUpdate(changed as never);
-    if (changed.has('controller')) {
-      this.#off?.();
-      this.#off = this.controller?.subscribe((s) => { this._s = { ...s }; });
-      this._s = this.controller ? { ...this.controller.state } : this.#read();
-    }
+  /**
+   * Shows the controller's choices while the element is in the page, else the page's own. Being handed a controller
+   * is not a change of its own: the settings are drawn again only when a choice they show is different.
+   */
+  #follow() {
+    this.#off?.();
+    this.#off = undefined;
+    if (!this.isConnected) return;
+    const controller = this.#controller;
+    if (!controller) { this.#show(this.#read()); return; }
+    this.#off = controller.subscribe((s) => this.#show({ ...s }));
+    this.#show({ ...controller.state });
   }
+  /** A controller also reports choices that are not shown here (an app's own, the style controls): no redraw for those. */
+  #show(next: State) { if (!sameSettings(this._s, next)) this._s = next; }
 
   /** The choices now on the page. */
   #read(): State {

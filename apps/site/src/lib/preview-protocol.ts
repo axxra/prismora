@@ -38,7 +38,23 @@ export function sendProps(to: Window | null | undefined, props: PropValues): voi
   to?.postMessage({ type: 'pm-preview-props', props: { ...props } } satisfies PreviewMessage, location.origin);
 }
 
-/** From the preview to the page that framed it: ready for the options (sent again then). */
+/** On the preview's `<html>` once it is ready: what a page that starts listening after the message reads. */
+const READY = 'data-pm-preview-ready';
+
+/**
+ * From the preview to the page that framed it: ready for the options (sent again then). The message reaches only a
+ * page that is already listening, so the preview also marks its own document, for a page that starts later.
+ */
 export function sendReady(): void {
+  document.documentElement.setAttribute(READY, '');
   parent.postMessage({ type: 'pm-preview-ready' } satisfies PreviewMessage, location.origin);
+}
+
+/** Whether the preview in `frame` has already said it is ready. A frame that can't be read has not. */
+export function previewReady(frame: HTMLIFrameElement | undefined): boolean {
+  try {
+    return frame?.contentDocument?.documentElement.hasAttribute(READY) ?? false;
+  } catch {
+    return false;
+  }
 }

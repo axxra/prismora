@@ -23,3 +23,12 @@ export const chrome = deep({
 export function shownPath(): string {
   return (navigating.to?.url.pathname ?? page.url.pathname).replace(/(.)\/$/, '$1');
 }
+
+/**
+ * Whether the page was drawn in the native-style phone layout: `mobile` on `<html>`, where the no-flash script puts
+ * a saved choice before the first paint (`mobile="false"`: the visitor chose the web layout). In the browser only.
+ */
+export function drawnNative(): boolean {
+  const mobile = document.documentElement.getAttribute('mobile');
+  return mobile !== null && !['false', 'off', 'web'].includes(mobile);
+}

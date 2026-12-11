@@ -31,7 +31,9 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }`];
-  static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {}, controller: { attribute: false }, _mode: { state: true } };
+  static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {},
+    // Its own accessor below: a controller that says what is already showing must not draw the switch again.
+    controller: { attribute: false, noAccessor: true }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   declare variant?: 'segmented' | 'toggle';
   /** sm or md (default): the height of a button of the same size, in both variants. */
@@ -42,11 +44,17 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   declare showLabels?: boolean;
   /** The choices shown, space-separated: any of light, dark and system (default all three). */
   declare modes?: string;
-  /** A `ThemeController` to drive instead of the built-in storage. */
-  declare controller?: Controller;
   declare _mode: Mode;
+  #controller?: Controller;
   #off?: () => void;
   #mq?: MediaQueryList;
+  /** A `ThemeController` to drive instead of the built-in storage. */
+  get controller(): Controller | undefined { return this.#controller; }
+  set controller(next: Controller | undefined) {
+    if (next === this.#controller) return;
+    this.#controller = next;
+    this.#follow();
+  }
 
   constructor() { super(); this._mode = 'system'; }
 
@@ -62,15 +70,21 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     this.#mq.addEventListener('change', this.#onMq);
     const attr = document.documentElement.dataset.mode;
     this._mode = attr === 'light' || attr === 'dark' ? attr : 'system';
+    this.#follow();
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#mq?.removeEventListener('change', this.#onMq); this.#off?.(); this.#off = undefined; }
-  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
-    super.willUpdate(changed as never);
-    if (changed.has('controller')) {
-      this.#off?.();
-      this.#off = this.controller?.subscribe((s) => { this._mode = s.mode; });
-      if (this.controller) this._mode = this.controller.state.mode;
-    }
+  /**
+   * Follows the controller while the switch is in the page. Being handed one is not a change of its own: the switch
+   * is drawn again only when the controller's mode is not the one showing (the page was drawn from `data-mode`, which
+   * the no-flash script wrote from the same saved choice, so on a page load the two agree and nothing is redrawn).
+   */
+  #follow() {
+    this.#off?.();
+    this.#off = undefined;
+    const controller = this.#controller;
+    if (!controller || !this.isConnected) return;
+    this.#off = controller.subscribe((s) => { this._mode = s.mode; });
+    this._mode = controller.state.mode;
   }
 
   /** Where the last choice was tapped or clicked: a controller's colour change grows from there. */

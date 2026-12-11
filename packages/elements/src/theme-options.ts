@@ -21,3 +21,17 @@ export const SETTING_ATTRS: Record<ThemeSettingKey | 'theme', string> = {
 
 /** Where the choices are kept: the same entry the no-flash script and `ThemeController` read. */
 export const THEME_STORAGE_KEY = 'pm-theme';
+
+/** What `pm-theme-settings` shows: the mode, the theme and one choice per setting (null or absent: the default). */
+export type ThemeSettingsState = Partial<Record<ThemeSettingKey | 'theme' | 'mode', string | null>>;
+
+/**
+ * Whether two states draw the same settings: no mode is the system's, and an absent, null or empty choice is the
+ * default. Anything else a state carries (a controller also holds the font, the phone layout, the style controls) is
+ * not shown, so it does not count.
+ */
+export function sameSettings(a: ThemeSettingsState, b: ThemeSettingsState): boolean {
+  if ((a.mode || 'system') !== (b.mode || 'system')) return false;
+  const keys: (ThemeSettingKey | 'theme')[] = ['theme', 'surface', 'radius', 'density', 'textSize', 'motion', 'transition'];
+  return keys.every((k) => (a[k] || null) === (b[k] || null));
+}

@@ -3,11 +3,20 @@
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
+import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
+import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
 import { hydrated, launch, serve, tap } from './serve';
+
+declare global {
+  interface Window {
+    /** What changed in the site header after the served page was read (set by the test that watches it). */
+    __headerChanges?: () => { changed: string[]; whenDefined: number };
+  }
+}
 
 // Firefox and WebKit take a page over later than Chrome: the default of five seconds is too short for them.
 // A test may take long on a busy CI runner's WebKit; its waits end as soon as the page is there, so a fast run stays fast.
@@ -374,7 +383,7 @@ describe('site', () => {
           expect(Math.round(bar.width)).toBe(390);
           // Prismora's tab bar (class="pm-nav" data-bar): short labels, an icon on every tab.
           expect(await page.locator('#site-nav .pm-nav[data-bar]').count()).toBe(1);
-          expect(await page.locator('#site-nav a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
+          expect(await page.locator('#site-nav .pm-nav[data-bar] a[aria-current="page"] .pm-nav-label').textContent()).toBe('Components');
           expect(await page.locator('#site-nav a .pm-nav-icon svg').count()).toBe(4);
           // Only the four tabs: the web panel's link to other versions stays out of the bar.
           expect(await page.locator('#site-nav a:visible').count()).toBe(4);
@@ -743,6 +752,101 @@ describe('site', () => {
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
+  // The page's own script for a template (`/examples/<id>`), not its preview's (`/examples/<id>/preview`).
+  const TEMPLATE_PAGE_SCRIPT = /\/examples\/(\[id\]|%5Bid%5D)\/(\+|%2B)page-[^/]*\.js$/;
+  const PREVIEW_PAGE_SCRIPT = /\/examples\/(\[id\]|%5Bid%5D)\/preview\/(\+|%2B)page-[^/]*\.js$/;
+  /**
+   * Notes, in the page, what a template's own page can miss while its script is on its way: the preview's "ready"
+   * message and the frame's load event (the gallery's cards hold previews too, and they are not the ones waited
+   * for). A page script starts after this one. A load event does not reach `window`: it is caught on the document.
+   */
+  const recordPreview = (page: Page) => page.addInitScript(() => {
+    const seen: { ready?: boolean; load?: boolean } = {};
+    (window as { previewSeen?: typeof seen }).previewSeen = seen;
+    const template = () => /^\/examples\/[^/]+$/.test(location.pathname);
+    addEventListener('message', (e) => {
+      if ((e.data as { type?: unknown } | null)?.type === 'pm-preview-ready' && template()) seen.ready = true;
+    });
+    document.addEventListener('load', (e) => {
+      if (e.target instanceof HTMLIFrameElement && e.target.closest('.s-id-page') && template()) seen.load = true;
+    }, true);
+  });
+  /** The preview is ready and its frame has loaded: neither event comes again. */
+  const previewSettled = (page: Page) => page.waitForFunction(() => {
+    const seen = (window as { previewSeen?: { ready?: boolean; load?: boolean } }).previewSeen;
+    return seen?.ready === true && seen.load === true;
+  }, undefined, { timeout: SETTLE });
+  /** Whether the template page shows its preview: the frame visible, its skeleton gone. */
+  const previewShown = (page: Page) => page.waitForFunction(() => {
+    // The template's own page: the gallery's cards are preview frames too, and are still there as a click lands.
+    const box = document.querySelector('.s-id-page .s-preview-frame');
+    const frame = box?.querySelector('iframe');
+    return !!frame && box!.hasAttribute('data-loaded') && getComputedStyle(frame).visibility === 'visible' && !box!.querySelector('.wait');
+  }, undefined, { timeout: SETTLE });
+
+  test('a template\'s preview is shown when it was ready and loaded before the page\'s own script ran', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      // The frame is in the server's HTML and loads at once. Here the page's script is held back until the preview has
+      // said it is ready: the order a cached preview, or a page script that arrives late, gives. Its message and the
+      // frame's load event then came before anything listened, and the frame stayed hidden behind its skeleton.
+      await recordPreview(page);
+      let held = 0;
+      let ready: Promise<unknown> | undefined;
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        held++;
+        // One wait for every request of the script (a preload and the import).
+        await (ready ??= previewSettled(page));
+        await route.continue();
+      });
+      await page.goto(base + '/examples/analytics', { waitUntil: 'domcontentloaded' });
+      await previewShown(page);
+      expect(held, 'the page\'s script was held back').toBeGreaterThan(0);
+      // The options reached the preview too (the frame is told the mode the page shows it in).
+      const mode = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.documentElement.dataset.mode);
+      expect(mode === 'light' || mode === 'dark', `the preview's mode is ${mode}`).toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a template\'s preview is shown when it was ready and loaded before the page\'s own script ran, after a click in the templates list', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      await recordPreview(page);
+      await page.goto(base + '/examples', { waitUntil: 'domcontentloaded' });
+      await hydrated(page);
+      // From here on the template page's script is held back until the preview in the new page's frame is ready.
+      let held = 0;
+      let ready: Promise<unknown> | undefined;
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        held++;
+        await (ready ??= previewSettled(page));
+        await route.continue();
+      });
+      await page.locator('a.pm-card-link[href="/examples/analytics"]').click();
+      await page.waitForURL(base + '/examples/analytics');
+      await previewShown(page);
+      expect(held, 'the page\'s script was held back').toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a template\'s preview that loaded early and never says it is ready is still shown, as the server drew it', async () => {
+    const { page, close } = await open('/');
+    try {
+      // The preview's own script fails, so no "ready" ever comes; the frame's load event came before the page's script.
+      await page.route(PREVIEW_PAGE_SCRIPT, (route) => route.abort());
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        await page.waitForFunction(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.readyState === 'complete', undefined, { timeout: SETTLE });
+        await route.continue();
+      });
+      await page.goto(base + '/examples/analytics', { waitUntil: 'domcontentloaded' });
+      await previewShown(page);
+      const text = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.body.innerText.length ?? 0);
+      expect(text).toBeGreaterThan(100);
+    } finally { await close(); }
+  });
+
   test('full screen opens a dialog on the same page (a new tab only when asked), and a changed prop keeps the drawn demo', async () => {
     const isOpen = (page: Page, id: string) => page.evaluate((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open === true, id);
     const gallery = await open('/examples');
@@ -1199,5 +1303,176 @@ describe('load', () => {
       await ctx.close();
     }
     expect(shifts).toEqual([]);
+  });
+
+  // The header is laid out by the width, by what a visitor saved (the mode, a theme, the phone layout, the reading
+  // direction) and by the keyboard. The server knows none of it: CSS decides, from the width and from attributes
+  // the inline script in <head> puts on <html> before the first paint. So the header that is served is the final one.
+  const SCREENS = [['wide', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 844]] as const;
+  const SAVED: { name: string; theme?: Record<string, string | null>; rtl?: boolean; apple?: boolean }[] = [
+    { name: 'nothing saved' },
+    { name: 'dark mode and a theme', theme: { mode: 'dark', theme: 'ocean' } },
+    { name: 'the native phone layout', theme: { mode: 'system', theme: null, mobile: 'native' } },
+    { name: 'light mode, glass and the native phone layout', theme: { mode: 'light', theme: null, surface: 'glass', mobile: 'native' } },
+    { name: 'right to left', rtl: true },
+    { name: 'an Apple keyboard', apple: true },
+  ];
+  /** A visitor's saved choices and keyboard, in place before the page's first script (the one in <head>) reads them. */
+  const visitor = (saved: (typeof SAVED)[number]) => ({ theme: saved.theme ? JSON.stringify(saved.theme) : '', rtl: !!saved.rtl, apple: !!saved.apple });
+  const arrive = (v: ReturnType<typeof visitor>) => {
+    if (v.theme) localStorage.setItem('pm-theme', v.theme);
+    if (v.rtl) localStorage.setItem('pm-site-dir', 'rtl');
+    if (v.apple) Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' });
+  };
+
+  test('the header is drawn once: nothing in it changes when the scripts start, on any screen and whatever is saved', async () => {
+    const changes: string[] = [];
+    for (const [screen, width, height] of SCREENS) for (const saved of SAVED) {
+      const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
+      await ctx.addInitScript(arrive, visitor(saved));
+      // Every change to the document and to each shadow root is kept from the start; `__headerChanges()` then says
+      // which of them touched the header after the served page had been read.
+      await ctx.addInitScript(() => {
+        // What an element writes on itself, or a group on its own options, the moment it is defined: its role and
+        // state for assistive technology, and the popover it is. Written once and not changed after; nothing of it
+        // is drawn differently (the test below compares the pictures).
+        const WHEN_DEFINED: Record<string, string[]> = {
+          'pm-menu': ['class', 'role', 'popover'],
+          'pm-segmented': ['value'],
+          'pm-segment': ['role', 'tabindex', 'aria-checked', 'value'],
+        };
+        // The search button names its shortcut for assistive technology: Meta+K on an Apple keyboard, which only
+        // the started page can say (the key shown is CSS's, from `data-apple`, and does not change).
+        const KEYBOARD = (el: Element, attribute: string) => el.matches('button.search-btn') && attribute === 'aria-keyshortcuts';
+        type Seen = { record: MutationRecord; host?: Element; draw: number };
+        const seen: Seen[] = [];
+        const all = { subtree: true, childList: true, attributes: true, characterData: true, attributeOldValue: true, characterDataOldValue: true };
+        let served = false;
+        const page = new MutationObserver((records) => { if (served) for (const record of records) seen.push({ record, draw: 0 }); });
+        page.observe(document, all);
+        // The parser's own additions end here, before any deferred script runs (every script of the page is a module).
+        document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') { page.takeRecords(); served = true; } });
+        const attach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+          const root = attach.call(this, init);
+          // An element draws its shadow root in one go: the first batch of changes is that drawing, a later one is a redraw.
+          let draw = 0;
+          new MutationObserver((records) => { for (const record of records) seen.push({ record, host: this, draw }); draw++; }).observe(root, all);
+          return root;
+        };
+        const name = (node: Node | null): string => node instanceof Element ? `${node.localName}${node.id ? `#${node.id}` : ''}${typeof node.className === 'string' && node.className ? `.${node.className.split(' ')[0]}` : ''}` : node?.nodeType === Node.TEXT_NODE ? `"${node.nodeValue}"` : (node?.nodeName ?? '?');
+        /** The element of the header's own markup a node belongs to (from inside a shadow root: its outermost host). */
+        const inHeader = (node: Node): Element | undefined => {
+          let el = node instanceof Element ? node : node.parentElement;
+          for (let root = el?.getRootNode(); el && root instanceof ShadowRoot; root = el.getRootNode()) el = root.host;
+          return el?.closest('header[data-site-chrome]') ? el : undefined;
+        };
+        window.__headerChanges = () => {
+          const changed: string[] = [];
+          let whenDefined = 0;
+          for (const { record, host, draw } of seen) {
+            const el = inHeader(host ?? record.target);
+            if (!el) continue;
+            const { target, type, attributeName } = record;
+            const what = type === 'attributes' && target instanceof Element && attributeName ? `${attributeName}: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.getAttribute(attributeName))}`
+              : type === 'characterData' ? `text: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.nodeValue)}`
+              : `added [${[...record.addedNodes].map(name).join(', ')}], removed [${[...record.removedNodes].map(name).join(', ')}]`;
+            if (host) { if (draw > 0) changed.push(`${name(host)} drew again: ${name(target)} ${what}`); continue; }
+            if (type === 'attributes' && target instanceof Element && attributeName) {
+              // Written once: from nothing, or the value it has again. A second value is a change. An element's own
+              // class is added to the page's (`class="s-version-menu"` becomes `class="s-version-menu pm-menu"`).
+              const now = target.getAttribute(attributeName);
+              const once = record.oldValue === null || record.oldValue === now || (attributeName === 'class' && now === `${record.oldValue} ${target.localName}`);
+              if (once && WHEN_DEFINED[target.localName]?.includes(attributeName)) { whenDefined++; continue; }
+              if (KEYBOARD(target, attributeName)) continue;
+            }
+            changed.push(`${name(el)}${el === target ? '' : ` › ${name(target)}`} ${what}`);
+          }
+          return { changed, whenDefined };
+        };
+      });
+      const page = await ctx.newPage();
+      for (const path of ['/', '/docs/theming']) {
+        await page.goto(base + path);
+        await hydrated(page);
+        // Started, with the saved theme handed over and the fonts in: anything later would be a late change too.
+        await page.waitForTimeout(300);
+        const { changed, whenDefined } = await page.evaluate(() => window.__headerChanges?.() ?? { changed: ['the page was not watched'], whenDefined: 0 });
+        // The observers were in place when the elements started: their own attributes were seen.
+        expect(whenDefined, `${path}, ${screen}, ${saved.name}: the elements of the header were defined while watched`).toBeGreaterThan(0);
+        changes.push(...[...new Set(changed)].map((line) => `${path} (${screen}, ${saved.name}): ${line}`));
+      }
+      await ctx.close();
+    }
+    expect(changes).toEqual([]);
+  }, 600_000);
+
+  test('the header looks the same before any script has run and once the page has started', async () => {
+    // What the test above cannot see: an element that draws in a shadow root shows nothing of it until it is defined
+    // (the colour mode switch was an empty box, the phone layout switch had no checked choice), and a page a few
+    // pixels too wide until then moves what is fixed to the screen (the tab bar). Two pictures of each header: the
+    // served page with its scripts blocked, and the started page. They are the same picture.
+    const different: string[] = [];
+    for (const [screen, width, height] of SCREENS) for (const saved of SAVED) {
+      const pictures: PNG[] = [];
+      const boxes: Record<string, string>[] = [];
+      const drawings: string[][] = [];
+      const keys: string[][] = [];
+      for (const started of [false, true]) {
+        // A phone as the other phone tests have it: there Chrome lays the page out as wide as its content, so a
+        // page that is too wide moves what is fixed to the screen.
+        const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: 'block', ...(screen === 'phone' ? { isMobile: true, hasTouch: true } : {}) });
+        await ctx.addInitScript(arrive, visitor(saved));
+        const page = await ctx.newPage();
+        if (!started) await page.route('**/*.js', (r) => r.abort());
+        await page.goto(base + '/');
+        // Started, with the saved theme handed over and the fonts in. Not `settle()`: the home page's backdrop never rests.
+        if (started) { await hydrated(page); await page.waitForTimeout(300); }
+        await page.evaluate(() => document.fonts.ready);
+        // Where each part of the header is, with the page's own content in place (it is what can widen the page).
+        boxes.push(await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('header[data-site-chrome], header[data-site-chrome] :is(a, button, nav, kbd, pm-theme-switch, pm-segmented, pm-segment, .pm-indicator-badge)')]
+          .map((el, i) => { const r = el.getBoundingClientRect(); return [`${i} ${el.localName}.${String(el.className).split(' ')[0]}`, [r.x, r.y, r.width, r.height].map((n) => n.toFixed(2)).join(' ')]; }))));
+        // The three drawings of the colour mode switch: the stand-in's are the element's own.
+        drawings.push(await page.evaluate((started) => [...(started ? document.querySelector('header pm-theme-switch')!.shadowRoot! : document.querySelector('header pm-theme-switch')!).querySelectorAll('path')].map((p) => p.getAttribute('d') ?? ''), started));
+        // The first key of the search shortcut: both are in the page, and one is shown.
+        keys.push(await page.evaluate(() => [...document.querySelectorAll('header .search-btn kbd span')].filter((key) => getComputedStyle(key).display !== 'none').map((key) => key.textContent ?? '')));
+        // The picture is of the chrome alone: the page's content starts on its own (a hero, a backdrop that moves).
+        await page.addStyleTag({ content: '#main, .site-footer { display: none !important; }' });
+        pictures.push(PNG.sync.read(await page.screenshot({ animations: 'disabled', caret: 'hide' })));
+        await ctx.close();
+      }
+      const [served, final] = pictures;
+      const at = `${screen}, ${saved.name}`;
+      expect(drawings[0], `${at}: the stand-in of the colour mode switch has its three drawings`).toHaveLength(3);
+      expect(drawings[0], `${at}: the stand-in of the colour mode switch draws what the element draws`).toEqual(drawings[1]!);
+      expect(keys, `${at}: the search shortcut names one key, the keyboard's, before and after`).toEqual(saved.apple ? [['⌘'], ['⌘']] : [['Ctrl'], ['Ctrl']]);
+      const moved = Object.keys(boxes[1]!).filter((part) => boxes[0]![part] !== boxes[1]![part]).map((part) => `${part}: ${boxes[0]![part]} → ${boxes[1]![part]}`);
+      if (moved.length) different.push(`${at}: moved or resized: ${moved.join('; ')}`);
+      expect({ width: served!.width, height: served!.height }, at).toEqual({ width: final!.width, height: final!.height });
+      // Pixels that differ to the eye (pixelmatch's default threshold lets the rounding of an edge through).
+      const pixels = pixelmatch(served!.data, final!.data, undefined, final!.width, final!.height, { threshold: 0.1 });
+      if (pixels) different.push(`${at}: ${pixels} pixels of the header are drawn differently once the page has started`);
+    }
+    expect(different).toEqual([]);
+  }, 600_000);
+
+  test('phone: a page is no wider than the screen before its scripts run', async () => {
+    // An element that is not defined yet lays out its children itself: a row of options wider than a phone (the
+    // frameworks of the install box, a preview's devices) made the page a few pixels wider until it started, and the
+    // tab bar of the native phone layout, fixed to the screen, jumped into place when it did.
+    const wide: string[] = [];
+    for (const mobile of ['web', 'native']) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      await ctx.addInitScript((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile);
+      const page = await ctx.newPage();
+      await page.route('**/*.js', (r) => r.abort());
+      for (const path of ['/', '/docs', '/docs/color', '/components', '/components/button', '/examples', '/generator']) {
+        await page.goto(base + path);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (over > 0) wide.push(`${path} (${mobile}): ${over}px wider than the screen`);
+      }
+      await ctx.close();
+    }
+    expect(wide).toEqual([]);
   });
 });
