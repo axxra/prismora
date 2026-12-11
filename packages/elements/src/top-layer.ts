@@ -18,6 +18,18 @@ function canTransitionDisplay(): boolean {
 }
 const supportsTopLayerExit =() => Boolean(globalThis.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
 
+/**
+ * Make an open dialog modal again. A modal dialog that is taken out of the page leaves the top layer and stops being
+ * modal, but keeps its `open` attribute: attached again it is drawn in the page's flow, with no backdrop, and what
+ * is behind it can be focused and clicked, while it still says it is open. `showModal()` refuses an open dialog, so
+ * the attribute comes off first; no `close` event fires, since nothing closed.
+ */
+export function restoreModal(dialog: HTMLDialogElement | null | undefined): void {
+  if (!dialog?.open || !dialog.isConnected || dialog.matches(':modal')) return;
+  dialog.removeAttribute('open');
+  dialog.showModal();
+}
+
 /** Close a dialog/popover with its exit transition, in every browser. */
 export async function closeTopLayer(el: HTMLElement, close: () => void): Promise<void> {
   if (!supportsTopLayerExit()) {

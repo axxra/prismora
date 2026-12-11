@@ -228,6 +228,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   state, so a disabled tab could be selected and focused, with its panel shown. The next enabled tab is selected
   now, or the one before when none follows; when every tab that is left is disabled, none is selected
   (`selected` is `-1`) and no panel shows (GPT audit, A6).
+- `<pm-dialog>`, `<pm-drawer>` and `<pm-command>`: an open one that is taken out of the page and attached again (an
+  app moving a view) is modal again. The browser drops a removed dialog from the top layer but leaves it `open`, so
+  it came back drawn in the page with nothing behind it blocked, still reporting open, and `show()` changed
+  nothing. Modality is restored when it is connected again, and by `show()`, without a second `pm-open`
+  (GPT audit, A7).
 
 ## 0.8.0 (2026-12-11)
 

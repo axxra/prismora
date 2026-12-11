@@ -1009,6 +1009,58 @@ describe('closing the selected tab (A6)', () => {
   });
 });
 
+describe('an open overlay that is moved in the page (A7)', () => {
+  /** Whether the overlay is really modal: the native dialog is in the top layer, and the button behind it cannot be focused. */
+  const modality = (id: string) => page.evaluate((i) => {
+    const el = document.getElementById(i) as HTMLElement & { open: boolean };
+    const dialog = el.shadowRoot!.querySelector('dialog')!;
+    const behind = document.getElementById('behind')!;
+    const before = document.activeElement;
+    behind.focus();
+    const reached = document.activeElement === behind;
+    if (before instanceof HTMLElement && !reached) before.focus();
+    return { open: el.open, native: dialog.open, modal: dialog.matches(':modal'), behindTakesFocus: reached };
+  }, id);
+  const move = (id: string) => page.evaluate(async (i) => {
+    const el = document.getElementById(i) as HTMLElement & { updateComplete: Promise<unknown> };
+    const home = document.getElementById('home')!;
+    el.remove();
+    await new Promise((r) => setTimeout(r, 30));
+    home.append(el);
+    await el.updateComplete;
+  }, id);
+  const MODAL = { open: true, native: true, modal: true, behindTakesFocus: false };
+
+  for (const [tag, inner] of [['pm-dialog', '<p>Body</p><button id="inside">OK</button>'], ['pm-drawer', '<p>Body</p><button id="inside">OK</button>'], ['pm-command', '<pm-command-item value="a">Alpha</pm-command-item>']] as const) {
+    test(`${tag}: removed and attached again while open, it is modal again`, async () => {
+      await mount(`<button id="behind">Behind</button><div id="first"><${tag} id="ov" heading="Details" label="Details">${inner}</${tag}></div><div id="home"></div>`);
+      const events: string[] = [];
+      await page.exposeFunction(`heard_${tag.replace('-', '_')}`, (name: string) => { events.push(name); }).catch(() => undefined);
+      await page.evaluate((fn) => {
+        const el = document.getElementById('ov') as HTMLElement & { show(): void };
+        for (const name of ['pm-open', 'pm-close']) el.addEventListener(name, () => void (window as unknown as Record<string, (n: string) => void>)[fn]!(name));
+        el.show();
+      }, `heard_${tag.replace('-', '_')}`);
+      await page.waitForFunction(() => document.getElementById('ov')!.shadowRoot?.querySelector('dialog')?.matches(':modal'));
+      expect(await modality('ov')).toEqual(MODAL);
+      await move('ov');
+      // Before: { open: true, native: true, modal: false, behindTakesFocus: true }, also after show().
+      expect(await modality('ov')).toEqual(MODAL);
+      await page.evaluate(() => (document.getElementById('ov') as HTMLElement & { show(): void }).show());
+      expect(await modality('ov')).toEqual(MODAL);
+      // It is one opening: no second pm-open, no pm-close.
+      await page.waitForTimeout(50);
+      expect(events).toEqual(['pm-open']);
+      // And it closes as it always did.
+      await page.evaluate(() => (document.getElementById('ov') as HTMLElement & { hide(): Promise<void> | void }).hide());
+      await page.waitForFunction(() => !(document.getElementById('ov') as HTMLElement & { open: boolean }).open);
+      expect(await modality('ov')).toEqual({ open: false, native: false, modal: false, behindTakesFocus: true });
+      for (let i = 0; i < 40 && events.length < 2; i++) await page.waitForTimeout(25);
+      expect(events).toEqual(['pm-open', 'pm-close']);
+    });
+  }
+});
+
 type ThemeApi = typeof import('../packages/elements/src/theme');
 declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
 /** Put the theme runtime on the page as `pmTheme`. */
