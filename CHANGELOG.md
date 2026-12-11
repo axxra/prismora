@@ -233,6 +233,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   it came back drawn in the page with nothing behind it blocked, still reporting open, and `show()` changed
   nothing. Modality is restored when it is connected again, and by `show()`, without a second `pm-open`
   (GPT audit, A7).
+- `<pm-popover trigger="hover" for="…">` finds its trigger in its own tree. Inside a shadow root it found nothing,
+  or a button elsewhere in the page with the same id, and opened for that one. `<pm-menu>` (the button that opens
+  it, its submenus), `<pm-menubar>` and `<pm-back-to-top target>` resolve their ids the same way, as
+  `<pm-tooltip>` and `<pm-copy-button>` did (GPT audit, A8).
 
 ## 0.8.0 (2026-12-11)
 

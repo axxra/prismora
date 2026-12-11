@@ -13089,7 +13089,7 @@
       "tag": "pm-popover",
       "className": "PmPopover",
       "module": "@prismora/elements/popover",
-      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).",
+      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.",
       "formAssociated": false,
       "attributes": [
         {

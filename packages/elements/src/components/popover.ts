@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -18,6 +19,8 @@ type Placement = 'bottom' | 'top' | 'start' | 'end';
  *
  * Native mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,
  * swiped down to close, instead of a panel beside its button (a hover card stays a card).
+ *
+ * `for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.
  * @tag pm-popover
  * @attr {'auto' | 'manual'} popover - Light-dismiss behaviour (default auto).
  * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
@@ -79,7 +82,8 @@ export class PmPopover extends SafeHTMLElement {
   #wire() {
     if (!this.#hover) return;
     const id = this.getAttribute('for');
-    this.#anchor = id ? document.getElementById(id) : null;
+    // In the popover's own tree: two components that each name a button `who` inside their shadow root get their own.
+    this.#anchor = byId(this, id);
     const a = this.#anchor;
     if (!a) return;
     a.addEventListener('pointerenter', this.#enter);
@@ -125,7 +129,7 @@ export class PmPopover extends SafeHTMLElement {
   };
   #onToggle = (e: ToggleEvent) => {
     if (e.newState !== 'open' || this.#hover || this.hasAttribute('data-sheet')) return;
-    const invoker = this.id ? document.querySelector(`[popovertarget="${CSS.escape(this.id)}"]`) : null;
+    const invoker = invokerOf(this);
     if (invoker) fallbackPosition(this, invoker, this.#placement);
   };
 }

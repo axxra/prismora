@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { byId } from '../id-ref';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 
@@ -67,7 +68,7 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   async copy(): Promise<void> {
     let text = this.value ?? '';
     if (this.for) {
-      const el = (this.getRootNode() as Document | ShadowRoot).getElementById?.(this.for) ?? document.getElementById(this.for);
+      const el = byId(this, this.for);
       text = el && 'value' in el && typeof (el as HTMLInputElement).value === 'string' ? (el as HTMLInputElement).value : (el?.textContent ?? '');
     }
     try {

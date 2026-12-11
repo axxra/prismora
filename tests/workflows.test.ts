@@ -1061,6 +1061,57 @@ describe('an open overlay that is moved in the page (A7)', () => {
   }
 });
 
+describe('an id that two components both use inside their own shadow root (A8)', () => {
+  /** Two profile cards, each with a button `who` and its own overlay, and a third `who` in the page. */
+  const profiles = (overlay: string, button = '') => page.evaluate(([html, attrs]) => {
+    const stage = document.getElementById('stage')!;
+    stage.innerHTML = `<button id="who">Outside</button>`;
+    for (const name of ['ada', 'bea']) {
+      const host = stage.appendChild(document.createElement('div'));
+      host.id = name;
+      host.attachShadow({ mode: 'open' }).innerHTML = `<button id="who" ${attrs}>${name}</button>${html!.replaceAll('NAME', name)}`;
+    }
+  }, [overlay, button] as const);
+  const open = (selector: string) => page.evaluate((sel) => ['ada', 'bea'].filter((n) => document.getElementById(n)!.shadowRoot!.querySelector(sel)!.matches(':popover-open')), selector);
+  const focusWho = (where: string | null) => page.evaluate((n) => (n ? document.getElementById(n)!.shadowRoot! : document).getElementById('who')!.focus(), where);
+
+  test('pm-popover trigger="hover": each card opens for its own button, and not for the one outside', async () => {
+    await mount('');
+    await profiles(`<pm-popover trigger="hover" for="who"><p>NAME's card</p></pm-popover>`);
+    await focusWho('ada');
+    await page.waitForTimeout(150);
+    // Before: nothing opened for a button in the shadow root.
+    expect(await open('pm-popover')).toEqual(['ada']);
+    await page.keyboard.press('Escape');
+    await focusWho(null);
+    await page.waitForTimeout(150);
+    // Before: both cards were wired to the button outside, and its focus opened them.
+    expect(await open('pm-popover')).toEqual([]);
+    await focusWho('bea');
+    await page.waitForTimeout(150);
+    expect(await open('pm-popover')).toEqual(['bea']);
+  });
+
+  test('pm-menu: the button that opens it is the one in its own tree', async () => {
+    await mount('');
+    await profiles(`<pm-menu id="more"><button role="menuitem">NAME</button></pm-menu>`, 'popovertarget="more" aria-haspopup="menu"');
+    await page.evaluate(() => document.getElementById('who')!.setAttribute('popovertarget', 'more'));
+    await page.evaluate(() => document.getElementById('bea')!.shadowRoot!.getElementById('who')!.click());
+    await page.waitForFunction(() => document.getElementById('bea')!.shadowRoot!.querySelector('pm-menu')!.matches(':popover-open'));
+    const expanded = () => page.evaluate(() => [document, document.getElementById('ada')!.shadowRoot!, document.getElementById('bea')!.shadowRoot!].map((r) => r.getElementById('who')!.getAttribute('aria-expanded')));
+    // Before: the button outside was marked expanded, and bea's own button was not.
+    expect(await expanded()).toEqual([null, null, 'true']);
+  });
+
+  test('pm-tooltip and pm-copy-button: the same rule', async () => {
+    await mount('');
+    await profiles(`<pm-tooltip for="who">NAME's tip</pm-tooltip><span id="text">NAME's text</span><pm-copy-button for="text" label="Copy"></pm-copy-button>`);
+    await focusWho('ada');
+    await page.waitForFunction(() => document.getElementById('ada')!.shadowRoot!.querySelector('pm-tooltip')!.matches(':popover-open'));
+    expect(await open('pm-tooltip')).toEqual(['ada']);
+  });
+});
+
 type ThemeApi = typeof import('../packages/elements/src/theme');
 declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
 /** Put the theme runtime on the page as `pmTheme`. */

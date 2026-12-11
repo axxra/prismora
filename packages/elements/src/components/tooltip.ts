@@ -1,4 +1,5 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { byId } from '../id-ref';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -48,8 +49,7 @@ export class PmTooltip extends SafeHTMLElement {
 
   #wire() {
     const id = this.getAttribute('for');
-    const root = this.getRootNode() as Document | ShadowRoot;
-    this.#trigger = id ? (root.getElementById?.(id) ?? document.getElementById(id)) : (this.previousElementSibling as HTMLElement | null);
+    this.#trigger = id ? byId(this, id) : (this.previousElementSibling as HTMLElement | null);
     const t = this.#trigger;
     if (!t) return;
     const name = (t.getAttribute('aria-label') ?? t.textContent ?? '').trim();

@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -66,7 +67,7 @@ export class PmMenu extends SafeHTMLElement {
     );
   }
   #invoker(): HTMLElement | null {
-    return this.id ? document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(this.id)}"]`) : null;
+    return invokerOf(this);
   }
   #onToggle = (e: ToggleEvent) => {
     const inv = this.#invoker();
@@ -81,7 +82,7 @@ export class PmMenu extends SafeHTMLElement {
   /** The submenu an item opens, if any. */
   #submenuOf(item: Element | null): PmMenu | null {
     const id = item?.getAttribute('popovertarget');
-    const sub = id ? document.getElementById(id) : null;
+    const sub = byId(this, id);
     return sub instanceof PmMenu && sub !== this && this.contains(sub) ? sub : null;
   }
   /** Opens a submenu from script; `source` makes its item the anchor it is positioned against. */
