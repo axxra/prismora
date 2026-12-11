@@ -2,6 +2,7 @@
  * Site + theme generator end-to-end on the static build (apps/site/build).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
@@ -9,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { hydrated, launch, serve, tap } from './serve';
+import { SITE_BUILD, hydrated, launch, serve, tap } from './serve';
 
 declare global {
   interface Window {
@@ -35,12 +36,22 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
-async function open(path: string, phone = false) {
+/** How `open` shows a page: a phone, or a window of another size; `before` runs on the page before it loads anything. */
+interface OpenOptions {
+  phone?: boolean;
+  viewport?: { width: number; height: number };
+  reducedMotion?: 'reduce' | 'no-preference';
+  before?: (page: Page) => Promise<unknown>;
+  /** false: the page is handed back as soon as the server has answered, before its scripts have started. */
+  started?: boolean;
+}
+async function open(path: string, how: boolean | OpenOptions = false) {
+  const { phone = false, viewport, reducedMotion, before, started = true } = typeof how === 'boolean' ? { phone: how } : how;
   // No service worker: these pages are left and reloaded mid-load, and Firefox has the worker report every request
   // that was let go as a failed load. The worker is not what these tests look at.
   const ctx = await browser.newContext(phone
-    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }
-    : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
+    ? { viewport: viewport ?? { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', ...(reducedMotion ? { reducedMotion } : {}) }
+    : { viewport: viewport ?? { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block', ...(reducedMotion ? { reducedMotion } : {}) });
   // A document being thrown away (the page left, a gallery frame with it) can have its pending work rejected with no
   // reason: Firefox reports that as an uncaught `undefined`. Measured: every one came after the frame's pagehide. Only
   // those are let go here; a rejection while the document is still in use reaches the report as before.
@@ -75,6 +86,11 @@ async function open(path: string, phone = false) {
       : m.text();
     errors.push(`${text || '(empty console error)'} [on ${on}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim());
   });
+  await before?.(page);
+  if (!started) {
+    await page.goto(base + path, { waitUntil: 'commit' });
+    return { page, errors, close: () => ctx.close() };
+  }
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -1475,4 +1491,147 @@ describe('load', () => {
     }
     expect(wide).toEqual([]);
   });
+});
+
+/** What the docs navigation tests count on a page, kept on `window` from before its first script. */
+interface DocsWatch { starts: number; ends: number; mismatches: string[]; scrolls: number[] }
+const watchDocs = () => {
+  const seen: DocsWatch = { starts: 0, ends: 0, mismatches: [], scrolls: [] };
+  Reflect.set(window, '__docs', seen);
+  document.addEventListener('fyrqo:navigate-start', () => { seen.starts++; });
+  document.addEventListener('fyrqo:navigate-end', () => { seen.ends++; });
+  // An island whose first render in the browser is not what the server sent is thrown away and drawn again.
+  document.addEventListener('fyrqo:mismatch', (e) => { seen.mismatches.push((e.target as HTMLElement).dataset.e ?? '?'); });
+  // Every place the document was scrolled to (one entry per place, not per event).
+  addEventListener('scroll', () => { const y = Math.round(scrollY); if (seen.scrolls.at(-1) !== y) seen.scrolls.push(y); }, { passive: true });
+};
+const seenOn = (page: Page) => page.evaluate(() => Reflect.get(window, '__docs') as DocsWatch);
+/** The releases of the built changelog, newest first, each with the ids of its areas. */
+const RELEASES = existsSync(join(SITE_BUILD, 'docs/changelog.html'))
+  ? readFileSync(join(SITE_BUILD, 'docs/changelog.html'), 'utf8').split('<section class="release').slice(1).map((part) => ({
+    id: /aria-labelledby="([^"]+)"/.exec(part)?.[1] ?? '',
+    areas: [...(part.split('</section>')[0] ?? '').matchAll(/<h3 id="([^"]+)"/g)].map((m) => m[1] ?? ''),
+  }))
+  : [];
+describe('docs navigation', () => {
+  /** A docs page in a window of a given size, with `watchDocs` running in it. */
+  const docs = (path: string, how: OpenOptions = {}) => open(path, { ...how, before: async (page) => { await page.addInitScript(watchDocs); await how.before?.(page); } });
+  /** The next two frames have been drawn: what a script put off to the next frame has run. */
+  const frames = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  /**
+   * The client navigation number `n` of this page has ended, and so has its cross-fade. While a view transition runs
+   * its picture of the page lies over the page: a click then finds its link covered, and Playwright scrolls the link
+   * (here, the docs menu) to try again from another place, which is not the site moving its menu.
+   */
+  const navigated = async (page: Page, n: number) => {
+    await page.waitForFunction((count) => (Reflect.get(window, '__docs') as DocsWatch).ends >= count, n);
+    // The cross-fade starts with the frame after the navigation has ended.
+    await frames(page);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement?.startsWith('::view-transition')));
+  };
+  /** The docs menu as a reader meets it: the rows of each group that show, the page it marks, and how far it is scrolled. */
+  const menu = (page: Page) => page.evaluate(() => {
+    const nav = document.getElementById('doc-menu')!;
+    return {
+      groups: [...nav.querySelectorAll(':scope > .pm-nav-group')].map((g) => [...g.querySelectorAll<HTMLElement>(':scope > [role="list"] > .pm-nav-item > a')].filter((a) => a.checkVisibility()).map((a) => a.getAttribute('href') ?? '')),
+      current: [...nav.querySelectorAll('[aria-current="page"]')].map((a) => a.getAttribute('href')),
+      scrollTop: Math.round(nav.scrollTop),
+      scrolls: nav.scrollHeight > nav.clientHeight + 1,
+    };
+  });
+  /** Whether a row of the docs menu is whole inside the menu's own window. */
+  const rowInView = (page: Page, selector: string) => page.evaluate((sel) => {
+    const nav = document.getElementById('doc-menu')!;
+    const row = nav.querySelector(sel);
+    if (!row) return null;
+    const box = nav.getBoundingClientRect(), r = row.getBoundingClientRect();
+    return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+  }, selector);
+  /** The changelog as a reader meets it. */
+  const reading = (page: Page) => page.evaluate(() => {
+    const top = (id: string) => { const el = id ? document.getElementById(id) : null; return el ? Math.round(el.getBoundingClientRect().top) : null; };
+    const hash = decodeURIComponent(location.hash.slice(1));
+    // A release that is put away is `hidden="until-found"`: in the page for find-in-page, and not drawn.
+    const shown = [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby') ?? '');
+    return {
+      hash, shown,
+      header: Math.round(document.querySelector('.site-header')!.getBoundingClientRect().bottom),
+      y: Math.round(scrollY),
+      h1: Math.round(document.querySelector('main h1')!.getBoundingClientRect().top),
+      heading: top(shown[0] ?? ''),
+      target: top(hash),
+      marked: [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => (a.getAttribute('href') ?? '').slice(1)),
+      picked: (document.getElementById('release-pick') as HTMLSelectElement | null)?.value,
+    };
+  });
+  /** One release shows, the one asked for, and the sidebar and the picker name it. */
+  const shows = (page: Page, id: string) => page.waitForFunction((want) => {
+    const shown = [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby'));
+    const marked = [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => a.getAttribute('href'));
+    return shown.length === 1 && shown[0] === want && marked.length === 1 && marked[0] === `#${want}`;
+  }, id).catch(async (e: unknown) => { throw new Error(`the changelog never showed ${id} alone: ${JSON.stringify(await reading(page))}`, { cause: e }); });
+  const [newest, second] = RELEASES;
+  const oldest = RELEASES.at(-1);
+  /** A release in the middle with several areas, and the oldest that has areas. */
+  const middle = RELEASES.slice(2, -1).find((r) => r.areas.length >= 3);
+  const early = RELEASES.findLast((r) => r.areas.length >= 2 && r !== middle);
+
+  test('the built changelog lists its releases', () => {
+    expect(RELEASES.length).toBeGreaterThan(5);
+    expect(newest?.id && second?.id && oldest?.id && middle?.id && early?.id).toBeTruthy();
+    expect(second!.areas.length).toBeGreaterThan(1);
+  });
+
+  // Fyrqo 0.8.0 ran its island loader again after a page whose host had put a script before it (Cloudflare's email
+  // decoder, on the pages with text shaped like an address): every island already on the page then had two owners,
+  // and the menu's rows were drawn twice. Fyrqo 0.9.0 runs the loader once (fyrqo/fyrqo#100).
+  test('docs menu: a script the host puts before Fyrqo\'s leaves one menu, one current page and one navigation per click', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', {
+      viewport: { width: 1480, height: 780 },
+      before: async (p) => {
+        // The Versioning page as Cloudflare serves it: its decoder script right before the island loader.
+        await p.route('**/docs/versioning', async (route) => {
+          const response = await route.fetch();
+          const html = await response.text();
+          const loader = html.lastIndexOf('<script type="module">');
+          if (loader < 0) throw new Error('the page has no island loader to put a script before');
+          await route.fulfill({ response, body: `${html.slice(0, loader)}<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>${html.slice(loader)}` });
+        });
+        await p.route('**/cdn-cgi/scripts/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* email-decode.min.js */' }));
+      },
+    });
+    try {
+      // A few releases first, as in the report.
+      for (const release of [RELEASES[6]!, RELEASES[3]!, oldest!]) { await page.selectOption('#release-pick', release.id); await shows(page, release.id); }
+      let n = 0;
+      const follow = async (to: string) => {
+        const before = await menu(page);
+        const visible = await rowInView(page, `a[href="${to}"]`);
+        await page.locator(`#doc-menu a[href="${to}"]`).click();
+        await navigated(page, ++n);
+        await frames(page);
+        const now = await menu(page);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.current, `${to}: one current page link`).toEqual([to]);
+        expect((await seenOn(page)).starts, `${to}: one navigation per click`).toBe(n);
+        // The islands that came with the page (the menu stays from page to page) were started once each too.
+        const toc = await page.evaluate(() => [...document.querySelectorAll('.site-doc-toc a')].map((a) => a.getAttribute('href')));
+        expect(toc.length, `${to}: On this page`).toBeGreaterThan(1);
+        expect(new Set(toc).size, `${to}: On this page lists each section once`).toBe(toc.length);
+        expect(await page.locator('main article h1').count(), `${to}: one page heading`).toBe(1);
+        if (visible) expect(now.scrollTop, `${to}: its row showed, so the menu stays where it was`).toBe(before.scrollTop);
+      };
+      await follow('/docs/versioning');
+      await follow('/docs/accessibility');
+      await follow('/docs/mobile');
+      // Back to the page with the host's script, and on again: still one of everything.
+      await follow('/docs/versioning');
+      await follow('/docs/accessibility');
+      expect(await page.evaluate(() => document.querySelectorAll('.site-header').length)).toBe(1);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
 });

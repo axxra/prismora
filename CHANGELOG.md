@@ -247,6 +247,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   choice. **Migration**: a project that copied the sign-in template before this release has the old step in its own
   `behavior.ts`: copy the template again (`prismora add sign-in --write --force`), or make the single sign-on branch
   redirect to your identity provider and never show the signed-in state (reported by Socket's scan of 0.8.0).
+- The docs site runs on Fyrqo 0.9.0. A page no longer starts a second time after a visit to a page its host had
+  added a script to: the docs menu listed every page twice, and one click was handled more than once (the island
+  loader runs once now). Forward returns to where the reader was on a page, as Back did, and a page loaded again
+  opens where it was left (GPT audit, D1).
 
 ## 0.8.0 (2026-12-11)
 
