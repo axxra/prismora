@@ -266,7 +266,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-cookie-consent inline storage-key="docs-demo" heading="We use cookies">We use cookies to keep you signed in and, if you agree, to see which pages help. <a href="/docs">Read the privacy policy</a>.</pm-cookie-consent>` },
   { tag: 'pm-zoom', category: 'Display', playground: ['wheel', 'max', 'hide-controls'],
     choices: { wheel: ['pan', 'zoom'], max: ['2', '4', '6', '8'] },
-    demo: `<pm-zoom label="Office floor plan" max="6" style="inline-size: min(100%, 34rem); --pm-zoom-bg: var(--pm-sf-subtle)">
+    demo: `<pm-zoom label="Office floor plan" max="6" style="inline-size: min(100%, 34rem)">
   <svg viewBox="0 0 400 240" role="img" aria-label="Floor plan: four rooms around a corridor" style="inline-size: 100%; block-size: auto; color: var(--pm-color-fg)">
     <g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="380" height="220" rx="4"/><path d="M10 120h150M240 120h150M160 10v80M240 10v80M160 150v80M240 150v80"/></g>
     <g fill="currentColor" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle"><text x="85" y="65">Studio</text><text x="315" y="65">Meeting room</text><text x="85" y="180">Kitchen</text><text x="315" y="180">Library</text><text x="200" y="125" font-size="9">Corridor</text><text x="315" y="200" font-size="5">Shelf 3B: design books</text></g>
