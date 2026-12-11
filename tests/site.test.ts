@@ -10,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { SITE_BUILD, hydrated, launch, serve, tap } from './serve';
+import { SITE_BUILD, hydrated, launch, serve, sitePages, tap } from './serve';
 
 declare global {
   interface Window {
@@ -1582,9 +1582,59 @@ describe('docs navigation', () => {
     expect(second!.areas.length).toBeGreaterThan(1);
   });
 
+  test('every page keeps a host from rewriting text shaped like an address: its body is between <!--email_off--> and <!--/email_off-->', async () => {
+    // Cloudflare's email obfuscation replaces what looks like an address ("@prismora/elements@0.8.0", "ada@example.com")
+    // with a link a script decodes, and puts that script before Fyrqo's. It leaves alone what is between the two comments.
+    const shaped = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
+    const pages = [...sitePages(), '/404'];
+    const outside: string[] = [];
+    let withAddress = 0;
+    for (const route of pages) {
+      const file = [join(SITE_BUILD, `${route === '/' ? 'index' : route.slice(1)}.html`), join(SITE_BUILD, route.slice(1), 'index.html')].find((f) => existsSync(f));
+      if (!file) throw new Error(`${route}: no file in the build`);
+      const html = readFileSync(file, 'utf8');
+      const body = html.indexOf('<body');
+      const open_ = html.indexOf('<!--email_off-->'), close_ = html.lastIndexOf('<!--/email_off-->');
+      if (html.split('<!--email_off-->').length !== 2 || html.split('<!--/email_off-->').length !== 2) { outside.push(`${route}: not one pair of comments`); continue; }
+      // The pair holds everything in the body: it opens right after <body> and closes right before </body>.
+      if (!/^<body[^>]*><!--email_off-->/.test(html.slice(body)) || !html.endsWith('<!--/email_off--></body></html>')) outside.push(`${route}: the pair is not around the whole body`);
+      let any = false;
+      for (const m of html.slice(body).matchAll(shaped)) {
+        any = true;
+        const at = body + m.index;
+        if (at < open_ || at > close_) outside.push(`${route}: "${m[0]}" is outside the pair`);
+      }
+      if (any) withAddress++;
+    }
+    expect(outside).toEqual([]);
+    // The check has something to check: the CDN and versioning pages, the input's demo, the templates' sample people.
+    expect(withAddress).toBeGreaterThanOrEqual(19);
+
+    // Client navigation keeps the pair where it is: first and last in the body the server sent.
+    const { page, errors, close } = await docs('/docs/versioning');
+    try {
+      const pair = () => page.evaluate(() => {
+        const comments = [...document.body.childNodes].filter((n) => n.nodeType === Node.COMMENT_NODE).map((n) => n.nodeValue);
+        const served = [...document.body.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute('data-fyrqo-keep')));
+        return { comments, first: document.body.firstChild?.nodeValue, lastServed: served.at(-1)?.nodeValue };
+      });
+      expect(await pair()).toEqual({ comments: ['email_off', '/email_off'], first: 'email_off', lastServed: '/email_off' });
+      let n = 0;
+      for (const [selector, to] of [['#doc-menu a[href="/docs/cdn"]', '/docs/cdn'], ['#site-nav [data-top] a[href="/components"]', '/components'], ['.site-foot a[href="/docs/versioning#docs"]', '/docs/versioning'], ['a.brand', '/']] as const) {
+        await page.locator(selector).first().click();
+        await navigated(page, ++n);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(await pair(), `after ${to}`).toEqual({ comments: ['email_off', '/email_off'], first: 'email_off', lastServed: '/email_off' });
+      }
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   // Fyrqo 0.8.0 ran its island loader again after a page whose host had put a script before it (Cloudflare's email
   // decoder, on the pages with text shaped like an address): every island already on the page then had two owners,
-  // and the menu's rows were drawn twice. Fyrqo 0.9.0 runs the loader once (fyrqo/fyrqo#100).
+  // and the menu's rows were drawn twice. Fyrqo 0.9.0 runs the loader once (fyrqo/fyrqo#100); the pages are opted
+  // out of the rewriting as well (the test above), so no such script is added in the first place.
   test('docs menu: a script the host puts before Fyrqo\'s leaves one menu, one current page and one navigation per click', async () => {
     const { page, errors, close } = await docs('/docs/changelog', {
       viewport: { width: 1480, height: 780 },

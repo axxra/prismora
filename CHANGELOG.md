@@ -251,6 +251,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   added a script to: the docs menu listed every page twice, and one click was handled more than once (the island
   loader runs once now). Forward returns to where the reader was on a page, as Back did, and a page loaded again
   opens where it was left (GPT audit, D1).
+- The docs site: a host no longer rewrites text that is shaped like an email address. Cloudflare's email
+  obfuscation turned `@prismora/elements@0.8.0` in the CDN and versioning docs, the placeholder of the input's demo
+  and the sample people of the templates (19 pages) into links that a script of its own decodes, and put that
+  script before the site's. With Fyrqo 0.8.0 the pages then started a second time on the next navigation, and the
+  docs menu listed every page twice. Every page now has its body between `<!--email_off-->` and
+  `<!--/email_off-->`, which Cloudflare leaves alone (GPT audit, D1).
 
 ## 0.8.0 (2026-12-11)
 

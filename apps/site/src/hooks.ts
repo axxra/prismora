@@ -30,6 +30,15 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   // Structured data for search engines, in the head (`</` inside JSON would end the script early).
   const meta = response.status === 200 ? metaFor(ctx.url.pathname) : undefined;
   if (meta) html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(structuredData(meta)).replace(/</g, '\\u003c')}</script></head>`);
+  // A host may rewrite what looks like an email address in a page it serves. Cloudflare's email obfuscation does, on
+  // by default: "@prismora/elements@0.8.0" in the CDN and versioning docs, the sample people of the templates and
+  // the placeholder of the input's demo each became a link that a script of Cloudflare's decodes, and that script is
+  // put before Fyrqo's own. Nothing here is an address to hide, so the whole body is opted out, where the pages are
+  // built and not page by page: Cloudflare leaves alone what is between these two comments.
+  // https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/
+  html = html.replace(/<body([^>]*)>/, (_m, attrs: string) => `<body${attrs}><!--email_off-->`);
+  const end = html.lastIndexOf('</body>');
+  if (end >= 0) html = `${html.slice(0, end)}<!--/email_off-->${html.slice(end)}`;
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   return new Response(html, { status: response.status, headers });
