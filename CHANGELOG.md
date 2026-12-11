@@ -173,6 +173,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `values` property writes any value. `<pm-transfer>` already worked so. **Migration:** where an option's value can
   hold a comma, read `values` (or `detail.values`), not `value.split(',')`, and set the selection with `values` or
   a JSON array ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-values)) (GPT audit, F4).
+- `<pm-zoom>`: lowering `max` or raising `min` brings a scale that is now outside them inside at once, with the
+  content kept within the view's edges. Before, `scale` and the picture stayed where they were until the next zoom
+  gesture (GPT audit, C1).
 
 ## 0.8.0 (2026-12-11)
 

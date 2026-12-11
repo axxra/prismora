@@ -723,4 +723,45 @@ describe('what a listener of pm-input and pm-change finds in the form (F2)', () 
   });
 });
 
+describe('pm-zoom', () => {
+  const view = `<pm-zoom id="zm" label="Plan" style="inline-size: 300px"><div style="inline-size: 300px; block-size: 200px; background: #ccc"></div></pm-zoom>`;
+  type Zoom = HTMLElement & { scale: number; min: number; max: number; updateComplete: Promise<unknown> };
+  /** The public scale and the scale and offset the content is drawn with. */
+  const drawn = () => page.evaluate(async () => {
+    const el = document.getElementById('zm') as Zoom;
+    await el.updateComplete; await el.updateComplete;
+    const content = el.shadowRoot!.querySelector<HTMLElement>('.pm-zoom-content')!;
+    // What it is told to draw (the way there is a transition): translate(x, y) scale(s).
+    const [x, y, drawn] = (content.style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
+    const box = el.shadowRoot!.querySelector<HTMLElement>('.pm-zoom')!;
+    return { scale: el.scale, drawn, x: Math.round(x ?? 0), y: Math.round(y ?? 0), view: [box.clientWidth, box.clientHeight], size: [content.offsetWidth, content.offsetHeight] };
+  });
+  const set = (props: Partial<Pick<Zoom, 'scale' | 'min' | 'max'>>) => page.evaluate((p) => { Object.assign(document.getElementById('zm')!, p); }, props);
+
+  test('a lower max brings a scale above it down at once, inside the edges (C1)', async () => {
+    await mount(view);
+    await set({ scale: 3 });
+    expect(await drawn()).toMatchObject({ scale: 3, drawn: 3 });
+    await set({ max: 2 });
+    const now = await drawn();
+    // Before: scale stayed 3 and the content was still drawn at scale(3) until the next gesture.
+    expect(now).toMatchObject({ scale: 2, drawn: 2 });
+    // The content still covers the view: no gap at an edge.
+    expect(now.x).toBeLessThanOrEqual(0);
+    expect(now.x).toBeGreaterThanOrEqual(now.view[0]! - now.size[0]! * 2);
+    expect(now.y).toBeLessThanOrEqual(0);
+    expect(now.y).toBeGreaterThanOrEqual(now.view[1]! - now.size[1]! * 2);
+  });
+
+  test('a higher min brings a scale under it up at once (C1)', async () => {
+    await mount(view);
+    await set({ scale: 1.5 });
+    await set({ min: 2 });
+    expect(await drawn()).toMatchObject({ scale: 2, drawn: 2 });
+    // Limits that still hold the scale change nothing.
+    await set({ max: 6, min: 1 });
+    expect(await drawn()).toMatchObject({ scale: 2, drawn: 2 });
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });
