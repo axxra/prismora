@@ -183,7 +183,9 @@ describe('every template', () => {
         await done(page);
       }
     }
-  });
+    // Its own limit: each state is a page opened and left idle, and there are four times as many states since the
+    // templates of 0.9 (Firefox needed more than the default minute for them).
+  }, 240_000);
 });
 
 describe('dashboard: every control works', () => {
