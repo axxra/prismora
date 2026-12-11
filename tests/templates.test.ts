@@ -45,7 +45,9 @@ async function open(id: string, width: number, query = '', height = 800): Promis
 function watch(page: Page, id: string, width: number) {
   page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message} (page ${new URL(page.url()).pathname})\n${e.stack ?? ''}`); });
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
-  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  // Safari says the same of the service worker's own file ("Fetch API cannot load …/sw.js due to access control
+  // checks") when the page is left while it registers: about one run in ten on a slow machine.
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
   // Where: a test that starts on one template may go through every other one, and Firefox gives some errors no
   // script location, so the page's address is the clue.
   page.on('console', (m) => {
