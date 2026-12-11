@@ -76,7 +76,8 @@
 
   /* ---------- Page blocks ---------- */
   /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */
-  .pm-page { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding: var(--pm-space-8) var(--pm-gutter); }
+  /* Not a page button written with the old, deprecated name (.pm-pagination > .pm-page, now .pm-page-btn). */
+  .pm-page:where(:not(.pm-pagination > *)) { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding: var(--pm-space-8) var(--pm-gutter); }
   .pm-page > * { min-inline-size: 0; }
   .pm-page[data-width="narrow"] { --pm-container: var(--pm-width-narrow); }
   .pm-page[data-width="prose"] { --pm-container: var(--pm-width-prose); }
