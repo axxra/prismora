@@ -33,7 +33,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/elements/css/dist/foundation.css', 13.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.4 (0.9.0, 2026-12-11): the page layout's rules for phones in native mode on pages without the app shell (a
+  // .pm-action-bar fixed to the bottom edge with the page ending above it, data-lane, .pm-step-header) and its print
+  // rules (the shell prints its content only, data-print="hide", cards are not split), all in layout.css. Measured:
+  // 13.22 KB on 0.8.0, 13.65 with them.
+  ['packages/elements/css/dist/foundation.css', 13.7], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -99,7 +103,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // chart types (combo axis captions, scatter points and bubbles, radar rings, heat-map cells and scale, gauge track
   // and sweep, the line swatch and the marks fading in). Measured: 43.22 KB on 0.7.1, 44.27 with these, and 44.28 with
   // the large view of pm-image holding a pm-zoom (one rule; pm-zoom's own stylesheet ships with the element).
-  ['packages/elements/css/dist/prismora.css', 44.3],
+  // +1.0 (0.9.0, 2026-12-11), each measured by leaving its stylesheet out: layout.css as in foundation.css above
+  // (0.41), the scheduler's month view (day cells, date and "more" buttons, counts when narrow; 0.27), the app shell's
+  // workspace switcher and search button (0.18), the drawer's sizes and its whole-screen phone layout (0.07), and the
+  // page button's new name beside the deprecated one, a menu's tick after its text, a list row's own tone and the code
+  // block's one column (0.08 together). Measured: 44.28 KB on 0.8.0, 45.31 with them.
+  ['packages/elements/css/dist/prismora.css', 45.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -132,7 +141,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // control height before they are defined, and a select's options stay hidden until then.
   // +1.1 (0.8.0, 2026-12-11): the same bulk bar, scroll area, filter bar and chart rules as prismora.css above.
   // Measured: 35.92 KB on 0.7.1, 36.98 with them.
-  ['packages/elements/css/dist/core.css', 37.0],
+  // +1.0 (0.9.0, 2026-12-11): the same layout, scheduler, app shell, drawer, pagination, menu and list rules as
+  // prismora.css above. Measured: 36.98 KB on 0.8.0, 38.02 with them.
+  ['packages/elements/css/dist/core.css', 38.0],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -183,7 +194,12 @@ const BUDGETS: [file: string, kb: number][] = [
   // keys, tables and legends, which the AI catalogue describes. Measured: 218.63 KB on 0.7.1, 237.24 with these.
   // +2.7 (0.8.0, 2026-12-11): pm-zoom (zoom and pan any content: buttons, pinch, wheel, drag, keys), also in pm-image's
   // large view. Measured: 239.97 KB.
-  ['packages/elements/dist/prismora.standalone.js', 240.0],
+  // +1.4 (0.9.0, 2026-12-11), each measured by leaving it out: pm-scheduler's month view (its grid of whole weeks,
+  // month steps, per-day lists and counts, with its stylesheet; 0.89), the app shell's stylesheet with the workspace
+  // switcher and search button (0.21), a drawer following mobile-variant on phones with its sizes (0.13), a list row's
+  // tone, the renamed page button, a menu's tick and the code block's column (0.09), and a chart series' own prefix
+  // and suffix (0.05). Measured: 239.97 KB on 0.8.0, 241.36 with them.
+  ['packages/elements/dist/prismora.standalone.js', 241.4],
 ];
 
 describe('size budgets (gzip KB)', () => {
