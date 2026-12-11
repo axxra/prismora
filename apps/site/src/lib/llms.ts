@@ -113,7 +113,7 @@ bun add @prismora/elements   # one package; framework wrappers are subpaths: @pr
 - Svelte 5: import { Input } from '@prismora/elements/svelte'; bind:value / bind:checked; events onPmChange; named slots are snippets: {#snippet footer()}…{/snippet}.
 - Solid: raw tags; prop:value, onPm-change. import type {} from '@prismora/elements/solid' for JSX typings; import '@prismora/elements/<name>' per element.
 - Angular: raw tags with schemas: [CUSTOM_ELEMENTS_SCHEMA]; [prop]="value", [attr.icon-start]="name", events (pm-change)="…". imports: [FormsModule, ...PRISMORA_FORMS] from '@prismora/elements/angular' for [(ngModel)] and formControl; import '@prismora/elements/<name>' per element.
-- Toast: import { toast } from '@prismora/elements/toast' (or any wrapper package); toast({ title, description?, tone?, duration? }).
+- Toast: import { toast } from '@prismora/elements/toast' (or any framework wrapper: @prismora/elements/react, …); toast({ title, description?, tone?, duration? }).
 
 ## Components
 ${COMPONENTS.map(componentBlock).join('\n\n')}

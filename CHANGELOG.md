@@ -1,7 +1,13 @@
 # Changelog
 
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
-the 15 `@prismora/*` packages are released together under one version ([how versions work](https://www.prismora.design/docs/versioning)).
+the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
+
+## Unreleased
+
+### Features
+
+- **One package.** `@prismora/elements` now has the CSS, the theme engine, tokens, colour, motion and the React, Vue, Svelte, Solid and Angular wrappers as subpaths: `@prismora/elements/css`, `/theme`, `/tokens`, `/color`, `/motion`, `/react`, `/vue`, `/svelte`, `/solid`, `/angular` ([why](docs/rfcs/0001-one-package.md)). The frameworks are optional peer dependencies. `@prismora/cli`, `@prismora/icons`, `@prismora/fonts` and `@prismora/mcp` stay separate. `prismora init` installs `@prismora/elements` alone and `prismora add` writes the new imports. **Migration:** nothing breaks: `@prismora/css`, `tokens`, `theme`, `color`, `motion`, `react`, `vue`, `svelte`, `solid` and `angular` get one last release, 0.7.0, that re-exports its new path (old CSS paths included), and are then deprecated. Move each import to its new path and remove the old packages; `prismora doctor` lists them, and the [upgrade guide](https://www.prismora.design/docs/upgrading#v0-7) has the table.
 
 ## 0.6.0 (2026-12-11)
 

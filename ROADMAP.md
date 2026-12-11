@@ -3,14 +3,20 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## 0.7: elements
+## 0.7: one package
+
+- `@prismora/elements` has the CSS, the theme engine, tokens, colour, motion and the React, Vue, Svelte, Solid and
+  Angular wrappers as subpaths ([decision](docs/rfcs/0001-one-package.md)). The old packages get one last release
+  that re-exports the new paths, then they are deprecated.
+
+## 0.8: elements
 
 - `pm-scroll-area`, `pm-filter-bar` and `pm-bulk-bar` as elements (they are CSS blocks today).
 - `pm-wizard` and `pm-notification-center`.
 - Mentions in the composer, and image upload with crop.
 - More chart types: stacked area, bar with line, scatter, radar, funnel, heat map and gauge.
 
-## 0.8: app shell and templates
+## 0.9: app shell and templates
 
 - **App shell**: a workspace switcher and a ⌘K command palette in the shell template; native-phone layouts for pages
   that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
@@ -20,7 +26,7 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
   wallet, food order, grouped settings). A template without the app shell for projects that already have one.
 - **Site**: filters by tag in the template gallery.
 
-## 0.9: platform
+## 0.10: platform
 
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
 - Localisation: one place to set the strings of every element, with shipped translations.
@@ -33,7 +39,7 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
   against real models (which components each model uses well, and a shorter prompt where it can be); more
   components in the catalogue (map, calendar, file list) as answers need them.
 
-## 0.10: design tools
+## 0.11: design tools
 
 - A Figma library generated from the same tokens.
 

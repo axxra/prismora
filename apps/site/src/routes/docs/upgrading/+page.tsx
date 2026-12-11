@@ -11,6 +11,43 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-7">0.6 to 0.7</h2>
+<p>Prismora is one package now:{' '}<code>@prismora/elements</code>{' '}has the elements, the CSS, the theme engine, tokens,
+  colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href="https://github.com/axxra/prismora/blob/main/docs/rfcs/0001-one-package.md">why</a>).
+  Your app keeps working without a change: each old package has one last release, 0.7.0, that re-exports its new path.
+  Those get no updates, so move your imports when you can.</p>
+<h3 id="v0-7-imports">Imports</h3>
+<p>Replace each old import with its new one, then remove the old packages.{' '}<code>npx @prismora/cli doctor</code>{' '}lists
+  the ones your{' '}<code>package.json</code>{' '}still has.</p>
+<table class="pm-table"><thead><tr><th>Before</th><th>Now</th></tr></thead>
+<tbody><tr><td><code>@prismora/css</code></td><td><code>@prismora/elements/css</code></td></tr>
+<tr><td><code>@prismora/css/foundation.css</code></td><td><code>@prismora/elements/css/foundation.css</code></td></tr>
+<tr><td><code>@prismora/css/core.css</code></td><td><code>@prismora/elements/css/core.css</code></td></tr>
+<tr><td><code>@prismora/css/theme.css</code></td><td><code>@prismora/elements/css/theme.css</code></td></tr>
+<tr><td><code>@prismora/css/typography.css</code></td><td><code>@prismora/elements/css/typography.css</code></td></tr>
+<tr><td><code>@prismora/css/utilities.css</code></td><td><code>@prismora/elements/css/utilities.css</code></td></tr>
+<tr><td><code>@prismora/css/components/&lt;name&gt;.css</code></td><td><code>@prismora/elements/css/components/&lt;name&gt;.css</code></td></tr>
+<tr><td><code>@prismora/css/src/&lt;file&gt;.css</code></td><td><code>@prismora/elements/css/src/&lt;file&gt;.css</code></td></tr>
+<tr><td><code>@prismora/theme</code></td><td><code>@prismora/elements/theme</code></td></tr>
+<tr><td><code>@prismora/theme/browser</code></td><td><code>@prismora/elements/theme/browser</code></td></tr>
+<tr><td><code>@prismora/tokens</code></td><td><code>@prismora/elements/tokens</code></td></tr>
+<tr><td><code>@prismora/color</code></td><td><code>@prismora/elements/color</code></td></tr>
+<tr><td><code>@prismora/motion</code></td><td><code>@prismora/elements/motion</code></td></tr>
+<tr><td><code>@prismora/react</code></td><td><code>@prismora/elements/react</code></td></tr>
+<tr><td><code>@prismora/vue</code></td><td><code>@prismora/elements/vue</code></td></tr>
+<tr><td><code>@prismora/svelte</code></td><td><code>@prismora/elements/svelte</code></td></tr>
+<tr><td><code>@prismora/solid</code></td><td><code>@prismora/elements/solid</code></td></tr>
+<tr><td><code>@prismora/angular</code></td><td><code>@prismora/elements/angular</code></td></tr></tbody></table>
+<Code code={`npm install @prismora/elements@latest
+npm uninstall @prismora/css @prismora/theme @prismora/react   # the ones your app has`} />
+<p>A page without a bundler loads the same files from the one package: the stylesheet is{' '}
+<code>@prismora/elements/css/dist/prismora.css</code>{' '}and the theme runtime{' '}<code>@prismora/elements/dist/theme/browser.js</code>{' '}
+  (see{' '}<a href="/docs/cdn">CDN &amp; script tags</a>).</p>
+<h3 id="v0-7-peers">Your framework is a peer dependency</h3>
+<p>The wrappers need your framework, so React, Vue, Svelte, Solid and Angular are optional peer dependencies of{' '}
+<code>@prismora/elements</code>: nothing extra is installed, and your package manager checks the version you have
+  against the range the wrappers support (<a href="/docs/frameworks">frameworks</a>). An app on an older major that
+  uses only the elements (Angular 19, for example) can install with{' '}<code>--legacy-peer-deps</code>.</p>
 <h2 id="v0-5">0.4 to 0.5</h2>
 <p>Most projects need no change. Two points.</p>
 <h3 id="v0-5-text-size">Your own text size on{' '}<code>html</code></h3>
@@ -60,7 +97,7 @@ import '@prismora/elements/css/components/app-bar.css';`} />
 <h3 id="v0-2-angular">Angular 17 to 19</h3>
 <p><code>@prismora/elements/angular</code>{' '}is compiled with Angular 20 and needs Angular 20 or newer (an Angular app cannot
   link a library compiled with a newer Angular). On Angular 17 to 19, use the elements directly: they work in every
-  Angular version, the package only adds forms integration.
+  Angular version, the wrapper only adds forms integration.
 </p>
 <Code code={`import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import '@prismora/elements/button';

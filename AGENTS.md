@@ -18,13 +18,13 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 ## Layout
 | Path | Package | Purpose |
 |---|---|---|
-| `packages/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
-| `packages/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
-| `packages/elements/css` | `@prismora/elements/css` | Layered CSS: reset, base, themes, surfaces, components, utilities |
-| `packages/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./browser` is a 3 KB build of the runtime for pages without a bundler |
-| `packages/elements` | `@prismora/elements` | Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns` |
-| `packages/{react,vue,svelte,solid,angular}` | `@prismora/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand |
+| `packages/elements` | `@prismora/elements` | **The one package apps install** ([decision](docs/rfcs/0001-one-package.md)): Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns`, and the subpaths below |
+| `packages/elements/css` | `@prismora/elements/css` | Layered CSS: reset, base, themes, surfaces, components, utilities (`css/src` → built `css/dist`) |
+| `packages/elements/src/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
+| `packages/elements/src/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
+| `packages/elements/src/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
+| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a 3 KB build of the runtime for pages without a bundler |
+| `packages/elements/src/{react,vue,svelte,solid,angular}` | `@prismora/elements/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand. Each framework is an optional peer dependency; each has its own `tsconfig.<fw>.json` |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
@@ -215,7 +215,7 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
 - Each module ends with `declare global { interface HTMLElementTagNameMap { 'pm-rating': PmRating } }`
   (`packages/elements/test/docs.test.ts` checks it): `querySelector('pm-rating')` is typed.
 - A data type an element exports must also be exported from `src/index.ts` (the manifest step fails otherwise); the
-  wrapper packages re-export all of them.
+  wrappers re-export all of them.
 - Wrappers write text, numbers and booleans as the element's attribute (`icon-start`, `hide-label`) and lists,
   objects and functions as properties, so server-rendered HTML is right before any script runs
   (`packages/elements/test/vue/ssr.test.ts`, `packages/elements/test/svelte/ssr.test.ts`, `tests/react-wrapper.test.ts`,
