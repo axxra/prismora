@@ -81,7 +81,14 @@ jobs:
           [ -f .publish/moved/deprecations.json ] || exit 0
           # They depend on @prismora/elements >= their version: never publish them before it is on npm.
           version=$(bun -e "console.log((await Bun.file('.publish/moved/deprecations.json').json())[0].version)")
-          if [ -z "$(npm view "@prismora/elements@>=$version" version 2>/dev/null)" ]; then echo "::error::@prismora/elements@>=$version is not on npm"; exit 1; fi
+          # npm can take minutes to serve a version published a moment ago (the step above): ask again before failing.
+          found=
+          for attempt in $(seq 1 20); do
+            found=$(npm view "@prismora/elements@>=$version" version --prefer-online 2>/dev/null || true)
+            [ -n "$found" ] && break
+            echo "@prismora/elements@>=$version is not on npm yet (attempt $attempt of 20)"; sleep 15
+          done
+          if [ -z "$found" ]; then echo "::error::@prismora/elements@>=$version is not on npm"; exit 1; fi
           for dir in .publish/moved/@prismora/*/; do
             name=$(bun -e "console.log(JSON.parse(await Bun.file('$dir/package.json').text()).name)")
             version=$(bun -e "console.log(JSON.parse(await Bun.file('$dir/package.json').text()).version)")
