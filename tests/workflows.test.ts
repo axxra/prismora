@@ -965,6 +965,27 @@ describe('theme runtime', () => {
     expect(await shown()).toEqual([null, 'system', 'system', 'system', 'system', 'system', undefined]);
   });
 
+  test('a draft made from `state` is the caller\'s: editing it changes nothing in the controller (A10)', async () => {
+    await withTheme();
+    const result = await page.evaluate(async () => {
+      const theme = new pmTheme.ThemeController();
+      await theme.tune({ '--pm-shadow-depth': 0.4 });
+      const heard: unknown[] = [];
+      theme.subscribe((s) => { heard.push(s); });
+      const draft = theme.state;
+      draft.tune!['--pm-shadow-depth'] = '0.8';
+      draft.mode = 'dark';
+      // What a subscriber was handed is its own copy too.
+      (heard[0] as { tune: Record<string, string> }).tune['--pm-shadow-depth'] = '0.9';
+      const before = [theme.state.tune?.['--pm-shadow-depth'], theme.state.mode];
+      // The draft is discarded; an unrelated preference is saved.
+      await theme.set({ density: 'compact' });
+      return { before, after: theme.state.tune?.['--pm-shadow-depth'], inline: document.documentElement.style.getPropertyValue('--pm-shadow-depth'), saved: JSON.parse(localStorage.getItem('pm-theme')!).tune };
+    });
+    // Before: the controller reported 0.8 at once, and saving density applied and stored it.
+    expect(result).toEqual({ before: ['0.4', 'system'], after: '0.4', inline: '0.4', saved: { '--pm-shadow-depth': '0.4' } });
+  });
+
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

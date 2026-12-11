@@ -204,8 +204,10 @@ export class ThemeController {
     }
   }
 
+  /** The saved choices, as a copy: changing it (a draft in an editor) changes nothing until it is given to `set()`. */
   get state(): ThemeState {
-    return { ...this.#state };
+    const { tune } = this.#state;
+    return tune ? { ...this.#state, tune: { ...tune } } : { ...this.#state };
   }
 
   /** Resolved scheme currently shown. */

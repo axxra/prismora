@@ -194,6 +194,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-theme-switch>` without a controller shows the page's mode whoever set it. Two switches on one page (a header
   and a settings panel) disagreed after one was used: each read `data-mode` once and then knew only its own clicks
   (GPT audit, T3).
+- `ThemeController`: `state`, and the state a subscriber is handed, is a copy all the way down. Its `tune` map was
+  the controller's own, so an editor that changed a draft changed the controller, and saving any other preference
+  then applied and stored the draft (GPT audit, A10).
 
 ## 0.8.0 (2026-12-11)
 
