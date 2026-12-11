@@ -672,6 +672,9 @@ async function latestVersion(): Promise<string | undefined> {
   } catch { return undefined; }
 }
 
+/** A theme file without its first-line header, which names the package that wrote it (it changed in 0.7). */
+const themeBody = (css: string) => css.replaceAll('\r\n', '\n').replace(/^\/\* Prismora theme: [^\n]*\*\/\n/, '');
+
 async function doctor(file?: string) {
   const p = detectProject(process.cwd());
   const s = settings();
@@ -729,7 +732,7 @@ async function doctor(file?: string) {
   }
   if (s.css) {
     if (!existsSync(s.css)) checks.push({ level: 'fail', message: `${s.css} missing — ${run} prismora theme build` });
-    else if (config && readFileSync(s.css, 'utf8').replaceAll('\r\n', '\n') !== buildThemeCss(config)) {
+    else if (config && themeBody(readFileSync(s.css, 'utf8')) !== themeBody(buildThemeCss(config))) {
       checks.push({ level: 'warn', message: `${s.css} is out of date with ${configFile} — ${run} prismora theme build` });
     } else checks.push({ level: 'ok', message: `${s.css} ${config ? 'is up to date' : 'exists'}` });
   }
