@@ -12,7 +12,8 @@ export default function VersioningPage() {
 <p class="pm-lead">One version for every package, and a clear promise about what may change between versions.</p>
 <h2 id="one-version">One version</h2>
 <p>
-The 15{' '}<code>@prismora/*</code>{' '}packages are built, tested and released together under one version number.
+The{' '}<code>@prismora/*</code>{' '}packages (<code>elements</code>,{' '}<code>icons</code>,{' '}<code>fonts</code>,{' '}<code>cli</code>{' '}and{' '}
+<code>mcp</code>) are built, tested and released together under one version number.
   Keep them on the same version in your project:{' '}<code>prismora doctor</code>{' '}reports a mismatch, and{' '}
 <code>prismora update</code>{' '}moves all of them at once.
 </p>
