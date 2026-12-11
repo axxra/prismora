@@ -1570,6 +1570,13 @@ describe('docs navigation', () => {
     const marked = [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => a.getAttribute('href'));
     return shown.length === 1 && shown[0] === want && marked.length === 1 && marked[0] === `#${want}`;
   }, id).catch(async (e: unknown) => { throw new Error(`the changelog never showed ${id} alone: ${JSON.stringify(await reading(page))}`, { cause: e }); });
+  /** A heading the reader was sent to is under the header's bottom edge, near the top of the window. */
+  const belowHeader = (at: { header: number; target: number | null }, what: string) => {
+    expect(at.target, what).not.toBeNull();
+    expect(at.target!, `${what}: below the header`).toBeGreaterThanOrEqual(at.header);
+    expect(at.target!, `${what}: near the top of the window`).toBeLessThanOrEqual(at.header + 64);
+  };
+  const forgetScrolls = (page: Page) => page.evaluate(() => { (Reflect.get(window, '__docs') as DocsWatch).scrolls.length = 0; });
   const [newest, second] = RELEASES;
   const oldest = RELEASES.at(-1);
   /** A release in the middle with several areas, and the oldest that has areas. */
@@ -1581,6 +1588,105 @@ describe('docs navigation', () => {
     expect(newest?.id && second?.id && oldest?.id && middle?.id && early?.id).toBeTruthy();
     expect(second!.areas.length).toBeGreaterThan(1);
   });
+
+  test('docs menu: its rows are built once; a navigation changes what they are marked with, not the rows', async () => {
+    // A window short enough for the menu to scroll.
+    const { page, errors, close } = await docs('/docs', { viewport: { width: 1440, height: 640 } });
+    try {
+      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 7, 8, 4]);
+      await page.evaluate(() => {
+        const nav = document.getElementById('doc-menu')!;
+        const count = { added: 0, removed: 0 };
+        Reflect.set(window, '__rows', count);
+        Reflect.set(window, '__firstRows', [...nav.querySelectorAll('.pm-nav-item')]);
+        const rows = (n: Node) => n instanceof Element ? (n.matches('.pm-nav-item') ? 1 : 0) + n.querySelectorAll('.pm-nav-item').length : 0;
+        new MutationObserver((list) => { for (const m of list) { for (const n of m.addedNodes) count.added += rows(n); for (const n of m.removedNodes) count.removed += rows(n); } }).observe(nav, { childList: true, subtree: true });
+        // The rows of "Foundations" at the top of the menu's window: each of them shows before it is chosen.
+        nav.scrollTop = 96;
+      });
+      const start = await menu(page);
+      expect(start.scrolls, 'the menu scrolls in this window').toBe(true);
+      expect(start.scrollTop).toBe(96);
+      let n = 0;
+      for (const to of ['/docs/color', '/docs/typography', '/docs/surfaces', '/docs/motion', '/docs/tokens']) {
+        expect(await rowInView(page, `a[href="${to}"]`), `${to} shows before it is chosen`).toBe(true);
+        await page.locator(`#doc-menu a[href="${to}"]`).click();
+        await navigated(page, ++n);
+        const now = await menu(page);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(now.current, `after ${to}: one current page`).toEqual([to]);
+        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 7, 8, 4]);
+        expect(now.scrollTop, `after ${to}: the menu stays where it was`).toBe(96);
+      }
+      const rows = await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        const now = [...document.querySelectorAll('#doc-menu .pm-nav-item')];
+        return { ...(Reflect.get(window, '__rows') as { added: number; removed: number }), same: now.length === first.length && now.every((row, i) => row === first[i]), count: now.length };
+      });
+      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 21 });
+      const seen = await seenOn(page);
+      expect(seen.starts, 'one navigation per click').toBe(5);
+      expect(seen.mismatches).toEqual([]);
+
+      // While the next page loads, the link that was followed is still the link in the page, with the focus on it.
+      await page.route('**/docs/icons', async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue(); });
+      const link = page.locator('#doc-menu a[href="/docs/icons"]');
+      await link.evaluate((a) => Reflect.set(window, '__followed', a));
+      await link.click();
+      await page.waitForFunction(() => document.querySelector('#doc-menu [aria-current="page"]')?.getAttribute('href') === '/docs/icons');
+      expect(await page.evaluate(() => { const a = Reflect.get(window, '__followed') as Element; return a.isConnected && document.activeElement === a; }), 'the followed link keeps the focus while its page loads').toBe(true);
+      await navigated(page, ++n);
+
+      // Opening the changelog adds its releases under its row, and leaving takes them away: the rows of the pages stay.
+      await page.locator('#doc-menu a[href="/docs/changelog"]').click();
+      await navigated(page, ++n);
+      await page.waitForFunction((count) => document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item').length === count, RELEASES.length);
+      expect((await menu(page)).current).toEqual(['/docs/changelog']);
+      const releaseRows = await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        Reflect.set(window, '__releaseRows', [...document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item')]);
+        return first.every((row) => row.isConnected);
+      });
+      expect(releaseRows, 'the rows of the pages are the ones the menu started with').toBe(true);
+      // A release chosen in the menu: every row is the row it was.
+      await page.locator(`#doc-menu a[href="#${middle!.id}"]`).click();
+      await shows(page, middle!.id);
+      expect(await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        const releases = Reflect.get(window, '__releaseRows') as Element[];
+        const now = [...document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item')];
+        return first.every((row) => row.isConnected) && now.length === releases.length && now.every((row, i) => row === releases[i]);
+      }), 'choosing a release keeps every row').toBe(true);
+      await page.locator('#doc-menu a[href="/docs/upgrading"]').click();
+      await navigated(page, ++n);
+      expect(await page.evaluate(() => (Reflect.get(window, '__firstRows') as Element[]).every((row) => row.isConnected) && !document.querySelector('#doc-menu [aria-label="Releases"]'))).toBe(true);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('docs and component menus, On this page: the first render in the browser is the server\'s at every width, whenever their code arrives', async () => {
+    const paths = ['/docs', '/docs/changelog', `/docs/changelog#${middle!.id}`, `/docs/changelog#${middle!.areas[1]}`, '/components/button', '/examples/dashboard'];
+    const failed: string[] = [];
+    for (const width of [1500, 1100, 390]) for (const late of [false, true]) for (const path of paths) {
+      const { page, errors, close } = await docs(path, {
+        viewport: { width, height: 900 },
+        // On a real network the menus' code can arrive after the header has measured the window.
+        before: async (p) => { if (late) await p.route(/\/(DocsMenu|DocsToc|PageToc|ComponentNav|SideMenu)-[a-z0-9]+\.js$/, async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.continue(); }); },
+      });
+      try {
+        const seen = await seenOn(page);
+        if (seen.mismatches.length) failed.push(`${width}px ${path}${late ? ' (menus last)' : ''}: ${seen.mismatches.join(', ')} drawn again`);
+        if (errors.length) failed.push(`${width}px ${path}: ${errors.join('; ')}`);
+        if (path === '/docs/changelog') {
+          // The width is applied once the menu has started: under 80rem the areas of the release shown are in the menu.
+          const areas = await page.evaluate(() => [...document.querySelectorAll('#doc-menu [aria-label="On this page"] a')].map((a) => (a.getAttribute('href') ?? '').slice(1)));
+          expect(areas, `${width}px: the areas of the newest release in the menu`).toEqual(width < 1280 ? newest!.areas : []);
+        }
+      } finally { await close(); }
+    }
+    expect(failed).toEqual([]);
+  }, 600_000);
 
   test('every page keeps a host from rewriting text shaped like an address: its body is between <!--email_off--> and <!--/email_off-->', async () => {
     // Cloudflare's email obfuscation replaces what looks like an address ("@prismora/elements@0.8.0", "ada@example.com")
@@ -1684,4 +1790,196 @@ describe('docs navigation', () => {
     } finally { await close(); }
   });
 
+  test('changelog: each way of choosing a release sends the reader to one place, under the header; Back and Forward return to where they were', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
+    try {
+      // The picker: the reader is at the picker and stays there, with the chosen release under it.
+      const start = await reading(page);
+      expect(start).toMatchObject({ y: 0, shown: [newest!.id], marked: [newest!.id], picked: newest!.id });
+      await forgetScrolls(page);
+      await page.selectOption('#release-pick', oldest!.id);
+      await shows(page, oldest!.id);
+      await frames(page);
+      let now = await reading(page);
+      expect(now).toMatchObject({ hash: oldest!.id, picked: oldest!.id, y: 0 });
+      expect(now.h1, 'the picker: the page heading stays out from under the header').toBeGreaterThanOrEqual(now.header);
+      expect(now.heading!, 'the picker: the release shows in the window').toBeLessThan(800);
+      expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
+
+      // The pager at the end of a long release: the next release opens at its heading.
+      await page.selectOption('#release-pick', newest!.id);
+      await shows(page, newest!.id);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await frames(page);
+      const end = (await reading(page)).y;
+      expect(end, 'the newest release is longer than the window').toBeGreaterThan(800);
+      await forgetScrolls(page);
+      await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
+      await shows(page, second!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(second!.id);
+      belowHeader(now, 'the pager: the heading of the older release');
+      expect((await seenOn(page)).scrolls, 'the pager: one place').toHaveLength(1);
+
+      // Back near the end of the release that was left: its reading position, not its top.
+      await forgetScrolls(page);
+      await page.goBack();
+      await shows(page, newest!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(newest!.id);
+      expect(Math.abs(now.y - end), `Back: the reading position (${end}) of the release that was left, not ${now.y}`).toBeLessThanOrEqual(2);
+      expect((await seenOn(page)).scrolls.length, 'Back: one place').toBeLessThanOrEqual(1);
+      // Forward: the older release where it was left, at its heading.
+      await page.goForward();
+      await shows(page, second!.id);
+      await frames(page);
+      belowHeader(await reading(page), 'Forward: the heading of the older release');
+
+      // A link to an area in On this page: the area, once, under the header.
+      await forgetScrolls(page);
+      await page.locator(`.site-doc-toc a[href="#${second!.areas.at(-1)}"]`).click();
+      await page.waitForFunction((id) => location.hash === `#${id}`, second!.areas.at(-1)!);
+      await frames(page);
+      now = await reading(page);
+      expect(now.shown).toEqual([second!.id]);
+      belowHeader(now, 'On this page: the area');
+      expect((await seenOn(page)).scrolls.length, 'On this page: one place').toBeLessThanOrEqual(1);
+
+      // Another page and Back: the release and the place the reader left.
+      await page.evaluate(() => scrollBy(0, -120));
+      await frames(page);
+      const left = (await reading(page)).y;
+      await page.locator('#doc-menu a[href="/docs/upgrading"]').click();
+      await navigated(page, 1);
+      await page.goBack();
+      await navigated(page, 2);
+      await shows(page, second!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(second!.areas.at(-1)!);
+      expect(Math.abs(now.y - left), `Back from another page: the reading position (${left}), not ${now.y}`).toBeLessThanOrEqual(2);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+
+    // A link to an area of an older release, opened from elsewhere: that release, at the area.
+    const deep = await docs(`/docs/changelog#${middle!.areas[1]}`, { viewport: { width: 1440, height: 800 } });
+    try {
+      await shows(deep.page, middle!.id);
+      await frames(deep.page);
+      const now = await reading(deep.page);
+      belowHeader(now, 'a link to an area');
+      expect(now.picked).toBe(middle!.id);
+      expect(deep.errors).toEqual([]);
+    } finally { await deep.close(); }
+  });
+
+  test('changelog: the release that shows is in view in the docs menu (the oldest, an area on a tablet, after Back) and the page does not move for it', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
+    try {
+      expect((await menu(page)).scrolls, 'the menu scrolls in this window').toBe(true);
+      await forgetScrolls(page);
+      await page.selectOption('#release-pick', oldest!.id);
+      await shows(page, oldest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the oldest release, chosen in the picker').toBe(true);
+      expect((await seenOn(page)).scrolls, 'the page does not move').toEqual([]);
+      await page.selectOption('#release-pick', newest!.id);
+      await shows(page, newest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the newest release, chosen in the picker').toBe(true);
+      await page.goBack();
+      await shows(page, oldest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the oldest release, after Back').toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+
+    // A tablet has the menu beside the page and no On this page column: the areas of the release are in the menu.
+    const tablet = await docs(`/docs/changelog#${early!.areas.at(-1)}`, { viewport: { width: 1024, height: 700 } });
+    try {
+      await shows(tablet.page, early!.id);
+      await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, early!.areas.at(-1)!);
+      await frames(tablet.page);
+      expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of an early release, from its address').toBe(true);
+      const before = (await reading(tablet.page)).y;
+      // Another area of another release, chosen from the address: its row comes into view, the page goes to the area and nowhere else.
+      await forgetScrolls(tablet.page);
+      await tablet.page.evaluate((id) => { location.hash = id; }, middle!.areas.at(-1)!);
+      await shows(tablet.page, middle!.id);
+      await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, middle!.areas.at(-1)!);
+      await frames(tablet.page);
+      expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of a release in the middle').toBe(true);
+      expect(await rowInView(tablet.page, 'a[aria-current="true"]'), 'its release').toBe(true);
+      belowHeader(await reading(tablet.page), 'the area');
+      expect((await seenOn(tablet.page)).scrolls.length, `one place (from ${before})`).toBeLessThanOrEqual(1);
+      expect(tablet.errors).toEqual([]);
+    } finally { await tablet.close(); }
+  });
+
+  test('changelog: a release chosen before the page has started shows alone, where the reader was sent, until the page has started and after', async () => {
+    let start: () => void = () => {};
+    const held = new Promise<void>((done) => { start = done; });
+    let loader = '';
+    const release = RELEASES.find((r) => r.id.startsWith('v0-3-1'))!;
+    const { page, errors, close } = await docs('/docs/changelog', {
+      viewport: { width: 1024, height: 768 }, started: false,
+      // The page as a slow connection delivers it: its markup is there and can be clicked, the script that starts its
+      // islands (the last thing in the document) is not yet.
+      before: async (p) => {
+        await p.route('**/docs/changelog', async (route) => {
+          const response = await route.fetch();
+          const html = await response.text();
+          const at = html.lastIndexOf('<script type="module">'), end = html.indexOf('</script>', at);
+          if (at < 0) throw new Error('the page has no island loader to hold back');
+          loader = html.slice(at + '<script type="module">'.length, end);
+          await route.fulfill({ response, body: `${html.slice(0, at)}<script type="module" src="/held-loader.js"></script>${html.slice(end + '</script>'.length)}` });
+        });
+        await p.route('**/held-loader.js', async (route) => { await held; await route.fulfill({ contentType: 'text/javascript', body: loader }); });
+      },
+    });
+    try {
+      const link = page.locator(`#doc-menu a[href="#${release.id}"]`);
+      await link.waitFor();
+      await page.waitForFunction(() => !!document.querySelector('.site-footer'));
+      expect(await page.evaluate(() => !!customElements.get('fyrqo-island')), 'nothing has started').toBe(false);
+      // Every frame from the click on: what shows, what the menu marks and where the reader is.
+      await page.evaluate((want) => {
+        const samples: { shown: string[]; marked: string[]; top: number | null }[] = [];
+        Reflect.set(window, '__samples', samples);
+        const sample = () => {
+          if (location.hash === `#${want}`) samples.push({
+            shown: [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby') ?? ''),
+            marked: [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => (a.getAttribute('href') ?? '').slice(1)),
+            top: Math.round(document.getElementById(want)!.getBoundingClientRect().top),
+          });
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }, release.id);
+      await link.click();
+      await page.waitForFunction((id) => location.hash === `#${id}`, release.id);
+      await frames(page);
+      const early = await reading(page);
+      expect(early.shown, 'before the page has started: the chosen release alone').toEqual([release.id]);
+      expect(early.marked, 'before the page has started: the menu marks it').toEqual([release.id]);
+      belowHeader(early, 'before the page has started: its heading');
+      // The page starts.
+      start();
+      await hydrated(page);
+      await shows(page, release.id);
+      await frames(page);
+      const late = await reading(page);
+      expect(late).toMatchObject({ hash: release.id, shown: [release.id], marked: [release.id], picked: release.id });
+      belowHeader(late, 'once the page has started: its heading');
+      const samples = await page.evaluate(() => Reflect.get(window, '__samples') as { shown: string[]; marked: string[]; top: number | null }[]);
+      expect(samples.length).toBeGreaterThan(3);
+      const wrong = samples.filter((s) => s.shown.length !== 1 || s.shown[0] !== release.id || s.marked.length !== 1 || s.marked[0] !== release.id || s.top === null || s.top < early.header || s.top > early.header + 64);
+      expect(wrong.slice(0, 3), `${wrong.length} of ${samples.length} frames showed something else`).toEqual([]);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { start(); await close(); }
+  });
 });

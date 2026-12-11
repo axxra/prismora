@@ -1,7 +1,7 @@
 import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
 import { PRISMORA_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
-import { NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
+import { EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
 import { structuredData } from '#lib/seo-page.ts';
 import { metaFor } from '#lib/seo.ts';
 
@@ -24,7 +24,9 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   if (preview) html = html.replace(/<html([^>]*)>/, (_m, attrs: string) => `<html${attrs}${PREVIEW_SURFACE}>`);
   // The showcase themes first: Prismora's stylesheet after them, so a chosen surface (glass, say) overrides the surface
   // tokens a showcase theme carries, as the site's order always was.
-  const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>`;
+  // The changelog alone: the release its address names is marked before the page has started (see EARLY_RELEASE).
+  const early = ctx.url.pathname.replace(/\/$/, '') === '/docs/changelog' ? `<script>${EARLY_RELEASE}</script>` : '';
+  const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>${early}`;
   // Right after the charset and viewport Fyrqo writes first, before the page's own styles.
   html = html.replace(/(<meta name="viewport"[^>]*>)/, `$1${head}`);
   // Structured data for search engines, in the head (`</` inside JSON would end the script early).

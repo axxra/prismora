@@ -1,5 +1,5 @@
 import { navigating, page } from '#lib/app-state.ts';
-import { deep } from '#lib/reactive.ts';
+import { deep, started } from '#lib/reactive.ts';
 
 /**
  * How the site chrome is laid out now, shared by the root layout and the sidebars. The root layout keeps it up to
@@ -17,11 +17,30 @@ export const chrome = deep({
 });
 
 /**
+ * `chrome` for an island's markup: a wide screen in web mode until the island is on the page (what the server drew,
+ * and what the island draws first to take that markup over), the window's from then on. An island that reads
+ * `chrome.toc` in its markup directly is drawn a second time on every screen narrower than the server assumed,
+ * whenever the header has measured the window before the island's code arrives.
+ */
+export function fitted(): Readonly<typeof chrome> {
+  const on = started();
+  return {
+    get wide() { return !on() || chrome.wide; },
+    get sidebar() { return !on() || chrome.sidebar; },
+    get toc() { return !on() || chrome.toc; },
+    get native() { return on() && chrome.native; },
+  };
+}
+
+/** A path as the navs compare it: without the slash a folder's address ends with. */
+export const pathOf = (url: URL): string => url.pathname.replace(/(.)\/$/, '$1');
+
+/**
  * The page the navs mark as current: the one being opened while the next page loads, so a tab or link lights up
  * the moment it is chosen (and the one left is let go at once) instead of when the new page arrives.
  */
 export function shownPath(): string {
-  return (navigating.to?.url.pathname ?? page.url.pathname).replace(/(.)\/$/, '$1');
+  return pathOf(navigating.to?.url ?? page.url);
 }
 
 /**

@@ -8,6 +8,43 @@ import { icon } from '@prismora/icons'
 import { menu } from '#lib/site-icons.ts'
 import { openSheet, putBackSheet } from '#lib/components/PanelSheet.tsx'
 
+/**
+ * The row of a menu that says most exactly where the reader is: the area being read, else the release shown (on the
+ * changelog), else the page.
+ */
+export function deepestRow(menu: ParentNode): HTMLElement | null {
+  for (const mark of ['location', 'true', 'page']) {
+    const row = menu.querySelector<HTMLElement>(`[aria-current="${mark}"]`);
+    if (row) return row;
+  }
+  return null;
+}
+
+/**
+ * Brings the deepest marked row of a menu that scrolls on its own into the menu's view: the menu only, never the
+ * page. A row that already shows whole is left where it is (so is the menu); one above or below comes just inside the
+ * nearer edge, with the rows it is nested under when they fit with it. With `mark`, only a row marked so
+ * (`aria-current="location"`: an area of the page) is brought in.
+ */
+export function revealRow(nav: HTMLElement, mark?: string): void {
+  const row = deepestRow(nav);
+  if (!row || nav.scrollHeight <= nav.clientHeight || (mark && row.getAttribute('aria-current') !== mark)) return;
+  const style = getComputedStyle(nav);
+  const box = nav.getBoundingClientRect();
+  const top = box.top + nav.clientTop + (Number.parseFloat(style.scrollPaddingTop) || 0);
+  const bottom = box.top + nav.clientTop + nav.clientHeight - (Number.parseFloat(style.scrollPaddingBottom) || 0);
+  const at = row.getBoundingClientRect();
+  if (at.top >= top && at.bottom <= bottom) return;
+  let first = at.top;
+  for (let item = row.closest('.pm-nav-item')?.parentElement?.closest('.pm-nav-item'); item; item = item.parentElement?.closest('.pm-nav-item')) {
+    const above = item.querySelector(':scope > .pm-nav-link')?.getBoundingClientRect().top;
+    if (above === undefined || at.bottom - above > bottom - top) break;
+    first = above;
+  }
+  if (first < top) nav.scrollTop -= Math.ceil(top - first);
+  else nav.scrollTop += Math.ceil(at.bottom - bottom);
+}
+
 export function SideMenu(props: {
     id: string; label: string; heading: string; button: string;
     head?: Snippet; foot?: Snippet; children: JSX.Element; navEl?: HTMLElement;
@@ -20,8 +57,8 @@ export function SideMenu(props: {
      */
     const navEl = bindable(() => props.navEl);
 
-    /** Opened: the current item in the middle of the list. */
-    const onOpen = (e: Event) => (e.currentTarget as HTMLElement).querySelector('[aria-current="location"], [aria-current="true"], [aria-current="page"]')?.scrollIntoView({ block: 'center' });
+    /** Opened: the current item (the deepest that is marked) in the middle of the list. */
+    const onOpen = (e: Event) => deepestRow(e.currentTarget as HTMLElement)?.scrollIntoView({ block: 'center' });
   // The menu is in the page once: beside it from 52rem (site.css), and below that in the drawer, moved in while open.
   // CSS picks by the width, so the first paint fits the screen; `#<id>` is the menu, `#<id>-sheet` its drawer.
   return (

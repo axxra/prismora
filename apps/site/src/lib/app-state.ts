@@ -10,13 +10,16 @@ const URL_KEY = Symbol.for('prismora.site.url')
 const browser = typeof document !== 'undefined'
 const current = signal<URL>(browser ? new URL(location.href) : new URL('https://www.prismora.design/'))
 
+/** Takes the address bar's address as the page's (after a navigation, Back or Forward, or a change of #hash). */
+export function syncUrl(): void {
+  if (current.peek().href !== location.href) current.value = new URL(location.href)
+}
+
 if (browser) {
-  onAfter(() => {
-    current.value = new URL(location.href)
-  })
-  addEventListener('popstate', () => {
-    current.value = new URL(location.href)
-  })
+  onAfter(syncUrl)
+  addEventListener('popstate', syncUrl)
+  // A link to a place on the same page: not every browser tells of it with `popstate` too.
+  addEventListener('hashchange', syncUrl)
 }
 
 /** Called by the root layout while the server renders a page. */
@@ -25,9 +28,15 @@ export function setServerUrl(url: URL): void {
 }
 
 export const page = {
+  /**
+   * In the browser never older than the address bar: Fyrqo's router changes the address, puts the new page in and
+   * only then tells of it (`afterNavigate`), and an island of the new page can start in between (it does under a
+   * view transition). It must draw for the page it is on, or its first render is not the markup the server sent.
+   */
   get url(): URL {
     if (!browser) return (currentScope()?.data.get(URL_KEY) as URL | undefined) ?? current.peek()
-    return current.value
+    const url = current.value
+    return url.href === location.href ? url : new URL(location.href)
   },
 }
 
@@ -45,7 +54,84 @@ export const goto = (href: string): Promise<void> => navigate(href)
 /** Changes the address without a navigation, keeping the router's history state. */
 export function replaceState(url: string): void {
   history.replaceState(history.state, '', url)
-  current.value = new URL(location.href)
+  syncUrl()
+}
+
+/*
+ * What Fyrqo's router keeps in the state of a history entry, read and written here and nowhere else in the site
+ * (the names are the router's own, not part of its documented API; tests/site.test.ts, "docs navigation", fails
+ * when one of them changes): `fyrqoScroll`, where the reader was in the entry (kept as the scrolling rests, and
+ * before the router leaves the entry); `fyrqoIndex`, the entry's place in history; `fyrqoLayer`, an open overlay's
+ * own entry.
+ */
+const entryState = (): Record<string, unknown> => {
+  const state: unknown = history.state
+  return typeof state === 'object' && state !== null ? { ...state } : {}
+}
+
+/** Where the reader was in a history entry, from its state (a `popstate` event's, or `history.state`), if it says. */
+export function savedPlace(state: unknown): number | undefined {
+  if (typeof state !== 'object' || state === null || !('fyrqoScroll' in state)) return undefined
+  const at: unknown = state.fyrqoScroll
+  if (!Array.isArray(at)) return undefined
+  const top: unknown = at[1]
+  return typeof top === 'number' ? top : undefined
+}
+
+/**
+ * The entry on top keeps where the reader is now. The router does this as the scrolling rests and before it leaves
+ * for another page; a link to a #hash of the same page is the browser's own, and leaves at once.
+ */
+export function keepPlace(): void {
+  history.replaceState({ ...entryState(), fyrqoScroll: [scrollX, scrollY] }, '')
+}
+
+/**
+ * A new history entry for another state of this page (the changelog's release picker), without a navigation or a
+ * scroll: the entry being left keeps the reader's place, and the new one is marked as the router marks its own.
+ */
+export function pushEntry(url: string): void {
+  keepPlace()
+  const { fyrqoIndex } = entryState()
+  history.pushState({ fyrqo: 1, ...(typeof fyrqoIndex === 'number' ? { fyrqoIndex: fyrqoIndex + 1 } : {}) }, '', url)
+  syncUrl()
+}
+
+/** The last client navigation that started, if any did in this document. */
+let started: 'pop' | 'link' | undefined
+if (browser) {
+  document.addEventListener('fyrqo:navigate-start', (e) => {
+    started = e instanceof CustomEvent && (e.detail as { type?: string } | null)?.type === 'pop' ? 'pop' : 'link'
+  })
+}
+
+/**
+ * How the page on screen was reached, for an island as it starts: `load` (the document was loaded, or loaded again),
+ * `pop` (Back or Forward from another page) or `link` (any other client navigation).
+ */
+export const arrivedBy = (): 'load' | 'pop' | 'link' => started ?? 'load'
+
+/**
+ * A click on a link to a place on this page (`#id`, same path and query): the place's id. Undefined for any other
+ * click: another page, a new tab or window, a download, a click something has already handled.
+ */
+export function placeChosen(e: MouseEvent): string | undefined {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return undefined
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null
+  if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return undefined
+  const url = new URL(a.href, location.href)
+  if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search) return undefined
+  return hashId(url) || undefined
+}
+
+/** The id a #hash names (of a URL, or of the address bar), decoded; as written where it is not well-formed. */
+export function hashId(url: { hash: string }): string {
+  const hash = url.hash.slice(1)
+  try {
+    return decodeURIComponent(hash)
+  } catch {
+    return hash
+  }
 }
 
 /** What `afterNavigate` callbacks are told, as SvelteKit told them: `enter` is the island's first render. */

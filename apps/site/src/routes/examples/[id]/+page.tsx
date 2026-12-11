@@ -5,7 +5,7 @@ import { Code } from '#lib/components/Code.tsx'
 import { Pager } from '#lib/components/Pager.tsx'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
 import { PreviewToolbar } from '#lib/components/PreviewToolbar.tsx'
-import { chrome } from '#lib/chrome.ts'
+import { fitted } from '#lib/chrome.ts'
 import { DeviceFrame } from '#lib/components/DeviceFrame.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import type { Device, PreviewOptions } from '#lib/preview.ts'
@@ -33,6 +33,8 @@ const DEFAULTS: PreviewOptions = { mode: 'light', theme: 'default', surface: '',
 
 export default function IdPage(props: { data: PageData }) {
   'use island';
+  // The window's width, once the page has started: its first render is the server's (see `fitted`).
+  const fit = fitted();
   const p = computed(() => props.data.pattern);
 
     
@@ -70,7 +72,7 @@ export default function IdPage(props: { data: PageData }) {
 <h1>{p.value.title}</h1>
 <p class="pm-lead">{p.value.description}</p></header>
 <section class="pm-stack" aria-labelledby="preview-title" style="--pm-gap: max(var(--pm-space-3), var(--pm-sf-reach))"><h2 class="pm-visually-hidden" id="preview-title">Live preview</h2>
-<PreviewToolbar device={bindTo(device)} options={bindTo(options)} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!chrome.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
+<PreviewToolbar device={bindTo(device)} options={bindTo(options)} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!fit.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
 <Segmented name="state" label="State" value={options.value.state ?? 'ready'} onchange={(value: string) => (options.value.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.value.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} /></>) : null}</>)} />
 <div class="stage" data-peek-target data-device={device.value}>{(device.value === 'desktop') ? (<><div class="browser"><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></div></>) : (<><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></DeviceFrame></>)}</div>
 <p class="pm-text-xs pm-muted hint">{(device.value === 'desktop') ? (<>

@@ -47,7 +47,12 @@ export default defineConfig({
   // controls, theme, menu, id look-ups, server data) and the sign-in template's hand-over step. Measured: 990.60 KB
   // with the fixes (988.17 before), then 990.75, 991.00 and 990.79 KB in three builds with the template: two builds of
   // the same sources differ by about 0.2 KB, which is what went over 991.
-  budgets: { clientJs: 992, css: 24 },
+  // 992 → 996 (2026-12-12): the docs navigation fixes of the same audit (D2 to D6) and the docs menu built once. The
+  // changelog keeps the reader's place and waits for an overlay's history entry, the menus keep their rows (`<For>`,
+  // which the site did not use before), and the release list moved from two islands' props into the page. Measured
+  // on Fyrqo 0.9.0: 991.83 KB before (990.83 on Fyrqo 0.8.0: the router's own fixes are +1.0), 991.45 without the
+  // `style` workaround 0.9.0 makes unnecessary, and 995.54 and 995.29 KB in two builds with the fixes (+4.1 at most).
+  budgets: { clientJs: 996, css: 24 },
   app: {
     lang: 'en',
     head: [
