@@ -1,6 +1,6 @@
 {
   "name": "@prismora/motion",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "description": "Motion tokens, spring linear() easings, view transition and animation helpers.",
   "type": "module",
