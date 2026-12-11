@@ -237,6 +237,16 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   or a button elsewhere in the page with the same id, and opened for that one. `<pm-menu>` (the button that opens
   it, its submenus), `<pm-menubar>` and `<pm-back-to-top target>` resolve their ids the same way, as
   `<pm-tooltip>` and `<pm-copy-button>` did (GPT audit, A8).
+- The sign-in template no longer shows "You are signed in" after the single sign-on step. It did so for any
+  address whose domain was in `ssoDomains`, with nothing checked: sample code, but code that `prismora add sign-in`
+  hands to a project. The step now ends by handing over: the form is busy and says "Taking you to
+  northwind.example's sign-in page…", and "Use a password instead" brings the form back. Where to send the visitor
+  is one function, `startSso(email)` in the template's `data.ts`, next to `check`: it returns the identity
+  provider's URL or a refusal with a message, and its comment says that the server decides who is signed in when
+  the provider sends the visitor back. The invitation template's comments say the same of its "I have an account"
+  choice. **Migration**: a project that copied the sign-in template before this release has the old step in its own
+  `behavior.ts`: copy the template again (`prismora add sign-in --write --force`), or make the single sign-on branch
+  redirect to your identity provider and never show the signed-in state (reported by Socket's scan of 0.8.0).
 
 ## 0.8.0 (2026-12-11)
 

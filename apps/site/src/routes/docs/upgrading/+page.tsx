@@ -61,6 +61,15 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
 <li>columns written for one row type and rows of another no longer fit together.</li></ul>
 <p>The Vue wrappers are unchanged; there{' '}<code>tableOf&lt;Order&gt;()</code>{' '}and{' '}<code>dataTableOf&lt;Order&gt;()</code>{' '}are new
   (<a href="/docs/frameworks#typed-table-rows">Typed table rows</a>).</p>
+<h3 id="v0-9-sign-in">A sign-in page copied from the template</h3>
+<p>The single sign-on step of the sign-in template ended in "You are signed in" for any address whose domain was in{' '}
+  <code>ssoDomains</code>, with nothing checked. It was sample code, but a project that copied the template has it in its
+  own{' '}<code>behavior.ts</code>, and upgrading the package does not change a copied file. Copy the template again
+  (<code>prismora add sign-in --write --force</code>), or change the single sign-on branch yourself: ask your server
+  where the visitor signs in (<code>startSso(email)</code>{' '}in the template's{' '}<code>data.ts</code>), send them
+  there, and show the signed-in state only for what your server answers. An email address is never proof of who
+  is typing it: the identity provider checks the visitor, and your server signs them in when the provider sends
+  them back.</p>
 <h3 id="v0-9-notice">Changes you may notice</h3>
 <ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
   as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole

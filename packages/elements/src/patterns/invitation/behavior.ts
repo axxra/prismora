@@ -23,6 +23,7 @@ export function setup(root: HTMLElement, data: InvitationData): () => void {
   const accept = ref<Button>('accept');
 
   /* ---- New account or the signed-in one ---- */
+  // The choice only picks what the page shows. Who is signed in is your server's answer (`data.me`), not the page's.
   const signedIn = () => account.value === 'signed-in';
   const sync = () => {
     ref('new').hidden = signedIn();

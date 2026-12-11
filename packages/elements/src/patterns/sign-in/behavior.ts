@@ -1,14 +1,16 @@
 /**
  * Behaviour of the sign-in page: field checks, a sign-in attempt with a waiting state, the failed and the signed-in
- * states, the single sign-on step (email only) and a check that this device can use passkeys.
+ * states, the single sign-on step (email only, then handed over to the company's sign-in page) and a check that
+ * this device can use passkeys.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
- * Replace `check` (in data.ts) with a request to your server.
+ * Replace `check` and `startSso` (in data.ts) with requests to your server. Only `check` ends in "signed in":
+ * single sign-on ends by sending the visitor away, and your server signs them in when they come back.
  */
-import { type SignInData, check } from './data';
+import { type SignInData, check, startSso } from './data';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
+type Field = HTMLElement & { value: string; error?: string; readonly?: boolean; focus(): void };
 type Button = HTMLElement & { loading: boolean; disabled: boolean };
 
 export function setup(root: HTMLElement, data: SignInData): () => void {
@@ -19,6 +21,9 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   const password = ref<Field>('password');
   const submit = ref<Button>('submit');
   let sso = false;
+  /** Counts the single sign-on attempts: the answer to one that was left is dropped. */
+  let attempt = 0;
+  let handingOver = false;
 
   const fail = (message = '') => {
     ref('error-text').textContent = message;
@@ -41,7 +46,17 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   };
 
   /* ---- Single sign-on: only the email is asked; the company's sign-in page takes over ---- */
+  /** Waiting for the company's sign-in page: the form is busy until the visitor leaves, or goes back to the password. */
+  const handOver = (busy: boolean) => {
+    handingOver = busy;
+    submit.loading = busy;
+    email.readonly = busy;
+    ref<Button>('passkey').disabled = busy;
+    ref('form').setAttribute('aria-busy', String(busy));
+  };
   const setSso = (value: boolean) => {
+    attempt++;
+    if (handingOver) handOver(false);
     sso = value;
     ref('password-part').hidden = sso;
     submit.textContent = sso ? 'Continue with single sign-on' : 'Sign in';
@@ -54,6 +69,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   /* ---- The form ---- */
   ref<HTMLFormElement>('form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (handingOver) return;
     fail();
     const okEmail = validEmail();
     if (!sso) password.error = password.value ? '' : 'Enter your password.';
@@ -61,9 +77,16 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     if (!sso && password.error) { password.focus(); return; }
     const address = email.value.trim();
     if (sso) {
-      const domain = address.split('@')[1] ?? '';
-      if (!data.ssoDomains.includes(domain)) { fail(`${domain} is not set up for single sign-on. Use your password, or ask your administrator.`); return; }
-      signedIn(`Signed in through ${domain}'s identity provider as ${address}.`);
+      const mine = ++attempt;
+      handOver(true);
+      const start = await startSso(address, data.ssoDomains);
+      // Left the page, or went back to the password, while the answer was on its way.
+      if (off.signal.aborted || mine !== attempt) return;
+      if (!start.ok) { handOver(false); fail(start.message); return; }
+      // The visitor is not signed in: they are sent to their company's sign-in page, and your server signs them in
+      // when the identity provider sends them back. In your app: location.assign(start.url). The demo stays here,
+      // busy; "Use a password instead" brings the form back.
+      notice(`Taking you to ${start.domain}’s sign-in page…`);
       return;
     }
     submit.loading = true;
