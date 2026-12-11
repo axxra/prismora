@@ -68290,6 +68290,20 @@
             },
             {
               "kind": "method",
+              "name": "#near",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "The enabled tab that takes the place of a closed one at `index`: the next one, else the one before; -1 when none is left."
+            },
+            {
+              "kind": "method",
               "name": "close",
               "parameters": [
                 {
@@ -68299,7 +68313,7 @@
                   }
                 }
               ],
-              "description": "Close a tab (fires cancelable pm-close; removes tab and panel unless prevented)."
+              "description": "Close a tab (fires cancelable pm-close; removes tab and panel unless prevented). When it was the selected one,\nthe next enabled tab is selected, or the one before it when none follows: a disabled tab is passed over, as the\narrow keys pass it. When every tab that is left is disabled, none is selected (`selected` is -1) and no panel\nshows."
             },
             {
               "kind": "field",

@@ -224,6 +224,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   replacement started, so an answer that came back while the new search text waited out its `debounce` was drawn
   under the new text, with a `pm-load` for the old query. It is given up, and aborted, the moment the new search is
   asked for (GPT audit, A5).
+- `<pm-tabs>`: closing the selected tab never selects a disabled one. The tab after it was taken whatever its
+  state, so a disabled tab could be selected and focused, with its panel shown. The next enabled tab is selected
+  now, or the one before when none follows; when every tab that is left is disabled, none is selected
+  (`selected` is `-1`) and no panel shows (GPT audit, A6).
 
 ## 0.8.0 (2026-12-11)
 

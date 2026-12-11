@@ -935,6 +935,80 @@ describe('a search that replaces a request still on its way (A5)', () => {
   }
 });
 
+describe('closing the selected tab (A6)', () => {
+  /** `names`: a tab per name, `-` before a disabled one, `*` before the selected one. All can be closed. */
+  const tabs = async (names: string[]) => {
+    const tab = (n: string) => `<pm-tab closable${n.startsWith('-') ? ' disabled' : ''}>${n.replace(/^[-*]/, '')}</pm-tab>`;
+    const panel = (n: string) => `<pm-tab-panel><p>${n.replace(/^[-*]/, '')} panel</p></pm-tab-panel>`;
+    await mount(`<pm-tabs id="tabs" label="Invoices" selected="${names.findIndex((n) => n.startsWith('*'))}">${names.map(tab).join('')}${names.map(panel).join('')}</pm-tabs>`);
+    await page.evaluate(() => (document.getElementById('tabs') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
+  };
+  const shown = () => page.evaluate(async () => {
+    const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[]; panels: HTMLElement[]; updateComplete: Promise<unknown> };
+    await el.updateComplete;
+    const name = (t: Element | null | undefined) => t?.firstChild?.textContent?.trim() ?? null;
+    return {
+      selected: name(el.tabs[el.selected]),
+      ariaSelected: el.tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map(name),
+      stops: el.tabs.filter((t) => t.tabIndex === 0).map(name),
+      focus: document.activeElement?.localName === 'pm-tab' ? name(document.activeElement) : document.activeElement?.localName ?? null,
+      // A panel that is not shown is `hidden` (until-found, so that find-in-page still reaches it).
+      panels: el.panels.filter((p) => !p.hasAttribute('hidden')).map((p) => p.textContent?.trim()),
+    };
+  });
+  const on = (name: string) => ({ selected: name, ariaSelected: [name], stops: [name], focus: name, panels: [`${name} panel`] });
+  const closeWithDelete = async () => {
+    await page.evaluate(() => { const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[] }; el.tabs[el.selected]!.focus(); });
+    await page.keyboard.press('Delete');
+  };
+
+  test('the first: a disabled neighbour is passed over, as the arrow keys pass it', async () => {
+    await tabs(['*Invoice A', '-Archived', 'Invoice B']);
+    await closeWithDelete();
+    // Before: Archived was selected and focused, with tabindex 0 and its panel shown.
+    expect(await shown()).toEqual(on('Invoice B'));
+  });
+
+  test('one in the middle: the next enabled tab, or the one before when none follows', async () => {
+    await tabs(['Invoice A', '*Invoice B', '-Archived', 'Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice C'));
+    await tabs(['Invoice A', '-Archived', '*Invoice B', '-Void']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice A'));
+  });
+
+  test('the last: the enabled tab before it', async () => {
+    await tabs(['Invoice A', '-Archived', '*Invoice B']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice A'));
+    // Nothing disabled in the way: as it always was.
+    await tabs(['Invoice A', 'Invoice B', '*Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice B'));
+    await tabs(['*Invoice A', 'Invoice B', 'Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice B'));
+  });
+
+  test('every tab that is left is disabled: none is selected, none is a stop, no panel shows', async () => {
+    await tabs(['-Archived', '*Invoice A', '-Void']);
+    const changes = page.evaluate(() => new Promise<number>((resolve) => document.getElementById('tabs')!.addEventListener('pm-change', (e) => resolve((e as CustomEvent<{ index: number }>).detail.index), { once: true })));
+    await closeWithDelete();
+    expect(await changes).toBe(-1);
+    expect(await shown()).toMatchObject({ selected: null, ariaSelected: [], stops: [], panels: [] });
+    // One of them is enabled again and chosen: the tabs work as before.
+    await page.evaluate(() => { const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[] }; el.tabs[1]!.removeAttribute('disabled'); el.selected = 1; });
+    expect(await shown()).toMatchObject({ selected: 'Void', ariaSelected: ['Void'], stops: ['Void'], panels: ['Void panel'] });
+  });
+
+  test('a tab that is not the selected one: the selection stays on its tab', async () => {
+    await tabs(['Invoice A', '-Archived', '*Invoice B']);
+    await page.evaluate(() => (document.getElementById('tabs') as HTMLElement & { close(i: number): void }).close(0));
+    expect(await shown()).toMatchObject({ selected: 'Invoice B', ariaSelected: ['Invoice B'], stops: ['Invoice B'], panels: ['Invoice B panel'] });
+  });
+});
+
 type ThemeApi = typeof import('../packages/elements/src/theme');
 declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
 /** Put the theme runtime on the page as `pmTheme`. */
