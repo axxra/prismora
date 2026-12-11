@@ -9,6 +9,7 @@ import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import tagCss from '../styles/tag';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
+import { ValueList } from '../value-list';
 
 export interface ComboboxOption {
   value: string;
@@ -90,13 +91,15 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   declare options: ComboboxOption[];
   /**
    * The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
-   * `value` (joined with commas).
+   * `value` (joined with commas); read `values` when an option's value can hold a comma.
    */
   get values(): string[] {
     if (!this.multiple) return this.value ? [this.value] : [];
-    return this.value.split(',').map((v) => v.trim()).filter(Boolean);
+    return this.#chosen.read(this.value);
   }
-  set values(v: string[]) { this.value = (v ?? []).join(','); }
+  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  /** The tags behind `value`: kept as a list, so a value that holds a comma stays one. */
+  #chosen = new ValueList();
   declare multiple: boolean;
   declare placeholder?: string;
   /** Offer "Create …" for queries that match nothing. */
@@ -220,7 +223,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     if (this.multiple) {
       const data = new FormData();
       for (const v of this.values) data.append(this.name ?? 'value', v);
-      this.internals.setFormValue(this.values.length ? data : null, this.value);
+      this.internals.setFormValue(this.values.length ? data : null, this.#chosen.state(this.value));
     } else this.internals.setFormValue(this.value || null);
   }
   protected override syncValidity() {

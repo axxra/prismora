@@ -9,7 +9,8 @@ import { createComponent } from '../create-component';
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
 export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
-sets `value` (joined with commas). The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
+sets `value` (joined with commas); read `values` when an option's value can hold a comma. The
+`values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
   values?: string;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   options?: NonNullable<PmTreeSelect['options']>;

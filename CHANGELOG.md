@@ -165,6 +165,14 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `<pm-date-picker>` or `<pm-time-picker>` was checked before the field had taken it. The field now gets the key
   first; the wizard moves on only when the field did not use it, and still without submitting the form
   (GPT audit, F3).
+- A chosen value with a comma in it stays one value. `<pm-checkbox-group>` kept its selection as `value`, joined
+  with commas: choosing `value="Portland, OR"` gave `values` and the form two entries, "Portland" and " OR", and the
+  box drew unchecked. `<pm-toggle-group multiple>`, `<pm-combobox multiple>` and `<pm-tree-select multiple>` did the
+  same. All four now keep the selection as a list, for what is drawn, for `detail.values` and for the form entries;
+  `value="a,b"` is still the short way to write two choices, and a JSON array (`value='["Portland, OR"]'`) or the
+  `values` property writes any value. `<pm-transfer>` already worked so. **Migration:** where an option's value can
+  hold a comma, read `values` (or `detail.values`), not `value.split(',')`, and set the selection with `values` or
+  a JSON array ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-values)) (GPT audit, F4).
 
 ## 0.8.0 (2026-12-11)
 

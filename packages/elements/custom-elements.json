@@ -14974,7 +14974,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas; the form\nreceives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
+          "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas (`values`\nis the list itself, right also when a value holds a comma); the form receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
           "name": "PmCheckboxGroup",
           "members": [
             {
@@ -15052,11 +15052,17 @@
             },
             {
               "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "default": "new ValueList()"
+            },
+            {
+              "kind": "field",
               "name": "values",
               "type": {
                 "text": "string[]"
               },
-              "description": "The chosen values as a list (`value` split at the commas). Setting it sets `value`."
+              "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma."
             },
             {
               "kind": "method",
@@ -20581,7 +20587,14 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas)."
+              "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma."
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "default": "new ValueList()",
+              "description": "The tags behind `value`: kept as a list, so a value that holds a comma stays one."
             },
             {
               "kind": "field",
@@ -33459,24 +33472,6 @@
       "path": "src/components/field-element.ts",
       "declarations": [
         {
-          "kind": "function",
-          "name": "toList",
-          "return": {
-            "type": {
-              "text": "string[]"
-            }
-          },
-          "parameters": [
-            {
-              "name": "v",
-              "type": {
-                "text": "unknown"
-              }
-            }
-          ],
-          "description": "A list of values from an array, a JSON array (`'[\"a\",\"b\"]'`) or comma-separated text."
-        },
-        {
           "kind": "class",
           "description": "Form-associated base for controls that draw their own field (rating, segmented, toggle group, range slider,\ncascader, tree select, transfer, signature, file upload). It gives them the validation API of `PmFormControl`\n(`form`, `validity`, `validationMessage`, `willValidate`, `checkValidity()`, `reportValidity()`, `validate()`),\nso `pm-form` and native forms check them like any input, and `readonly`. The subclass creates the\n`FieldValidity` controller that sets the validity.",
           "name": "PmFieldElement",
@@ -33942,7 +33937,7 @@
           "name": "toList",
           "declaration": {
             "name": "toList",
-            "module": "src/components/field-element.ts"
+            "module": "../value-list"
           }
         },
         {
@@ -73713,11 +73708,17 @@
             },
             {
               "kind": "field",
+              "name": "#pressed",
+              "privacy": "private",
+              "default": "new ValueList()"
+            },
+            {
+              "kind": "field",
               "name": "values",
               "type": {
                 "text": "string[]"
               },
-              "description": "The pressed values as a list (`value` split at the commas). Setting it sets `value`."
+              "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma."
             },
             {
               "kind": "method",
@@ -76502,7 +76503,14 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas). The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+              "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "default": "new ValueList()",
+              "description": "The ticked items behind `value`: kept as a list, so a value that holds a comma stays one."
             },
             {
               "kind": "method",

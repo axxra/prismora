@@ -4,6 +4,7 @@ import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
+import { ValueList } from '../value-list';
 
 export interface PmToggleGroupEvents { 'pm-change': { value: string; values: string[] } }
 
@@ -57,9 +58,13 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   #default = '';
   constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
 
-  /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
-  get values(): string[] { return this.value.split(',').map((v) => v.trim()).filter(Boolean); }
-  set values(v: string[]) { this.value = (v ?? []).join(','); }
+  #pressed = new ValueList();
+  /**
+   * The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
+   * read `values` when a toggle's value can hold a comma.
+   */
+  get values(): string[] { return this.#pressed.read(this.value); }
+  set values(v: string[]) { this.value = this.#pressed.write(v); }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -83,7 +88,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     if (this.multiple && this.name) {
       const fd = new FormData();
       for (const v of this.values) fd.append(this.name, v);
-      this.internals.setFormValue(fd, this.value);
+      this.internals.setFormValue(fd, this.#pressed.state(this.value));
     } else this.internals.setFormValue(this.value || null);
   }
 
@@ -106,11 +111,10 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     else next = vals.includes(t.value) ? (this.required ? vals : []) : [t.value];
     const order = this.#toggles().map((x) => x.value);
     next.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    const value = next.join(',');
-    if (value === this.value) return;
-    this.value = value;
+    if (next.length === vals.length && next.every((v, i) => v === vals[i])) return;
+    this.values = next;
     this.field.touch();
-    this.emit('pm-change', { value, values: next });
+    this.emit('pm-change', { value: this.value, values: next });
   }
 
   #onClick = (e: Event) => {

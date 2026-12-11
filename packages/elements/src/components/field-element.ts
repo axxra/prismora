@@ -3,15 +3,7 @@ import { PmElement } from '../base';
 import type { FieldValidity } from '../field-validity';
 import { drawFormDisabled } from '../form-disabled';
 
-/** A list of values from an array, a JSON array (`'["a","b"]'`) or comma-separated text. */
-export function toList(v: unknown): string[] {
-  if (Array.isArray(v)) return v.map(String);
-  const text = typeof v === 'string' ? v.trim() : '';
-  if (text.startsWith('[')) {
-    try { const list: unknown = JSON.parse(text); if (Array.isArray(list)) return list.map(String); } catch { /* not JSON: commas */ }
-  }
-  return text.split(',').map((x) => x.trim()).filter(Boolean);
-}
+export { toList } from '../value-list';
 
 /**
  * Form-associated base for controls that draw their own field (rating, segmented, toggle group, range slider,

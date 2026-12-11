@@ -412,6 +412,100 @@ describe('Enter in a wizard step (F3)', () => {
   });
 });
 
+describe('a chosen value with a comma in it stays one value (F4)', () => {
+  type Multi = HTMLElement & { value: string; values: string[]; updateComplete: Promise<unknown> };
+  /** The control's list, what the form sends under `city`, and the `values` of its last pm-change. */
+  const chosen = () => page.evaluate(async () => {
+    const el = document.querySelector<Multi>('#stage [name="city"]')!;
+    await el.updateComplete;
+    return { values: el.values, sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('city'), event: (window as unknown as { last?: string[] }).last ?? null };
+  });
+  const hear = () => page.evaluate(() => {
+    document.querySelector('#stage form')!.addEventListener('pm-change', (e) => { (window as unknown as { last: string[] }).last = (e as CustomEvent<{ values: string[] }>).detail.values; });
+  });
+  const all = (list: string[]) => ({ values: list, sent: list, event: list });
+
+  test('pm-checkbox-group: "Portland, OR" is chosen, shown checked and sent as one entry', async () => {
+    await mount(`<form><pm-checkbox-group name="city" label="City"><pm-choice value="Portland, OR">Portland</pm-choice><pm-choice value="Salem">Salem</pm-choice></pm-checkbox-group></form>`);
+    await hear();
+    await page.locator('#stage input').first().click();
+    // Before: values and the form both held "Portland" and " OR", and the box drew unchecked.
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage input').first().isChecked()).toBe(true);
+    await page.locator('#stage input').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+    await page.locator('#stage input').first().click();
+    expect(await chosen()).toEqual(all(['Salem']));
+  });
+
+  test('pm-checkbox-group: the comma shorthand still means two choices, and a list or a JSON array keeps a comma', async () => {
+    await mount(`<form><pm-checkbox-group name="city" label="City" value="a,b"><pm-choice value="a">A</pm-choice><pm-choice value="b">B</pm-choice><pm-choice value="c, d">C</pm-choice></pm-checkbox-group></form>`);
+    expect(await chosen()).toMatchObject({ values: ['a', 'b'], sent: ['a', 'b'] });
+    await page.evaluate(() => { document.querySelector<Multi>('#stage [name="city"]')!.values = ['c, d', 'a']; });
+    expect(await chosen()).toMatchObject({ values: ['c, d', 'a'], sent: ['c, d', 'a'] });
+    expect(await page.evaluate(() => [...document.querySelector('#stage [name="city"]')!.shadowRoot!.querySelectorAll('input')].map((i) => i.checked))).toEqual([true, false, true]);
+    await page.evaluate(() => document.querySelector('#stage [name="city"]')!.setAttribute('value', '["c, d"]'));
+    expect(await chosen()).toMatchObject({ values: ['c, d'], sent: ['c, d'] });
+    await page.evaluate(() => document.querySelector('#stage [name="city"]')!.setAttribute('value', 'b, a'));
+    expect(await chosen()).toMatchObject({ values: ['b', 'a'], sent: ['b', 'a'] });
+  });
+
+  test('pm-toggle-group, pm-combobox and pm-tree-select with `multiple`, and pm-transfer: the same', async () => {
+    await mount(`<form><pm-toggle-group name="city" label="City" multiple><pm-toggle value="Portland, OR">Portland</pm-toggle><pm-toggle value="Salem">Salem</pm-toggle></pm-toggle-group></form>`);
+    await hear();
+    await page.locator('#stage pm-toggle').first().click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.evaluate(() => document.querySelector<HTMLElement & { pressed: boolean }>('#stage pm-toggle')!.pressed)).toBe(true);
+    await page.locator('#stage pm-toggle').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+
+    await mount(`<form><pm-combobox name="city" label="City" multiple><option value="Portland, OR">Portland</option><option value="Salem">Salem</option></pm-combobox></form>`);
+    await hear();
+    const input = page.locator('#stage pm-combobox input');
+    const pick = async (label: string) => {
+      await input.focus();
+      if (await input.getAttribute('aria-expanded') !== 'true') await page.keyboard.press('ArrowDown');
+      await page.locator('#stage pm-combobox [role="option"]', { hasText: label }).click();
+    };
+    await pick('Portland');
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage pm-combobox [part="tag"]').count()).toBe(1);
+    await pick('Salem');
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+    // Backspace takes the last tag away, whole.
+    await input.focus();
+    await page.keyboard.press('Backspace');
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+
+    await mount(`<form><pm-tree-select name="city" label="City" multiple options='[{"value":"Portland, OR","label":"Portland"},{"value":"Salem","label":"Salem"}]'></pm-tree-select></form>`);
+    await hear();
+    await page.locator('#stage pm-tree-select button[role="combobox"]').click();
+    await page.locator('#stage pm-tree-select .pm-option').first().click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage pm-tree-select .pm-option').first().getAttribute('aria-checked')).toBe('true');
+    await page.locator('#stage pm-tree-select .pm-option').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+
+    await mount(`<form><pm-transfer name="city" label="City" options='[{"value":"Portland, OR","label":"Portland"},{"value":"Salem","label":"Salem"}]'></pm-transfer></form>`);
+    await hear();
+    await page.locator('#stage #lb-source .pm-option').first().click();
+    await page.locator('#stage .pm-transfer-actions button').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+  });
+
+  test('controls with one value keep a comma in it: pm-segmented, pm-select, pm-radio-group, pm-cascader', async () => {
+    for (const markup of [
+      `<pm-segmented name="city" label="City" value="Portland, OR"><pm-segment value="Portland, OR">Portland</pm-segment><pm-segment value="Salem">Salem</pm-segment></pm-segmented>`,
+      `<pm-select name="city" label="City" value="Portland, OR"><option value="Portland, OR">Portland</option><option value="Salem">Salem</option></pm-select>`,
+      `<pm-radio-group name="city" label="City" value="Portland, OR"><pm-radio value="Portland, OR">Portland</pm-radio><pm-radio value="Salem">Salem</pm-radio></pm-radio-group>`,
+      `<pm-cascader name="city" label="City" value="Portland, OR" options='[{"value":"Portland, OR","label":"Portland"}]'></pm-cascader>`,
+    ]) {
+      await mount(`<form>${markup}</form>`);
+      expect((await chosen()).sent).toEqual(['Portland, OR']);
+    }
+  });
+});
+
 /**
  * One of each form-associated element with a value, by tag. `name="f"` on each, so its form entries are `getAll('f')`.
  * The list is checked against the manifest: a new form control has to be added here.

@@ -45,7 +45,8 @@ toggle also cannot be clicked off (another one can still be chosen). */
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
+  /** The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
+read `values` when a toggle's value can hold a comma. */
   values?: PmToggleGroup['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;

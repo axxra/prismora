@@ -12,8 +12,9 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <h2 id="v0-9">0.8 to 0.9</h2>
-<p>Most projects need no change. Check the first point if you write pagination as plain HTML, and the list under it
-  if you use native mode on phones.</p>
+<p>Most projects need no change. Check the first point if you write pagination as plain HTML, the second if the
+  options of a multiple choice can have a comma in their value, and the list under them if you use native mode on
+  phones.</p>
 <h3 id="v0-9-pagination">Pagination written as plain HTML</h3>
 <p>A page button is{' '}<code>.pm-page-btn</code>{' '}now. It was{' '}<code>.pm-page</code>, which is also the class of the page
   layout, so a page laid out with{' '}<code>.pm-page</code>{' '}was centred and cut to the height of a button. Rename the
@@ -25,6 +26,20 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
 <p>The old name is deprecated and still drawn as a page button until the next major version, but only directly inside
   a{' '}<code>.pm-pagination</code>.{' '}<a href="/components/pagination"><code>&lt;pm-pagination&gt;</code></a>{' '}needs no
   change; style its buttons with{' '}<code>::part(page)</code>.</p>
+<h3 id="v0-9-values">Chosen values that hold a comma</h3>
+<p><code>&lt;pm-checkbox-group&gt;</code>,{' '}<code>&lt;pm-toggle-group multiple&gt;</code>,{' '}<code>&lt;pm-combobox multiple&gt;</code>
+  {' '}and{' '}<code>&lt;pm-tree-select multiple&gt;</code>{' '}keep their selection as a list. Before, they kept it as{' '}
+  <code>value</code>, joined with commas, so an option whose value holds a comma (<code>"Portland, OR"</code>) was
+  chosen and sent as two. Nothing changes for values without a comma. Where yours can hold one:</p>
+<ul><li>read{' '}<code>values</code>{' '}(or{' '}<code>detail.values</code>{' '}of{' '}<code>pm-change</code>), not{' '}
+  <code>value.split(',')</code>;</li>
+<li>set a selection with{' '}<code>values</code>, or write a JSON array in the attribute:</li></ul>
+<Code code={`<pm-checkbox-group name="city" value='["Portland, OR", "Salem"]'>…</pm-checkbox-group>
+
+group.values = ['Portland, OR', 'Salem'];
+group.values;   // ['Portland, OR', 'Salem']
+group.value;    // 'Portland, OR,Salem' (the short form, for values without a comma)`} />
+<p><code>value="a,b"</code>{' '}still means two choices.</p>
 <h3 id="v0-9-notice">Changes you may notice</h3>
 <ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
   as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole

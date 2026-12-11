@@ -4117,7 +4117,7 @@
       "tag": "pm-checkbox-group",
       "className": "PmCheckboxGroup",
       "module": "@prismora/elements/checkbox-group",
-      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas; the form\nreceives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
+      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas (`values`\nis the list itself, right also when a value holds a comma); the form receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
       "formAssociated": true,
       "attributes": [
         {
@@ -4312,7 +4312,7 @@
       "properties": [
         {
           "name": "values",
-          "description": "The chosen values as a list (`value` split at the commas). Setting it sets `value`."
+          "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma."
         }
       ],
       "events": [
@@ -5238,7 +5238,7 @@
         },
         {
           "name": "values",
-          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas)."
+          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma."
         },
         {
           "name": "loader",
@@ -19676,7 +19676,7 @@
       "properties": [
         {
           "name": "values",
-          "description": "The pressed values as a list (`value` split at the commas). Setting it sets `value`."
+          "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma."
         }
       ],
       "events": [
@@ -20709,7 +20709,7 @@
           "name": "values",
           "property": "values",
           "type": "string",
-          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas). The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
         },
         {
           "name": "options",

@@ -41,7 +41,7 @@
     /** Options (alternative to child `<option>` elements). */
     options?: PmCombobox['options'];
     /** The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
-`value` (joined with commas). */
+`value` (joined with commas); read `values` when an option's value can hold a comma. */
     values?: PmCombobox['values'];
     /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
     loader?: PmCombobox['loader'];

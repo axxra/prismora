@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
+import { ValueList } from '../value-list';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import fieldCss from '../styles/field';
@@ -91,13 +92,16 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
   /**
    * The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
-   * sets `value` (joined with commas). The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`.
+   * sets `value` (joined with commas); read `values` when an option's value can hold a comma. The
+   * `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`.
    */
   get values(): string[] {
     if (!this.multiple) return this.value ? [this.value] : [];
-    return this.value.split(',').map((v) => v.trim()).filter(Boolean);
+    return this.#chosen.read(this.value);
   }
-  set values(v: string[]) { this.value = toList(v ?? []).join(','); }
+  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  /** The ticked items behind `value`: kept as a list, so a value that holds a comma stays one. */
+  #chosen = new ValueList();
 
   static override get observedAttributes(): string[] { return [...super.observedAttributes, 'values']; }
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -204,7 +208,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     if (this.multiple) {
       const data = new FormData();
       if (this.name) for (const v of this.values) data.append(this.name, v);
-      this.internals.setFormValue(this.name && this.values.length ? data : null, this.value);
+      this.internals.setFormValue(this.name && this.values.length ? data : null, this.#chosen.state(this.value));
     } else this.internals.setFormValue(this.value || null);
     const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
     const trigger = this.renderRoot.querySelector<HTMLElement>('button');
