@@ -42,7 +42,7 @@ export function SiteSearch() {
       void goto(item.href);
     }
   return (
-    <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} onPointerEnter={load} onFocus={load} aria-keyshortcuts={mac.value ? 'Meta+K' : 'Control+K'}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span><kbd class="pm-kbd" data-size="sm" aria-hidden="true">{mac.value ? '⌘' : 'Ctrl'}{' '}K</kbd></button>{' '}
+    <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} onPointerEnter={load} onFocus={load} aria-keyshortcuts={mac.value ? 'Meta+K' : 'Control+K'}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="key-apple">⌘</span><span class="key-other">Ctrl</span>{' '}K</kbd></button>{' '}
 <pm-command class="s-site-search" id="site-search" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text="Nothing found. Try a component or topic name." shortcut={shortcut.value} onPm-open={load} onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
   )
 }

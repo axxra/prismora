@@ -26,8 +26,16 @@ export const SAVED_FONTS = `(()=>{var f=document.documentElement.dataset.font,h=
 /** A visitor who stopped the backdrop animation (PrismField) never sees it start. */
 const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')document.documentElement.dataset.field='still'}catch(e){}`;
 
-/** The no-flash script: the saved mode and theme (and a stopped backdrop) apply before first paint. */
-export const NO_FLASH = `${noFlashScript}${stillField}`;
+/**
+ * What else the header is laid out by, known to the browser alone: a saved reading direction (Display settings keeps
+ * it under `pm-site-dir`) and an Apple keyboard, whose shortcut key is ⌘ (`data-apple`, see SiteSearch). On `<html>`
+ * before the first paint, so the header is not drawn one way and then the other once the page has started.
+ */
+const direction = `;try{if(localStorage.getItem('pm-site-dir')==='rtl')document.documentElement.dir='rtl'}catch(e){}`;
+const appleKeys = `;if(/Mac|iPhone|iPad/.test(navigator.platform))document.documentElement.dataset.apple=''`;
+
+/** The no-flash script: the saved mode and theme (and the site's own: a stopped backdrop, the direction) apply before first paint. */
+export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;
 
 /** The bodies of the scripts above, for their hashes. */
 export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS];

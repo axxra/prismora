@@ -12,7 +12,8 @@ import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
 import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
 import { VERSION } from '@prismora/elements/version'
-import { chrome, shownPath } from '#lib/chrome.ts'
+import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
+import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -34,6 +35,16 @@ import { Raw } from '#lib/components/Raw.tsx'
 const SITE_ONLY: readonly string[] = ['font', 'mobile'];
 /** What the empty choice of an option means, where "Theme default" does not say enough. */
 const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', transition: 'Default (circle after a click, else fade)', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
+
+/**
+ * What `<pm-theme-switch>` draws for each choice, in its order: the stand-in in the header shows the same three until
+ * the element is defined (tests/site.test.ts compares them with the element's own).
+ */
+const MODE_DRAWINGS = [
+  ['light', 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  ['dark', 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  ['system', 'M4 5h16v11H4zM9 20h6M12 16v4'],
+] as const;
 
 /**
  * The site chrome, one island for every page: the version notice of a frozen site, Prismora's app bar with the main
@@ -58,6 +69,12 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
 
     const controller = signal<ThemeController | undefined>(undefined);
     const prefs = state<ThemeState>({ mode: 'system', theme: null });
+    /**
+     * The native-style phone layout is on. Until the saved choices are read (the theme code loads after the page has
+     * started) it is what the page was drawn with: the no-flash script put the choice on `<html>` before the first
+     * paint, so nothing that follows it is drawn one way and then the other. Read in the browser only.
+     */
+    const native = () => controller.value ? prefs.value.mobile === 'native' : drawnNative();
     /** The surface the site is drawn on: the visitor's choice, else the site's default. */
     const surface = computed(() => prefs.value.surface ?? SITE_SURFACE);
 
@@ -66,12 +83,12 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     const settingsSheet = state(false);
     // Every phone, and every phone-sized screen (tablets held upright included) in native mode.
     watch(() => {
-      const native = prefs.value.mobile === 'native';
+      const sheets = native();
       const phone = matchMedia('(width < 40rem)');
       const narrow = matchMedia('(width < 52rem)');
 
       const fit = () => {
-        settingsSheet.value = phone.matches || narrow.matches && native;
+        settingsSheet.value = phone.matches || narrow.matches && sheets;
       };
 
       fit();
@@ -140,14 +157,18 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       try { if (!props.bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
       if (props.bare) return;
       const { ThemeController } = await import('@prismora/elements/theme');
-      controller.value = new ThemeController();
+      const saved = new ThemeController();
       // One-time move of the old separate surface key into the saved preferences.
       const legacy = localStorage.getItem('pm-surface');
       if (legacy) {
         localStorage.removeItem('pm-surface');
-        if (!controller.value.state.surface && legacy !== SITE_SURFACE) await controller.value.set({ surface: legacy });
+        if (!saved.state.surface && legacy !== SITE_SURFACE) await saved.set({ surface: legacy });
       }
-      controller.value.subscribe((s) => { prefs.value = s; });
+      // The first call hands over what was saved. For a visitor who saved nothing that is what the page already
+      // shows, and it is not written again: everything that reads the choices would be drawn a second time.
+      saved.subscribe((s) => { if (!samePrefs(prefs.peek(), s)) prefs.value = s; });
+      // The choices first, then the controller: what waits for it (`native()`, the switches) reads them at once.
+      controller.value = saved;
     }
     // `data-hydrated` tells the tests the page is ready: a slow browser needs longer than any fixed pause. Ready
     // includes the fonts of the pairings the page uses, which are asked for at once and held up by nothing else.
@@ -187,8 +208,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       { href: '/generator', label: 'Theme generator', short: 'Generator', icon: icon(palette) },
       { href: '/examples', label: 'Templates', short: 'Templates', icon: icon(layout) },
     ];
-    /** How the main nav is drawn: a row in the bar on wide screens; on narrow ones the bottom tab bar in native mode,
-     * else a list in the slide-in panel. */
+    // The widths the sidebars and menus of the pages lay themselves out by (the header's own layout is site.css's).
     watch(() => {
       const wide = matchMedia('(width >= 60rem)');
       const side = matchMedia('(width >= 52rem)');
@@ -198,15 +218,27 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       for (const mq of [wide, side, toc]) mq.addEventListener('change', fit);
       return () => { for (const mq of [wide, side, toc]) mq.removeEventListener('change', fit); };
     });
-    watch(() => { chrome.native = prefs.value.mobile === 'native'; });
-    const navMode = computed(() => chrome.wide ? 'top' : chrome.native ? 'bar' : 'list');
+    watch(() => { chrome.native = native(); });
     /** Most specific nav link containing the page shown (or being opened). */
     const activeNav = computed(() => { const path = shownPath(); return nav.map((n) => n.href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0]; });
-  /** The main nav: in the bar (`inBar`: a row on wide screens, the tab bar in native mode) or in the menu drawer. */
-  const mainNav = (inBar: boolean) => (<><nav class="pm-nav" aria-label="Main" data-top={inBar && navMode.value !== 'bar' ? '' : undefined} data-bar={inBar && navMode.value === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={navMode.value === 'top' ? '' : undefined} data-bar={navMode.value === 'bar' ? '' : undefined}><span class="pm-nav-icon" aria-hidden="true" hidden={navMode.value === 'top' || undefined} innerHTML={item.icon} />{' '}
-<span class="pm-nav-label">{inBar && navMode.value === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
-  const modeSwitch = () => (<>{/* Prismora's light / dark / system switch, driving the site's ThemeController (the change grows from the tap). */}
-<pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) customElements.whenDefined('pm-theme-switch').then(() => { el.controller = c; }); })}></pm-theme-switch></>)
+  /**
+   * The main nav, drawn one way: `top` is the row in the bar, `bar` the bottom tab bar of the native phone layout
+   * (an icon over a short label), `list` the list in the menu drawer. Which one shows depends on the width and on a
+   * saved choice, and neither is known where the page is rendered: the page holds all three and site.css shows one
+   * (the others are `display: none`, so assistive technology meets one main nav too). Nothing here is picked by a
+   * script: markup that was, was drawn once as served and again when the page started.
+   */
+  const mainNav = (as: 'top' | 'bar' | 'list') => (<><nav class="pm-nav" aria-label="Main" data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}>{/* The row is words alone. */}{as === 'top' ? null : (<><span class="pm-nav-icon" aria-hidden="true" innerHTML={item.icon} />{' '}</>)}
+<span class="pm-nav-label">{as === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
+  /**
+   * Prismora's light / dark / system switch, driving the site's ThemeController (the change grows from the tap).
+   * The element draws in its shadow root, so the served page has an empty box where it will be: inside it is the same
+   * control as plain markup (Prismora's segmented classes, the element's own three drawings), which shows until the
+   * element is defined and is not drawn after (a shadow root without a slot hides the element's children). Which
+   * choice is the checked one is site.css's, from `data-mode` on `<html>`, as the element reads it when it starts.
+   * Handing it the controller redraws nothing: the controller holds the mode the page was drawn with.
+   */
+  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
   if (props.bare) return null
   return (
     <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
@@ -219,22 +251,25 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <span class="pm-brand-name">prismora</span></a>{' '}
 <span class="site-wide-only"><VersionMenu list={versions.value} current={VERSION} archive={props.archive} /></span></div>
 {/* The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
-           web it is in the drawer below. Both are always in the page and site.css shows one by the width, so the first
-           paint is right on every screen before any script runs (the server cannot know the width). */}
-<div class="site-nav" id="site-nav">{mainNav(true)}</div>
+           web it is in the drawer below. All three are always in the page and site.css shows one, by the width and by
+           the phone layout saved on <html>, so the first paint is the final one on every screen (the server knows
+           neither). */}
+<div class="site-nav" id="site-nav">{mainNav('top')}{mainNav('bar')}</div>
 <span class="pm-app-bar-space"></span>
 <div class="site-controls"><SiteSearch />
 <a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
 {/* Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. */}
-<span class="pm-indicator"><button class="pm-button site-icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{(changed.value) ? (<><span class="pm-indicator-badge" data-dot aria-hidden="true"></span></>) : null}</span>
+<span class="pm-indicator"><button class="pm-button site-icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{/* A choice is saved: always in the page, shown by site.css from the attributes the choices are on <html>. */}<span class="pm-indicator-badge site-changed-dot" data-dot aria-hidden="true"></span></span>
 {/* GitHub and Display settings sit together; the colour mode comes last, at the edge. */}
 <span class="site-wide-only">{modeSwitch()}</span>
-{/* Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. */}
-<pm-segmented class="site-phone-only layout-seg" label="Phone layout" value={prefs.value.mobile === 'native' ? 'native' : 'web'} onPm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
+{/* Phones: flip the whole site between native-style (sheets, swipe, tab bar) and plain responsive web. The choice
+           is handed over as a property once the page has started, not written in the markup: the server does not know
+           it. Until the element is defined, site.css draws the checked choice from `mobile` on <html>. */}
+<pm-segmented class="site-phone-only site-layout-seg" label="Phone layout" ref={attach((el: HTMLElement & { value?: string }) => { el.value = native() ? 'native' : 'web'; })} onPm-change={(e: CustomEvent<{ value: string }>) => setOpt('mobile', e.detail.value)}><pm-segment value="native" title="Native style: bottom sheets, swipe, tab bar" aria-label="Native phone layout"><Raw html={icon(phone)} /><span class="site-seg-text">Native</span></pm-segment>{' '}
 <pm-segment value="web" title="Web: responsive only" aria-label="Web phone layout"><Raw html={icon(globe)} /><span class="site-seg-text">Web</span></pm-segment></pm-segmented></div></div></header>
 {/* Narrow screens on the web: the main nav in Prismora's drawer from the start edge. Narrow screens have no room
          for the version menu in the bar: its footer links to the list of versions. */}
-<pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav(false)}{' '}
+<pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav('list')}{' '}
 <a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer>
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
 <pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),

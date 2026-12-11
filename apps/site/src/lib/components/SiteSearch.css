@@ -2,6 +2,8 @@
 @scope (.s-site-search) to (:is([class^="s-"], [class*=" s-"]):not(.s-site-search)) {
   /* A Prismora button (soft, neutral) like the others in the bar: the word and the shortcut where there is room. */
   :is(:scope, :scope *):is(.search-text) { min-inline-size: var(--pm-space-20); text-align: start; }
+  /* The shortcut's first key: ⌘ on an Apple keyboard, Ctrl elsewhere (`data-apple` is on <html> before the first paint). */
+  :root:not([data-apple]) :is(:scope, :scope *):is(.key-apple), :root[data-apple] :is(:scope, :scope *):is(.key-other) { display: none; }
   /* Narrow headers: the icon alone, a square button (its name is the hidden word). */
   @media (width < 68rem) {
     :is(:scope, :scope *):is(.search-btn) { padding-inline: 0; min-inline-size: var(--pm-control-height-md); font-size: var(--pm-font-size-lg); }
