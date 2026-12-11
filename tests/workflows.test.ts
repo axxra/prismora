@@ -1074,7 +1074,11 @@ describe('an open overlay that is moved in the page (A7)', () => {
       expect(events).toEqual(['pm-open']);
       // And it closes as it always did.
       await page.evaluate(() => (document.getElementById('ov') as HTMLElement & { hide(): Promise<void> | void }).hide());
-      await page.waitForFunction(() => !(document.getElementById('ov') as HTMLElement & { open: boolean }).open);
+      // The native dialog closes when the way out has been drawn (the command palette waits for its transition).
+      await page.waitForFunction(() => {
+        const el = document.getElementById('ov') as HTMLElement & { open: boolean };
+        return !el.open && !el.shadowRoot!.querySelector('dialog')!.open;
+      });
       expect(await modality('ov')).toEqual({ open: false, native: false, modal: false, behindTakesFocus: true });
       for (let i = 0; i < 40 && events.length < 2; i++) await page.waitForTimeout(25);
       expect(events).toEqual(['pm-open', 'pm-close']);
