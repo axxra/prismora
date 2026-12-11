@@ -12,10 +12,13 @@ import type { PmTabs } from '../../components/tabs';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type CustomerData, type CustomerOrder, stats, statuses } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Valued = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: CustomerData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -139,5 +142,5 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
     if (run) void run();
   }, on);
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }

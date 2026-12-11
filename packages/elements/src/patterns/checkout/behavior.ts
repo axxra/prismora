@@ -1,6 +1,7 @@
 /**
  * Behaviour of the checkout: each step is checked before the next opens, earlier steps can be opened again, the
- * delivery choice changes the total, the card is checked, and paying ends in a confirmation.
+ * delivery choice changes the total, the card is checked, and paying ends in a confirmation. On a phone in native
+ * mode a "Step 2 of 3" header stands in for the step indicator.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, `data-field` and `data-step`.
@@ -31,9 +32,18 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
   const delivery = ref<Field>('delivery');
   let step = 0;
 
+  /* ---- "Step 2 of 4": the phone's header in native mode, in place of the step indicator ---- */
+  const names = [...steps.querySelectorAll('pm-step')].map((s) => s.getAttribute('label') ?? '');
+  const header = (to: number) => {
+    ref('step-count').textContent = `Step ${to + 1} of ${names.length}`;
+    ref('step-next').textContent = names[to + 1] ? `Next: ${names[to + 1]}` : 'Last step';
+    ref<HTMLElement & { value: number }>('step-progress').value = to + 1;
+  };
+
   const go = (to: number) => {
     step = to;
     steps.current = to;
+    header(to);
     forms.forEach((form, i) => { form.hidden = i !== to; });
     if (to === 2) {
       const option = data.deliveries.find((d) => d.value === (delivery.value || data.choice));

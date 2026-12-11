@@ -302,8 +302,18 @@ export interface ScaffoldOptions {
   js?: boolean;
 }
 
-/** One file a template needs besides its page. `path` is relative to the project's source folder. */
-export interface ScaffoldFile { path: string; code: string }
+/**
+ * One file a template needs besides its page. `path` is relative to the project's source folder. `shared` marks a
+ * file several templates use (the app shell's): a copy that is already there is kept, with whatever was changed in it.
+ */
+export interface ScaffoldFile { path: string; code: string; shared?: boolean }
+
+/** The app shell's data and behaviour, which every application template and the shell layout start. */
+function shellFiles(js: boolean | undefined): ScaffoldFile[] {
+  const sources = PATTERN_SOURCES['app-shell'] ?? {};
+  const x = js ? 'js' : 'ts';
+  return (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/app-shell/${k}.${x}`, code: sources[k][x], shared: true }] : []));
+}
 
 export function scaffoldPage(pattern: string, framework: Framework = 'html', opts: ScaffoldOptions = {}) {
   const p = PATTERNS.find((x) => x.id === pattern);
@@ -322,10 +332,12 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
   const sources = PATTERN_SOURCES[p.id] ?? {};
   const x = opts.js ? 'js' : 'ts';
   const files: ScaffoldFile[] = (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/${p.id}/${k}.${x}`, code: sources[k][x] }] : []));
+  // An application template's behaviour starts the shell's, from the folder beside its own.
+  if (sources.behavior?.ts.includes("from '../app-shell/behavior'")) files.push(...shellFiles(opts.js));
   const code = snippet(p.source, framework, name, { data: p.data, behavior: !!sources.behavior, from: opts.from ?? `./prismora/${p.id}` });
   return {
     id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code, files,
-    note: `The page imports ${files.map((f) => f.path).join(' and ')}: write them next to your other source files (\`npx @prismora/cli add ${p.id} --write\` does it). data holds the sample rows to replace with your API; behavior makes the controls work.`,
+    note: `The page imports ${files.map((f) => f.path).join(', ')}: write them next to your other source files (\`npx @prismora/cli add ${p.id} --write\` does it). data holds the sample rows to replace with your API; behavior makes the controls work (an application page also starts the app shell's, in prismora/app-shell; keep the copy you have).`,
   };
 }
 
@@ -333,7 +345,8 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
  * The app shell as a layout component: sidebar, app bar and the place for the page. It is the shell of the
  * application templates, with navigation that highlights the open page by its URL.
  */
-export function scaffoldShell(framework: Framework = 'html') {
+export function scaffoldShell(framework: Framework = 'html', opts: ScaffoldOptions = {}) {
+  const files = shellFiles(opts.js);
   return {
     id: 'app-shell', title: 'App shell', framework,
     description: 'Layout for an app: sidebar navigation, app bar with search and account menu, and the page. Sidebar, icon rail or drawer on the web; tab bar and labelled rail in native mode.',
@@ -342,7 +355,9 @@ export function scaffoldShell(framework: Framework = 'html') {
       : framework === 'angular'
         ? 'Add AppShellComponent to the imports of your root component and wrap <router-outlet /> in <app-app-shell>.'
         : 'Wrap your pages in <AppShell>…</AppShell>, in the root layout of your router. Change the navigation items, brand and account menu in the file.',
-    code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell'),
+    code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell', { behavior: true, from: opts.from ?? './prismora/app-shell' }),
+    files,
+    note: `The shell imports ${files.map((f) => f.path).join(', ')}: the workspace switcher and the command palette (⌘K / Ctrl+K). data holds the workspaces and palette entries to replace with your own.`,
   };
 }
 

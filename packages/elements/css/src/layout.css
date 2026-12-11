@@ -155,6 +155,64 @@
       -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
       backdrop-filter: var(--pm-sf-region-backdrop);
       & > * { flex: 1 1 0; }
+      /* Icon buttons and what is marked not to grow keep their size beside the actions that share the width. */
+      & > :where(pm-button[icon], .pm-shrink-0) { flex: none; }
+    }
+    /* Outside the app shell there is no tab bar, and a card or a scrolling region around the bar would hold it back:
+       it is fixed to the bottom edge of the screen instead, over the whole width, and the page ends above it. */
+    :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) .pm-action-bar:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *, :where(pm-app, .pm-app) *),
+    .pm-action-bar[data-pinned]:not(:where(pm-app, .pm-app) *) {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: var(--pm-keyboard-inset, 0px);
+      margin: 0;
+    }
+    /* (The selector in :has() starts inside the element it is on: `mobile` on <html> is matched from there.) */
+    :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])):has(.pm-action-bar:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *, :where(pm-app, .pm-app) *, [hidden], [hidden] *)) :where(body),
+    :where(body):has(:where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) .pm-action-bar:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *, :where(pm-app, .pm-app) *, [hidden], [hidden] *), .pm-action-bar[data-pinned]:not(:where(pm-app, .pm-app) *, [hidden], [hidden] *)) {
+      padding-block-end: calc(var(--pm-control-height-lg) + 2 * var(--pm-space-3) + var(--pm-safe-bottom, 0px));
     }
   }
+
+  /* ---------- Native phone layouts for pages without the app shell ---------- */
+  /* Cards side by side that become a lane on phones in native mode: one card to the screen, the next one showing at
+     the edge, snapping card by card (plans, offers). On the web and on wider screens it is the grid it is on.
+     <div class="pm-grid" data-lane>…cards…</div>. Its cards hold the controls, so the keyboard reaches each one. */
+  @media (width < 40rem) {
+    :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) [data-lane]:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *) {
+      display: grid;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(100% - var(--pm-space-10), 22rem);
+      /* Out to the screen's edges, wherever the lane is: its first and last cards still line up with the page. */
+      margin-inline: calc(50% - 50vw);
+      padding: max(var(--pm-sf-reach, 0px), var(--pm-space-2)) var(--pm-gutter);
+      scroll-padding-inline: var(--pm-gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      & > * { scroll-snap-align: center; scroll-snap-stop: always; }
+      & > :first-child { scroll-snap-align: start; }
+      & > :last-child { scroll-snap-align: end; }
+    }
+  }
+  /* "Step 2 of 4": the header of a flow in steps on phones in native mode, in place of the step indicator that
+     follows it, with what comes next and a bar of how far along it is. Elsewhere it is not drawn.
+     <div class="pm-step-header"><span class="pm-step-count">Step 2 of 4</span><span class="pm-step-next">Next: Payment</span>
+       <pm-progress label="Progress" hide-label size="sm" value="2" max="4"></pm-progress></div><pm-steps>…</pm-steps> */
+  .pm-step-header { display: none; }
+  @media (width < 40rem) {
+    :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) .pm-step-header:not(:where([mobile="false"], [mobile="off"], [mobile="web"]) *) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--pm-space-1) var(--pm-space-3);
+      & > :where(pm-progress, .pm-progress) { flex: 1 1 100%; }
+      & + :where(pm-steps, .pm-steps) { display: none; }
+    }
+  }
+  .pm-step-count { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+  .pm-step-next { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
 }

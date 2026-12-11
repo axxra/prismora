@@ -265,6 +265,186 @@ describe('dashboard: every control works', () => {
   });
 });
 
+describe('app shell: workspace switcher and command palette', () => {
+  const checked = (page: Page) => page.locator('#workspace-menu [role="menuitemradio"]').evaluateAll((items) => items.filter((i) => i.getAttribute('aria-checked') === 'true').map((i) => i.getAttribute('data-workspace')));
+  const paletteOpen = (page: Page) => page.evaluate(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+
+  test('every application page has both, with the open workspace ticked', async () => {
+    const page = await open('dashboard', 1280);
+    const missing: string[] = [];
+    for (const p of PATTERNS.filter((x) => x.app)) {
+      await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
+      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      const has = await page.evaluate(() => [
+        !!document.querySelector('.pm-app-side > pm-button.pm-workspace'), document.querySelectorAll('#workspace-menu [aria-checked="true"]').length === 1,
+        document.querySelectorAll('#command-palette pm-command-item[group="Pages"]').length >= 13, !!document.querySelector('pm-button.pm-app-search[commandfor="command-palette"]'),
+      ]);
+      if (has.includes(false)) missing.push(`${p.id}: ${has}`);
+    }
+    await done(page);
+    expect(missing).toEqual([]);
+  }, 120_000);
+
+  test('desktop: a workspace is picked from the menu; the button, the menu and the palette follow', async () => {
+    const page = await open('dashboard', 1280);
+    expect(await page.locator('.pm-app-side [data-ref="workspace-name"]').innerText()).toBe('Analytical Engines');
+    await page.locator('.pm-app-side pm-button.pm-workspace').click();
+    await page.waitForFunction(() => document.getElementById('workspace-menu')!.matches(':popover-open'));
+    expect(await checked(page)).toEqual(['analytical']);
+    // The menu opens next to its button, not as a sheet.
+    expect(await page.evaluate(() => { const m = document.getElementById('workspace-menu')!.getBoundingClientRect(); const b = document.querySelector('.pm-app-side pm-button.pm-workspace')!.getBoundingClientRect(); return !document.getElementById('workspace-menu')!.hasAttribute('data-sheet') && m.top >= b.bottom - 1 && m.left < 260; })).toBe(true);
+    await page.locator('#workspace-menu [data-workspace="northwind"]').click();
+    expect(await page.locator('.pm-app-side [data-ref="workspace-name"]').innerText()).toBe('Northwind Traders');
+    expect(await page.locator('.pm-app-side pm-button.pm-workspace pm-avatar').getAttribute('name')).toBe('Northwind Traders');
+    expect(await checked(page)).toEqual(['northwind']);
+    expect(await page.locator('pm-command-item[data-workspace]').evaluateAll((items) => items.filter((i) => i.hasAttribute('disabled')).map((i) => i.getAttribute('data-workspace')))).toEqual(['northwind']);
+    await page.waitForSelector('text=Switched to Northwind Traders');
+    // "Create workspace" leads to the onboarding template.
+    expect(await page.locator('#workspace-menu a[role="menuitem"]').getAttribute('href')).toBe('/examples/onboarding/preview');
+    await done(page);
+  });
+
+  test('the palette opens with the shortcut and from the search field, finds pages, runs actions and switches workspace', async () => {
+    const page = await open('dashboard', 1280);
+    // The shortcut as this keyboard writes it.
+    expect(await page.locator('pm-button.pm-app-search [data-ref="shortcut"]').innerText()).toBe('Ctrl+K');
+    await page.keyboard.press('Control+k');
+    await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+    const groups = await page.evaluate(() => [...document.getElementById('command-palette')!.shadowRoot!.querySelectorAll('.pm-listbox-group')].map((g) => g.textContent));
+    expect(groups).toEqual(['Recent', 'Pages', 'Actions', 'Workspaces']);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !(document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+
+    // From the search field: an action runs once the palette has closed (display settings).
+    await page.locator('pm-button.pm-app-search').click();
+    await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+    await page.keyboard.type('display');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => (document.getElementById('display-settings') as HTMLElement & { open: boolean }).open);
+    expect(await paletteOpen(page)).toBe(false);
+    await page.keyboard.press('Escape');
+
+    // A workspace from the palette.
+    await page.keyboard.press('Control+k');
+    await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+    await page.keyboard.type('sandbox');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.pm-app-side [data-ref="workspace-name"]')!.textContent === 'Ada’s sandbox');
+    expect(await checked(page)).toEqual(['sandbox']);
+
+    // A page: the palette opens it.
+    await page.keyboard.press('Control+k');
+    await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+    await page.keyboard.type('billing');
+    await Promise.all([page.waitForURL(/\/examples\/billing\/preview/), page.keyboard.press('Enter')]);
+    await done(page);
+  });
+
+  test('phone, native: the switcher is an avatar in the bar and its menu a bottom sheet; the search field opens the palette', async () => {
+    const page = await open('dashboard', 390, 'mobile=native', 844);
+    const shown = (sel: string) => page.locator(sel).evaluate((e) => e.getClientRects().length > 0);
+    expect(await shown('.pm-app-side pm-button.pm-workspace')).toBe(false);
+    expect(await shown('pm-app-bar pm-button.pm-workspace')).toBe(true);
+    await page.locator('pm-app-bar pm-button.pm-workspace').tap();
+    await page.waitForFunction(() => document.getElementById('workspace-menu')!.matches(':popover-open'));
+    expect(await page.evaluate(() => { const m = document.getElementById('workspace-menu')!; return m.hasAttribute('data-sheet') && Math.abs(m.getBoundingClientRect().bottom - innerHeight) <= 1; })).toBe(true);
+    await page.locator('#workspace-menu [data-workspace="northwind"]').tap();
+    expect(await page.locator('pm-app-bar pm-button.pm-workspace [data-ref="workspace-name"]').textContent()).toBe('Northwind Traders');
+    await page.locator('pm-button.pm-app-search').tap();
+    await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
+    expect(await page.evaluate(() => document.getElementById('command-palette')!.shadowRoot!.querySelector('dialog')!.getBoundingClientRect().width)).toBeLessThanOrEqual(390);
+    await done(page);
+  });
+
+  test('tablet rail: only the avatar of the switcher, its name still read out', async () => {
+    const page = await open('dashboard', 820, 'mobile=native', 1000);
+    const box = await page.locator('.pm-app-side pm-button.pm-workspace').boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(48);
+    expect(await page.getByRole('button', { name: 'Analytical Engines', exact: true }).count()).toBe(1);
+    await done(page);
+  });
+});
+
+describe('native phone layouts without the shell: "Step 2 of 4", a pinned action bar, plans in a lane', () => {
+  const PHONE = 'mobile=native';
+  /** What the flow shows on a phone: the step header or the step indicator, and where its action bar is. */
+  const flow = (page: Page) => page.evaluate(() => {
+    const visible = (el: Element | null) => !!el && el.getClientRects().length > 0;
+    const bar = [...document.querySelectorAll<HTMLElement>('form:not([hidden]) .pm-action-bar')].find(visible);
+    const b = bar?.getBoundingClientRect();
+    return {
+      header: visible(document.querySelector('.pm-step-header')), steps: visible(document.querySelector('pm-steps')),
+      count: document.querySelector('[data-ref="step-count"]')!.textContent, next: document.querySelector('[data-ref="step-next"]')!.textContent,
+      progress: (document.querySelector('[data-ref="step-progress"]') as HTMLElement & { value: number }).value,
+      bar: b ? { position: getComputedStyle(bar!).position, bottom: Math.round(b.bottom) === innerHeight, width: Math.round(b.width) } : null,
+      room: parseFloat(getComputedStyle(document.body).paddingBlockEnd),
+    };
+  });
+
+  test('checkout: the header counts the steps and the actions are pinned to the bottom edge', async () => {
+    const page = await open('checkout', 390, PHONE, 844);
+    expect(await flow(page)).toMatchObject({ header: true, steps: false, count: 'Step 1 of 3', next: 'Next: Delivery', progress: 1, bar: { position: 'fixed', bottom: true, width: 390 } });
+    expect((await flow(page)).room).toBeGreaterThan(60);
+    for (const [name, value] of [['email', 'ada@example.com'], ['name', 'Ada Lovelace'], ['address', '12 St James Square'], ['city', 'London'], ['postcode', 'SW1Y 4JH']]) {
+      await page.locator(`[data-field="${name}"] input`).fill(value!);
+    }
+    await page.locator('form[data-step="0"] pm-button[type="submit"]').tap();
+    expect(await flow(page)).toMatchObject({ count: 'Step 2 of 3', next: 'Next: Payment', progress: 2, bar: { position: 'fixed', bottom: true } });
+    // Back and Continue share the bar.
+    const widths = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('form[data-step="1"] .pm-action-bar > pm-button')].map((b) => Math.round(b.getBoundingClientRect().width)));
+    // One row across the bar (the longer label may take a little more of it).
+    expect(widths.length).toBe(2);
+    expect(widths[0]! + widths[1]!).toBeGreaterThan(330);
+    expect(Math.min(...widths)).toBeGreaterThan(120);
+    await page.locator('form[data-step="1"] pm-button[type="submit"]').tap();
+    expect(await flow(page)).toMatchObject({ count: 'Step 3 of 3', next: 'Last step', progress: 3 });
+    // The last bit of the page is not under the bar.
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    expect(await page.evaluate(() => document.querySelector('.pm-site-footer')!.getBoundingClientRect().bottom <= document.querySelector<HTMLElement>('form:not([hidden]) .pm-action-bar')!.getBoundingClientRect().top + 1)).toBe(true);
+    await done(page);
+  });
+
+  test('checkout on the web and on a desktop: the step indicator, and the actions in the flow', async () => {
+    for (const [width, query] of [[390, 'mobile=web'], [1280, PHONE]] as const) {
+      const page = await open('checkout', width, query, 844);
+      expect(await flow(page)).toMatchObject({ header: false, steps: true });
+      expect((await flow(page)).bar!.position).toBe('static');
+      expect((await flow(page)).room).toBe(0);
+      await done(page);
+    }
+  });
+
+  test('onboarding: "Step 1 of 4", and the bar is pinned though the form is in a card', async () => {
+    const page = await open('onboarding', 390, PHONE, 844);
+    expect(await flow(page)).toMatchObject({ header: true, steps: false, count: 'Step 1 of 4', next: 'Next: Team', bar: { position: 'fixed', bottom: true, width: 390 } });
+    await done(page);
+  });
+
+  test('cart and product: the main action is pinned to the bottom edge', async () => {
+    for (const [id, sel] of [['cart', '[data-ref="checkout"]'], ['product', '[data-ref="add"]']] as const) {
+      const page = await open(id, 390, PHONE, 844);
+      const bar = await page.evaluate((s) => { const b = document.querySelector(s)!.closest<HTMLElement>('.pm-action-bar')!; const r = b.getBoundingClientRect(); return { position: getComputedStyle(b).position, bottom: Math.round(r.bottom) === innerHeight, width: Math.round(r.width) }; }, sel);
+      expect(bar, id).toEqual({ position: 'fixed', bottom: true, width: 390 });
+      await done(page);
+    }
+  });
+
+  test('pricing: the plans are a lane that snaps card by card and opens on the most popular plan', async () => {
+    const page = await open('pricing', 390, PHONE, 844);
+    const lane = () => page.evaluate(() => {
+      const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!;
+      const r = l.getBoundingClientRect();
+      const pro = document.querySelector('[data-plan="pro"]')!.getBoundingClientRect();
+      return { snap: getComputedStyle(l).scrollSnapType, scrolls: l.scrollWidth > l.clientWidth, left: Math.round(r.left), width: Math.round(r.width), centred: Math.abs(pro.left + pro.width / 2 - 195) <= 2 };
+    });
+    expect(await lane()).toEqual({ snap: 'x mandatory', scrolls: true, left: 0, width: 390, centred: true });
+    await done(page);
+    const web = await open('pricing', 390, 'mobile=web', 844);
+    expect(await web.evaluate(() => { const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!; return l.scrollWidth > l.clientWidth; })).toBe(false);
+    await done(web);
+  });
+});
+
 describe('board: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   /** Cards per column, read from what the board drew. */

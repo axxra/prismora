@@ -89,7 +89,7 @@ export const team = definePattern({
   app: true,
   tags: ['team', 'roles', 'table', 'invite', 'permissions'],
   description: 'Members in a searchable table, roles changed in a dialog, invitations checked against the seats left, and a table of what each role may do.',
-  source: shell('team', page, { search: 'Search…', after: dialogs }),
+  source: shell('team', page, { after: dialogs }),
   data,
   behavior: setup,
 });

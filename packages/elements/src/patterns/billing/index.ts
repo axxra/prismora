@@ -117,7 +117,7 @@ export const billing = definePattern({
   app: true,
   tags: ['billing', 'subscription', 'invoices', 'form', 'table'],
   description: 'A plan whose price follows the seats and billing period, usage, a checked card form, billing details, and invoices to open, pay and download.',
-  source: shell('billing', page, { search: 'Search…', after: dialogs }),
+  source: shell('billing', page, { after: dialogs }),
   data,
   behavior: setup,
 });

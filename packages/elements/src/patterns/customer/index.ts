@@ -140,7 +140,7 @@ export const customer = definePattern({
   app: true,
   tags: ['detail page', 'tabs', 'table', 'notes', 'form', 'chart'],
   description: 'Customer record with statistics worked out from the orders, tabs for overview, orders, notes and activity, editable details, tags and an archive flow.',
-  source: shell('customers', page, { search: 'Search customers…', back: '/dashboard', after }),
+  source: shell('customers', page, { back: '/dashboard', after }),
   data,
   behavior: setup,
 });

@@ -544,7 +544,10 @@ describe('prismora add and doctor', () => {
     const behavior = read(dir, 'src/prismora/orders/behavior.ts');
     expect(behavior).toContain("import { toast } from '@prismora/elements/toast';");
     expect(behavior).toContain("import type { PmDataTable } from '@prismora/elements';");
-    expect(behavior).not.toMatch(/from '\.\.\//);
+    // Package imports only, and the app shell's behaviour from its folder beside this one (written with it).
+    expect(behavior).not.toMatch(/from '\.\.\/(?!app-shell\/)/);
+    expect(behavior).toContain("import { setup as setupShell } from '../app-shell/behavior';");
+    expect(read(dir, 'src/prismora/app-shell/behavior.ts')).toContain("import { copyText, hotkeyLabel } from '@prismora/elements/utils/dom';");
     expect(read(dir, 'src/prismora/orders/data.ts')).toContain('export const data = {');
     // The user's edits to a support file are not replaced, and nothing is written when one would be.
     writeFileSync(join(dir, 'src/prismora/orders/data.ts'), 'export const data = { orders: [] };\n');
@@ -555,7 +558,7 @@ describe('prismora add and doctor', () => {
     expect(cli(dir, ['add', 'orders', '-o', 'src/pages/Orders2.tsx', '--force']).code).toBe(0);
     // --json lists every file with its path.
     const j = JSON.parse(cli(dir, ['add', 'orders', '--json']).out);
-    expect(j.files.map((f: { path: string }) => f.path)).toEqual(['src/prismora/orders/data.ts', 'src/prismora/orders/behavior.ts']);
+    expect(j.files.map((f: { path: string }) => f.path)).toEqual(['src/prismora/orders/data.ts', 'src/prismora/orders/behavior.ts', 'src/prismora/app-shell/data.ts', 'src/prismora/app-shell/behavior.ts']);
   });
 
   test('add app-shell writes a layout component that renders its children', () => {
@@ -570,7 +573,18 @@ describe('prismora add and doctor', () => {
     expect(shell).toContain('{children}');
     expect(shell).toContain('<Nav label="Main" autoCurrent>');
     expect(shell).not.toContain(' current');
+    // The workspace switcher and the command palette: the shell starts their behaviour from prismora/app-shell.
+    expect(shell.match(/'use client'/g)).toHaveLength(1);
+    expect(shell).toContain("import { setup } from '../app/prismora/app-shell/behavior';");
+    expect(shell).toContain('useEffect(() => setup(root.current!), []);');
+    expect(read(next, 'app/prismora/app-shell/behavior.ts')).toContain('export function setup(');
+    expect(read(next, 'app/prismora/app-shell/data.ts')).toContain('export const workspaces');
     expect(cli(next, ['add', 'app-shell', '--write']).err).toContain('already exists');
+    // An application template uses the same files, and keeps the copy that is there (with its changes).
+    writeFileSync(join(next, 'app/prismora/app-shell/data.ts'), '// mine\n');
+    expect(cli(next, ['add', 'dashboard', '--write']).code).toBe(0);
+    expect(read(next, 'app/prismora/app-shell/data.ts')).toBe('// mine\n');
+    expect(read(next, 'app/prismora/dashboard/behavior.ts')).toContain("import { setup as setupShell } from '../app-shell/behavior';");
 
     const kit = project('shell-kit', { 'package.json': pkg({ '@sveltejs/kit': '2' }) });
     init(kit);
@@ -591,6 +605,8 @@ describe('prismora add and doctor', () => {
     expect(solid).toContain('export default function AppShell(props)');
     expect(solid).toContain('{props.children}');
     expect(solid).not.toContain('import type');
+    expect(solid).toContain('const start = (root) =>');
+    expect(read(js, 'src/prismora/app-shell/behavior.js')).toContain('export function setup(root, data = sample)');
 
     expect(cli(vue, ['add', 'app-shell', '--framework', 'angular']).out).toContain('<ng-content />');
   });

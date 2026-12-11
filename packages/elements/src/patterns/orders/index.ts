@@ -117,7 +117,7 @@ export const orders = definePattern({
   tags: ['table', 'filters', 'bulk actions', 'detail pane', 'states'],
   description: 'Orders with working filters and search, a sortable table with paging and bulk actions, a detail pane, CSV export, and loading, empty and error states.',
   states: ['loading', 'empty', 'error'],
-  source: shell('orders', page, { search: 'Search orders…', back: '/dashboard', detail: { label: 'Order', content: detail }, after }),
+  source: shell('orders', page, { back: '/dashboard', detail: { label: 'Order', content: detail }, after }),
   data,
   behavior: setup,
 });

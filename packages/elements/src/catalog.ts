@@ -1248,15 +1248,19 @@ export const CHILDREN = '%%children%%';
 
 /**
  * A layout component: the markup wraps whatever page is put inside it. `CHILDREN` in the markup becomes the
- * framework's own way to render children ({children}, <slot />, {@render children()}, <ng-content />).
+ * framework's own way to render children ({children}, <slot />, {@render children()}, <ng-content />). With
+ * `behavior` in the options it starts `setup(root)` from the behaviour module once it is in the document.
  */
-export function layoutSnippet(html: string, fw: Framework, name = 'AppShell'): string {
-  const code = snippet(html, fw, name);
+export function layoutSnippet(html: string, fw: Framework, name = 'AppShell', opts: SnippetOptions = {}): string {
+  const code = snippet(html, fw, name, opts);
   if (!code.includes(CHILDREN)) throw new Error(`layoutSnippet: the markup has no ${CHILDREN}`);
   switch (fw) {
     case 'html': return code.replace(CHILDREN, '<!-- Your page goes here -->');
-    case 'react':
-      return `import type { ReactNode } from 'react';\n${code.replace(`function ${name}()`, `function ${name}({ children }: { children: ReactNode })`).replace(CHILDREN, '{children}')}`;
+    case 'react': {
+      // A layout with behaviour is a client component: its directive stays the first line.
+      const client = code.startsWith(`'use client';\n`) ? `'use client';\n` : '';
+      return `${client}import type { ReactNode } from 'react';\n${code.slice(client.length).replace(`function ${name}()`, `function ${name}({ children }: { children: ReactNode })`).replace(CHILDREN, '{children}')}`;
+    }
     case 'solid':
       return `import type { JSX } from 'solid-js';\n${code.replace(`function ${name}()`, `function ${name}(props: { children?: JSX.Element })`).replace(CHILDREN, '{props.children}')}`;
     case 'vue': return code.replace(CHILDREN, '<slot />');

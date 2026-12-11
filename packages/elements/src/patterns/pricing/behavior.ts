@@ -1,6 +1,7 @@
 /**
  * Behaviour of the pricing page: the billing period and the team size recalculate the price, unit and total of
- * every plan. Everything else on the page (menu, comparison, questions) works by itself.
+ * every plan; on a phone in native mode the plans are a lane that opens on the most popular one. Everything else on
+ * the page (menu, comparison, questions) works by itself.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, plan cards by `data-plan`.
@@ -25,6 +26,16 @@ export function setup(root: HTMLElement, data: PricingData): () => void {
       card.querySelector('[data-total]')!.textContent = q.total;
     }
   };
+  /* ---- Plans as a lane (phones in native mode): it opens on the most popular plan, in the middle ---- */
+  const lane = ref('plans');
+  const popular = plans.find((p) => p.popular);
+  const card = popular && lane.querySelector<HTMLElement>(`[data-plan="${popular.id}"]`);
+  if (card && lane.scrollWidth > lane.clientWidth) {
+    const box = card.getBoundingClientRect();
+    const view = lane.getBoundingClientRect();
+    lane.scrollBy({ left: box.left + box.width / 2 - (view.left + view.width / 2), behavior: 'instant' });
+  }
+
   period.addEventListener('pm-change', show, on);
   seats.addEventListener('pm-input', show, on);
   seats.addEventListener('pm-change', show, on);
