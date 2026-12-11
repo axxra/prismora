@@ -26,7 +26,6 @@ const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
-  'pm-file-upload.crop': ['components.test.ts', 'file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture'],
   'pm-carousel.autoplay': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.paused': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.pause-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],

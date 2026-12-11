@@ -86,6 +86,7 @@ const TRY: Record<string, string[]> = {
   'pm-slider.locale': ['de-DE'],
   'pm-table.sort': ['{"key":"seats","direction":"desc"}'],
   'pm-chart.values': ['[4, 8, 6, 3, 9, 5]'],
+  'pm-chart.min': ['4000'], // the demo's axis starts at 0, and the general numbers (up to 1,000) are rounded down to that 0
   'pm-tree.value': ['Button.ts'],
   'pm-tree-select.value': ['invoices'],
   'pm-ai-response.heading-level': ['4'],
