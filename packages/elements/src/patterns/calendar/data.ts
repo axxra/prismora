@@ -1,0 +1,69 @@
+/**
+ * Sample data for the Calendar page. Replace `events` with your own (from your calendar API): the side column, the
+ * counts and the upcoming list are worked out from it. Dates are fixed, so the page looks the same on every day.
+ */
+import type { SchedulerEvent } from '../../components/scheduler';
+
+/** One of the calendars an event belongs to; its tone colours its events. */
+export interface CalendarSource { value: string; label: string; tone: string; description: string }
+
+/** An event of the page: a scheduler event that always has an id and a calendar. */
+export type CalendarEvent = SchedulerEvent & { id: string; calendar: string; tone: string; where?: string };
+
+export const calendars: CalendarSource[] = [
+  { value: 'team', label: 'Team', tone: 'accent', description: 'Meetings and rituals' },
+  { value: 'customers', label: 'Customers', tone: 'success', description: 'Calls and demos' },
+  { value: 'launches', label: 'Launches', tone: 'warning', description: 'Releases and deadlines' },
+  { value: 'personal', label: 'Personal', tone: 'info', description: 'Only you see these' },
+];
+
+const tone = (calendar: string) => calendars.find((c) => c.value === calendar)?.tone ?? 'accent';
+type Row = [id: string, title: string, calendar: string, start: string, end: string, where?: string, allDay?: boolean];
+const ROWS: Row[] = [
+  ['e1', 'Stand-up', 'team', '2026-12-07T09:30', '2026-12-07T09:45', 'Video call'],
+  ['e2', 'Quarterly planning', 'team', '2026-12-08T13:00', '2026-12-08T16:00', 'Room Ada'],
+  ['e3', 'Demo for Northwind', 'customers', '2026-12-09T11:00', '2026-12-09T12:00', 'Video call'],
+  ['e4', 'Dentist', 'personal', '2026-12-10T08:00', '2026-12-10T09:00', 'Main Street 12'],
+  ['e5', 'Design review', 'team', '2026-12-14T10:00', '2026-12-14T11:30', 'Room Grace'],
+  ['e6', 'Contoso renewal call', 'customers', '2026-12-14T10:30', '2026-12-14T11:00', 'Phone'],
+  ['e7', 'Stand-up', 'team', '2026-12-14T09:30', '2026-12-14T09:45', 'Video call'],
+  ['e8', 'Lunch with Linus', 'personal', '2026-12-15T12:00', '2026-12-15T13:00', 'Café Turing'],
+  ['e9', 'Sprint planning', 'team', '2026-12-16T14:00', '2026-12-16T16:00', 'Room Ada'],
+  ['e10', 'Version 4.2 release', 'launches', '2026-12-17T00:00', '2026-12-17T23:59', undefined, true],
+  ['e11', '1:1 with Grace', 'team', '2026-12-18T15:00', '2026-12-18T15:45', 'Room Grace'],
+  ['e12', 'Fabrikam onboarding', 'customers', '2026-12-18T10:00', '2026-12-18T11:30', 'Video call'],
+  ['e13', 'Year-end review', 'team', '2026-12-21T10:00', '2026-12-21T12:00', 'Room Ada'],
+  ['e14', 'Office closed', 'personal', '2026-12-24T00:00', '2026-12-26T23:59', undefined, true],
+  ['e15', 'Pricing page goes live', 'launches', '2026-12-30T09:00', '2026-12-30T09:30', 'Website'],
+  ['e16', 'Stand-up', 'team', '2026-12-02T09:30', '2026-12-02T09:45', 'Video call'],
+  ['e17', 'Tailspin check-in', 'customers', '2026-12-03T16:00', '2026-12-03T16:30', 'Phone'],
+];
+
+export const events: CalendarEvent[] = ROWS.map(([id, title, calendar, start, end, where, allDay]) => ({
+  id, title, calendar, start, end, tone: tone(calendar), ...(where ? { where } : {}), ...(allDay ? { allDay } : {}),
+}));
+
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+/** "Mon, Dec 14 · 10:00 AM": the line under an event in the upcoming list (with `where`, its place too). */
+export function when(e: CalendarEvent, where = false): string {
+  const start = new Date(`${String(e.start)}Z`);
+  return [DAY.format(start), e.allDay ? 'All day' : TIME.format(start), where && e.where].filter(Boolean).join(' · ');
+}
+/** The next events from a day on, soonest first. */
+export function upcoming(list: CalendarEvent[], from: string, count = 6): CalendarEvent[] {
+  return list.filter((e) => String(e.end).slice(0, 10) >= from).sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(0, count);
+}
+
+export const data = {
+  events,
+  calendars,
+  /** The day the calendar opens on, and the day "upcoming" counts from (your app uses today). */
+  date: '2026-12-14',
+  /** Every calendar is shown at first. */
+  shown: calendars.map((c) => c.value).join(','),
+  calendarOptions: calendars.map((c) => ({ value: c.value, label: c.label })),
+  upcoming: upcoming(events, '2026-12-14').map((e) => ({ id: e.id, title: e.title, when: when(e) })),
+};
+
+export type CalendarData = typeof data;
