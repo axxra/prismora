@@ -272,6 +272,14 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   page's own row ("Changelog"), so the oldest releases were marked below its bottom edge. It now brings the deepest
   marked row into its own view (the area being read, the release, the page), from either edge, without moving the
   page, and leaves a row that already shows where it is (GPT audit, D3).
+- The docs site, on a phone: a release or an area chosen in the docs menu closes the menu. It opened behind the
+  drawer, which stayed open until it was dismissed. The drawer closes first, then the page goes to the place and
+  puts the focus there; the choice is one step of history. A section chosen in the On this page sheet is one step
+  too, where it left the sheet's own entry under it (GPT audit, D4).
+- The docs site: a page chosen in the version menu of the header is the page that stays. The open menu has a
+  history entry (Back closes it) which it steps back over when an item closes it; when the chosen page arrived in
+  that moment, the step walked back out of it ("About versions", then "Changelog", and the browser was on About
+  versions again). The choice is followed once the menu's entry has been left (GPT audit, D5).
 - The docs site, changelog: a release chosen before the page has started shows alone, at its heading, with the docs
   menu and the picker naming it. On a slow connection the browser revealed it beside the newest release, the menu
   still marked the newest, and the page jumped once its code arrived (GPT audit, D6).

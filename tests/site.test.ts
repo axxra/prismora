@@ -10,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { SITE_BUILD, hydrated, launch, serve, sitePages, tap } from './serve';
+import { SITE_BUILD, hydrated, launch, serve, settle, sitePages, tap } from './serve';
 
 declare global {
   interface Window {
@@ -1529,6 +1529,11 @@ describe('docs navigation', () => {
     await frames(page);
     await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement?.startsWith('::view-transition')));
   };
+  /** The open version menu has its history entry (Fyrqo gives it one when the browser tells of the opening, a moment after it). */
+  const versionsOpen = async (page: Page) => {
+    await page.locator('.site-header .version-btn').click();
+    await page.waitForFunction(() => document.getElementById('site-versions')?.matches(':popover-open') && !!(history.state as { fyrqoLayer?: number } | null)?.fyrqoLayer);
+  };
   /** The docs menu as a reader meets it: the rows of each group that show, the page it marks, and how far it is scrolled. */
   const menu = (page: Page) => page.evaluate(() => {
     const nav = document.getElementById('doc-menu')!;
@@ -1918,6 +1923,168 @@ describe('docs navigation', () => {
       expect(tablet.errors).toEqual([]);
     } finally { await tablet.close(); }
   });
+
+  test('phone: a release or an area chosen in the docs menu closes the menu and shows it', async () => {
+    for (const mobile of ['web', 'native'] as const) {
+      const { page, errors, close } = await docs('/docs/changelog', { phone: true, viewport: { width: 390, height: 780 }, before: (p) => p.addInitScript((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile) });
+      try {
+        const sheet = () => page.evaluate(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open === true);
+        const openMenu = async () => {
+          await tap(page.getByRole('button', { name: 'Docs menu' }));
+          await page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open === true, undefined, { timeout: SETTLE });
+          await settle(page);
+        };
+        const closed = () => page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open !== true && !document.querySelector('dialog[open]'), undefined, { timeout: SETTLE }).catch(() => undefined);
+        /** What is drawn at the middle of a heading is the heading: nothing lies over it. */
+        const uncovered = (id: string) => page.evaluate((x) => { const r = document.getElementById(x)!.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit?.closest('main') && !hit.closest('pm-drawer'); }, id);
+        const entries = await page.evaluate(() => history.length);
+        const release = RELEASES.find((r) => r.id.startsWith('v0-2-0'))!;
+
+        await openMenu();
+        await tap(page.locator(`#doc-menu-sheet a[href="#${release.id}"]`));
+        await closed();
+        expect(await sheet(), `${mobile}: the menu closes after a release is chosen`).toBe(false);
+        await shows(page, release.id);
+        await settle(page);
+        let now = await reading(page);
+        expect(now.hash).toBe(release.id);
+        belowHeader(now, `${mobile}: the release`);
+        expect(await uncovered(release.id), `${mobile}: the release is not behind the menu`).toBe(true);
+        expect(await page.evaluate(() => document.activeElement?.id), `${mobile}: the focus is on the release`).toBe(release.id);
+        expect(await page.evaluate(() => history.length), `${mobile}: one history entry for the choice`).toBe(entries + 1);
+
+        // An area of that release: under 80rem the menu lists them under the release.
+        const area = release.areas.at(-1)!;
+        await openMenu();
+        await tap(page.locator(`#doc-menu-sheet a[href="#${area}"]`));
+        await closed();
+        expect(await sheet(), `${mobile}: the menu closes after an area is chosen`).toBe(false);
+        await page.waitForFunction((id) => location.hash === `#${id}`, area);
+        await settle(page);
+        now = await reading(page);
+        expect(now.shown).toEqual([release.id]);
+        belowHeader(now, `${mobile}: the area`);
+        expect(await uncovered(area), `${mobile}: the area is not behind the menu`).toBe(true);
+        expect(await page.evaluate(() => document.activeElement?.id), `${mobile}: the focus is on the area`).toBe(area);
+        expect(await page.evaluate(() => history.length), `${mobile}: one history entry for each choice`).toBe(entries + 2);
+
+        // Back walks through the choices, one step each.
+        await page.goBack();
+        await page.waitForFunction((id) => location.hash === `#${id}`, release.id);
+        await shows(page, release.id);
+        await page.goBack();
+        await page.waitForFunction(() => location.hash === '');
+        await shows(page, newest!.id);
+        expect(await sheet()).toBe(false);
+        expect(errors, mobile).toEqual([]);
+      } finally { await close(); }
+    }
+
+    // On this page, in its sheet: a section chosen there closes the sheet and is one step of history as well (it was
+    // two: the sheet's own entry stayed under the section's, and the first Back from the section changed nothing).
+    const { page, errors, close } = await docs('/docs/theming', { phone: true, viewport: { width: 390, height: 780 } });
+    try {
+      const entries = await page.evaluate(() => history.length);
+      const open_ = () => page.evaluate(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open === true);
+      await tap(page.getByRole('button', { name: 'On this page' }));
+      await page.waitForFunction(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open === true, undefined, { timeout: SETTLE });
+      await settle(page);
+      const section = await page.locator('#doc-toc-sheet a[href^="#"]').nth(2).getAttribute('href');
+      await tap(page.locator(`#doc-toc-sheet a[href="${section}"]`));
+      await page.waitForFunction((hash) => location.hash === hash, section);
+      await page.waitForFunction(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open !== true, undefined, { timeout: SETTLE });
+      expect(await open_()).toBe(false);
+      expect(await page.evaluate(() => `#${document.activeElement?.id}`), 'the focus is on the section').toBe(section!);
+      expect(await page.evaluate(() => history.length), 'one history entry for the section').toBe(entries + 1);
+      await page.goBack();
+      await page.waitForFunction(() => location.hash === '');
+      expect(await open_()).toBe(false);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  }, 240_000);
+
+  test('the version menu: the page chosen in it is the page that stays, whether it was fetched before, comes late or as the menu closes; Back alone closes the menu', async () => {
+    /**
+     * Every traversal the page has asked for has arrived: history steps are taken in order, so one more of our own,
+     * over an entry of our own, comes back after them.
+     */
+    const historySettled = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
+      history.pushState(history.state, '');
+      addEventListener('popstate', function arrived() { removeEventListener('popstate', arrived); done(); });
+      history.back();
+    }));
+    const choose = async (page: Page, name: string, how: 'fetched' | 'late' | 'closing') => {
+      await versionsOpen(page);
+      const item = page.locator('#site-versions').getByRole('menuitem', { name, exact: true });
+      const path = new URL((await item.getAttribute('href'))!, base).pathname;
+      await page.evaluate(([gate, path_]) => { Reflect.set(window, '__gate', gate ? path_ : ''); Reflect.set(window, '__stepped', false); }, [how === 'closing', path] as const);
+      if (how === 'late') await page.route(`**${path}`, async (route) => { await new Promise((done) => setTimeout(done, 350)); await route.continue(); }, { times: 1 });
+      if (how === 'fetched') {
+        // The pointer rests on the item: Fyrqo fetches its page before the click (unless it did moments ago).
+        await item.hover();
+        await page.waitForLoadState('networkidle');
+      }
+      const ends = (await seenOn(page)).ends;
+      await item.click();
+      await navigated(page, ends + 1);
+      await historySettled(page);
+      return path;
+    };
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) for (const how of ['fetched', 'late', 'closing'] as const) {
+      const where = `${reducedMotion === 'reduce' ? 'no view transitions' : 'view transitions'}, ${how}`;
+      const { page, errors, close } = await docs(`/docs/changelog#${middle!.id}`, {
+        viewport: { width: 1440, height: 900 }, reducedMotion,
+        // "closing": the page that was asked for answers at the moment the closed menu's own history step starts.
+        before: (p) => p.addInitScript(() => {
+          const back = history.back.bind(history);
+          history.back = () => { back(); Reflect.set(window, '__stepped', true); (Reflect.get(window, '__release') as (() => void) | undefined)?.(); };
+          const send = window.fetch.bind(window);
+          Reflect.set(window, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+            const gate = Reflect.get(window, '__gate') as string | undefined;
+            if (!gate || url.pathname !== gate) return send(input, init);
+            const answer = await send(input, init);
+            const body = await answer.text();
+            if (!Reflect.get(window, '__stepped')) await new Promise<void>((release) => Reflect.set(window, '__release', release));
+            return new Response(body, { status: answer.status, headers: answer.headers });
+          });
+        }),
+      });
+      try {
+        await shows(page, middle!.id);
+        const starts = () => seenOn(page).then((s) => s.starts);
+        for (let round = 1; round <= 2; round++) {
+          const before = await starts();
+          expect(await choose(page, 'About versions', how), where).toBe('/docs/versioning');
+          expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}, round ${round}: About versions stays`).toBe('/docs/versioning#docs');
+          expect(await page.locator('main article h1').innerText(), `${where}, round ${round}: its page is the one drawn`).toContain('Versioning');
+          expect(await starts(), `${where}, round ${round}: one navigation for the choice`).toBe(before + 1);
+          expect(await choose(page, 'Changelog', how), where).toBe('/docs/changelog');
+          expect(new URL(page.url()).pathname, `${where}, round ${round}: Changelog stays`).toBe('/docs/changelog');
+          expect(await page.locator('main article h1').innerText(), `${where}, round ${round}: its page is the one drawn`).toBe('Changelog');
+          expect(await starts(), `${where}, round ${round}: one navigation for each choice`).toBe(before + 2);
+          expect(await page.evaluate(() => !document.querySelector(':popover-open')), `${where}: the menu is closed`).toBe(true);
+        }
+        // Each choice is one step of history: Back walks them in turn.
+        for (const [path, hash] of [['/docs/versioning', '#docs'], ['/docs/changelog', ''], ['/docs/versioning', '#docs'], ['/docs/changelog', `#${middle!.id}`]] as const) {
+          const ends = (await seenOn(page)).ends;
+          await page.goBack();
+          await navigated(page, ends + 1);
+          expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}: Back`).toBe(path + hash);
+        }
+        // Back with the menu open closes the menu, and the page stays.
+        await shows(page, middle!.id);
+        const before = await starts();
+        await versionsOpen(page);
+        await page.goBack();
+        await page.waitForFunction(() => !document.querySelector(':popover-open'));
+        await historySettled(page);
+        expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}: Back with the menu open`).toBe(`/docs/changelog#${middle!.id}`);
+        expect(await starts(), `${where}: Back with the menu open is not a navigation`).toBe(before);
+        expect(errors, where).toEqual([]);
+      } finally { await close(); }
+    }
+  }, 600_000);
 
   test('changelog: a release chosen before the page has started shows alone, where the reader was sent, until the page has started and after', async () => {
     let start: () => void = () => {};

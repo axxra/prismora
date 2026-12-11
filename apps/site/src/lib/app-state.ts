@@ -124,6 +124,35 @@ export function placeChosen(e: MouseEvent): string | undefined {
   return hashId(url) || undefined
 }
 
+/** Whether the history entry on top belongs to an open overlay (see `overlayLeft`). */
+export function onOverlayEntry(): boolean {
+  return !!entryState().fyrqoLayer
+}
+
+/**
+ * Resolves once the history entry on top is not an open overlay's own. Fyrqo's router gives an open menu, dialog or
+ * drawer a history entry (so Back closes it) and steps back over that entry when the overlay is closed another way;
+ * the step arrives a moment after the close. A navigation started in that moment takes the entry for its own and the
+ * step, arriving late, walks back out of the page that was just chosen. So what was chosen inside an overlay is
+ * followed after this: close the overlay, wait, then navigate. Resolves at once when no overlay has an entry, and
+ * after a second in any case (an overlay that never steps back must not hold the reader).
+ */
+export function overlayLeft(): Promise<void> {
+  if (!onOverlayEntry()) return Promise.resolve()
+  return new Promise((done) => {
+    const end = () => {
+      removeEventListener('popstate', arrived)
+      clearTimeout(limit)
+      done()
+    }
+    const arrived = () => {
+      if (!onOverlayEntry()) end()
+    }
+    const limit = setTimeout(end, 1000)
+    addEventListener('popstate', arrived)
+  })
+}
+
 /** The id a #hash names (of a URL, or of the address bar), decoded; as written where it is not well-formed. */
 export function hashId(url: { hash: string }): string {
   const hash = url.hash.slice(1)
@@ -132,6 +161,15 @@ export function hashId(url: { hash: string }): string {
   } catch {
     return hash
   }
+}
+
+/**
+ * Goes to a place on this page as a link to it does: the address gets the #hash (one history entry) and the browser
+ * scrolls there. A place that is the address already is scrolled to again.
+ */
+export function openHash(id: string): void {
+  if (hashId(location) === id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+  else location.hash = id
 }
 
 /** What `afterNavigate` callbacks are told, as SvelteKit told them: `enter` is the island's first render. */
