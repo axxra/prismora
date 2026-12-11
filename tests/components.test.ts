@@ -3222,7 +3222,8 @@ describe('components', () => {
     expect(await view()).not.toBe(start);
     // The left edge of the picture is as far as it goes: more Left changes nothing.
     for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
-    expect(await view()).toMatch(/translate\(0px, 0px\)/);
+    // Firefox writes a move with nothing down as `translate(0px)`.
+    expect(await view()).toMatch(/translate\(0px(?:, 0px)?\)/);
     await page.keyboard.press('+');
     expect(Number(await page.locator('#fu-crop .pm-crop-zoom input').inputValue())).toBeGreaterThan(0);
     await page.keyboard.press('0');
