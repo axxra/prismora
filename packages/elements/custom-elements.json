@@ -64164,6 +64164,14 @@
             },
             {
               "kind": "field",
+              "name": "#controller",
+              "privacy": "private",
+              "type": {
+                "text": "ThemeSettingsController | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "controller",
               "privacy": "public",
               "type": {
@@ -64202,7 +64210,27 @@
               "kind": "field",
               "name": "#mo",
               "privacy": "private",
-              "default": "new MutationObserver(() => { if (!this.controller) this._s = this.#read(); })"
+              "default": "new MutationObserver(() => { if (!this.#controller) this.#show(this.#read()); })"
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "Shows the controller's choices while the element is in the page, else the page's own. Being handed a controller\nis not a change of its own: the settings are drawn again only when a choice they show is different."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "next",
+                  "type": {
+                    "text": "State"
+                  }
+                }
+              ],
+              "description": "A controller also reports choices that are not shown here (an app's own, the style controls): no redraw for those."
             },
             {
               "kind": "method",
@@ -64613,15 +64641,6 @@
             },
             {
               "kind": "field",
-              "name": "controller",
-              "privacy": "public",
-              "type": {
-                "text": "Controller | undefined"
-              },
-              "description": "A `ThemeController` to drive instead of the built-in storage."
-            },
-            {
-              "kind": "field",
               "name": "_mode",
               "privacy": "public",
               "type": {
@@ -64629,6 +64648,14 @@
               },
               "default": "'system'",
               "attribute": "_mode"
+            },
+            {
+              "kind": "field",
+              "name": "#controller",
+              "privacy": "private",
+              "type": {
+                "text": "Controller | undefined"
+              }
             },
             {
               "kind": "field",
@@ -64645,6 +64672,15 @@
               "type": {
                 "text": "MediaQueryList | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "controller",
+              "privacy": "public",
+              "type": {
+                "text": "Controller | undefined"
+              },
+              "description": "A `ThemeController` to drive instead of the built-in storage."
             },
             {
               "kind": "field",
@@ -64665,6 +64701,12 @@
               "kind": "field",
               "name": "#onMq",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "Follows the controller while the switch is in the page. Being handed one is not a change of its own: the switch\nis drawn again only when the controller's mode is not the one showing (the page was drawn from `data-mode`, which\nthe no-flash script wrote from the same saved choice, so on a page load the two agree and nothing is redrawn)."
             },
             {
               "kind": "field",

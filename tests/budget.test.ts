@@ -167,7 +167,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // sheets for pm-select (its list, title, search) and pm-popover; every picker sheet swiped down to close.
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
   // +0.2 (0.6.0): registerIconLoader, so an icon that is not registered is fetched on demand instead of bundling all.
-  ['packages/elements/dist/prismora.standalone.js', 218.5],
+  // +0.1 (after 0.7.0): `pm-theme-switch` and `pm-theme-settings` take their controller through an accessor of their own
+  // and compare what it holds with what they show, so being handed one on a page load draws nothing again (127 bytes
+  // gzipped, 218.51 to 218.64 KB: the file was at its budget).
+  ['packages/elements/dist/prismora.standalone.js', 218.6],
 ];
 
 describe('size budgets (gzip KB)', () => {

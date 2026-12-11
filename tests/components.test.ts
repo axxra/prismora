@@ -1673,6 +1673,67 @@ describe('components', () => {
     await page.waitForTimeout(400);
   });
 
+  test('theme switch and theme settings: a controller that holds what they show draws nothing again; a different choice does', async () => {
+    // A page is drawn from `data-mode` and the other attributes on <html>, which the no-flash script writes from the
+    // saved choices. The controller an app hands over a moment later holds the same choices: being handed it was a
+    // change of its own, and both elements drew themselves a second time on every page load.
+    const out = await page.evaluate(async () => {
+      delete document.documentElement.dataset.mode;
+      type Choices = Record<string, string | null>;
+      type Follower = HTMLElement & { updateComplete: Promise<boolean>; isUpdatePending: boolean; controller?: unknown };
+      /** As a ThemeController is: `subscribe` answers at once with the state, then on every change. */
+      const controllerOf = (state: Choices) => {
+        const listeners = new Set<(s: Choices) => void>();
+        return {
+          state,
+          set(patch: Choices) { Object.assign(state, patch); for (const fn of listeners) fn({ ...state }); },
+          subscribe(fn: (s: Choices) => void) { listeners.add(fn); fn({ ...state }); return () => { listeners.delete(fn); }; },
+          listeners: () => listeners.size,
+        };
+      };
+      const results: Record<string, unknown> = {};
+      const follower = (el: HTMLElement): el is Follower => 'updateComplete' in el && 'isUpdatePending' in el;
+      for (const tag of ['pm-theme-switch', 'pm-theme-settings']) {
+        const el = document.createElement(tag);
+        if (!follower(el)) throw new Error(`<${tag}> is not defined`);
+        document.body.append(el);
+        await el.updateComplete;
+        const mode = () => el.shadowRoot!.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value;
+        let drawn = 0;
+        const seen = new MutationObserver((records) => { drawn += records.length; });
+        seen.observe(el.shadowRoot!, { subtree: true, childList: true, attributes: true, characterData: true });
+        // What an untouched page shows, as a ThemeController holds it (with the choices these elements do not show).
+        const controller = controllerOf({ mode: 'system', theme: null, surface: null, radius: null, density: null, motion: null, font: null, textSize: null, transition: null, mobile: null });
+        el.controller = controller;
+        const handed = el.isUpdatePending;
+        // A choice neither element shows (the phone layout).
+        controller.set({ mobile: 'native' });
+        const other = el.isUpdatePending;
+        await el.updateComplete;
+        seen.takeRecords();
+        const redrawn = drawn;
+        // A choice they show.
+        controller.set({ mode: 'dark' });
+        const changed = el.isUpdatePending;
+        await el.updateComplete;
+        const shown = mode();
+        // Taken out of the page it lets go of the controller; put back it follows it again.
+        el.remove();
+        const left = controller.listeners();
+        controller.set({ mode: 'light' });
+        document.body.append(el);
+        await el.updateComplete;
+        const back = [controller.listeners(), mode()];
+        seen.disconnect();
+        el.remove();
+        results[tag] = { handed, other, redrawn, changed, shown, left, back };
+      }
+      return results;
+    });
+    const expected = { handed: false, other: false, redrawn: 0, changed: true, shown: 'dark', left: 0, back: [1, 'light'] };
+    expect(out).toEqual({ 'pm-theme-switch': expected, 'pm-theme-settings': expected });
+  });
+
   test('menu: submenu opens with Arrow Right, closes with Arrow Left, selecting closes the chain; checkbox and radio items', async () => {
     const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
     const active = async () => { await page.waitForTimeout(80); return page.evaluate(() => document.activeElement?.id); };

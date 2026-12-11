@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixes
+
+- `pm-theme-switch` and `pm-theme-settings` are not drawn a second time when they are handed a `controller` that holds what they already show, which is every page load (the page is drawn from `data-mode` and the other attributes on `<html>`, written by the no-flash script from the same saved choices). `pm-theme-settings` also no longer redraws for a choice it does not show (the font, the phone layout, a style control). A switch or settings panel taken out of the page and put back follows its controller again.
+
 ## 0.7.0 (2026-12-11)
 
 ### Features
