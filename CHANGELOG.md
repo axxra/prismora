@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## 0.7.1 (2026-12-11)
+## Unreleased
 
 ### Elements
 - `<pm-zoom>`: a view of any content (an image, a diagram, a chart, a map) that the reader zooms and pans: the buttons
@@ -20,9 +20,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-filter-bar>`: the `.pm-filter-bar` block as an element, with its own search field (`pm-search` a moment
   after typing stops, at once on Enter), your filters in its default slot, view switches and actions in `end`, and a
   "Clear all" button while the search has text or `active` says filters are applied (`pm-clear`). The search takes
-  the first row on a phone. Migration: `.pm-filter-bar` and `.pm-filter-group` moved from the page layout
+  the first row on a phone. **Migration:** `.pm-filter-bar` and `.pm-filter-group` moved from the page layout
   (`layout.css`, part of `foundation.css`) to `components/filter-bar.css` (still in `prismora.css` and `core.css`):
-  a page that pairs `foundation.css` with the plain class imports `@prismora/css/components/filter-bar.css` too.
+  a page that pairs `foundation.css` with the plain class imports `@prismora/elements/css/components/filter-bar.css` too
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-8)).
 - `<pm-bulk-bar>` and the `.pm-bulk-bar` block: what can be done with the rows picked in a list or table. The bar
   shows while `count` is above 0, screen readers hear the new count ("3 selected", `label` with `{count}`) without
   focus moving, the actions go in its slot, and its clear button or Escape fires `pm-clear` and hides it. `sticky`
@@ -51,6 +52,27 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   its own type, `pm-crop` with the original) instead of the original; Cancel leaves it out. A cropped picture in the
   list can be cropped again from the original. The text is in `strings` (`CROP_STRINGS`). A file row now has a
   column per button, so the crop button sits beside the remove button.
+
+### Charts
+- `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its
+  series; a series sets `kind` and `axis`, and its own `prefix` and `suffix`), `scatter` (series of `points`,
+  `[{ x, y, size?, label? }]`; with `size` they are bubbles whose area follows it, and `labels` names the axes),
+  `radar` (one spoke per label, one outline per series, anticlockwise in right-to-left pages), `funnel` (one stage
+  per label, with each stage's share of the first and of the one before), `heatmap` (one row per series and one
+  column per label, shaded in five steps of the tone, with its scale as the legend; a calendar is weekdays by weeks)
+  and `gauge` (one value on an arc). A stacked area chart is `type="area" stacked`; its tooltip now gives the total.
+- `min` and `max` fix the value axis (the y axis, a radar's centre and rim, a heat map's lightest and darkest step,
+  a gauge's ends) instead of working it out from the data.
+- Every type is read with the arrow keys (up and down move between the rows of a heat map and the stages of a
+  funnel), has a tooltip and a table for screen readers laid out the way it reads, and `pm-select` gives the point's
+  series as `detail.series` for heat maps and scatter charts. Marks fade in, and a gauge sweeps to its value, unless
+  motion is reduced.
+- The AI catalogue's `chart` takes the new kinds, series fields, `min` and `max`.
+- The chart is split into modules per type (`packages/elements/src/chart/`), with the arithmetic in a DOM-free,
+  unit-tested `logic.ts`. `ChartPoint` and `ChartType` are exported; `ChartSeries.values` is optional (a scatter
+  series may have `points` only).
+
+## 0.7.1 (2026-12-11)
 
 ### Fixes
 
@@ -118,25 +140,6 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `icon()` escapes the icon's name and stroke width in the markup it returns, as it did its label and class.
 - `prismora validate` and the MCP `validate_markup` tool check a label's text in one pass, and the inline no-flash
   script escapes its JSON (`noFlashScript`'s output is unchanged).
-
-### Charts
-- `<pm-chart>` draws six more types: `combo` (bars with lines on a second value axis, each axis captioned with its
-  series; a series sets `kind` and `axis`, and its own `prefix` and `suffix`), `scatter` (series of `points`,
-  `[{ x, y, size?, label? }]`; with `size` they are bubbles whose area follows it, and `labels` names the axes),
-  `radar` (one spoke per label, one outline per series, anticlockwise in right-to-left pages), `funnel` (one stage
-  per label, with each stage's share of the first and of the one before), `heatmap` (one row per series and one
-  column per label, shaded in five steps of the tone, with its scale as the legend; a calendar is weekdays by weeks)
-  and `gauge` (one value on an arc). A stacked area chart is `type="area" stacked`; its tooltip now gives the total.
-- `min` and `max` fix the value axis (the y axis, a radar's centre and rim, a heat map's lightest and darkest step,
-  a gauge's ends) instead of working it out from the data.
-- Every type is read with the arrow keys (up and down move between the rows of a heat map and the stages of a
-  funnel), has a tooltip and a table for screen readers laid out the way it reads, and `pm-select` gives the point's
-  series as `detail.series` for heat maps and scatter charts. Marks fade in, and a gauge sweeps to its value, unless
-  motion is reduced.
-- The AI catalogue's `chart` takes the new kinds, series fields, `min` and `max`.
-- The chart is split into modules per type (`packages/elements/src/chart/`), with the arithmetic in a DOM-free,
-  unit-tested `logic.ts`. `ChartPoint` and `ChartType` are exported; `ChartSeries.values` is optional (a scatter
-  series may have `points` only).
 
 ### Cards
 - `.pm-card-link`: a link that opens the whole card (put it on the title). It covers the card for the pointer while
