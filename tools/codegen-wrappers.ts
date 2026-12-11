@@ -268,8 +268,8 @@ export function createComponent<E extends HTMLElement, P extends object>(
         if (!el) return;
         // A property that was set and is gone from the props goes back to the element's own default (not when it is
         // now an attribute). Undefined is not that: an element that starts with an empty Set reads it as one.
-        let blank: Record<string, unknown> | undefined;
-        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = (blank ??= document.createElement(tag) as unknown as Record<string, unknown>)[k];
+        let blank: HTMLElement | undefined;
+        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
         for (const k in s.late) if (el[k] !== s.late[k]) el[k] = s.late[k];
         s.set = s.late;
       };
