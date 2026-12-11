@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
+import { ValueList } from '../value-list';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import fieldCss from '../styles/field';
@@ -71,7 +72,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   declare _active: string;
   declare _query: string;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.disabled && !this.readonly && !this.values.length,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   #default = '';
@@ -91,13 +92,16 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
   /**
    * The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
-   * sets `value` (joined with commas). The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`.
+   * sets `value` (joined with commas); read `values` when an option's value can hold a comma. The
+   * `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`.
    */
   get values(): string[] {
     if (!this.multiple) return this.value ? [this.value] : [];
-    return this.value.split(',').map((v) => v.trim()).filter(Boolean);
+    return this.#chosen.read(this.value);
   }
-  set values(v: string[]) { this.value = toList(v ?? []).join(','); }
+  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  /** The ticked items behind `value`: kept as a list, so a value that holds a comma stays one. */
+  #chosen = new ValueList();
 
   static override get observedAttributes(): string[] { return [...super.observedAttributes, 'values']; }
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -107,7 +111,6 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
 
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #onFocusOut = () => { queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };
   #all(list = this.options, depth = 0, parent?: TreeOption): Row[] {
@@ -132,7 +135,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     return walk(this.options, 0);
   }
   #open() {
-    if (this._open || this.disabled || this.readonly) return;
+    if (this._open || this.off || this.readonly) return;
     if (this.expandAll && !this._expanded.length) this._expanded = this.#all().filter((r) => r.option.children?.length).map((r) => r.option.value);
     // Open the branches that lead to the current choice, so it is visible.
     const chosen = this.multiple ? this.values : this.value ? [this.value] : [];
@@ -205,7 +208,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     if (this.multiple) {
       const data = new FormData();
       if (this.name) for (const v of this.values) data.append(this.name, v);
-      this.internals.setFormValue(this.name && this.values.length ? data : null, this.value);
+      this.internals.setFormValue(this.name && this.values.length ? data : null, this.#chosen.state(this.value));
     } else this.internals.setFormValue(this.value || null);
     const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
     const trigger = this.renderRoot.querySelector<HTMLElement>('button');
@@ -227,7 +230,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     return html`<div class="pm-field" part="field">
       <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="tree"
-        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.disabled}
+        aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && this._active && !this.searchable ? `t-${this._active}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
         <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || this.placeholder}</span>

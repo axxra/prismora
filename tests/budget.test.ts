@@ -201,7 +201,13 @@ const BUDGETS: [file: string, kb: number][] = [
   // and suffix (0.05). Measured: 239.97 KB on 0.8.0, 241.36 with them.
   // +0.1 (0.9.0, 2026-12-11): pm-steps and pm-scheduler look away for a frame after they turn narrow or wide, so the
   // new height is not a "ResizeObserver loop" error (87 bytes; the file was at its budget). Measured: 241.45 KB.
-  ['packages/elements/dist/prismora.standalone.js', 241.5],
+  // +0.9 (2026-12-11, the audit's fixes; 959 bytes, measured 241.45 KB before and 242.38 with them): pm-form following
+  // a replaced inner form, forgiving a server error on the next edit, handing back only the buttons it held and
+  // reading the submitter; every form control telling `disabled` from a fieldset that is off, and settling its form
+  // value before pm-input and pm-change; chosen values kept as a list (value-list.ts); pm-wizard and Enter; ids
+  // looked up in the element's own tree (id-ref.ts); a moved dialog made modal again; pm-tabs passing a disabled tab
+  // when one is closed; pm-zoom's new limits; pm-menu's disabled links; two theme switches following the page.
+  ['packages/elements/dist/prismora.standalone.js', 242.4],
 ];
 
 describe('size budgets (gzip KB)', () => {

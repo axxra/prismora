@@ -76,7 +76,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     super.willUpdate(changed);
     // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
     if (changed.has('value')) this._text = undefined;
-    if (this.open && (this.disabled || this.readonly)) this.open = false;
+    if (this.open && (this.off || this.readonly)) this.open = false;
   }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
@@ -122,7 +122,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   }
 
   /** Open the popup. */
-  show() { if (!this.disabled && !this.readonly) this.open = true; }
+  show() { if (!this.off && !this.readonly) this.open = true; }
   /** Close the popup; `focus` moves focus back to the field. */
   hide(focus = false) { this.open = false; if (focus) this.control?.focus(); }
   /** Open the popup when closed, close it when open. */
@@ -232,11 +232,11 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
           .value=${live(this._text ?? this.#fmt(this.value))} placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
-          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.disabled || this.readonly}
+        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </button>

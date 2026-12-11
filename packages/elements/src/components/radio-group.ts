@@ -65,7 +65,7 @@ export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
       (it, i) => html`<label class="pm-check-label" ?data-card=${this.variant === 'card'} data-size=${ifDefined(this.size)}>
             <input type="radio" class="pm-radio" name=${name} value=${it.value}
               .checked=${live(it.value === this.value)}
-              ?disabled=${this.disabled || it.disabled}
+              ?disabled=${this.off || it.disabled}
               ?required=${this.required && i === 0}
               @click=${(e: Event) => { if (this.readonly) e.preventDefault(); }}
               @change=${() => { if (this.readonly) { this.requestUpdate(); return; } this.value = it.value; this.onChange(); }} />

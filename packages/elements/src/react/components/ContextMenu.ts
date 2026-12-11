@@ -30,4 +30,4 @@ export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmOpen?: (event: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => void;
   children?: React.ReactNode;
 }
-export const ContextMenu = /* @__PURE__ */ createComponent<PmContextMenu, ContextMenuProps>('pm-context-menu', { onPmClose: 'pm-close', onPmOpen: 'pm-open' }, () => import('@prismora/elements/context-menu'));
+export const ContextMenu = /* @__PURE__ */ createComponent<PmContextMenu, ContextMenuProps>('pm-context-menu', { onPmClose: 'pm-close', onPmOpen: 'pm-open' }, () => import('@prismora/elements/context-menu'), '', '', 'mobile');

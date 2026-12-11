@@ -120,6 +120,133 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   block's grid column grew with the longest line. It now scrolls inside the block.
 - `tools/build-patterns.ts` takes an import that runs over several lines, and checks that a module reached through a
   `*` export (`./utils/*`) exists.
+- `<pm-form>`: when an app replaces the `<form>` inside it (another record, React's `key`), Save reaches `pm-submit`
+  again. The helper kept the first form it saw: a submit of the new one was not its own, so the handler was skipped
+  and the browser sent the form as a GET. The form that is there now is the one that is checked and saved; it gets
+  `novalidate`, and the old form's summary, server errors and a save still running are let go (its late answer
+  shows no errors on the new record) (GPT audit, A1).
+- `<pm-form>`: a server error no longer blocks every later save. On a native field the helper sets the browser's
+  own message (`setCustomValidity`), and Reset and the next Save forgot the field without taking the message back:
+  a corrected value was refused for ever, and so was Save pressed again without an edit. The helper now keeps each
+  server error until it is cleared (an edit, Reset, the next Save, another form) and takes it off the way it was put
+  on: the native API for native controls, `error` for Prismora controls. It no longer writes an `error` property on
+  native inputs, so a second rejection of the same field is on the field again. A control whose value is chosen and
+  not typed (a date) loses its error with the choice. `validity`, `checkValidity()` and `validate()` of the controls
+  built on `PmFormControl` answer for the value and `error` the control has now, not for its last draw
+  (GPT audit, A2).
+- A `<fieldset>` that is disabled and enabled again no longer leaves the form controls in it disabled. The browser
+  tells a form control when its fieldset is disabled, and 24 controls copied that answer into their own `disabled`
+  property: the attribute stayed, so the control stayed disabled and its value was missing from the form from then
+  on (`pm-input`, `pm-textarea`, `pm-select`, `pm-combobox`, `pm-checkbox`, `pm-switch`, the checkbox and radio
+  groups, the date, time and colour pickers, the number, phone and PIN inputs, the sliders, `pm-rating`,
+  `pm-segmented`, `pm-toggle-group`, `pm-cascader`, `pm-tree-select`, `pm-transfer`, `pm-file-upload`,
+  `pm-signature`). `disabled` is now only what the author set; the fieldset's state is kept beside it, and a control
+  disabled by its own attribute stays so. In a disabled fieldset `<pm-button>` is now disabled too (it was not), the
+  two editors leave the Tab order, and a disabled `<pm-signature>` no longer takes focus (GPT audit, F1).
+- Inside a `pm-input` or `pm-change` listener the form already has the new value. The form value and the validity
+  were written when the control drew, after its event: `new FormData(form)` still held the value before, and
+  `form.checkValidity()` answered for it, so an autosave or a submit-on-change handler saved the previous edit (a
+  cleared required `pm-input` read as filled and valid, a `pm-checkbox` just checked was missing). Every form
+  control now brings both up to date before it fires an event (GPT audit, F2).
+- `<pm-form>`: when a save ends, a submit button the app had disabled stays disabled. The helper disabled every
+  submit button while the save ran and enabled every one after, so a Publish button waiting for its own condition
+  became available. Only the buttons the helper changed are handed back: one that was disabled (or, for
+  `<pm-button>`, loading) before stays so, and so does a native button the app disables while the save runs
+  (GPT audit, A3).
+- `<pm-form>`: the submit button that was pressed counts, as in a native form. Its `name` and `value` are in
+  `detail.data` and `detail.values` of `pm-submit` (two buttons `name="intent"` with `value="draft"` and
+  `value="publish"` both delivered the fields alone), and a button with `formnovalidate` submits an unfinished form
+  without the check, where the helper refused it. A submit from code (`requestSubmit()` without a button) is
+  checked as before (GPT audit, A4).
+- `<pm-wizard>`: Enter in a field with an open list chooses the option instead of moving the wizard on. The wizard
+  took the key before the field did: in a `<pm-combobox>` the step changed with nothing chosen (or a required one
+  was refused as empty while the user was choosing), and the same went for the search of `<pm-tree-select>`, the
+  country search of `<pm-phone-input>` and a `<pm-command>` palette inside a step; a date or time typed into
+  `<pm-date-picker>` or `<pm-time-picker>` was checked before the field had taken it. The field now gets the key
+  first; the wizard moves on only when the field did not use it, and still without submitting the form
+  (GPT audit, F3).
+- A chosen value with a comma in it stays one value. `<pm-checkbox-group>` kept its selection as `value`, joined
+  with commas: choosing `value="Portland, OR"` gave `values` and the form two entries, "Portland" and " OR", and the
+  box drew unchecked. `<pm-toggle-group multiple>`, `<pm-combobox multiple>` and `<pm-tree-select multiple>` did the
+  same. All four now keep the selection as a list, for what is drawn, for `detail.values` and for the form entries;
+  `value="a,b"` is still the short way to write two choices, and a JSON array (`value='["Portland, OR"]'`) or the
+  `values` property writes any value. `<pm-transfer>` already worked so. **Migration:** where an option's value can
+  hold a comma, read `values` (or `detail.values`), not `value.split(',')`, and set the selection with `values` or
+  a JSON array ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-values)) (GPT audit, F4).
+- `<pm-zoom>`: lowering `max` or raising `min` brings a scale that is now outside them inside at once, with the
+  content kept within the view's edges. Before, `scale` and the picture stayed where they were until the next zoom
+  gesture (GPT audit, C1).
+- `<pm-menu>`: a disabled link does nothing when it is clicked. `<a role="menuitem" aria-disabled="true">` followed
+  its address, fired `pm-select` and closed the menu, and one with `disabled` followed its address too: the browser
+  only holds back a disabled button. Both are now stopped in the menu, by a click and by Enter, and a disabled item
+  is no longer a stop for Tab (GPT audit, C2).
+- `createTheme(config, shadowRoot)` themes that shadow root. The sheet was adopted there, but its rules were written
+  for `:root`, which matches nothing in a shadow tree, so no token reached it. For a shadow root the CSS is now
+  written for the host (`:host`, `:host([data-mode="dark"])`, …): the theme reaches the host and its tree and nothing
+  outside, and two roots can carry two themes. Where constructable sheets are missing, the `<style>` goes into the
+  shadow root, not the document's head (GPT audit, T1).
+- `ThemeController.reset()` gives the page back as it was written. With `<html mobile>` and a saved
+  `mobile: 'web'`, a reset took the attribute off altogether; a style control tuned over an inline
+  `--pm-shadow-depth: 0.4` and let go left no inline value. The no-flash script and the controller now keep what a
+  saved choice goes over, and `reset()`, `set({ mobile: null })` and `tune({ token: null })` put it back.
+  **Migration**: the text of `noFlashScript` changed, so a Content-Security-Policy that allows it by hash needs the
+  new hash ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-no-flash)) (GPT audit, T2).
+- `<pm-theme-switch>` without a controller shows the page's mode whoever set it. Two switches on one page (a header
+  and a settings panel) disagreed after one was used: each read `data-mode` once and then knew only its own clicks
+  (GPT audit, T3).
+- `ThemeController`: `state`, and the state a subscriber is handed, is a copy all the way down. Its `tune` map was
+  the controller's own, so an editor that changed a draft changed the controller, and saving any other preference
+  then applied and stored the draft (GPT audit, A10).
+- `ThemeController.dispose()`: stops a controller following other tabs and drops its subscribers. A controller made
+  for a preview root had no way to stop: after the root was removed, every change saved in another tab was still
+  written to it, and the window kept both (GPT audit, A11).
+- `@prismora/elements/react`: a prop that is no longer passed goes back to what the element starts with. The
+  wrapper wrote `undefined`, so a `<DataTable>` whose `selected` was dropped on the next record threw while drawing
+  (`this.selected.has`) and went on showing the old rows. Every wrapper now puts back the element's own default
+  (an empty set, `[]`, `false`), and `<pm-data-table>` reads a missing `selected` as an empty selection whoever
+  wrote it (GPT audit, A9).
+- `@prismora/elements/react`: `mobile={false}` and `columnMenu={false}` are in server-rendered HTML, as
+  `mobile="false"` and `column-menu="false"`. They were left out like any other `false` and set as properties once
+  the element loaded, so until then, and for an element that was already registered, the menu took `mobile` from
+  its ancestors and the table drew its column menus. An ordinary boolean that is `false` is still left out
+  (GPT audit, P2).
+- `@prismora/elements/react` and `/svelte`: `Table` and `DataTable` keep the row type. The generated wrappers took
+  the element as `PmTable<any>`, so `format: (value, row) => row.totla.toFixed(2)` and
+  `onPmRowClick={(e) => e.detail.row.totla}` compiled and failed on the first row drawn. Both wrappers are generic
+  now, as the elements are: the row type comes from `rows` (or is given: `<DataTable<Order>>`,
+  `DataTableProps<Order>`) and reaches the columns' callbacks, every event and the ref; a row type written as an
+  `interface` fits too. In Vue, `Table` and `DataTable` are unchanged and `tableOf<Order>()` and
+  `dataTableOf<Order>()` return the same components typed for one row. **Migration**: code that read a field the
+  row type does not have, or used a row of no declared type as `any`, no longer compiles
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-table-rows)) (GPT audit, P1).
+- Server data (`src` / `loader` on `<pm-data-table>`, `<pm-combobox>`, `<pm-select>`, `<pm-command>` and
+  `<pm-tree>`): the answer to a search that has been replaced is never shown. A request was only given up when its
+  replacement started, so an answer that came back while the new search text waited out its `debounce` was drawn
+  under the new text, with a `pm-load` for the old query. It is given up, and aborted, the moment the new search is
+  asked for (GPT audit, A5).
+- `<pm-tabs>`: closing the selected tab never selects a disabled one. The tab after it was taken whatever its
+  state, so a disabled tab could be selected and focused, with its panel shown. The next enabled tab is selected
+  now, or the one before when none follows; when every tab that is left is disabled, none is selected
+  (`selected` is `-1`) and no panel shows (GPT audit, A6).
+- `<pm-dialog>`, `<pm-drawer>` and `<pm-command>`: an open one that is taken out of the page and attached again (an
+  app moving a view) is modal again. The browser drops a removed dialog from the top layer but leaves it `open`, so
+  it came back drawn in the page with nothing behind it blocked, still reporting open, and `show()` changed
+  nothing. Modality is restored when it is connected again, and by `show()`, without a second `pm-open`
+  (GPT audit, A7).
+- `<pm-popover trigger="hover" for="…">` finds its trigger in its own tree. Inside a shadow root it found nothing,
+  or a button elsewhere in the page with the same id, and opened for that one. `<pm-menu>` (the button that opens
+  it, its submenus), `<pm-menubar>` and `<pm-back-to-top target>` resolve their ids the same way, as
+  `<pm-tooltip>` and `<pm-copy-button>` did (GPT audit, A8).
+- The sign-in template no longer shows "You are signed in" after the single sign-on step. It did so for any
+  address whose domain was in `ssoDomains`, with nothing checked: sample code, but code that `prismora add sign-in`
+  hands to a project. The step now ends by handing over: the form is busy and says "Taking you to
+  northwind.example's sign-in page…", and "Use a password instead" brings the form back. Where to send the visitor
+  is one function, `startSso(email)` in the template's `data.ts`, next to `check`: it returns the identity
+  provider's URL or a refusal with a message, and its comment says that the server decides who is signed in when
+  the provider sends the visitor back. The invitation template's comments say the same of its "I have an account"
+  choice. **Migration**: a project that copied the sign-in template before this release has the old step in its own
+  `behavior.ts`: copy the template again (`prismora add sign-in --write --force`), or make the single sign-on branch
+  redirect to your identity provider and never show the signed-in state (reported by Socket's scan of 0.8.0).
 
 ## 0.8.0 (2026-12-11)
 

@@ -250,19 +250,28 @@ test('every event has a typed detail, and the generated wrappers read it from th
   const solid = wrapper('solid/index.ts');
   for (const c of COMPONENTS.filter((x) => x.events.length)) {
     const name = pascalName(c.tag);
-    const element = `${c.className}${c.typeParameters ? `<${c.typeParameters.map(() => 'any').join(', ')}>` : ''}`;
+    // A generic element (`PmTable<R>`) keeps its row type where the wrapper is generic too (React, Svelte, and what
+    // Vue's `tableOf<R>()` returns), taken by its own fields so that an interface fits; elsewhere it is any row.
+    const of = (args: (p: string) => string) => `${c.className}${c.typeParameters ? `<${c.typeParameters.map(args).join(', ')}>` : ''}`;
+    const element = of(() => 'any');
+    const kept = of((p) => `object extends ${p} ? (${c.className} extends ${c.className}<infer T0> ? T0 : never) : { [K in keyof ${p}]: ${p}[K] }`);
     const [react, vue, svelte] = [wrapper(`react/components/${name}.ts`), wrapper(`vue/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)];
     for (const e of c.events) {
       const event = `(event: CustomEvent<EventDetail<${element}, '${e.name}'>>) =>`;
+      const typed = `(event: CustomEvent<EventDetail<${kept}, '${e.name}'>>) =>`;
       const prop = `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}`;
-      expect(react, `React ${name} ${e.name}`).toContain(`  ${prop}?: ${event} void;`);
-      expect(svelte, `Svelte ${name} ${e.name}`).toContain(`    ${prop}?: ${event} void;`);
+      expect(react, `React ${name} ${e.name}`).toContain(`  ${prop}?: ${typed} void;`);
+      expect(svelte, `Svelte ${name} ${e.name}`).toContain(`    ${prop}?: ${typed} void;`);
       expect(vue, `Vue ${name} ${e.name}`).toContain(`    '${e.name}': ${event} true;`);
+      if (c.typeParameters) expect(vue, `Vue ${name} ${e.name}, typed`).toContain(`    '${e.name}': ${typed} true;`);
       expect(solid, `Solid ${c.tag} ${e.name}`).toContain(`'on:${e.name}'?: ${event} void;`);
     }
     for (const code of [react, vue, svelte]) expect(code, name).not.toMatch(/\((?:event|ev): CustomEvent\)/);
   }
   expect(solid).not.toContain('(event: CustomEvent) =>');
+  // No row is `any` in the React and Svelte wrappers: the tables are the generic elements.
+  expect(COMPONENTS.filter((c) => c.typeParameters).map((c) => c.tag)).toEqual(['pm-data-table', 'pm-table']);
+  for (const name of ['DataTable', 'Table']) for (const code of [wrapper(`react/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)]) expect(code, name).not.toMatch(/<any>/);
   // v-model is typed like the prop it writes, and the list of names is still what runs (no validators).
   const input = wrapper('vue/components/Input.ts');
   expect(input).toContain("emits: ['pm-clear', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {");

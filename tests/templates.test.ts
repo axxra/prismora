@@ -45,7 +45,9 @@ async function open(id: string, width: number, query = '', height = 800): Promis
 function watch(page: Page, id: string, width: number) {
   page.on('pageerror', (e) => { if (BROWSER === 'chromium' || !/dynamically imported module|Importing a module script failed/.test(e.message)) errors.push(`${id} ${width}: ${e.message} (page ${new URL(page.url()).pathname})\n${e.stack ?? ''}`); });
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
-  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  // Safari says the same of the service worker's own file ("Fetch API cannot load …/sw.js due to access control
+  // checks") when the page is left while it registers: about one run in ten on a slow machine.
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
   // Where: a test that starts on one template may go through every other one, and Firefox gives some errors no
   // script location, so the page's address is the clue.
   page.on('console', (m) => {
@@ -746,6 +748,16 @@ describe('sign-in: every control works', () => {
   const shown = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).isVisible();
   const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
   const type = (page: Page, ref: string, text: string) => page.locator(`[data-ref="${ref}"] input`).fill(text);
+  /** What shows that the form waits for the company's sign-in page. */
+  const busy = (page: Page) => page.evaluate(() => {
+    const ref = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-ref="${name}"]`)!;
+    return {
+      form: ref('form').getAttribute('aria-busy') === 'true',
+      loading: ref<HTMLElement & { loading: boolean }>('submit').loading,
+      readonly: ref<HTMLElement & { readonly: boolean }>('email').readonly,
+      passkey: ref<HTMLElement & { disabled: boolean }>('passkey').disabled,
+    };
+  });
 
   test('fields are checked, a wrong password fails, a right one signs in', async () => {
     const page = await open('sign-in', 1280);
@@ -768,14 +780,16 @@ describe('sign-in: every control works', () => {
     await done(page);
   });
 
-  test('single sign-on asks for the email only and knows the company domains; the passkey button reports on the device', async () => {
+  test('single sign-on asks for the email only, refuses an unknown domain and hands a known one over without signing in; the passkey button reports on the device', async () => {
     const page = await open('sign-in', 1280);
     await page.locator('[data-action="sso"]').click();
     expect(await shown(page, 'password-part')).toBe(false);
     expect(await page.locator('[data-ref="submit"]').innerText()).toBe('Continue with single sign-on');
     await type(page, 'email', 'ada@elsewhere.example');
     await page.locator('[data-ref="email"] input').press('Enter');
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('[data-ref="error"]')!.hidden);
     expect(await page.locator('[data-ref="error-text"]').innerText()).toContain('elsewhere.example is not set up');
+    expect(await busy(page)).toEqual({ form: false, loading: false, readonly: false, passkey: false });
     await page.locator('[data-action="sso"]').click();
     expect(await shown(page, 'password-part')).toBe(true);
     await page.locator('[data-action="passkey"]').click();
@@ -783,7 +797,32 @@ describe('sign-in: every control works', () => {
     await page.locator('[data-action="sso"]').click();
     await type(page, 'email', 'grace@northwind.example');
     await page.locator('[data-ref="submit"]').click();
-    expect(await page.locator('[data-ref="done"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toContain("northwind.example's identity provider");
+    // An address is never proof: the page hands over to the company's sign-in page, busy, and never says "signed in".
+    await page.waitForFunction(() => /Taking you to/.test(document.querySelector('[data-ref="notice-text"]')!.textContent ?? ''));
+    expect(await page.locator('[data-ref="notice-text"]').innerText()).toBe('Taking you to northwind.example’s sign-in page…');
+    expect(await shown(page, 'done')).toBe(false);
+    expect(await shown(page, 'form')).toBe(true);
+    expect(await busy(page)).toEqual({ form: true, loading: true, readonly: true, passkey: true });
+    // The demo does not leave the page, and a second Enter does not start again.
+    const url = page.url();
+    await page.locator('[data-ref="email"] input').press('Enter');
+    expect(page.url()).toBe(url);
+    expect(await shown(page, 'error')).toBe(false);
+    // "Use a password instead" brings the form back.
+    expect(await page.locator('[data-action="sso"]').innerText()).toBe('Use a password instead');
+    await page.locator('[data-action="sso"]').click();
+    expect(await shown(page, 'password-part')).toBe(true);
+    expect(await shown(page, 'notice')).toBe(false);
+    expect(await shown(page, 'done')).toBe(false);
+    expect(await busy(page)).toEqual({ form: false, loading: false, readonly: false, passkey: false });
+    expect(await page.locator('[data-ref="submit"]').innerText()).toBe('Sign in');
+    // An answer that arrives after the visitor went back to the password is dropped.
+    await page.locator('[data-action="sso"]').click();
+    await page.locator('[data-ref="submit"]').click();
+    await page.locator('[data-action="sso"]').click();
+    await page.waitForTimeout(500);
+    expect(await shown(page, 'notice')).toBe(false);
+    expect(await busy(page)).toEqual({ form: false, loading: false, readonly: false, passkey: false });
     await done(page);
 
     const phone = await open('sign-in', 390, '', 844);

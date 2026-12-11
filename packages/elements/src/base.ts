@@ -193,6 +193,22 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     return v || undefined;
   }
 
+  /** An update is being worked out: asking for it from inside one would start it again. */
+  #updating = false;
+  protected override performUpdate(): void {
+    if (this.#updating) return;
+    this.#updating = true;
+    try { void super.performUpdate(); } finally { this.#updating = false; }
+  }
+
+  /**
+   * Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)
+   * is then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.
+   */
+  protected settle(): void {
+    if (this.isUpdatePending && this.hasUpdated) this.performUpdate();
+  }
+
   /** Dispatch a composed, bubbling custom event. */
   protected emit<K extends keyof E & string>(name: K, detail?: E[K], opts: EventInit = {}): boolean {
     return this.dispatchEvent(

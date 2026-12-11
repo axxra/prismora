@@ -194,13 +194,13 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   override render() {
     const iso = this.#iso();
     const list = this.#list();
-    const off = this.disabled || this.readonly;
+    const off = this.off || this.readonly;
     const name = this.#options().find(([c]) => c === iso)?.[1] ?? iso;
     const a = this.#picker.triggerAttrs();
     return this.field(html`<div class="pm-phone" data-size=${this.size ?? nothing}>
       <button type="button" class="pm-phone-country" part="country" role="combobox" aria-haspopup="listbox"
         aria-label="${this.countryLabel ?? 'Country'}: ${name} +${DIAL[iso]}" aria-expanded=${a.expanded} aria-controls=${a.controls}
-        aria-activedescendant=${a.active ?? nothing} ?disabled=${this.disabled || list.length < 2} aria-readonly=${this.readonly ? 'true' : nothing}
+        aria-activedescendant=${a.active ?? nothing} ?disabled=${this.off || list.length < 2} aria-readonly=${this.readonly ? 'true' : nothing}
         @click=${(e: Event) => { if (!off) this.#picker.toggle(e.currentTarget as HTMLElement); }}
         @keydown=${(e: KeyboardEvent) => { if (!off) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}>
         <span class="pm-phone-flag" aria-hidden="true">${flag(iso)}</span><span aria-hidden="true">+${DIAL[iso]}</span>
@@ -209,7 +209,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
       ${this.#picker.render()}
       <input data-control part="control" class="pm-input" id=${this.controlId} type="tel" inputmode="tel" autocomplete=${this.autocomplete ?? 'tel-national'}
         .value=${live(this._national)} placeholder=${ifDefined(this.placeholder)} data-size=${ifDefined(this.size)}
-        ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+        ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
         @input=${this.#onNumber} @change=${this.#onCommit} @blur=${this.onBlur} />
     </div>`);

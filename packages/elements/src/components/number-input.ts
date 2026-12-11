@@ -37,7 +37,7 @@ export class PmNumberInput extends PmFormControl {
 
   /** Step by `n` steps (negative steps down), clamped to min/max. */
   stepBy(n: number) {
-    if (this.disabled || this.readonly) return;
+    if (this.off || this.readonly) return;
     const cur = Number.isFinite(this.valueAsNumber) ? this.valueAsNumber : (this.min ?? 0);
     const decimals = (String(this.step).split('.')[1] ?? '').length;
     let next = +(cur + n * this.step).toFixed(decimals);
@@ -58,7 +58,7 @@ export class PmNumberInput extends PmFormControl {
     const n = this.valueAsNumber;
     const atMin = this.min !== undefined && Number.isFinite(n) && n <= this.min;
     const atMax = this.max !== undefined && Number.isFinite(n) && n >= this.max;
-    const off = this.disabled || this.readonly;
+    const off = this.off || this.readonly;
     return this.field(html`<div class="pm-number" data-size=${this.size ?? nothing}>
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? 'Decrease'}
         ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
@@ -66,7 +66,7 @@ export class PmNumberInput extends PmFormControl {
         name=${ifDefined(this.name)} .value=${live(this.value)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
         placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}
-        ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+        ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
         @keydown=${this.#onKey} @input=${this.onInput} @change=${() => this.onChange()} @blur=${this.onBlur} />
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? 'Increase'}

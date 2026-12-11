@@ -27,7 +27,9 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-    /** The chosen values as a list (`value` split at the commas). Setting it sets `value`. */
+    /** The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).
+`value` is the short way to write a selection (`value="a,b"`, or a JSON array); read `values` when an option's
+value can hold a comma. */
     values?: PmCheckboxGroup['values'];
     onPmChange?: (event: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => void;
 

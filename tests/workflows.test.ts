@@ -1,0 +1,1336 @@
+/**
+ * Pieces used together, in a real browser (standalone build + prismora.css): a form helper and the form an app
+ * swaps under it, server errors and the next save, a fieldset and the controls in it, a wizard and an open list,
+ * the theme runtime and the page it was written for. Each test starts from an empty page and writes its own markup,
+ * so one cannot lean on what another left behind. Runs in Chrome, Firefox and WebKit.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core';
+import { MANIFEST } from '../packages/elements/src/manifest';
+import { launch, serve } from './serve';
+
+setDefaultTimeout(30_000);
+let browser: Browser;
+let ctx: BrowserContext;
+let server: ReturnType<typeof serve>;
+let page: Page;
+let url = '';
+const errors: string[] = [];
+/** The theme runtime bundled for a page (createTheme needs the colour engine, which the standalone file leaves out). */
+let themeBundle = '';
+
+beforeAll(async () => {
+  const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'fixtures/workflows-theme.ts')], target: 'browser' });
+  if (!built.success) throw new Error(built.logs.map(String).join('\n'));
+  themeBundle = await built.outputs[0]!.text();
+  server = serve(join(import.meta.dir, '..'));
+  url = `http://localhost:${server.port}/tests/fixtures/workflows.html`;
+  browser = await launch();
+  ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+  page = await ctx.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and then over 20.
+}, 60_000);
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+beforeEach(async () => {
+  // A fresh document every time: going to the same address with another fragment (a test that followed a link) would keep the page.
+  await page.goto('about:blank');
+  await page.goto(url);
+  // Nothing saved by the test before (a mode, a tuned control): the fixture reads none of it while loading.
+  await page.evaluate(() => localStorage.clear());
+  await page.waitForFunction(() => !!customElements.get('pm-form') && !!customElements.get('pm-input'));
+});
+
+/** Write markup into the page and wait until every element in it has drawn. */
+async function mount(html: string): Promise<void> {
+  await page.evaluate(async (markup) => {
+    const stage = document.getElementById('stage')!;
+    // A parsed document, not innerHTML on the stage: the markup is the test's own, and a template keeps scripts out.
+    const tpl = document.createElement('template');
+    tpl.innerHTML = markup;
+    stage.replaceChildren(tpl.content);
+    await drawn(stage);
+    async function drawn(root: ParentNode) {
+      for (const el of root.querySelectorAll('*')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+    }
+  }, html);
+}
+
+type Saved = { saved: string[]; invalid: number; settle?: (result: unknown) => void };
+/** Record every `pm-submit` of `#pf` (the value of `field`) and every `pm-invalid`; `hold` keeps each save pending until `settle()`. */
+const record = (field: string, hold = false) => page.evaluate(([name, wait]) => {
+  const w = window as unknown as Saved;
+  w.saved = [];
+  w.invalid = 0;
+  const pf = document.getElementById('pf')!;
+  pf.addEventListener('pm-submit', (e) => {
+    const detail = (e as CustomEvent<{ values: Record<string, unknown>; waitUntil(p: Promise<unknown>): void }>).detail;
+    w.saved.push(String(detail.values[name as string]));
+    if (wait) detail.waitUntil(new Promise((done) => { w.settle = done; }));
+  });
+  pf.addEventListener('pm-invalid', () => { w.invalid++; });
+}, [field, hold] as const);
+const saved = () => page.evaluate(() => (window as unknown as Saved).saved);
+const settle = (result: unknown) => page.evaluate((r) => (window as unknown as Saved).settle!(r), result);
+/** What an app does when it switches record: the same pm-form, a new form inside it. */
+const swapForm = (id: string, fields: string) => page.evaluate(([i, f]) => {
+  const form = document.createElement('form');
+  form.id = i!;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = f!;
+  form.append(tpl.content);
+  document.getElementById('pf')!.replaceChildren(form);
+}, [id, fields]);
+
+describe('pm-form', () => {
+  const record1 = (name: string, attrs = '') => `<input name="customer" value="${name}" aria-label="Customer" ${attrs}><button type="submit">Save</button>`;
+
+  test('a replaced inner form is the one that is saved: pm-submit fires for it and the page stays (A1)', async () => {
+    await mount(`<pm-form id="pf"><form id="form-ada">${record1('Ada')}</form></pm-form>`);
+    await record('customer');
+    await page.locator('#pf button').click();
+    expect(await saved()).toEqual(['Ada']);
+    await swapForm('form-bea', record1('Bea'));
+    expect(await page.evaluate(() => { const f = (document.getElementById('pf') as HTMLElement & { form: HTMLFormElement }).form; return [f.id, f.hasAttribute('novalidate')]; })).toEqual(['form-bea', true]);
+    await page.locator('#pf button').click();
+    // Before: the helper still held form-ada, ignored this submit, and the browser sent a GET to ?customer=Bea.
+    expect(page.url()).toBe(url);
+    expect(await saved()).toEqual(['Ada', 'Bea']);
+  });
+
+  test('a replaced inner form is checked by the helper, not by the browser (A1)', async () => {
+    await mount(`<pm-form id="pf"><form id="form-ada">${record1('Ada')}</form></pm-form>`);
+    await record('customer');
+    await swapForm('form-bea', record1('', 'required'));
+    await page.locator('#pf button').click();
+    expect(await page.evaluate(() => (window as unknown as Saved).invalid)).toBe(1);
+    expect(await page.locator('#form-bea .pm-form-summary li').count()).toBe(1);
+    expect(await saved()).toEqual([]);
+    await page.locator('#form-bea input').fill('Bea');
+    await page.locator('#pf button').click();
+    expect(await saved()).toEqual(['Bea']);
+    expect(page.url()).toBe(url);
+  });
+
+  test('a save that is still running belongs to the form it came from: the replacement is not busy and gets none of its errors (A1)', async () => {
+    await mount(`<pm-form id="pf"><form id="form-ada">${record1('Ada')}</form></pm-form>`);
+    await record('customer', true);
+    await page.locator('#pf button').click();
+    expect(await page.evaluate(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy)).toBe(true);
+    const adaSettles = await page.evaluateHandle(() => (window as unknown as Saved).settle!);
+    await swapForm('form-bea', record1('Bea'));
+    expect(await page.evaluate(() => [(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy, document.querySelector<HTMLButtonElement>('#form-bea button')!.disabled, document.getElementById('form-bea')!.hasAttribute('aria-busy')])).toEqual([false, false, false]);
+    await page.locator('#pf button').click();
+    expect(await saved()).toEqual(['Ada', 'Bea']);
+    // Ada's answer arrives late, with an error for a field name both records have.
+    await adaSettles.evaluate((done) => done({ errors: { customer: 'Ada is taken' } }));
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 30)));
+    expect(await page.locator('.pm-form-summary').count()).toBe(0);
+    expect(await page.evaluate(() => [(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy, document.querySelector<HTMLInputElement>('#form-bea input')!.validity.valid])).toEqual([true, true]);
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    expect(await page.evaluate(() => document.querySelector<HTMLButtonElement>('#form-bea button')!.disabled)).toBe(false);
+  });
+
+  /** An address the server refuses once: Save, and the answer `{ errors: { email: message } }`. */
+  const reject = async (message: string) => {
+    await page.locator('#save').click();
+    await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    await settle({ errors: { email: message } });
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  };
+  const accept = async () => {
+    await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  };
+  const nativeEmail = `<pm-form id="pf"><form><input id="email" name="email" type="email" value="ada@example.com" aria-label="Email"><button id="save" type="submit">Save</button><button id="reset" type="reset">Reset</button></form></pm-form>`;
+  const field = () => page.evaluate(() => { const el = document.querySelector<HTMLInputElement>('#email')!; return { valid: el.checkValidity(), custom: el.validity.customError, message: el.validationMessage, own: Object.hasOwn(el, 'error') }; });
+  const summary = () => page.locator('#pf .pm-form-summary li').allTextContents();
+
+  test('a server error on a native field: Reset, then a corrected address is saved (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    expect(await summary()).toEqual(['Email: Address in use']);
+    expect(await field()).toMatchObject({ valid: false, custom: true });
+    await page.locator('#reset').click();
+    expect(await summary()).toEqual([]);
+    // Before: the summary went but the browser kept the message, and no later value could be saved.
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+    await page.locator('#email').fill('bea@example.com');
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com']);
+    expect(await summary()).toEqual([]);
+  });
+
+  test('a server error on a native field: Save again without editing asks the server again (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'ada@example.com']);
+    expect(await summary()).toEqual([]);
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+  });
+
+  test('a second server error on the same native field is on the field, and editing clears it (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('In use');
+    await page.locator('#email').fill('bea@example.com');
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+    await reject('In use 2');
+    expect(await summary()).toEqual(['Email: In use 2']);
+    // Before: cleaning up the first error wrote an `error` property on the input, and the second one went there.
+    expect(await field()).toEqual({ valid: false, custom: true, message: 'In use 2', own: false });
+    await page.locator('#email').fill('cara@example.com');
+    expect(await field()).toMatchObject({ valid: true, custom: false, own: false });
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com', 'cara@example.com']);
+  });
+
+  test('a server error on a Prismora control: its `error`, cleared by Reset, by the next Save and by a choice that fires only pm-change (A2)', async () => {
+    await mount(`<pm-form id="pf"><form><pm-input id="email" name="email" type="email" label="Email" value="ada@example.com"></pm-input><pm-date-picker id="due" name="due" label="Due" value="2026-12-10"></pm-date-picker><button id="save" type="submit">Save</button><button id="reset" type="reset">Reset</button></form></pm-form>`);
+    await record('email', true);
+    const errorsOf = () => page.evaluate(() => ['email', 'due'].map((id) => { const el = document.getElementById(id) as HTMLElement & { error?: string; checkValidity(): boolean }; return [el.error ?? null, el.getAttribute('error'), el.checkValidity()]; }));
+    const rejectBoth = async () => {
+      await page.locator('#save').click();
+      await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+      await settle({ errors: { email: 'Address in use', due: 'Too soon' } });
+      await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+      await page.evaluate(async () => { for (const id of ['email', 'due']) await (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete; });
+    };
+    await rejectBoth();
+    expect(await errorsOf()).toEqual([['Address in use', null, false], ['Too soon', null, false]]);
+    await page.locator('#reset').click();
+    await page.evaluate(async () => { for (const id of ['email', 'due']) await (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete; });
+    expect(await errorsOf()).toEqual([[null, null, true], [null, null, true]]);
+    // Save again without editing: the server is asked again.
+    await rejectBoth();
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toHaveLength(3);
+    // A date is chosen, not typed: the picker fires pm-change and no pm-input, and its error goes with the choice.
+    await rejectBoth();
+    await page.locator('#due [part="trigger"]').click();
+    await page.waitForFunction(() => document.getElementById('due')!.shadowRoot!.activeElement?.localName === 'pm-calendar');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => (document.getElementById('due') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
+    expect(await errorsOf()).toEqual([['Address in use', null, false], [null, null, true]]);
+  });
+
+  test('a replaced form takes its server errors with it (A1, A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    const old = await page.evaluateHandle(() => document.querySelector<HTMLInputElement>('#email')!);
+    await swapForm('form-bea', '<input id="email" name="email" type="email" value="bea@example.com" aria-label="Email"><button id="save" type="submit">Save</button>');
+    // An app that keeps the old form to show it again gets it without the last record's error.
+    expect(await old.evaluate((el) => [el.validity.customError, el.form?.querySelector('.pm-form-summary') ?? null])).toEqual([false, null]);
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com']);
+  });
+});
+
+describe('pm-form and its submit buttons', () => {
+  const busy = () => page.evaluate(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  const buttons = () => page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#pf button')].map((b) => b.disabled));
+
+  test('a save that ends leaves a button the app had disabled as it was (A3)', async () => {
+    await mount(`<pm-form id="pf"><form><input name="title" value="Post" aria-label="Title"><button id="save" type="submit">Save</button><button id="publish" type="submit" disabled>Publish</button></form></pm-form>`);
+    await record('title', true);
+    await page.locator('#save').click();
+    expect(await busy()).toBe(true);
+    expect(await buttons()).toEqual([true, true]);
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    // Before: every submit button was enabled, Publish too, and a click on it submitted.
+    expect(await buttons()).toEqual([false, true]);
+    await page.locator('#publish').click({ force: true });
+    expect(await saved()).toEqual(['Post']);
+  });
+
+  test('a button the app disables while a save runs stays disabled after it (A3)', async () => {
+    await mount(`<pm-form id="pf"><form><input name="title" value="Post" aria-label="Title"><button id="save" type="submit">Save</button><button id="publish" type="submit">Publish</button><pm-button id="send" type="submit" loading>Send</pm-button></form></pm-form>`);
+    await record('title', true);
+    await page.locator('#save').click();
+    expect(await buttons()).toEqual([true, true]);
+    // The app's own rule, decided while the save is on its way: publishing is not possible any more.
+    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#publish')!.disabled = true; });
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    expect(await buttons()).toEqual([false, true]);
+    // A Prismora button that was loading for the app's own reason is still loading.
+    expect(await page.evaluate(() => (document.getElementById('send') as HTMLElement & { loading: boolean }).loading)).toBe(true);
+  });
+
+  const drafts = (email: string) => `<pm-form id="pf"><form><input id="email" name="email" type="email" required value="${email}" aria-label="Email">
+    <button id="draft" type="submit" name="intent" value="draft" formnovalidate>Save draft</button><button id="publish" type="submit" name="intent" value="publish">Publish</button></form></pm-form>`;
+  const sent = () => page.evaluate(() => (window as unknown as { sent: unknown[] }).sent);
+  const recordAll = () => page.evaluate(() => {
+    const w = window as unknown as { sent: unknown[] };
+    w.sent = [];
+    document.getElementById('pf')!.addEventListener('pm-submit', (e) => {
+      const detail = (e as CustomEvent<{ values: Record<string, unknown>; data: FormData }>).detail;
+      w.sent.push({ values: detail.values, data: [...detail.data].map(([k, v]) => `${k}=${String(v)}`) });
+    });
+  });
+
+  test('the button that was pressed is in the data, as in a native form (A4)', async () => {
+    await mount(drafts('ada@example.com'));
+    await recordAll();
+    await page.locator('#draft').click();
+    await page.locator('#publish').click();
+    // Before: both saves delivered { email } alone, and the app could not tell a draft from a publication.
+    expect(await sent()).toEqual([
+      { values: { email: 'ada@example.com', intent: 'draft' }, data: ['email=ada@example.com', 'intent=draft'] },
+      { values: { email: 'ada@example.com', intent: 'publish' }, data: ['email=ada@example.com', 'intent=publish'] },
+    ]);
+    // Submitted from code there is no button, and none is invented.
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('#pf form')!.requestSubmit());
+    expect((await sent())[2]).toEqual({ values: { email: 'ada@example.com' }, data: ['email=ada@example.com'] });
+  });
+
+  test('a button with formnovalidate saves an unfinished form; the others still check it (A4)', async () => {
+    await mount(drafts(''));
+    await recordAll();
+    await page.locator('#publish').click();
+    expect(await sent()).toEqual([]);
+    expect(await page.locator('#pf .pm-form-summary li').count()).toBe(1);
+    // Before: Save draft was refused too, although the button says not to validate.
+    await page.locator('#draft').click();
+    expect(await sent()).toEqual([{ values: { email: '', intent: 'draft' }, data: ['email=', 'intent=draft'] }]);
+    expect(await page.locator('#pf .pm-form-summary').count()).toBe(0);
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('#pf form')!.requestSubmit());
+    expect(await sent()).toHaveLength(1);
+  });
+});
+
+describe('Enter in a wizard step (F3)', () => {
+  const wizard = (field: string) => `<form><pm-wizard id="wz" label="New trip"><pm-wizard-step label="Where">${field}</pm-wizard-step><pm-wizard-step label="When"><p>Second step</p></pm-wizard-step></pm-wizard></form>`;
+  const step = () => page.evaluate(() => (document.getElementById('wz') as HTMLElement & { current: number }).current);
+  const value = () => page.evaluate(() => (document.querySelector('#wz [name="f"]') as HTMLElement & { value: string }).value);
+  const submits = () => page.evaluate(() => { const w = window as unknown as { submits: number }; w.submits = 0; document.querySelector('#stage form')!.addEventListener('submit', (e) => { e.preventDefault(); w.submits++; }); });
+  const cities = '<option value="pdx">Portland</option><option value="sea">Seattle</option>';
+
+  test('pm-combobox: Enter in the open list chooses the option; Enter in the closed field moves on', async () => {
+    await mount(wizard(`<pm-combobox name="f" label="City">${cities}</pm-combobox>`));
+    await submits();
+    await page.locator('#wz pm-combobox input').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    // Before: the wizard took the key first and moved to step 2 with nothing chosen.
+    expect([await value(), await step()]).toEqual(['pdx', 0]);
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['pdx', 1]);
+    expect(await page.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
+  });
+
+  test('pm-combobox, required: Enter chooses instead of being refused for an empty field', async () => {
+    await mount(wizard(`<pm-combobox name="f" label="City" required>${cities}</pm-combobox>`));
+    await page.locator('#wz pm-combobox input').focus();
+    await page.keyboard.type('sea');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['sea', 0]);
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(1);
+  });
+
+  test('pm-input: Enter moves on and does not submit the form', async () => {
+    await mount(wizard(`<pm-input name="f" label="City"></pm-input>`));
+    await submits();
+    await page.locator('#wz pm-input input').fill('Portland');
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(1);
+    expect(await page.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
+  });
+
+  test('pm-date-picker and pm-time-picker: Enter takes what was typed, then moves on', async () => {
+    for (const [tag, typed, held] of [['pm-date-picker', '2026-12-24', '2026-12-24'], ['pm-time-picker', '10:15', '10:15']] as const) {
+      await mount(wizard(`<${tag} name="f" label="When" required></${tag}>`));
+      await page.locator(`#wz ${tag} input`).fill(typed);
+      await page.keyboard.press('Enter');
+      // Before: the wizard checked the step before the field had taken the text, and refused a filled field as empty.
+      expect([tag, await value(), await step()]).toEqual([tag, held, 1]);
+    }
+  });
+
+  test('pm-date-picker: Enter on a day of the open calendar picks it', async () => {
+    await mount(wizard(`<pm-date-picker name="f" label="When" value="2026-12-10"></pm-date-picker>`));
+    await page.locator('#wz pm-date-picker [part="trigger"]').click();
+    await page.waitForFunction(() => document.querySelector('#wz pm-date-picker')!.shadowRoot!.activeElement?.localName === 'pm-calendar');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['2026-12-09', 0]);
+  });
+
+  test('pm-tree-select with search, pm-select, pm-cascader: Enter opens and chooses, the wizard stays', async () => {
+    await mount(wizard(`<pm-tree-select name="f" label="Folder" searchable options='[{"value":"docs","label":"Documents"},{"value":"media","label":"Media"}]'></pm-tree-select>`));
+    await page.locator('#wz pm-tree-select button[role="combobox"]').click();
+    await page.locator('#wz pm-tree-select input[type="search"]').fill('med');
+    await page.waitForFunction(() => document.querySelector('#wz pm-tree-select')!.shadowRoot!.querySelector('#t-media[data-active]'));
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['media', 0]);
+
+    await mount(wizard(`<pm-select name="f" label="City">${cities}</pm-select>`));
+    await page.locator('#wz pm-select').evaluate((el: HTMLElement) => el.focus());
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    expect(await step()).toBe(0);
+    expect(await value()).not.toBe('');
+
+    await mount(wizard(`<pm-cascader name="f" label="Place" options='[{"value":"us","label":"United States","children":[{"value":"pdx","label":"Portland"}]}]'></pm-cascader>`));
+    await page.locator('#wz pm-cascader button[role="combobox"]').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    expect([await value(), await step()]).toEqual(['pdx', 0]);
+  });
+
+  test('pm-phone-input: Enter in the country search chooses the country', async () => {
+    await mount(wizard(`<pm-phone-input name="f" label="Phone" country="GB"></pm-phone-input>`));
+    await page.locator('#wz pm-phone-input button[aria-haspopup]').click();
+    await page.locator('#wz pm-phone-input input[type="search"]').fill('Germany');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (document.querySelector('#wz pm-phone-input') as HTMLElement & { country: string }).country)).toBe('DE');
+    expect(await step()).toBe(0);
+  });
+
+  test('pm-command: Enter in the palette runs the command', async () => {
+    await mount(wizard(`<pm-command id="cmd" label="Commands"><pm-command-item value="open">Open file</pm-command-item><pm-command-item value="save">Save file</pm-command-item></pm-command>`));
+    await page.evaluate(() => {
+      const cmd = document.getElementById('cmd') as HTMLElement & { show(): void };
+      cmd.addEventListener('pm-select', (e) => { (window as unknown as { ran: string }).ran = (e as CustomEvent<{ value: string }>).detail.value; });
+      cmd.show();
+    });
+    await page.locator('#cmd input').fill('save');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { ran?: string }).ran)).toBe('save');
+    expect(await step()).toBe(0);
+  });
+});
+
+describe('a chosen value with a comma in it stays one value (F4)', () => {
+  type Multi = HTMLElement & { value: string; values: string[]; updateComplete: Promise<unknown> };
+  /** The control's list, what the form sends under `city`, and the `values` of its last pm-change. */
+  const chosen = () => page.evaluate(async () => {
+    const el = document.querySelector<Multi>('#stage [name="city"]')!;
+    await el.updateComplete;
+    return { values: el.values, sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('city'), event: (window as unknown as { last?: string[] }).last ?? null };
+  });
+  const hear = () => page.evaluate(() => {
+    document.querySelector('#stage form')!.addEventListener('pm-change', (e) => { (window as unknown as { last: string[] }).last = (e as CustomEvent<{ values: string[] }>).detail.values; });
+  });
+  const all = (list: string[]) => ({ values: list, sent: list, event: list });
+
+  test('pm-checkbox-group: "Portland, OR" is chosen, shown checked and sent as one entry', async () => {
+    await mount(`<form><pm-checkbox-group name="city" label="City"><pm-choice value="Portland, OR">Portland</pm-choice><pm-choice value="Salem">Salem</pm-choice></pm-checkbox-group></form>`);
+    await hear();
+    await page.locator('#stage input').first().click();
+    // Before: values and the form both held "Portland" and " OR", and the box drew unchecked.
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage input').first().isChecked()).toBe(true);
+    await page.locator('#stage input').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+    await page.locator('#stage input').first().click();
+    expect(await chosen()).toEqual(all(['Salem']));
+  });
+
+  test('pm-checkbox-group: the comma shorthand still means two choices, and a list or a JSON array keeps a comma', async () => {
+    await mount(`<form><pm-checkbox-group name="city" label="City" value="a,b"><pm-choice value="a">A</pm-choice><pm-choice value="b">B</pm-choice><pm-choice value="c, d">C</pm-choice></pm-checkbox-group></form>`);
+    expect(await chosen()).toMatchObject({ values: ['a', 'b'], sent: ['a', 'b'] });
+    await page.evaluate(() => { document.querySelector<Multi>('#stage [name="city"]')!.values = ['c, d', 'a']; });
+    expect(await chosen()).toMatchObject({ values: ['c, d', 'a'], sent: ['c, d', 'a'] });
+    expect(await page.evaluate(() => [...document.querySelector('#stage [name="city"]')!.shadowRoot!.querySelectorAll('input')].map((i) => i.checked))).toEqual([true, false, true]);
+    await page.evaluate(() => document.querySelector('#stage [name="city"]')!.setAttribute('value', '["c, d"]'));
+    expect(await chosen()).toMatchObject({ values: ['c, d'], sent: ['c, d'] });
+    await page.evaluate(() => document.querySelector('#stage [name="city"]')!.setAttribute('value', 'b, a'));
+    expect(await chosen()).toMatchObject({ values: ['b', 'a'], sent: ['b', 'a'] });
+  });
+
+  test('pm-toggle-group, pm-combobox and pm-tree-select with `multiple`, and pm-transfer: the same', async () => {
+    await mount(`<form><pm-toggle-group name="city" label="City" multiple><pm-toggle value="Portland, OR">Portland</pm-toggle><pm-toggle value="Salem">Salem</pm-toggle></pm-toggle-group></form>`);
+    await hear();
+    await page.locator('#stage pm-toggle').first().click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.evaluate(() => document.querySelector<HTMLElement & { pressed: boolean }>('#stage pm-toggle')!.pressed)).toBe(true);
+    await page.locator('#stage pm-toggle').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+
+    await mount(`<form><pm-combobox name="city" label="City" multiple><option value="Portland, OR">Portland</option><option value="Salem">Salem</option></pm-combobox></form>`);
+    await hear();
+    const input = page.locator('#stage pm-combobox input');
+    const pick = async (label: string) => {
+      await input.focus();
+      if (await input.getAttribute('aria-expanded') !== 'true') await page.keyboard.press('ArrowDown');
+      await page.locator('#stage pm-combobox [role="option"]', { hasText: label }).click();
+    };
+    await pick('Portland');
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage pm-combobox [part="tag"]').count()).toBe(1);
+    await pick('Salem');
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+    // Backspace takes the last tag away, whole.
+    await input.focus();
+    await page.keyboard.press('Backspace');
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+
+    await mount(`<form><pm-tree-select name="city" label="City" multiple options='[{"value":"Portland, OR","label":"Portland"},{"value":"Salem","label":"Salem"}]'></pm-tree-select></form>`);
+    await hear();
+    await page.locator('#stage pm-tree-select button[role="combobox"]').click();
+    await page.locator('#stage pm-tree-select .pm-option').first().click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+    expect(await page.locator('#stage pm-tree-select .pm-option').first().getAttribute('aria-checked')).toBe('true');
+    await page.locator('#stage pm-tree-select .pm-option').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR', 'Salem']));
+
+    await mount(`<form><pm-transfer name="city" label="City" options='[{"value":"Portland, OR","label":"Portland"},{"value":"Salem","label":"Salem"}]'></pm-transfer></form>`);
+    await hear();
+    await page.locator('#stage #lb-source .pm-option').first().click();
+    await page.locator('#stage .pm-transfer-actions button').nth(1).click();
+    expect(await chosen()).toEqual(all(['Portland, OR']));
+  });
+
+  test('controls with one value keep a comma in it: pm-segmented, pm-select, pm-radio-group, pm-cascader', async () => {
+    for (const markup of [
+      `<pm-segmented name="city" label="City" value="Portland, OR"><pm-segment value="Portland, OR">Portland</pm-segment><pm-segment value="Salem">Salem</pm-segment></pm-segmented>`,
+      `<pm-select name="city" label="City" value="Portland, OR"><option value="Portland, OR">Portland</option><option value="Salem">Salem</option></pm-select>`,
+      `<pm-radio-group name="city" label="City" value="Portland, OR"><pm-radio value="Portland, OR">Portland</pm-radio><pm-radio value="Salem">Salem</pm-radio></pm-radio-group>`,
+      `<pm-cascader name="city" label="City" value="Portland, OR" options='[{"value":"Portland, OR","label":"Portland"}]'></pm-cascader>`,
+    ]) {
+      await mount(`<form>${markup}</form>`);
+      expect((await chosen()).sent).toEqual(['Portland, OR']);
+    }
+  });
+});
+
+/**
+ * One of each form-associated element with a value, by tag. `name="f"` on each, so its form entries are `getAll('f')`.
+ * The list is checked against the manifest: a new form control has to be added here.
+ */
+const FORM_CONTROLS: Record<string, string> = {
+  'pm-block-editor': `<pm-block-editor name="f" label="Article" value="<p>Hello</p>"></pm-block-editor>`,
+  'pm-button': `<pm-button name="f" value="go" type="submit">Go</pm-button>`,
+  'pm-cascader': `<pm-cascader name="f" label="Place" value="pdx" options='[{"value":"us","label":"United States","children":[{"value":"pdx","label":"Portland"}]}]'></pm-cascader>`,
+  'pm-checkbox': `<pm-checkbox name="f" checked>Agree</pm-checkbox>`,
+  'pm-checkbox-group': `<pm-checkbox-group name="f" label="Topics" value="a"><pm-choice value="a">Alpha</pm-choice><pm-choice value="b">Beta</pm-choice></pm-checkbox-group>`,
+  'pm-color-picker': `<pm-color-picker name="f" label="Colour" value="#ff0000"></pm-color-picker>`,
+  'pm-combobox': `<pm-combobox name="f" label="City" value="pdx"><option value="pdx">Portland</option><option value="sea">Seattle</option></pm-combobox>`,
+  'pm-date-picker': `<pm-date-picker name="f" label="Due" value="2026-12-10"></pm-date-picker>`,
+  'pm-editor': `<pm-editor name="f" label="Notes" value="<p>Hello</p>"></pm-editor>`,
+  'pm-file-upload': `<pm-file-upload name="f" label="Files"></pm-file-upload>`,
+  'pm-input': `<pm-input name="f" label="Project" value="Prismora"></pm-input>`,
+  'pm-number-input': `<pm-number-input name="f" label="Seats" value="3"></pm-number-input>`,
+  'pm-phone-input': `<pm-phone-input name="f" label="Phone" value="+14155550123"></pm-phone-input>`,
+  'pm-pin-input': `<pm-pin-input name="f" label="Code" length="4" value="1234"></pm-pin-input>`,
+  'pm-radio-group': `<pm-radio-group name="f" label="Plan" value="solo"><pm-radio value="solo">Solo</pm-radio><pm-radio value="team">Team</pm-radio></pm-radio-group>`,
+  'pm-range-slider': `<pm-range-slider name="f" label="Price" value="20,60"></pm-range-slider>`,
+  'pm-rating': `<pm-rating name="f" label="Rating" value="3"></pm-rating>`,
+  'pm-segmented': `<pm-segmented name="f" label="View" value="list"><pm-segment value="list">List</pm-segment><pm-segment value="grid">Grid</pm-segment></pm-segmented>`,
+  'pm-select': `<pm-select name="f" label="Country" value="de"><option value="de">Germany</option><option value="se">Sweden</option></pm-select>`,
+  'pm-signature': `<pm-signature name="f" label="Signature"></pm-signature>`,
+  'pm-slider': `<pm-slider name="f" label="Volume" value="40"></pm-slider>`,
+  'pm-switch': `<pm-switch name="f" checked>Email</pm-switch>`,
+  'pm-textarea': `<pm-textarea name="f" label="Notes" value="Hello"></pm-textarea>`,
+  'pm-time-picker': `<pm-time-picker name="f" label="Start" value="09:30"></pm-time-picker>`,
+  'pm-toggle-group': `<pm-toggle-group name="f" label="Style" value="bold"><pm-toggle value="bold">Bold</pm-toggle><pm-toggle value="italic">Italic</pm-toggle></pm-toggle-group>`,
+  'pm-transfer': `<pm-transfer name="f" label="Columns" value='["name"]' options='[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]'></pm-transfer>`,
+  'pm-tree-select': `<pm-tree-select name="f" label="Folder" value="docs" options='[{"value":"docs","label":"Documents"},{"value":"media","label":"Media"}]'></pm-tree-select>`,
+};
+/** The form-associated tags that have no entry until a person has done something (a file, a drawing) or was the submitter. */
+const NO_ENTRY = ['pm-button', 'pm-file-upload', 'pm-signature'];
+
+describe('a fieldset and the controls in it (F1)', () => {
+  const formTags = MANIFEST.components.filter((c) => c.formAssociated).map((c) => c.tag).sort();
+
+  test('the list of form controls here is the manifest\'s', () => {
+    expect(Object.keys(FORM_CONTROLS).sort()).toEqual(formTags);
+  });
+
+  /** What the page says about the control in `#set`: the browser's disabled state, the author's own flag, its form entries. */
+  const state = () => page.evaluate(() => {
+    const el = document.querySelector('#set')!.querySelector<HTMLElement & { disabled?: boolean }>('[name="f"]')!;
+    return {
+      disabled: el.matches(':disabled'),
+      own: [el.hasAttribute('disabled'), el.disabled === true],
+      entries: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)),
+    };
+  });
+  const setFieldset = (off: boolean) => page.evaluate(async (d) => {
+    document.querySelector<HTMLFieldSetElement>('#set')!.disabled = d;
+    for (const el of document.querySelectorAll('#stage *')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+    // The editors draw on their own, a frame later at most.
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+  }, off);
+  /** Whether Tab from the button before the form lands in the control (true) or passes it (false). */
+  const tabReaches = async () => {
+    await page.locator('#before').focus();
+    await page.keyboard.press('Tab');
+    return page.evaluate(() => { const el = document.querySelector('#set [name="f"]')!; const at = document.activeElement; return !!at && (at === el || el.contains(at)); });
+  };
+
+  for (const [tag, markup] of Object.entries(FORM_CONTROLS)) {
+    test(`${tag}: a fieldset turned off and on again leaves it as it was`, async () => {
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set"><legend>Details</legend>${markup}</fieldset></form><button id="after" type="button">After</button>`);
+      const start = await state();
+      expect(start).toMatchObject({ disabled: false, own: [false, false] });
+      if (!NO_ENTRY.includes(tag)) expect(start.entries.length).toBeGreaterThan(0);
+      expect(await tabReaches()).toBe(true);
+
+      await setFieldset(true);
+      // Disabled by the fieldset, and that is not the control's own `disabled`.
+      expect(await state()).toEqual({ disabled: true, own: [false, false], entries: [] });
+      expect(await tabReaches()).toBe(false);
+
+      await setFieldset(false);
+      // Before: 24 of the 27 kept a `disabled` attribute of their own here, and their values left the form for good.
+      expect(await state()).toEqual(start);
+      expect(await tabReaches()).toBe(true);
+    });
+
+    test(`${tag}: disabled by its own attribute, it stays so when the fieldset comes back on`, async () => {
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set"><legend>Details</legend>${markup.replace(' name="f"', ' name="f" disabled')}</fieldset></form>`);
+      const own = { disabled: true, own: [true, true], entries: [] };
+      expect(await state()).toEqual(own);
+      await setFieldset(true);
+      expect(await state()).toEqual(own);
+      await setFieldset(false);
+      expect(await state()).toEqual(own);
+      expect(await tabReaches()).toBe(false);
+      // The author enables it: only now is it usable and submitted.
+      await page.evaluate(async () => { const el = document.querySelector<HTMLElement & { disabled: boolean; updateComplete?: Promise<unknown> }>('#set [name="f"]')!; el.disabled = false; await el.updateComplete; await new Promise((done) => requestAnimationFrame(() => done(undefined))); });
+      expect(await state()).toMatchObject({ disabled: false, own: [false, false] });
+      expect(await tabReaches()).toBe(true);
+    });
+
+    test(`${tag}: in the first legend of a disabled fieldset it stays usable`, async () => {
+      // HTML's exemption: what is inside a disabled fieldset's first legend is not disabled.
+      await mount(`<button id="before" type="button">Before</button><form><fieldset id="set" disabled><legend>${markup}</legend><input name="other" value="x" aria-label="Other"></fieldset></form>`);
+      const start = await state();
+      expect(start).toMatchObject({ disabled: false, own: [false, false] });
+      if (!NO_ENTRY.includes(tag)) expect(start.entries.length).toBeGreaterThan(0);
+      expect(await tabReaches()).toBe(true);
+      expect(await page.evaluate(() => document.querySelector('#set [name="other"]')!.matches(':disabled'))).toBe(true);
+    });
+  }
+});
+
+/** What a person does to each form control to change its value, in the markup of FORM_CONTROLS. */
+const EDIT: Record<string, (el: Locator) => Promise<void>> = {
+  'pm-block-editor': async (el) => { await el.locator('[contenteditable="true"]').first().click(); await page.keyboard.type('More'); },
+  'pm-cascader': async (el) => { await el.locator('button[role="combobox"]').click(); await el.locator('#o-us').click(); await el.locator('#o-sea').click(); },
+  'pm-checkbox': (el) => el.locator('input').click(),
+  'pm-checkbox-group': (el) => el.locator('input').nth(1).click(),
+  'pm-color-picker': async (el) => { await el.locator('input[data-control]').fill('#00ff00'); await page.keyboard.press('Tab'); },
+  'pm-combobox': async (el) => { await el.locator('input').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); },
+  'pm-date-picker': async (el) => { await el.locator('input').fill('2026-12-24'); await page.keyboard.press('Tab'); },
+  'pm-editor': async (el) => { await el.locator('[contenteditable="true"]').first().click(); await page.keyboard.type('More'); },
+  'pm-file-upload': (el) => el.locator('input[type="file"]').setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') }),
+  'pm-input': (el) => el.locator('input').fill(''),
+  'pm-number-input': async (el) => { await el.locator('input').fill('7'); await page.keyboard.press('Tab'); },
+  'pm-phone-input': async (el) => { await el.locator('input[data-control]').fill('+442071234567'); await page.keyboard.press('Tab'); },
+  'pm-pin-input': async (el) => { await el.locator('input').nth(3).focus(); await page.keyboard.press('Backspace'); },
+  'pm-radio-group': (el) => el.locator('input').nth(1).click(),
+  'pm-range-slider': async (el) => { await el.locator('input').first().focus(); await page.keyboard.press('ArrowRight'); },
+  'pm-rating': (el) => el.locator('button').nth(4).click(),
+  'pm-segmented': (el) => el.locator('pm-segment').nth(1).click(),
+  'pm-select': async (el) => { await el.locator('select').selectOption('se'); },
+  'pm-signature': async (el) => {
+    const box = (await el.locator('canvas').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + 40, { steps: 4 });
+    await page.mouse.up();
+  },
+  'pm-slider': async (el) => { await el.locator('input').focus(); await page.keyboard.press('ArrowRight'); },
+  'pm-switch': (el) => el.locator('input').click(),
+  'pm-textarea': (el) => el.locator('textarea').fill(''),
+  'pm-time-picker': async (el) => { await el.locator('input').fill('10:15'); await page.keyboard.press('Tab'); },
+  'pm-toggle-group': (el) => el.locator('pm-toggle').nth(1).click(),
+  'pm-transfer': async (el) => { await el.locator('#lb-source .pm-option').first().click(); await el.locator('.pm-transfer-actions button').nth(1).click(); },
+  'pm-tree-select': async (el) => { await el.locator('button[role="combobox"]').click(); await el.locator('#t-media').click(); },
+};
+
+describe('what a listener of pm-input and pm-change finds in the form (F2)', () => {
+  type Heard = { type: string; entries: string[]; valid: boolean };
+  const entriesOf = () => page.evaluate(() => new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)));
+  /** Inside each public event of the control: its form entries and whether the form is valid, as an autosave reads them. */
+  const listen = () => page.evaluate(() => {
+    const heard: Heard[] = [];
+    (window as unknown as { heard: Heard[] }).heard = heard;
+    const form = document.querySelector<HTMLFormElement>('#stage form')!;
+    for (const type of ['pm-input', 'pm-change']) {
+      form.addEventListener(type, (e) => {
+        if (!(e.target as Element).matches('[name="f"]')) return;
+        heard.push({ type, entries: new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)), valid: form.checkValidity() });
+      });
+    }
+  });
+  const heard = () => page.evaluate(() => (window as unknown as { heard: Heard[] }).heard);
+  const drawn = () => page.evaluate(async () => {
+    for (const el of document.querySelectorAll('#stage *')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+    const form = document.querySelector<HTMLFormElement>('#stage form')!;
+    return { entries: new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)), valid: form.checkValidity() };
+  });
+
+  test('every form control but the button has an edit here', () => {
+    expect(Object.keys(EDIT).sort()).toEqual(Object.keys(FORM_CONTROLS).filter((tag) => tag !== 'pm-button').sort());
+  });
+
+  for (const [tag, edit] of Object.entries(EDIT)) {
+    test(`${tag}: the form already has the new value when its event fires`, async () => {
+      await mount(`<form>${FORM_CONTROLS[tag]!.replace(' name="f"', ' name="f" required')}</form>`);
+      // The cascader's second city, for a value to move to.
+      if (tag === 'pm-cascader') await page.evaluate(async () => { const el = document.querySelector<HTMLElement & { options: unknown; updateComplete: Promise<unknown> }>('pm-cascader')!; el.options = [{ value: 'us', label: 'United States', children: [{ value: 'pdx', label: 'Portland' }, { value: 'sea', label: 'Seattle' }] }]; await el.updateComplete; });
+      const before = await entriesOf();
+      await listen();
+      await edit(page.locator(`#stage ${tag}`));
+      const events = await heard();
+      const after = await drawn();
+      expect(events.length).toBeGreaterThan(0);
+      // The edit did change what the form sends.
+      expect(after.entries).not.toEqual(before);
+      // Before: the form value and validity were written when the control drew, after the event: a listener read the last value.
+      expect(events.at(-1)).toMatchObject(after);
+    });
+  }
+
+  test('pm-input and pm-checkbox, step by step: cleared and typed, checked and unchecked', async () => {
+    await mount(`<form><pm-input id="title" name="f" label="Title" value="draft" required></pm-input><pm-checkbox id="agree" name="g" required>Agree</pm-checkbox></form>`);
+    await page.evaluate(() => {
+      const log: unknown[] = [];
+      (window as unknown as { log: unknown[] }).log = log;
+      const form = document.querySelector<HTMLFormElement>('#stage form')!;
+      const read = (e: Event) => { const data = new FormData(form); log.push([(e.target as Element).id, e.type, data.get('f'), data.get('g'), (e.target as HTMLElement & { checkValidity(): boolean }).checkValidity()]); };
+      form.addEventListener('pm-input', read);
+      form.addEventListener('pm-change', read);
+    });
+    await page.locator('#title input').fill('');
+    await page.locator('#title input').fill('x');
+    await page.locator('#agree input').click();
+    await page.locator('#agree input').click();
+    expect(await page.evaluate(() => (window as unknown as { log: unknown[] }).log)).toEqual([
+      ['title', 'pm-input', '', null, false],
+      ['title', 'pm-input', 'x', null, true],
+      // Leaving the field for the checkbox commits the text.
+      ['title', 'pm-change', 'x', null, true],
+      ['agree', 'pm-change', 'x', 'on', true],
+      ['agree', 'pm-change', 'x', null, false],
+    ]);
+  });
+});
+
+describe('pm-zoom', () => {
+  const view = `<pm-zoom id="zm" label="Plan" style="inline-size: 300px"><div style="inline-size: 300px; block-size: 200px; background: #ccc"></div></pm-zoom>`;
+  type Zoom = HTMLElement & { scale: number; min: number; max: number; updateComplete: Promise<unknown> };
+  /** The public scale and the scale and offset the content is drawn with. */
+  const drawn = () => page.evaluate(async () => {
+    const el = document.getElementById('zm') as Zoom;
+    await el.updateComplete; await el.updateComplete;
+    const content = el.shadowRoot!.querySelector<HTMLElement>('.pm-zoom-content')!;
+    // What it is told to draw (the way there is a transition): translate(x, y) scale(s).
+    const [x, y, drawn] = (content.style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
+    const box = el.shadowRoot!.querySelector<HTMLElement>('.pm-zoom')!;
+    return { scale: el.scale, drawn, x: Math.round(x ?? 0), y: Math.round(y ?? 0), view: [box.clientWidth, box.clientHeight], size: [content.offsetWidth, content.offsetHeight] };
+  });
+  const set = (props: Partial<Pick<Zoom, 'scale' | 'min' | 'max'>>) => page.evaluate((p) => { Object.assign(document.getElementById('zm')!, p); }, props);
+
+  // These two were checks in tests/props-behaviour.test.ts while `min` and `max` showed nothing until a key was
+  // pressed. They draw at once now (below), so they are attributes like any other there, and the keys are checked here.
+  test('zooming in with the keys stops at max, where the zoom-in button goes off', async () => {
+    for (const [extra, scale] of [['max="2"', 2], ['', 4]] as const) {
+      await mount(view.replace('label="Plan"', `label="Plan" ${extra}`));
+      await page.locator('#zm .pm-zoom').focus();
+      for (let i = 0; i < 6; i++) await page.keyboard.press('+');
+      expect((await drawn()).scale).toBe(scale);
+      await page.waitForFunction(() => document.getElementById('zm')!.shadowRoot!.querySelector<HTMLButtonElement>('.pm-zoom-btn[aria-label="Zoom in"]')!.disabled);
+    }
+  });
+
+  test('zooming out with the keys stops at min', async () => {
+    for (const [extra, scale] of [['min="0.5"', 0.5], ['', 1]] as const) {
+      await mount(view.replace('label="Plan"', `label="Plan" ${extra}`));
+      await page.locator('#zm .pm-zoom').focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('-');
+      expect((await drawn()).scale).toBe(scale);
+    }
+  });
+
+  test('a lower max brings a scale above it down at once, inside the edges (C1)', async () => {
+    await mount(view);
+    await set({ scale: 3 });
+    expect(await drawn()).toMatchObject({ scale: 3, drawn: 3 });
+    await set({ max: 2 });
+    const now = await drawn();
+    // Before: scale stayed 3 and the content was still drawn at scale(3) until the next gesture.
+    expect(now).toMatchObject({ scale: 2, drawn: 2 });
+    // The content still covers the view: no gap at an edge.
+    expect(now.x).toBeLessThanOrEqual(0);
+    expect(now.x).toBeGreaterThanOrEqual(now.view[0]! - now.size[0]! * 2);
+    expect(now.y).toBeLessThanOrEqual(0);
+    expect(now.y).toBeGreaterThanOrEqual(now.view[1]! - now.size[1]! * 2);
+  });
+
+  test('a higher min brings a scale under it up at once (C1)', async () => {
+    await mount(view);
+    await set({ scale: 1.5 });
+    await set({ min: 2 });
+    expect(await drawn()).toMatchObject({ scale: 2, drawn: 2 });
+    // Limits that still hold the scale change nothing.
+    await set({ max: 6, min: 1 });
+    expect(await drawn()).toMatchObject({ scale: 2, drawn: 2 });
+  });
+});
+
+describe('pm-menu', () => {
+  const menu = `<button id="more" popovertarget="mn" aria-haspopup="menu">More</button>
+    <pm-menu id="mn"><a role="menuitem" id="go" href="#went">Open</a><a role="menuitem" id="aria-off" href="#aria-off-went" aria-disabled="true">Archive</a><a role="menuitem" id="attr-off" href="#attr-off-went" disabled>Delete</a></pm-menu>`;
+  const openMenu = async () => {
+    if (await page.evaluate(() => document.getElementById('mn')!.matches(':popover-open'))) return;
+    await page.locator('#more').click();
+    // Open, and the menu has heard so: it then moves focus to its first item.
+    await page.waitForFunction(() => document.getElementById('mn')!.matches(':popover-open') && document.activeElement?.id === 'go');
+  };
+  const selected = () => page.evaluate(() => (window as unknown as { picked: string[] }).picked);
+  const hear = () => page.evaluate(() => {
+    const w = window as unknown as { picked: string[] };
+    w.picked = [];
+    document.getElementById('mn')!.addEventListener('pm-select', (e) => w.picked.push((e as CustomEvent<{ item: HTMLElement }>).detail.item.id));
+  });
+  const state = async () => ({ hash: new URL(page.url()).hash, open: await page.evaluate(() => document.getElementById('mn')!.matches(':popover-open')), picked: await selected() });
+
+  test('a disabled link in a menu does nothing when clicked; an enabled one beside it navigates (C2)', async () => {
+    await mount(menu);
+    await hear();
+    for (const id of ['aria-off', 'attr-off']) {
+      await openMenu();
+      await page.locator(`#${id}`).click({ force: true });
+      // Before: aria-disabled followed its link, fired pm-select and closed the menu; `disabled` followed its link.
+      expect([id, await state()]).toEqual([id, { hash: '', open: true, picked: [] }]);
+    }
+    await page.locator('#go').click();
+    expect(await state()).toEqual({ hash: '#went', open: false, picked: ['go'] });
+  });
+
+  test('Enter on a disabled link in a menu does nothing; the arrow keys pass it (C2)', async () => {
+    await mount(menu);
+    await hear();
+    for (const id of ['aria-off', 'attr-off']) {
+      await openMenu();
+      await page.evaluate((i) => document.getElementById(i)!.focus(), id);
+      await page.keyboard.press('Enter');
+      expect([id, await state()]).toEqual([id, { hash: '', open: true, picked: [] }]);
+    }
+    // A disabled item is not a stop for Tab or the arrows.
+    expect(await page.evaluate(() => ['aria-off', 'attr-off'].map((id) => document.getElementById(id)!.tabIndex))).toEqual([-1, -1]);
+    await page.evaluate(() => document.getElementById('go')!.focus());
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('go');
+    await page.keyboard.press('Enter');
+    expect(await state()).toEqual({ hash: '#went', open: false, picked: ['go'] });
+  });
+});
+
+test('pm-data-table: a selection that is taken away is an empty one, and the table draws (A9)', async () => {
+  await mount(`<pm-data-table id="dt" label="Customers" selectable></pm-data-table>`);
+  const result = await page.evaluate(async () => {
+    const table = document.getElementById('dt') as HTMLElement & { rows: unknown[]; columns: unknown[]; selected: unknown; toCsv(o?: { selectedOnly?: boolean }): string; updateComplete: Promise<unknown> };
+    const size = (value: unknown) => value instanceof Set && value.size;
+    table.columns = [{ key: 'name', label: 'Customer' }];
+    table.rows = [{ id: 'bea', name: 'Bea' }];
+    table.selected = new Set(['bea']);
+    await table.updateComplete;
+    const out: unknown[] = [];
+    for (const none of [undefined, null]) {
+      table.rows = [{ id: 'cara', name: 'Cara' }];
+      table.selected = none;
+      // Read at once, before the next draw, and after it.
+      out.push(size(table.selected), table.toCsv({ selectedOnly: true }).includes('Cara'));
+      out.push(await table.updateComplete.then(() => 'drawn', (e) => `threw: ${String(e)}`));
+      out.push([...table.shadowRoot!.querySelectorAll('tbody tr[data-key] td:not(:first-child)')].map((td) => td.textContent?.trim()).join());
+      table.selected = new Set(['cara']);
+      await table.updateComplete;
+    }
+    return out;
+  });
+  // Before: 'threw: TypeError: Cannot read properties of undefined (reading 'has')', with the old row left on screen.
+  expect(result).toEqual([0, false, 'drawn', 'Cara', 0, false, 'drawn', 'Cara']);
+});
+
+describe('a search that replaces a request still on its way (A5)', () => {
+  /** A loader whose answers the test gives, per query, when it chooses. */
+  const control = () => page.evaluate(() => {
+    const w = window as unknown as { asked: string[]; loads: string[]; answer(q: string, names: string[]): void; aborted(q: string): boolean; loader(q: unknown, ctx: { signal: AbortSignal }): Promise<unknown> };
+    const waiting = new Map<string, { resolve(v: unknown): void; signal: AbortSignal }>();
+    w.asked = [];
+    w.loads = [];
+    w.loader = (query, ctx) => new Promise((resolve) => {
+      const q = typeof query === 'string' ? query : String((query as { filter?: string }).filter ?? '');
+      w.asked.push(q);
+      waiting.set(q, { resolve, signal: ctx.signal });
+    });
+    w.answer = (q, names) => waiting.get(q)!.resolve(names.map((name) => ({ id: name.toLowerCase(), value: name.toLowerCase(), label: name, name })));
+    w.aborted = (q) => waiting.get(q)!.signal.aborted;
+  });
+  const asked = (n: number) => page.waitForFunction((count) => (window as unknown as { asked: string[] }).asked.length === count, n);
+  const answer = (q: string, names: string[]) => page.evaluate(([query, list]) => (window as unknown as { answer(q: string, n: string[]): void }).answer(query as string, list as string[]), [q, names] as const);
+  /** The pm-load events so far, what is drawn, and whether the request for `old` was aborted. */
+  const state = (read: string, old = '') => page.evaluate(([code, q]) => {
+    const w = window as unknown as { loads: string[]; aborted(q: string): boolean };
+    return { loads: w.loads, shown: new Function(`return ${code}`)() as string[], aborted: w.aborted(q!) };
+  }, [read, old] as const);
+
+  for (const order of ['during the debounce of the new search', 'after the new request has started'] as const) {
+    test(`pm-data-table: the old answer, arriving ${order}, is not shown and fires no pm-load`, async () => {
+      await control();
+      await mount(`<pm-data-table id="dt" label="Customers" searchable debounce="300"></pm-data-table>`);
+      await page.evaluate(() => {
+        const w = window as unknown as { loads: string[]; loader: unknown };
+        const table = document.getElementById('dt') as HTMLElement & { columns: unknown; loader: unknown; filter: string };
+        table.addEventListener('pm-load', (e) => w.loads.push(`${(e as CustomEvent<{ query: { filter: string }; rows: { name: string }[] }>).detail.query.filter}: ${(e as CustomEvent<{ rows: { name: string }[] }>).detail.rows.map((r) => r.name).join()} (field: ${table.filter})`));
+        table.columns = [{ key: 'name', label: 'Customer' }];
+        table.loader = w.loader;
+      });
+      const rows = `[...document.getElementById('dt').shadowRoot.querySelectorAll('tbody tr[data-key] td')].map((td) => td.textContent.trim())`;
+      await asked(1);
+      await page.locator('#dt input[type="search"]').fill('bea');
+      if (order.startsWith('during')) {
+        // Before: 'Ada old result' was drawn under the search text "bea", with a pm-load for the old query.
+        await answer('', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(rows)).toEqual({ loads: [], shown: [], aborted: true });
+        await asked(2);
+      } else {
+        await asked(2);
+        await answer('', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(rows)).toEqual({ loads: [], shown: [], aborted: true });
+      }
+      await answer('bea', ['Bea']);
+      await page.waitForFunction(() => (window as unknown as { loads: string[] }).loads.length === 1);
+      expect(await state(rows)).toEqual({ loads: ['bea: Bea (field: bea)'], shown: ['Bea'], aborted: true });
+    });
+
+    test(`pm-combobox: the old answer, arriving ${order}, is not listed and fires no pm-load`, async () => {
+      await control();
+      await mount(`<pm-combobox id="cb" label="Customer" debounce="300"></pm-combobox>`);
+      await page.evaluate(() => {
+        const w = window as unknown as { loads: string[]; loader: unknown };
+        const box = document.getElementById('cb') as HTMLElement & { loader: unknown };
+        box.addEventListener('pm-load', (e) => { const d = (e as CustomEvent<{ query: string; options: { label: string }[] }>).detail; w.loads.push(`${d.query}: ${d.options.map((o) => o.label).join()}`); });
+        box.loader = w.loader;
+      });
+      const options = `[...document.getElementById('cb').shadowRoot.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim())`;
+      // "a" is asked once its debounce is over; "ab" then replaces it.
+      await page.locator('#cb input').focus();
+      await page.keyboard.type('a');
+      await asked(1);
+      await page.keyboard.type('b');
+      if (order.startsWith('during')) {
+        await answer('a', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(options, 'a')).toEqual({ loads: [], shown: [], aborted: true });
+        await asked(2);
+      } else {
+        await asked(2);
+        await answer('a', ['Ada old result']);
+        await page.waitForTimeout(80);
+        expect(await state(options, 'a')).toEqual({ loads: [], shown: [], aborted: true });
+      }
+      await answer('ab', ['Abel']);
+      await page.waitForFunction(() => (window as unknown as { loads: string[] }).loads.length === 1);
+      expect(await state(options, 'a')).toEqual({ loads: ['ab: Abel'], shown: ['Abel'], aborted: true });
+    });
+  }
+});
+
+describe('closing the selected tab (A6)', () => {
+  /** `names`: a tab per name, `-` before a disabled one, `*` before the selected one. All can be closed. */
+  const tabs = async (names: string[]) => {
+    const tab = (n: string) => `<pm-tab closable${n.startsWith('-') ? ' disabled' : ''}>${n.replace(/^[-*]/, '')}</pm-tab>`;
+    const panel = (n: string) => `<pm-tab-panel><p>${n.replace(/^[-*]/, '')} panel</p></pm-tab-panel>`;
+    await mount(`<pm-tabs id="tabs" label="Invoices" selected="${names.findIndex((n) => n.startsWith('*'))}">${names.map(tab).join('')}${names.map(panel).join('')}</pm-tabs>`);
+    await page.evaluate(() => (document.getElementById('tabs') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
+  };
+  const shown = () => page.evaluate(async () => {
+    const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[]; panels: HTMLElement[]; updateComplete: Promise<unknown> };
+    await el.updateComplete;
+    const name = (t: Element | null | undefined) => t?.firstChild?.textContent?.trim() ?? null;
+    return {
+      selected: name(el.tabs[el.selected]),
+      ariaSelected: el.tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map(name),
+      stops: el.tabs.filter((t) => t.tabIndex === 0).map(name),
+      focus: document.activeElement?.localName === 'pm-tab' ? name(document.activeElement) : document.activeElement?.localName ?? null,
+      // A panel that is not shown is `hidden` (until-found, so that find-in-page still reaches it).
+      panels: el.panels.filter((p) => !p.hasAttribute('hidden')).map((p) => p.textContent?.trim()),
+    };
+  });
+  const on = (name: string) => ({ selected: name, ariaSelected: [name], stops: [name], focus: name, panels: [`${name} panel`] });
+  const closeWithDelete = async () => {
+    await page.evaluate(() => { const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[] }; el.tabs[el.selected]!.focus(); });
+    await page.keyboard.press('Delete');
+  };
+
+  test('the first: a disabled neighbour is passed over, as the arrow keys pass it', async () => {
+    await tabs(['*Invoice A', '-Archived', 'Invoice B']);
+    await closeWithDelete();
+    // Before: Archived was selected and focused, with tabindex 0 and its panel shown.
+    expect(await shown()).toEqual(on('Invoice B'));
+  });
+
+  test('one in the middle: the next enabled tab, or the one before when none follows', async () => {
+    await tabs(['Invoice A', '*Invoice B', '-Archived', 'Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice C'));
+    await tabs(['Invoice A', '-Archived', '*Invoice B', '-Void']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice A'));
+  });
+
+  test('the last: the enabled tab before it', async () => {
+    await tabs(['Invoice A', '-Archived', '*Invoice B']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice A'));
+    // Nothing disabled in the way: as it always was.
+    await tabs(['Invoice A', 'Invoice B', '*Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice B'));
+    await tabs(['*Invoice A', 'Invoice B', 'Invoice C']);
+    await closeWithDelete();
+    expect(await shown()).toEqual(on('Invoice B'));
+  });
+
+  test('every tab that is left is disabled: none is selected, none is a stop, no panel shows', async () => {
+    await tabs(['-Archived', '*Invoice A', '-Void']);
+    const changes = page.evaluate(() => new Promise<number>((resolve) => document.getElementById('tabs')!.addEventListener('pm-change', (e) => resolve((e as CustomEvent<{ index: number }>).detail.index), { once: true })));
+    await closeWithDelete();
+    expect(await changes).toBe(-1);
+    expect(await shown()).toMatchObject({ selected: null, ariaSelected: [], stops: [], panels: [] });
+    // One of them is enabled again and chosen: the tabs work as before.
+    await page.evaluate(() => { const el = document.getElementById('tabs') as HTMLElement & { selected: number; tabs: HTMLElement[] }; el.tabs[1]!.removeAttribute('disabled'); el.selected = 1; });
+    expect(await shown()).toMatchObject({ selected: 'Void', ariaSelected: ['Void'], stops: ['Void'], panels: ['Void panel'] });
+  });
+
+  test('a tab that is not the selected one: the selection stays on its tab', async () => {
+    await tabs(['Invoice A', '-Archived', '*Invoice B']);
+    await page.evaluate(() => (document.getElementById('tabs') as HTMLElement & { close(i: number): void }).close(0));
+    expect(await shown()).toMatchObject({ selected: 'Invoice B', ariaSelected: ['Invoice B'], stops: ['Invoice B'], panels: ['Invoice B panel'] });
+  });
+});
+
+describe('an open overlay that is moved in the page (A7)', () => {
+  /** Whether the overlay is really modal: the native dialog is in the top layer, and the button behind it cannot be focused. */
+  const modality = (id: string) => page.evaluate((i) => {
+    const el = document.getElementById(i) as HTMLElement & { open: boolean };
+    const dialog = el.shadowRoot!.querySelector('dialog')!;
+    const behind = document.getElementById('behind')!;
+    const before = document.activeElement;
+    behind.focus();
+    const reached = document.activeElement === behind;
+    if (before instanceof HTMLElement && !reached) before.focus();
+    return { open: el.open, native: dialog.open, modal: dialog.matches(':modal'), behindTakesFocus: reached };
+  }, id);
+  const move = (id: string) => page.evaluate(async (i) => {
+    const el = document.getElementById(i) as HTMLElement & { updateComplete: Promise<unknown> };
+    const home = document.getElementById('home')!;
+    el.remove();
+    await new Promise((r) => setTimeout(r, 30));
+    home.append(el);
+    await el.updateComplete;
+  }, id);
+  const MODAL = { open: true, native: true, modal: true, behindTakesFocus: false };
+
+  for (const [tag, inner] of [['pm-dialog', '<p>Body</p><button id="inside">OK</button>'], ['pm-drawer', '<p>Body</p><button id="inside">OK</button>'], ['pm-command', '<pm-command-item value="a">Alpha</pm-command-item>']] as const) {
+    test(`${tag}: removed and attached again while open, it is modal again`, async () => {
+      await mount(`<button id="behind">Behind</button><div id="first"><${tag} id="ov" heading="Details" label="Details">${inner}</${tag}></div><div id="home"></div>`);
+      const events: string[] = [];
+      await page.exposeFunction(`heard_${tag.replace('-', '_')}`, (name: string) => { events.push(name); }).catch(() => undefined);
+      await page.evaluate((fn) => {
+        const el = document.getElementById('ov') as HTMLElement & { show(): void };
+        for (const name of ['pm-open', 'pm-close']) el.addEventListener(name, () => void (window as unknown as Record<string, (n: string) => void>)[fn]!(name));
+        el.show();
+      }, `heard_${tag.replace('-', '_')}`);
+      await page.waitForFunction(() => document.getElementById('ov')!.shadowRoot?.querySelector('dialog')?.matches(':modal'));
+      expect(await modality('ov')).toEqual(MODAL);
+      await move('ov');
+      // Before: { open: true, native: true, modal: false, behindTakesFocus: true }, also after show().
+      expect(await modality('ov')).toEqual(MODAL);
+      await page.evaluate(() => (document.getElementById('ov') as HTMLElement & { show(): void }).show());
+      expect(await modality('ov')).toEqual(MODAL);
+      // It is one opening: no second pm-open, no pm-close.
+      await page.waitForTimeout(50);
+      expect(events).toEqual(['pm-open']);
+      // And it closes as it always did.
+      await page.evaluate(() => (document.getElementById('ov') as HTMLElement & { hide(): Promise<void> | void }).hide());
+      // The native dialog closes when the way out has been drawn (the command palette waits for its transition).
+      await page.waitForFunction(() => {
+        const el = document.getElementById('ov') as HTMLElement & { open: boolean };
+        return !el.open && !el.shadowRoot!.querySelector('dialog')!.open;
+      });
+      expect(await modality('ov')).toEqual({ open: false, native: false, modal: false, behindTakesFocus: true });
+      for (let i = 0; i < 40 && events.length < 2; i++) await page.waitForTimeout(25);
+      expect(events).toEqual(['pm-open', 'pm-close']);
+    });
+  }
+});
+
+describe('an id that two components both use inside their own shadow root (A8)', () => {
+  /** Two profile cards, each with a button `who` and its own overlay, and a third `who` in the page. */
+  const profiles = (overlay: string, button = '') => page.evaluate(([html, attrs]) => {
+    const stage = document.getElementById('stage')!;
+    stage.innerHTML = `<button id="who">Outside</button>`;
+    for (const name of ['ada', 'bea']) {
+      const host = stage.appendChild(document.createElement('div'));
+      host.id = name;
+      host.attachShadow({ mode: 'open' }).innerHTML = `<button id="who" ${attrs}>${name}</button>${html!.replaceAll('NAME', name)}`;
+    }
+  }, [overlay, button] as const);
+  const open = (selector: string) => page.evaluate((sel) => ['ada', 'bea'].filter((n) => document.getElementById(n)!.shadowRoot!.querySelector(sel)!.matches(':popover-open')), selector);
+  const focusWho = (where: string | null) => page.evaluate((n) => (n ? document.getElementById(n)!.shadowRoot! : document).getElementById('who')!.focus(), where);
+
+  test('pm-popover trigger="hover": each card opens for its own button, and not for the one outside', async () => {
+    await mount('');
+    await profiles(`<pm-popover trigger="hover" for="who"><p>NAME's card</p></pm-popover>`);
+    await focusWho('ada');
+    await page.waitForTimeout(150);
+    // Before: nothing opened for a button in the shadow root.
+    expect(await open('pm-popover')).toEqual(['ada']);
+    await page.keyboard.press('Escape');
+    await focusWho(null);
+    await page.waitForTimeout(150);
+    // Before: both cards were wired to the button outside, and its focus opened them.
+    expect(await open('pm-popover')).toEqual([]);
+    await focusWho('bea');
+    await page.waitForTimeout(150);
+    expect(await open('pm-popover')).toEqual(['bea']);
+  });
+
+  test('pm-menu: the button that opens it is the one in its own tree', async () => {
+    await mount('');
+    await profiles(`<pm-menu id="more"><button role="menuitem">NAME</button></pm-menu>`, 'popovertarget="more" aria-haspopup="menu"');
+    await page.evaluate(() => document.getElementById('who')!.setAttribute('popovertarget', 'more'));
+    await page.evaluate(() => document.getElementById('bea')!.shadowRoot!.getElementById('who')!.click());
+    await page.waitForFunction(() => document.getElementById('bea')!.shadowRoot!.querySelector('pm-menu')!.matches(':popover-open'));
+    const expanded = () => page.evaluate(() => [document, document.getElementById('ada')!.shadowRoot!, document.getElementById('bea')!.shadowRoot!].map((r) => r.getElementById('who')!.getAttribute('aria-expanded')));
+    // Before: the button outside was marked expanded, and bea's own button was not.
+    expect(await expanded()).toEqual([null, null, 'true']);
+  });
+
+  test('pm-tooltip and pm-copy-button: the same rule', async () => {
+    await mount('');
+    await profiles(`<pm-tooltip for="who">NAME's tip</pm-tooltip><span id="text">NAME's text</span><pm-copy-button for="text" label="Copy"></pm-copy-button>`);
+    await focusWho('ada');
+    await page.waitForFunction(() => document.getElementById('ada')!.shadowRoot!.querySelector('pm-tooltip')!.matches(':popover-open'));
+    expect(await open('pm-tooltip')).toEqual(['ada']);
+  });
+});
+
+type ThemeApi = typeof import('../packages/elements/src/theme');
+declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
+/** Put the theme runtime on the page as `pmTheme`. */
+const withTheme = async (target: Page = page) => {
+  await target.addScriptTag({ content: themeBundle, type: 'module' });
+  await target.waitForFunction(() => 'pmTheme' in window);
+};
+
+describe('theme runtime', () => {
+  test('createTheme in a shadow root themes that root and its host, and nothing outside (T1)', async () => {
+    await mount(`<div id="red"></div><div id="blue"></div><span id="outside">Outside</span>`);
+    await withTheme();
+    const tokens = await page.evaluate(() => {
+      const fg = (el: Element) => getComputedStyle(el).getPropertyValue('--pm-color-fg').trim();
+      const accent = (el: Element) => getComputedStyle(el).getPropertyValue('--pm-accent-9').trim();
+      const out: Record<string, string[]> = {};
+      for (const [id, seed] of [['red', '#ef4444'], ['blue', '#3b82f6']] as const) {
+        const host = document.getElementById(id)!;
+        const root = host.attachShadow({ mode: 'open' });
+        const child = root.appendChild(document.createElement('span'));
+        pmTheme.createTheme({ seed }, root);
+        out[id] = [fg(child), accent(child), accent(host), String(root.adoptedStyleSheets.length)];
+      }
+      const outside = document.getElementById('outside')!;
+      out.outside = [fg(outside), accent(outside)];
+      // A mode set on a host is that root's: the sheet inside answers to it.
+      const host = document.getElementById('red')!;
+      host.dataset.mode = 'dark';
+      out.dark = [getComputedStyle(host).colorScheme, getComputedStyle(host.shadowRoot!.querySelector('span')!).colorScheme, getComputedStyle(document.getElementById('blue')!).colorScheme];
+      return out;
+    });
+    // Before: the sheet was adopted but its rules were for :root, so no token reached the child or the host.
+    expect(tokens.red![0]).not.toBe('');
+    expect(tokens.red![1]).not.toBe('');
+    expect(tokens.blue![1]).not.toBe('');
+    expect(tokens.red![1]).not.toBe(tokens.blue![1]);
+    expect(tokens.red![2]).toBe(tokens.red![1]);
+    expect(tokens.blue![2]).toBe(tokens.blue![1]);
+    expect([tokens.red![3], tokens.blue![3]]).toEqual(['1', '1']);
+    // The page has prismora.css: its own tokens, untouched by either root's seed.
+    expect(tokens.outside![1]).not.toBe(tokens.red![1]);
+    expect(tokens.outside![1]).not.toBe(tokens.blue![1]);
+    expect(tokens.dark).toEqual(['dark', 'dark', expect.not.stringMatching(/^dark$/)]);
+    // Called again for the same root, it replaces its sheet.
+    expect(await page.evaluate(() => { const root = document.getElementById('red')!.shadowRoot!; pmTheme.createTheme({ seed: '#22c55e' }, root); return root.adoptedStyleSheets.length; })).toBe(1);
+    // Without constructable sheets the <style> goes into the root it is for, not the document's head.
+    const fallback = await page.evaluate(() => {
+      const proto = CSSStyleSheet.prototype;
+      const replaceSync = Object.getOwnPropertyDescriptor(proto, 'replaceSync')!;
+      Reflect.deleteProperty(proto, 'replaceSync');
+      try {
+        const host = document.body.appendChild(document.createElement('div'));
+        const root = host.attachShadow({ mode: 'open' });
+        const child = root.appendChild(document.createElement('span'));
+        const css = pmTheme.createTheme({ seed: '#f59e0b' }, root);
+        pmTheme.createTheme({ seed: '#f59e0b' }, root);
+        const out = { inRoot: root.querySelectorAll('style#pm-runtime-theme').length, inHead: document.head.querySelectorAll('style#pm-runtime-theme').length, token: getComputedStyle(child).getPropertyValue('--pm-accent-9').trim(), root: css.includes(':root') };
+        host.remove();
+        return out;
+      } finally { Object.defineProperty(proto, 'replaceSync', replaceSync); }
+    });
+    expect(fallback).toEqual({ inRoot: 1, inHead: 0, token: expect.stringMatching(/\S/), root: false });
+    // In a document it is as it was: tokens on :root.
+    expect(await page.evaluate(() => { pmTheme.createTheme({ seed: '#a855f7' }); return getComputedStyle(document.getElementById('outside')!).getPropertyValue('--pm-accent-9').trim(); })).not.toBe(tokens.outside![1]);
+  });
+
+  /** A page as an author wrote it, served with the no-flash script in its head, so a reload is a real one. */
+  const authored = async (html: string) => {
+    const address = url.replace('workflows.html', 'authored.html');
+    await ctx.route('**/tests/fixtures/authored.html', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.goto(address);
+    await withTheme();
+  };
+  const noFlash = () => page.evaluate(() => pmTheme.noFlashScript);
+  const root = () => page.evaluate(() => ({ mobile: document.documentElement.getAttribute('mobile'), depth: document.documentElement.style.getPropertyValue('--pm-shadow-depth'), saved: JSON.parse(localStorage.getItem('pm-theme') ?? '{}') as Record<string, unknown> }));
+
+  test('reset puts back what the page was written with: <html mobile> and an inline token (T2)', async () => {
+    await withTheme();
+    const script = await noFlash();
+    const html = `<!doctype html><html lang="en" mobile style="--pm-shadow-depth: 0.4"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Authored</title><script>${script}</script></head><body><main><h1>Authored</h1></main></body></html>`;
+    await authored(html);
+    await page.evaluate(() => localStorage.removeItem('pm-theme'));
+    await page.reload();
+    await withTheme();
+    // A first visit: the page's own values, and a controller that leaves them.
+    await page.evaluate(() => { (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme = new pmTheme.ThemeController(); });
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    // The visitor chooses web layout on phones and a deeper shadow.
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'web' }); await t.tune({ '--pm-shadow-depth': 1.5 }); });
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    // The next visit: the no-flash script applies both before the controller exists.
+    await page.reload();
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    await withTheme();
+    await page.evaluate(() => { (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme = new pmTheme.ThemeController(); });
+    expect(await root()).toMatchObject({ mobile: 'false', depth: '1.5' });
+    // A changed override, then one control put back: the page's own depth returns, not nothing.
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'native' }); await t.tune({ '--pm-shadow-depth': null }); });
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    await page.evaluate(async () => { const t = (window as unknown as { theme: InstanceType<ThemeApi['ThemeController']> }).theme; await t.set({ mobile: 'web' }); await t.tune({ '--pm-shadow-depth': 2 }); });
+    await page.reload();
+    await withTheme();
+    await page.evaluate(async () => { const t = new pmTheme.ThemeController(); await t.reset(); });
+    // Before: reset took `mobile` off the page altogether and left the inline token empty.
+    expect(await root()).toMatchObject({ mobile: '', depth: '0.4' });
+    expect((await root()).saved).toMatchObject({ mobile: null, tune: null });
+  });
+
+  test('reset on a page written without them leaves neither behind (T2)', async () => {
+    await withTheme();
+    const script = await noFlash();
+    await authored(`<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Plain</title><script>${script}</script></head><body><main><h1>Plain</h1></main></body></html>`);
+    await page.evaluate(() => localStorage.setItem('pm-theme', JSON.stringify({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } })));
+    await page.reload();
+    expect(await root()).toMatchObject({ mobile: '', depth: '1.5' });
+    await withTheme();
+    await page.evaluate(async () => { await new pmTheme.ThemeController().reset(); });
+    expect(await root()).toMatchObject({ mobile: null, depth: '' });
+  });
+
+  test('two pm-theme-switch without a controller show the same mode (T3)', async () => {
+    await mount(`<pm-theme-switch id="one"></pm-theme-switch><pm-theme-switch id="two"></pm-theme-switch><pm-theme-switch id="three" variant="toggle"></pm-theme-switch>`);
+    const shown = () => page.evaluate(async () => {
+      const out: (string | null | undefined)[] = [document.documentElement.dataset.mode ?? null];
+      for (const id of ['one', 'two', 'three']) {
+        const el = document.getElementById(id) as HTMLElement & { mode: string; updateComplete: Promise<unknown> };
+        await el.updateComplete;
+        out.push(el.mode, el.shadowRoot!.querySelector<HTMLInputElement>('input:checked')?.value);
+      }
+      return out;
+    });
+    await page.locator('#one input[value="dark"]').click({ force: true });
+    // Before: the second still had System checked.
+    expect(await shown()).toEqual(['dark', 'dark', 'dark', 'dark', 'dark', 'dark', undefined]);
+    await page.locator('#two input[value="light"]').click({ force: true });
+    expect(await shown()).toEqual(['light', 'light', 'light', 'light', 'light', 'light', undefined]);
+    await page.locator('#three button').click();
+    expect(await shown()).toEqual(['dark', 'dark', 'dark', 'dark', 'dark', 'dark', undefined]);
+    // The page's mode changed by anything else (an app's own code) is followed too.
+    await page.evaluate(() => { delete document.documentElement.dataset.mode; });
+    expect(await shown()).toEqual([null, 'system', 'system', 'system', 'system', 'system', undefined]);
+  });
+
+  test('a draft made from `state` is the caller\'s: editing it changes nothing in the controller (A10)', async () => {
+    await withTheme();
+    const result = await page.evaluate(async () => {
+      const theme = new pmTheme.ThemeController();
+      await theme.tune({ '--pm-shadow-depth': 0.4 });
+      const heard: unknown[] = [];
+      theme.subscribe((s) => { heard.push(s); });
+      const draft = theme.state;
+      draft.tune!['--pm-shadow-depth'] = '0.8';
+      draft.mode = 'dark';
+      // What a subscriber was handed is its own copy too.
+      (heard[0] as { tune: Record<string, string> }).tune['--pm-shadow-depth'] = '0.9';
+      const before = [theme.state.tune?.['--pm-shadow-depth'], theme.state.mode];
+      // The draft is discarded; an unrelated preference is saved.
+      await theme.set({ density: 'compact' });
+      return { before, after: theme.state.tune?.['--pm-shadow-depth'], inline: document.documentElement.style.getPropertyValue('--pm-shadow-depth'), saved: JSON.parse(localStorage.getItem('pm-theme')!).tune };
+    });
+    // Before: the controller reported 0.8 at once, and saving density applied and stored it.
+    expect(result).toEqual({ before: ['0.4', 'system'], after: '0.4', inline: '0.4', saved: { '--pm-shadow-depth': '0.4' } });
+  });
+
+  test('a disposed controller no longer follows other tabs; one in use still does (A11)', async () => {
+    await mount(`<div id="p1"></div><div id="p2"></div>`);
+    await withTheme();
+    await page.evaluate(() => {
+      const w = window as unknown as { heard: string[]; previews: { root: HTMLElement; theme: InstanceType<ThemeApi['ThemeController']> }[]; main: InstanceType<ThemeApi['ThemeController']> };
+      w.heard = [];
+      w.main = new pmTheme.ThemeController();
+      w.previews = ['p1', 'p2'].map((id) => {
+        const root = document.getElementById(id)!;
+        const theme = new pmTheme.ThemeController(root);
+        theme.subscribe((s) => { w.heard.push(`${id}:${s.mode}`); });
+        return { root, theme };
+      });
+      // The first preview is closed: its root leaves the page and its controller is disposed.
+      w.previews[0]!.theme.dispose();
+      w.previews[0]!.root.remove();
+      w.heard.length = 0;
+    });
+    const other = await ctx.newPage();
+    await other.goto(url);
+    await other.evaluate(() => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'dark', theme: null })));
+    await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as { heard: string[]; previews: { root: HTMLElement }[] };
+      return { closed: w.previews[0]!.root.dataset.mode ?? null, open: w.previews[1]!.root.dataset.mode ?? null, heard: w.heard };
+    });
+    await other.close();
+    // Before: there was no way to stop a controller, and the removed root was written to for as long as the window lived.
+    expect(seen).toEqual({ closed: null, open: 'dark', heard: ['p2:dark'] });
+  });
+});
+
+test('no console or page errors', () => { expect(errors).toEqual([]); });

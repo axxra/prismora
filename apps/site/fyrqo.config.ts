@@ -43,7 +43,11 @@ export default defineConfig({
   // page carries in one file (71.4 → 127.0 KB, +55.6), with the app shell's workspace switcher and command palette
   // started by every application template; the rest (+2.1) is the templates' own pages, the scheduler's month view
   // and the Brand page. Measured: 930.39 KB on 0.8.0, 988.17 KB with them (+57.8).
-  budgets: { clientJs: 991, css: 24 },
+  // 991 → 992 (2026-12-12): the fixes of the 2026-12-11 audit in the components every page loads (forms and their
+  // controls, theme, menu, id look-ups, server data) and the sign-in template's hand-over step. Measured: 990.60 KB
+  // with the fixes (988.17 before), then 990.75, 991.00 and 990.79 KB in three builds with the template: two builds of
+  // the same sources differ by about 0.2 KB, which is what went over 991.
+  budgets: { clientJs: 992, css: 24 },
   app: {
     lang: 'en',
     head: [

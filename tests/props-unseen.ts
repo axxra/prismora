@@ -22,7 +22,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
   ['How the element answers a key, a pointer or typing: nothing looks different until someone does that.',
     `tabs.activation cascader.any-level rating.clearable combobox.filter toggle-group.multiple toggle-group.required accordion.single range-slider.min-gap file-upload.max-files
      input.mask signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled back-to-top.threshold calendar.range list-item.open popover.trigger
-     tree-select.expand-all slider.required zoom.min zoom.max zoom.step zoom.wheel`],
+     tree-select.expand-all slider.required zoom.step zoom.wheel`],
   ['What a click on the button does: submit or reset a form, run a command on another element, open a popover.',
     'button.type button.command button.commandfor button.popovertarget'],
   ['The id or address of something else the element works with.',

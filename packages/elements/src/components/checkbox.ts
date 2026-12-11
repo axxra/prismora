@@ -62,7 +62,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
           .checked=${live(this.checked)}
           .indeterminate=${this.indeterminate}
           ?required=${this.required}
-          ?disabled=${this.disabled}
+          ?disabled=${this.off}
           aria-invalid=${this.showInvalid ? 'true' : nothing}
           aria-describedby=${ifDefined(this.describedBy())}
           aria-readonly=${this.readonly ? 'true' : nothing}

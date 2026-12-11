@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, nextId, defineElement } from '../base';
-import { closeTopLayer } from '../top-layer';
+import { closeTopLayer, restoreModal } from '../top-layer';
 import overlayCss from '../styles/overlay';
 import buttonCss from '../styles/button';
 import dialogCss from '../styles/dialog';
@@ -27,6 +27,7 @@ export interface PmDialogEvents {
  * Responsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html
  * mobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant="center"` keeps it
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
+ * An open dialog that is moved in the page (removed and attached again) stays open and is modal again.
  * @attr {boolean} mobile - Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out).
  * @tag pm-dialog
  * @cssprop --pm-dialog-backdrop - Colour over the page behind it (default the theme's overlay; `transparent` keeps the page clear).
@@ -109,8 +110,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     return this.renderRoot?.querySelector('dialog') ?? null;
   }
 
-  /** Open it. */
-  show() { this.#onMq(); this.open = true; }
+  /** Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`). */
+  show() { this.#onMq(); this.open = true; restoreModal(this.dialog); }
   /** Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`. */
   async hide(returnValue = '') {
     const d = this.dialog;
@@ -136,6 +137,9 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       this.#onMq();
     }
     this.#offMobile = onMobileChange(this.#onMq);
+    // Moved in the page while open (an app that moves a view): it is still open, so it is modal again, without a
+    // second `pm-open`. The browser dropped it from the top layer when it left the page.
+    if (this.open) restoreModal(this.dialog);
   }
   #offMobile?: () => void;
   override disconnectedCallback() {

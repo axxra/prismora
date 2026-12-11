@@ -47,7 +47,7 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   declare required: boolean;
   declare _hover: number;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
   });
   #default = 0;
@@ -56,11 +56,10 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default = Number(this.getAttribute('value') ?? 0); }
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = Number(v); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
   protected override updated() { this.internals.setFormValue(this.value ? String(this.value) : null); }
 
   #set(v: number, focus = false) {
-    if (this.readonly || this.disabled) return;
+    if (this.readonly || this.off) return;
     const next = this.clearable && v === this.value ? 0 : Math.max(0, Math.min(this.max, v));
     if (next !== this.value) { this.value = next; this.field.touch(); this.emit('pm-change', { value: next }); }
     if (focus) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
@@ -84,10 +83,10 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
     const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${this.label} data-size=${this.size ?? nothing}
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
         aria-describedby=${this.field.describedBy ?? nothing}
-        aria-disabled=${this.disabled ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
+        aria-disabled=${this.off ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
       ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
         aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${`${i + 1} star${i ? 's' : ''}`} tabindex=${i === focusIndex ? 0 : -1}
-        ?data-on=${i < shown} ?disabled=${this.disabled} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
+        ?data-on=${i < shown} ?disabled=${this.off} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
     </div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }

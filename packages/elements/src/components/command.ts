@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, SafeHTMLElement, defineElement } from '../base';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
-import { closeTopLayer } from '../top-layer';
+import { closeTopLayer, restoreModal } from '../top-layer';
 import commandCss from '../styles/command';
 import dialogCss from '../styles/dialog';
 import kbdCss from '../styles/kbd';
@@ -130,6 +130,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.#mo = new MutationObserver(() => this.#read());
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     document.addEventListener('keydown', this.#onGlobalKey);
+    // Moved in the page while open: modal again (the browser dropped it from the top layer when it left).
+    if (this.open) restoreModal(this.renderRoot?.querySelector('dialog'));
   }
 
   override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); document.removeEventListener('keydown', this.#onGlobalKey); }

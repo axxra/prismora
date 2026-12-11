@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { byId } from '../id-ref';
 import popoverCss from '../styles/popover';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
@@ -37,7 +38,7 @@ export class PmMenubar extends SafeHTMLElement {
   }
   #menuOf(b: Element | null | undefined): HTMLElement | null {
     const id = b?.getAttribute('popovertarget');
-    return id ? document.getElementById(id) : null;
+    return byId(this, id);
   }
   #roving(current?: HTMLElement) {
     const buttons = this.buttons;

@@ -119,9 +119,10 @@ export class PmZoom extends PmElement<PmZoomEvents> {
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    // A scale set from outside (an attribute, a property) zooms around the centre, inside the limits.
-    if (changed.has('scale') && !this.#placing) {
-      const before = changed.get('scale');
+    // A scale set from outside (an attribute, a property) zooms around the centre, inside the limits. New limits
+    // (`min`, `max`) do the same to the scale there is: it does not wait outside them for the next gesture.
+    if ((changed.has('scale') || changed.has('min') || changed.has('max')) && !this.#placing) {
+      const before = changed.has('scale') ? changed.get('scale') : this.scale;
       const next = this.#clampScale(this.scale);
       const view = this.#view;
       if (view && typeof before === 'number' && before > 0) {

@@ -4117,7 +4117,7 @@
       "tag": "pm-checkbox-group",
       "className": "PmCheckboxGroup",
       "module": "@prismora/elements/checkbox-group",
-      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas; the form\nreceives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
+      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas (`values`\nis the list itself, right also when a value holds a comma); the form receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
       "formAssociated": true,
       "attributes": [
         {
@@ -4312,7 +4312,7 @@
       "properties": [
         {
           "name": "values",
-          "description": "The chosen values as a list (`value` split at the commas). Setting it sets `value`."
+          "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma."
         }
       ],
       "events": [
@@ -5238,7 +5238,7 @@
         },
         {
           "name": "values",
-          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas)."
+          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma."
         },
         {
           "name": "loader",
@@ -7592,7 +7592,7 @@
       "tag": "pm-dialog",
       "className": "PmDialog",
       "module": "@prismora/elements/dialog",
-      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.",
+      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
       "formAssociated": false,
       "attributes": [
         {
@@ -9113,7 +9113,7 @@
       "tag": "pm-form",
       "className": "PmForm",
       "module": "@prismora/elements/form",
-      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page.",
+      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11128,7 +11128,7 @@
       "tag": "pm-menu",
       "className": "PmMenu",
       "module": "@prismora/elements/menu",
-      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape.",
+      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.",
       "formAssociated": false,
       "attributes": [
         {
@@ -13089,7 +13089,7 @@
       "tag": "pm-popover",
       "className": "PmPopover",
       "module": "@prismora/elements/popover",
-      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).",
+      "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.",
       "formAssociated": false,
       "attributes": [
         {
@@ -18554,7 +18554,7 @@
       "tag": "pm-theme-switch",
       "className": "PmThemeSwitch",
       "module": "@prismora/elements/theme-switch",
-      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
+      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it, and it shows the page's mode whoever set it: two switches on a page agree. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
       "formAssociated": false,
       "attributes": [
         {
@@ -19676,7 +19676,7 @@
       "properties": [
         {
           "name": "values",
-          "description": "The pressed values as a list (`value` split at the commas). Setting it sets `value`."
+          "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma."
         }
       ],
       "events": [
@@ -20709,7 +20709,7 @@
           "name": "values",
           "property": "values",
           "type": "string",
-          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas). The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
         },
         {
           "name": "options",
@@ -21263,7 +21263,7 @@
       "tag": "pm-wizard",
       "className": "PmWizard",
       "module": "@prismora/elements/wizard",
-      "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
+      "description": "Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next.\n\nPut a `<pm-wizard-step label=\"…\">` per step in it, with the step's fields inside. Next checks the fields of the\ncurrent step with the browser's own constraint validation (`required`, `type`, `pattern`, `min`, and the same on\nPrismora's form controls): an invalid step stays, shows its messages, moves focus to the first invalid field and is\nmarked in the indicator. Back never checks. Enter in a text field goes to the next step, after the field has had the key: an open list chooses its option first. On the last step Finish\nchecks every step, fires `pm-finish` and, unless that is cancelled, submits the form the wizard is in. When the step\nchanges, focus moves to its title, so a screen reader reads where the person is (\"Step 2 of 3\").",
       "formAssociated": false,
       "attributes": [
         {

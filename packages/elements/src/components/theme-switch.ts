@@ -18,7 +18,7 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  * Light / dark / system switch.
  *
  * On its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`
- * read it. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.
+ * read it, and it shows the page's mode whoever set it: two switches on a page agree. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.
  *
  * `variant="toggle"` is one button that flips between light and dark; the default shows all three choices, or the
  * ones in `modes` (`modes="light dark"` leaves out System: the device's mode applies until one is picked).
@@ -48,6 +48,8 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   #controller?: Controller;
   #off?: () => void;
   #mq?: MediaQueryList;
+  /** Without a controller: the page's `data-mode`, which every switch on the page writes and all of them follow. */
+  #page?: MutationObserver;
   /** A `ThemeController` to drive instead of the built-in storage. */
   get controller(): Controller | undefined { return this.#controller; }
   set controller(next: Controller | undefined) {
@@ -68,11 +70,14 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     super.connectedCallback();
     this.#mq = matchMedia('(prefers-color-scheme: dark)');
     this.#mq.addEventListener('change', this.#onMq);
-    const attr = document.documentElement.dataset.mode;
-    this._mode = attr === 'light' || attr === 'dark' ? attr : 'system';
+    this.#readPage();
     this.#follow();
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#mq?.removeEventListener('change', this.#onMq); this.#off?.(); this.#off = undefined; }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#mq?.removeEventListener('change', this.#onMq); this.#off?.(); this.#off = undefined; this.#page?.disconnect(); }
+  #readPage = () => {
+    const attr = document.documentElement.dataset.mode;
+    this._mode = attr === 'light' || attr === 'dark' ? attr : 'system';
+  };
   /**
    * Follows the controller while the switch is in the page. Being handed one is not a change of its own: the switch
    * is drawn again only when the controller's mode is not the one showing (the page was drawn from `data-mode`, which
@@ -81,8 +86,16 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   #follow() {
     this.#off?.();
     this.#off = undefined;
+    this.#page?.disconnect();
     const controller = this.#controller;
-    if (!controller || !this.isConnected) return;
+    if (!this.isConnected) return;
+    if (!controller) {
+      // On its own it follows the page: another switch (a header and a settings panel), or the app's own code,
+      // changing `data-mode` on <html> is shown here too.
+      this.#page ??= new MutationObserver(this.#readPage);
+      this.#page.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+      return;
+    }
     this.#off = controller.subscribe((s) => { this._mode = s.mode; });
     this._mode = controller.state.mode;
   }

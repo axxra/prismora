@@ -56,7 +56,7 @@ export const signIn = definePattern({
   title: 'Sign in',
   category: 'Account',
   tags: ['auth', 'form', 'validation', 'sso', 'passkey'],
-  description: 'Sign-in beside a brand panel: checked fields, a failed and a successful attempt, a single sign-on step for company domains, and a passkey check.',
+  description: 'Sign-in beside a brand panel: checked fields, a failed and a successful attempt, single sign-on handed over to the company’s sign-in page, and a passkey check.',
   source: page,
   data,
   behavior: setup,

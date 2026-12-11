@@ -193,7 +193,9 @@ export class PmEditor extends SafeHTMLElement {
   formResetCallback() { if (this.#area) { this.#area.innerHTML = sanitizeRichText(this.#initial); this.#touched = false; this.#sync(); } }
   formDisabledCallback(d: boolean) { this.toggleAttribute('data-form-disabled', d); this.#render(); }
 
-  get #locked() { return this.disabled || this.hasAttribute('readonly') || this.hasAttribute('data-form-disabled'); }
+  /** Disabled by its own attribute or by a fieldset around it. */
+  get #off() { return this.disabled || this.hasAttribute('data-form-disabled'); }
+  get #locked() { return this.#off || this.hasAttribute('readonly'); }
   #isEmpty() { return !this.text && !this.#area?.querySelector('li, pre, blockquote'); }
   #notify(name: keyof PmEditorEvents) { this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
@@ -205,11 +207,11 @@ export class PmEditor extends SafeHTMLElement {
     this.#label!.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
     this.#area!.setAttribute('contenteditable', locked ? 'false' : 'true');
-    this.#area!.tabIndex = this.disabled ? -1 : 0;
+    this.#area!.tabIndex = this.#off ? -1 : 0;
     this.#area!.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? '');
     if (this.hasAttribute('required')) this.#area!.setAttribute('aria-required', 'true'); else this.#area!.removeAttribute('aria-required');
     if (this.hasAttribute('readonly')) this.#area!.setAttribute('aria-readonly', 'true'); else this.#area!.removeAttribute('aria-readonly');
-    this.#box!.toggleAttribute('data-disabled', this.disabled || this.hasAttribute('data-form-disabled'));
+    this.#box!.toggleAttribute('data-disabled', this.#off);
     this.#bar!.setAttribute('aria-label', `${label}: formatting`);
     const hint = this.getAttribute('hint');
     this.#hint!.textContent = hint ?? '';

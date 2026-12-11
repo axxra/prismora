@@ -77,7 +77,6 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default = this.getAttribute('value') ?? ''; }
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   protected override updated() {
     const [lo, hi] = this.#pair();
@@ -105,7 +104,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     const fmt = (n: number) => `${n.toLocaleString(elementLocale(this))}${this.unit ?? ''}`;
     const labelId = `${this.#id}-l`;
     const thumb = (which: 0 | 1) => html`<input type="range" class="pm-range-input" part=${which ? 'thumb-high' : 'thumb-low'} min=${this.min} max=${this.max} step=${this.step}
-      .value=${live(String(which ? hi : lo))} ?disabled=${this.disabled}
+      .value=${live(String(which ? hi : lo))} ?disabled=${this.off}
       aria-label=${`${which ? 'Maximum' : 'Minimum'}${this.label ? ` ${this.label.toLowerCase()}` : ''}`} aria-valuetext=${fmt(which ? hi : lo)}
       aria-describedby=${this.field.describedBy ?? nothing} aria-readonly=${this.readonly ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
       style=${which === 0 && lo > this.max - span * 0.02 ? 'z-index: 3' : ''}
@@ -115,7 +114,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
         ${this.label ? html`<span id=${labelId} class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-range-label'} part="label">${this.label}</span>` : nothing}
         ${this.showValue ? html`<output class="pm-range-value" aria-live="polite">${fmt(lo)} – ${fmt(hi)}</output>` : nothing}
       </div>` : nothing}
-      <div class="pm-range" part="base" style=${`--_lo: ${p(lo)}%; --_hi: ${p(hi)}%`} ?data-disabled=${this.disabled} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}>
+      <div class="pm-range" part="base" style=${`--_lo: ${p(lo)}%; --_hi: ${p(hi)}%`} ?data-disabled=${this.off} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}>
         <span class="pm-range-track" aria-hidden="true"><span class="pm-range-fill"></span></span>
         ${thumb(0)}${thumb(1)}
       </div>

@@ -95,7 +95,7 @@ describe('style controls', () => {
 
   test('the no-flash script applies saved fine-tuning before first paint, and nothing that is not a number', () => {
     const set: Record<string, string> = {};
-    const root = { dataset: {}, setAttribute() {}, removeAttribute() {}, style: { setProperty: (k: string, v: string) => { set[k] = v; } } };
+    const root = { dataset: {}, setAttribute() {}, removeAttribute() {}, style: { getPropertyValue: () => '', setProperty: (k: string, v: string) => { set[k] = v; } } };
     const stored = JSON.stringify({ tune: { '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg', '--pm-glass-opacity': '80%', '--pm-x': 'red', 'color': '1', '--pm-shadow-ink': 'url(x)', '--pm-border-width': 3 } });
     new Function('document', 'localStorage', noFlashScript)({ documentElement: root }, { getItem: () => stored });
     expect(set).toEqual({ '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg', '--pm-glass-opacity': '80%' });

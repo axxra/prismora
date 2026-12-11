@@ -5,6 +5,7 @@
     "types": []
   },
   "include": [
-    "src/vue"
+    "src/vue",
+    "test/vue/types.ts"
   ]
 }

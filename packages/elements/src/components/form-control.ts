@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, nextId, type Size } from '../base';
 import fieldCss from '../styles/field';
+import { drawFormDisabled } from '../form-disabled';
 
 export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -64,6 +65,8 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   protected controlId = nextId('ctl');
   #defaultValue = '';
   #touched = false;
+  /** Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it. */
+  #formDisabled = false;
 
   constructor() {
     super();
@@ -85,12 +88,14 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   }
 
   get form() { return this.internals.form; }
-  get validity() { return this.internals.validity; }
-  get validationMessage() { return this.internals.validationMessage; }
-  checkValidity() { return this.internals.checkValidity(); }
-  reportValidity() { this.#touch(); return this.internals.reportValidity(); }
+  // Validity is worked out when the control draws. Whoever asks gets it for the value, `error` and `required` the
+  // control has now, not for those of its last draw: a form helper that has just taken an error back asks at once.
+  get validity() { this.settle(); return this.internals.validity; }
+  get validationMessage() { this.settle(); return this.internals.validationMessage; }
+  checkValidity() { this.settle(); return this.internals.checkValidity(); }
+  reportValidity() { this.#touch(); this.settle(); return this.internals.reportValidity(); }
   /** Check the value and show the error state now (as after leaving the field), without the browser's popup. */
-  validate() { this.#touch(); return this.internals.checkValidity(); }
+  validate() { this.#touch(); this.settle(); return this.internals.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
   formResetCallback() {
@@ -98,7 +103,24 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     this.#touched = false;
   }
   formStateRestoreCallback(state: string) { this.value = state; }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  /**
+   * The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.
+   * It is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a
+   * `disabled` attribute of its own, and turning the fieldset on again would not bring it (or its value) back.
+   */
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
+  /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
+  protected get off(): boolean { return this.disabled || this.#formDisabled; }
+
+  /**
+   * The form hears of a value before the page does. The form value and the validity are written when the control
+   * draws, which is after the event that announces the change: a listener that read `new FormData(form)` or asked
+   * `form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.
+   */
+  protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    this.settle();
+    return super.emit(name, detail, opts);
+  }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);

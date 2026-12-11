@@ -45,3 +45,35 @@ export const Table = /* @__PURE__ */ defineComponent({
     };
   },
 });
+/** The props and events of `Table` for one row type. Only the type is used, by `tableOf`: what runs is `Table`. */
+const typed = <R extends object = object>() => defineComponent({
+  props: {
+    columns: { type: [Array, Object, String] as PropType<NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>>, default: undefined },
+    rows: { type: [Array, Object, String] as PropType<NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>>, default: undefined },
+    label: { type: String as PropType<string>, default: undefined },
+    sort: { type: [Array, Object, String] as PropType<NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>>, default: undefined },
+    striped: { type: Boolean as PropType<boolean>, default: undefined },
+    loading: { type: Boolean as PropType<boolean>, default: undefined },
+    emptyText: { type: String as PropType<string>, default: undefined },
+    stack: { type: String as PropType<'auto' | 'never'>, default: undefined },
+    maxHeight: { type: String as PropType<string>, default: undefined },
+    locale: { type: String as PropType<string>, default: undefined },
+    rowClickable: { type: Boolean as PropType<boolean>, default: undefined },
+    manual: { type: Boolean as PropType<boolean>, default: undefined },
+    tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
+    surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
+    radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
+    density: { type: String as PropType<'compact' | 'comfortable' | 'spacious'>, default: undefined },
+    motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
+    elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
+  },
+  emits: ['pm-sort', 'pm-row-click'] as unknown as {
+    'pm-sort': (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => true;
+    'pm-row-click': (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => true;
+  },
+});
+/**
+ * `Table` for rows of one type: `const Orders = tableOf<Order>()`. Its rows, its columns' callbacks and its events are
+ * checked against that type, in a template and in `h()`. The same component as `Table`: nothing more is loaded.
+ */
+export const tableOf = <R extends object = object>() => Table as unknown as ReturnType<typeof typed<R>>;

@@ -12,8 +12,10 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <h2 id="v0-9">0.8 to 0.9</h2>
-<p>Most projects need no change. Check the first point if you write pagination as plain HTML, and the list under it
-  if you use native mode on phones.</p>
+<p>Most projects need no change. Check the first point if you write pagination as plain HTML, the second if the
+  options of a multiple choice can have a comma in their value, the third if your Content-Security-Policy allows
+  the no-flash script by hash, the fourth if you use the React or Svelte{' '}<code>Table</code>{' '}or{' '}<code>DataTable</code>{' '}
+  with TypeScript, and the list under them if you use native mode on phones.</p>
 <h3 id="v0-9-pagination">Pagination written as plain HTML</h3>
 <p>A page button is{' '}<code>.pm-page-btn</code>{' '}now. It was{' '}<code>.pm-page</code>, which is also the class of the page
   layout, so a page laid out with{' '}<code>.pm-page</code>{' '}was centred and cut to the height of a button. Rename the
@@ -25,6 +27,49 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
 <p>The old name is deprecated and still drawn as a page button until the next major version, but only directly inside
   a{' '}<code>.pm-pagination</code>.{' '}<a href="/components/pagination"><code>&lt;pm-pagination&gt;</code></a>{' '}needs no
   change; style its buttons with{' '}<code>::part(page)</code>.</p>
+<h3 id="v0-9-values">Chosen values that hold a comma</h3>
+<p><code>&lt;pm-checkbox-group&gt;</code>,{' '}<code>&lt;pm-toggle-group multiple&gt;</code>,{' '}<code>&lt;pm-combobox multiple&gt;</code>
+  {' '}and{' '}<code>&lt;pm-tree-select multiple&gt;</code>{' '}keep their selection as a list. Before, they kept it as{' '}
+  <code>value</code>, joined with commas, so an option whose value holds a comma (<code>"Portland, OR"</code>) was
+  chosen and sent as two. Nothing changes for values without a comma. Where yours can hold one:</p>
+<ul><li>read{' '}<code>values</code>{' '}(or{' '}<code>detail.values</code>{' '}of{' '}<code>pm-change</code>), not{' '}
+  <code>value.split(',')</code>;</li>
+<li>set a selection with{' '}<code>values</code>, or write a JSON array in the attribute:</li></ul>
+<Code code={`<pm-checkbox-group name="city" value='["Portland, OR", "Salem"]'>…</pm-checkbox-group>
+
+group.values = ['Portland, OR', 'Salem'];
+group.values;   // ['Portland, OR', 'Salem']
+group.value;    // 'Portland, OR,Salem' (the short form, for values without a comma)`} />
+<p><code>value="a,b"</code>{' '}still means two choices.</p>
+<h3 id="v0-9-no-flash">A Content-Security-Policy that allows the no-flash script by hash</h3>
+<p>The text of{' '}<code>noFlashScript</code>{' '}changed: it now keeps what the page was written with (<code>&lt;html mobile&gt;</code>,
+  a style control set inline) where a saved choice goes over it, so that{' '}<code>ThemeController.reset()</code>{' '}can put
+  it back. A policy that allows the script by its hash needs the new one:{' '}
+  <a href="/docs/troubleshooting#csp">Troubleshooting</a>{' '}shows the hash of the version you
+  read it for, or work it out from the string your build inlines. A policy with a nonce needs no change.</p>
+<h3 id="v0-9-table-rows">Typed rows in the React and Svelte tables</h3>
+<p><code>Table</code>{' '}and{' '}<code>DataTable</code>{' '}from{' '}<code>@prismora/elements/react</code>{' '}and{' '}<code>/svelte</code>{' '}
+  now know the type of their rows, where they took any row before. Nothing changes when your code runs; the type
+  check finds what it could not see:</p>
+<ul><li>a callback or an event handler that reads a field the row type does not have (<code>row.totla</code>) is an
+  error: that is the mistake this is for;</li>
+<li>rows without a declared type (<code>unknown[]</code>, or no{' '}<code>rows</code>{' '}prop at all) are plain records, whose
+  values are{' '}<code>unknown</code>: give the row type (<code>&lt;DataTable&lt;Order&gt; …&gt;</code>{' '}in React, typed{' '}
+  <code>rows</code>{' '}in Svelte) or narrow the value before you use it;</li>
+<li><code>DataTableProps</code>{' '}and{' '}<code>TableProps</code>{' '}take the row type:{' '}<code>DataTableProps&lt;Order&gt;</code>. Without
+  it they describe a table of plain records;</li>
+<li>columns written for one row type and rows of another no longer fit together.</li></ul>
+<p>The Vue wrappers are unchanged; there{' '}<code>tableOf&lt;Order&gt;()</code>{' '}and{' '}<code>dataTableOf&lt;Order&gt;()</code>{' '}are new
+  (<a href="/docs/frameworks#typed-table-rows">Typed table rows</a>).</p>
+<h3 id="v0-9-sign-in">A sign-in page copied from the template</h3>
+<p>The single sign-on step of the sign-in template ended in "You are signed in" for any address whose domain was in{' '}
+  <code>ssoDomains</code>, with nothing checked. It was sample code, but a project that copied the template has it in its
+  own{' '}<code>behavior.ts</code>, and upgrading the package does not change a copied file. Copy the template again
+  (<code>prismora add sign-in --write --force</code>), or change the single sign-on branch yourself: ask your server
+  where the visitor signs in (<code>startSso(email)</code>{' '}in the template's{' '}<code>data.ts</code>), send them
+  there, and show the signed-in state only for what your server answers. An email address is never proof of who
+  is typing it: the identity provider checks the visitor, and your server signs them in when the provider sends
+  them back.</p>
 <h3 id="v0-9-notice">Changes you may notice</h3>
 <ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
   as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole

@@ -115,7 +115,19 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     for (let k = 1; k <= n; k++) { const i = (from + dir * k + n * k) % n; if (this.#enabled(i)) return i; }
     return from;
   }
-  /** Close a tab (fires cancelable pm-close; removes tab and panel unless prevented). */
+  /** The enabled tab that takes the place of a closed one at `index`: the next one, else the one before; -1 when none is left. */
+  #near(index: number) {
+    const n = this.tabs.length;
+    for (let i = index; i < n; i++) if (this.#enabled(i)) return i;
+    for (let i = index - 1; i >= 0; i--) if (this.#enabled(i)) return i;
+    return -1;
+  }
+  /**
+   * Close a tab (fires cancelable pm-close; removes tab and panel unless prevented). When it was the selected one,
+   * the next enabled tab is selected, or the one before it when none follows: a disabled tab is passed over, as the
+   * arrow keys pass it. When every tab that is left is disabled, none is selected (`selected` is -1) and no panel
+   * shows.
+   */
   close(index: number) {
     const tab = this.tabs[index];
     if (!tab) return;
@@ -126,7 +138,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     tab.remove();
     const n = this.tabs.length;
     if (!n) return;
-    if (index < this.selected || (wasSelected && index >= n)) this.selected = Math.max(0, this.selected - 1);
+    if (wasSelected) this.selected = this.#near(index);
+    else if (index < this.selected) this.selected -= 1;
     this.#sync();
     if (wasSelected) this.emit('pm-change', { index: this.selected });
     if (hadFocus) this.tabs[this.selected]?.focus();

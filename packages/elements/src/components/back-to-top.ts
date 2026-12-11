@@ -1,4 +1,5 @@
 import { css, html, type PropertyDeclarations } from 'lit';
+import { byId } from '../id-ref';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
@@ -30,7 +31,7 @@ export class PmBackToTop extends PmElement {
 
   constructor() { super(); this.threshold = 600; this._shown = false; }
   #watched: HTMLElement | Window | null = null;
-  get #box(): HTMLElement | null { return this.target ? document.getElementById(this.target) : null; }
+  get #box(): HTMLElement | null { return byId(this, this.target); }
   #onScroll = () => { const box = this.#box; const on = (box ? box.scrollTop : scrollY) >= this.threshold; if (on !== this._shown) this._shown = on; };
   #watch() {
     this.#watched?.removeEventListener('scroll', this.#onScroll);

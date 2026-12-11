@@ -78,7 +78,7 @@ export interface RemoteRequestOptions<Q, T> {
 
 /** Debounced, cancellable, race-safe remote request bound to an element's lifecycle. */
 export class RemoteRequest<Q, T> implements ReactiveController {
-  /** A request is running. */
+  /** A request is running, or the one that replaces it is waiting to start (so a loading bar does not blink between the two). */
   loading = false;
   /** A request is scheduled (debouncing) or running: show "loading" rather than "no results" for a stale list. */
   pending = false;
@@ -102,6 +102,11 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   request(query: Q, immediate = false): void {
     this.#queued = query;
     clearTimeout(this.#timer);
+    // The request this one replaces is over now, not when the new one starts: its answer, or its failure, arriving
+    // while the new query waits out its debounce is for a query nobody is asking any more.
+    this.#seq++;
+    this.#ctrl?.abort();
+    this.#ctrl = undefined;
     if (!this.pending) { this.pending = true; this.host.requestUpdate(); }
     const wait = immediate ? 0 : (this.opts.debounce?.() ?? 0);
     if (wait > 0) this.#timer = setTimeout(() => void this.#run(query), wait);

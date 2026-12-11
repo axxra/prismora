@@ -4,6 +4,7 @@ import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
+import { ValueList } from '../value-list';
 
 export interface PmToggleGroupEvents { 'pm-change': { value: string; values: string[] } }
 
@@ -51,15 +52,19 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   /** Custom error message. Setting it marks the field invalid. */
   declare error?: string;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.disabled && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   #default = '';
   constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
 
-  /** The pressed values as a list (`value` split at the commas). Setting it sets `value`. */
-  get values(): string[] { return this.value.split(',').map((v) => v.trim()).filter(Boolean); }
-  set values(v: string[]) { this.value = (v ?? []).join(','); }
+  #pressed = new ValueList();
+  /**
+   * The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
+   * read `values` when a toggle's value can hold a comma.
+   */
+  get values(): string[] { return this.#pressed.read(this.value); }
+  set values(v: string[]) { this.value = this.#pressed.write(v); }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -69,7 +74,6 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   }
   formResetCallback() { this.value = this.#default; this.field.reset(); }
   formStateRestoreCallback(v: string) { this.value = v; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
 
   #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }
 
@@ -84,7 +88,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     if (this.multiple && this.name) {
       const fd = new FormData();
       for (const v of this.values) fd.append(this.name, v);
-      this.internals.setFormValue(fd, this.value);
+      this.internals.setFormValue(fd, this.#pressed.state(this.value));
     } else this.internals.setFormValue(this.value || null);
   }
 
@@ -94,24 +98,23 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     const focusable = ts.find((t) => vals.includes(t.value) && !t.disabled) ?? ts.find((t) => !t.disabled);
     for (const t of ts) {
       t.pressed = vals.includes(t.value);
-      t.groupDisabled = this.disabled;
-      t.tabIndex = t === focusable && !this.disabled ? 0 : -1;
+      t.groupDisabled = this.off;
+      t.tabIndex = t === focusable && !this.off ? 0 : -1;
     }
   };
 
   #toggle(t: PmToggle) {
-    if (t.disabled || this.disabled || this.readonly) return;
+    if (t.disabled || this.off || this.readonly) return;
     const vals = this.values;
     let next: string[];
     if (this.multiple) next = vals.includes(t.value) ? vals.filter((v) => v !== t.value) : [...vals, t.value];
     else next = vals.includes(t.value) ? (this.required ? vals : []) : [t.value];
     const order = this.#toggles().map((x) => x.value);
     next.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    const value = next.join(',');
-    if (value === this.value) return;
-    this.value = value;
+    if (next.length === vals.length && next.every((v, i) => v === vals[i])) return;
+    this.values = next;
     this.field.touch();
-    this.emit('pm-change', { value, values: next });
+    this.emit('pm-change', { value: this.value, values: next });
   }
 
   #onClick = (e: Event) => {

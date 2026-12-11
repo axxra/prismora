@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -14,7 +15,8 @@ export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: bool
  * Items: `<button role="menuitem">` or `<a role="menuitem">`. `role="menuitemcheckbox"` toggles and
  * `role="menuitemradio"` picks one within its `role="group"` (or the menu); both show a tick from `aria-checked`.
  * A submenu is a nested `<pm-menu id="x">` opened by an item with `popovertarget="x"`: it opens on hover, click and
- * Arrow Right, and closes with Arrow Left or Escape.
+ * Arrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled="true"` (the one a
+ * link can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
  * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators, nested `<pm-menu>` submenus.
@@ -61,25 +63,26 @@ export class PmMenu extends SafeHTMLElement {
   /** Own items only: a submenu's items belong to the submenu. */
   get items(): HTMLElement[] {
     return [...this.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter(
-      (el) => el.closest('pm-menu') === this && !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true',
+      (el) => el.closest('pm-menu') === this && !isOff(el),
     );
   }
   #invoker(): HTMLElement | null {
-    return this.id ? document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(this.id)}"]`) : null;
+    return invokerOf(this);
   }
   #onToggle = (e: ToggleEvent) => {
     const inv = this.#invoker();
     inv?.setAttribute('aria-expanded', String(e.newState === 'open'));
     if (e.newState === 'open') {
       if (!this.hasAttribute('data-sheet') && inv) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
-      for (const it of this.items) it.tabIndex = -1;
+      // Every item leaves the Tab order, the disabled ones too: a disabled link would otherwise be a stop for Tab.
+      for (const it of this.querySelectorAll<HTMLElement>('[role^="menuitem"]')) if (it.closest('pm-menu') === this) it.tabIndex = -1;
       this.items[0]?.focus();
     }
   };
   /** The submenu an item opens, if any. */
   #submenuOf(item: Element | null): PmMenu | null {
     const id = item?.getAttribute('popovertarget');
-    const sub = id ? document.getElementById(id) : null;
+    const sub = byId(this, id);
     return sub instanceof PmMenu && sub !== this && this.contains(sub) ? sub : null;
   }
   /** Opens a submenu from script; `source` makes its item the anchor it is positioned against. */
@@ -92,7 +95,7 @@ export class PmMenu extends SafeHTMLElement {
     if (!item || item.closest('pm-menu') !== this) return;
     const sub = this.#submenuOf(item);
     for (const other of this.querySelectorAll<PmMenu>('pm-menu')) if (other !== sub && other.parentElement?.closest('pm-menu') === this) this.#close(other);
-    if (sub && !item.hasAttribute('disabled')) this.#open(sub, item);
+    if (sub && !isOff(item)) this.#open(sub, item);
   };
   #onKey = (e: KeyboardEvent) => {
     // Keys pressed inside a submenu are that submenu's to handle.
@@ -120,7 +123,10 @@ export class PmMenu extends SafeHTMLElement {
   };
   #onClick = (e: Event) => {
     const item = (e.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]');
-    if (!item || item.hasAttribute('disabled') || item.closest('pm-menu') !== this) return;
+    if (!item || item.closest('pm-menu') !== this) return;
+    // A disabled item does nothing, however it was reached (a click, Enter on a link that kept focus). The browser
+    // only holds back a disabled button: a link marked `disabled` or `aria-disabled` would still follow its address.
+    if (isOff(item)) { e.preventDefault(); return; }
     // An item that opens a submenu only does that (the browser toggles it through popovertarget).
     if (this.#submenuOf(item)) return;
     const role = item.getAttribute('role');
@@ -141,6 +147,9 @@ export class PmMenu extends SafeHTMLElement {
     root.#invoker()?.focus();
   };
 }
+
+/** A menu item that cannot be chosen: `disabled`, or `aria-disabled="true"` (the one a link can carry). */
+const isOff = (el: Element) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
 
 const MENU_ATTRS = { mobile: INHERITED } as const;
 export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}

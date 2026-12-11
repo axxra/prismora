@@ -241,6 +241,10 @@ Counts: `count`, `max` (default 99 → "99+"), hidden at 0 unless `show-zero`, a
 icon, button or avatar.
 
 Rules that tests enforce:
+- A form control's `disabled` is the author's. The browser's answer (`formDisabledCallback`: its own attribute or a
+  disabled `<fieldset>`) is kept beside it, never copied into it; the control draws and acts on `this.off`
+  (`disabled` or the form's), never on `this.disabled`. `tests/workflows.test.ts` turns a fieldset off and on
+  around every form-associated tag of the manifest; a new one is added to its `FORM_CONTROLS`.
 - Elements must stay importable without a DOM (SSR): extend `SafeHTMLElement`/`PmElement`, never bare `HTMLElement`; touch `document` only inside methods.
 - Inherited tokens that use `var()` resolve where they are declared: anything derived from colours must be
   re-declared in every theme scope (`buildThemeCss` does this for `--pm-tone-*` and elevations).

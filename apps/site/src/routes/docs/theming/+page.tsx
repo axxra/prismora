@@ -53,6 +53,18 @@ createTheme({ seed: userColor, surface: 'gradient' }); // injects a constructabl
 
 const theme = new ThemeController();          // persists, syncs tabs, animates
 button.onclick = (e) => theme.toggle({ x: e.clientX, y: e.clientY }); // circular reveal`} />
+<p>Give{' '}<code>createTheme</code>{' '}a shadow root and it themes that root alone, its host and everything in it: two
+  widgets on one page can carry two brands. A{' '}<code>ThemeController</code>{' '}can be made for one element too (a preview
+  in a theme editor). It follows the choices saved in other tabs for as long as the window lives, so tell it when
+  its element goes away:</p>
+<Code code={`createTheme({ seed: brand }, widget.shadowRoot); // :host rules, nothing outside the widget
+
+const preview = new ThemeController(previewElement);
+const draft = preview.state;          // a copy: change it freely, then preview.set(draft)
+// when the preview closes
+preview.dispose();                    // stops following other tabs, drops its subscribers`} />
+<p><code>reset()</code>{' '}forgets every saved choice and gives the page back as it was written, with its own{' '}
+<code>mobile</code>{' '}attribute and inline style controls.</p>
 <h3 id="theme-transitions">Theme transitions</h3>
 <p>A change of mode or theme plays out as a View Transition. The visitor's choice is saved with their other
   preferences (Display settings on this site offers it):{' '}<code>fade</code>{' '}cross-fades,{' '}<code>circle</code>{' '}grows from

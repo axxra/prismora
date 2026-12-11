@@ -2,9 +2,10 @@ import { SafeHTMLElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
-type Field = HTMLElement & { name?: string; label?: string; error?: string; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
+type Field = HTMLElement & { name?: string; label?: string; error?: string; value?: unknown; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
 export interface FormSubmitDetail {
   form: HTMLFormElement;
+  /** What the form sends, with the entry of the submit button that was pressed when it has a `name`. */
   data: FormData;
   /** Field values by name; a name used more than once becomes an array. */
   values: Record<string, FormDataEntryValue | FormDataEntryValue[]>;
@@ -25,7 +26,11 @@ export interface PmFormEvents {
  * the right fields.
  *
  * Listen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never
- * reloads the page.
+ * reloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in
+ * `detail.data` and `detail.values`, and a button with `formnovalidate` ("Save draft") submits without the check.
+ *
+ * The `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is
+ * the one that is checked and saved from then on, and a save of the old one that is still running is dropped.
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
  * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
@@ -40,11 +45,42 @@ export class PmForm extends SafeHTMLElement {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmFormEvents;
+  /** The form the helper has set up: the first `<form>` inside, as of the last look. */
   #form: HTMLFormElement | null = null;
   #busy = false;
-  #server = new Set<Field>();
+  /** The server errors that are showing, by field: the value it was refused with, and the way to take the error off that field again. */
+  #server = new Map<Field, { value: unknown; undo(): void }>();
+  /** The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped. */
+  #save: object | null = null;
+  /** The submit buttons the helper is holding while a save runs, to hand back as they were. */
+  #held = new Set<Field>();
+  /** Records the app writing `disabled` on a held native button: from then on the button is the app's. */
+  #touched?: MutationObserver;
+  /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
+  #swap?: MutationObserver;
 
-  get form(): HTMLFormElement | null { return this.#form ?? (this.#form = this.querySelector('form')); }
+  /**
+   * The native `<form>` inside, as it is now. An app can replace it (another record, a framework's `key`): the new
+   * one is taken over, and what belonged to the old one (its summary, its server errors, a save still running) is let go.
+   */
+  get form(): HTMLFormElement | null { return this.#adopt(); }
+
+  #adopt(): HTMLFormElement | null {
+    const now = this.querySelector('form');
+    const old = this.#form;
+    if (now === old) return now;
+    this.#form = now;
+    if (old) {
+      old.querySelector('.pm-form-summary')?.remove();
+      this.#clear();
+      // Its save may still answer: the busy state it put on is taken off now, and the answer finds nothing to do.
+      if (this.#busy) this.#setBusy(false, old);
+      this.#save = null;
+    }
+    // The helper shows the problems itself: without this the browser checks first and never sends `submit`.
+    now?.setAttribute('novalidate', '');
+    return now;
+  }
   /** True while a `waitUntil` promise is pending. */
   get busy() { return this.#busy; }
 
@@ -52,15 +88,17 @@ export class PmForm extends SafeHTMLElement {
     if (!this.style.display) this.style.display = 'block';
     this.addEventListener('submit', this.#onSubmit, true);
     this.addEventListener('reset', this.#clear);
-    this.addEventListener('pm-input', this.#onEdit);
-    this.addEventListener('input', this.#onEdit);
-    queueMicrotask(() => this.form?.setAttribute('novalidate', ''));
+    for (const type of EDITS) this.addEventListener(type, this.#onEdit);
+    // Children can arrive after the element (the parser, a framework's render): look now and at every change.
+    this.#adopt();
+    this.#swap = new MutationObserver(() => { this.#adopt(); });
+    this.#swap.observe(this, { childList: true, subtree: true });
   }
   disconnectedCallback() {
+    this.#swap?.disconnect();
     this.removeEventListener('submit', this.#onSubmit, true);
     this.removeEventListener('reset', this.#clear);
-    this.removeEventListener('pm-input', this.#onEdit);
-    this.removeEventListener('input', this.#onEdit);
+    for (const type of EDITS) this.removeEventListener(type, this.#onEdit);
   }
 
   #fields(): Field[] { return this.form ? ([...this.form.elements] as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
@@ -68,12 +106,26 @@ export class PmForm extends SafeHTMLElement {
     return el.label || el.getAttribute('aria-label') || (el as unknown as HTMLInputElement).labels?.[0]?.textContent?.trim() || el.getAttribute('name') || 'Field';
   }
 
-  /** A server error disappears as soon as its field is edited. */
+  /**
+   * A server error disappears as soon as its field is edited: at once while typing, and for a control whose value is
+   * chosen (a date, an option) when the choice differs. A `change` alone is not an edit: a text field sends one as
+   * focus leaves it for the summary, for what was typed before the save.
+   */
   #onEdit = (e: Event) => {
     const el = e.target as Field;
-    if (this.#server.delete(el)) { el.error = undefined; el.removeAttribute('error'); (el as unknown as HTMLInputElement).setCustomValidity?.(''); }
+    const shown = this.#server.get(el);
+    if (shown && (e.type.endsWith('input') || el.value !== shown.value)) this.#forgive(el);
   };
-  #clear = () => { this.querySelector('.pm-form-summary')?.remove(); for (const el of this.#server) { el.error = undefined; el.removeAttribute('error'); } this.#server.clear(); };
+  /** Take a server error off its field, the way it was put there. */
+  #forgive(el: Field) {
+    this.#server.get(el)?.undo();
+    this.#server.delete(el);
+  }
+  /** Reset, the next submit, another form: the summary and every server error go, from the fields too. */
+  #clear = () => {
+    this.querySelector('.pm-form-summary')?.remove();
+    for (const el of [...this.#server.keys()]) this.#forgive(el);
+  };
 
   #summarise(problems: { el: Field; label: string; message: string }[]) {
     this.querySelector('.pm-form-summary')?.remove();
@@ -107,26 +159,60 @@ export class PmForm extends SafeHTMLElement {
     return problems.length === 0;
   }
 
-  /** Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only. */
+  /**
+   * Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only.
+   * Each error stays on its field until the field is edited, the form is reset or it is submitted again.
+   */
   setErrors(errors: Record<string, string>) {
     const problems: { el: Field; label: string; message: string }[] = [];
     for (const [name, message] of Object.entries(errors)) {
       const el = this.#fields().find((f) => f.getAttribute('name') === name);
       if (!el) { problems.push({ el: this.form as unknown as Field, label: name, message }); continue; }
-      if ('error' in el) el.error = message; else (el as unknown as HTMLInputElement).setCustomValidity?.(message);
-      this.#server.add(el);
+      this.#forgive(el);
+      if (isNative(el)) {
+        // A native control keeps a message until it is taken back: the helper does that on an edit, a reset and
+        // the next submit. Otherwise the browser would refuse every later value.
+        el.setCustomValidity(message);
+        this.#server.set(el, { value: el.value, undo: () => el.setCustomValidity('') });
+      } else {
+        el.error = message;
+        // Only its own message: an error the app has set since is the app's.
+        this.#server.set(el, { value: el.value, undo: () => { if (el.error === message) { el.error = undefined; el.removeAttribute('error'); } } });
+      }
       problems.push({ el, label: this.#labelOf(el), message });
     }
     this.#summarise(problems);
   }
 
-  #setBusy(on: boolean) {
+  /**
+   * Busy while a save runs: every submit button in the helper is held (a Prismora button loads, a native one is
+   * disabled), and handed back after. Only what the helper changed: a button that was disabled or loading already is
+   * the app's, and so is one the app disables meanwhile. Enabling them all would offer an action the app had ruled out.
+   */
+  #setBusy(on: boolean, form: HTMLFormElement | null = this.#form) {
     this.#busy = on;
-    this.form?.toggleAttribute('aria-busy', on);
-    if (on) this.form?.setAttribute('aria-busy', 'true');
-    for (const b of this.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]')) {
-      if (b.localName === 'pm-button') b.loading = on; else b.disabled = on;
+    if (on) form?.setAttribute('aria-busy', 'true'); else form?.removeAttribute('aria-busy');
+    if (on) {
+      // A write of `disabled` by the app while the save runs, even of the value it has, is on record here.
+      this.#touched = new MutationObserver((changes) => this.#release(changes));
+      for (const b of this.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]')) {
+        const key = holdKey(b);
+        if (b[key]) continue;
+        b[key] = true;
+        this.#held.add(b);
+        if (key === 'disabled') this.#touched.observe(b, { attributes: true, attributeFilter: ['disabled'] });
+      }
+      return;
     }
+    this.#release(this.#touched?.takeRecords() ?? []);
+    this.#touched?.disconnect();
+    for (const b of this.#held) b[holdKey(b)] = false;
+    this.#held.clear();
+  }
+
+  /** Buttons the app wrote `disabled` on while they were held are no longer the helper's to enable. */
+  #release(changes: MutationRecord[]) {
+    for (const change of changes) this.#held.delete(change.target as Field);
   }
 
   #onSubmit = (e: Event) => {
@@ -134,8 +220,12 @@ export class PmForm extends SafeHTMLElement {
     if (!form || e.target !== form) return;
     if (this.#busy) { e.preventDefault(); return; }
     this.#clear();
-    if (!this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
-    const data = new FormData(form);
+    // The button that was pressed, as in a native form: its `formnovalidate` lets an unfinished form through
+    // ("Save draft"), and its name and value are part of what is sent. A submit from code has none.
+    const submitter = e instanceof SubmitEvent ? e.submitter : null;
+    const unchecked = !!submitter && 'formNoValidate' in submitter && submitter.formNoValidate === true;
+    if (!unchecked && !this.validate()) { e.preventDefault(); e.stopPropagation(); return; }
+    const data = entries(form, submitter);
     const values: FormSubmitDetail['values'] = {};
     for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
     let pending: Promise<unknown> | undefined;
@@ -144,7 +234,11 @@ export class PmForm extends SafeHTMLElement {
     if (!go || pending || !form.hasAttribute('action')) e.preventDefault();
     if (!pending) return;
     this.#setBusy(true);
+    const save = (this.#save = {});
     const done = (result: unknown) => {
+      // The form was replaced while this ran: the save and its errors were that form's.
+      if (this.#save !== save) return;
+      this.#save = null;
       this.#setBusy(false);
       const errors = (result as { errors?: Record<string, string> } | undefined)?.errors;
       if (errors && typeof errors === 'object') this.setErrors(errors);
@@ -152,6 +246,18 @@ export class PmForm extends SafeHTMLElement {
     pending.then(done, done);
   };
 }
+
+/** What the form sends, with the entry of the button that submitted it when it has a name. */
+function entries(form: HTMLFormElement, submitter: HTMLElement | null): FormData {
+  // The browser refuses a submitter that is not a submit button of this form: then the form alone.
+  try { return new FormData(form, submitter); } catch { return new FormData(form); }
+}
+/** How a submit button is held while a save runs: a Prismora button shows its spinner, a native one is disabled. */
+const holdKey = (b: Field): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');
+/** The events an edit can come with: typing, and a choice (a date or an option is chosen, not typed). */
+const EDITS = ['input', 'change', 'pm-input', 'pm-change'] as const;
+/** A control of the browser's own (or one with the same API): its error is set with `setCustomValidity`, not with `error`. */
+const isNative = (el: Field): el is Field & { setCustomValidity(message: string): void } => 'setCustomValidity' in el && typeof el.setCustomValidity === 'function';
 
 const FORM_ATTRS = { 'no-summary': Boolean, 'summary-title': String } as const;
 export interface PmForm extends AttributeProps<typeof FORM_ATTRS> {}

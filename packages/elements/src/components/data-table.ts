@@ -102,7 +102,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = {
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},
-    selectable: { type: Boolean }, selection: {}, selected: { attribute: false }, sorts: { attribute: false }, filter: {}, filters: { attribute: false },
+    selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { attribute: false }, filter: {}, filters: { attribute: false },
     pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, reflect: true }, total: { type: Number },
     manual: { type: Boolean }, loading: { type: Boolean, reflect: true }, striped: { type: Boolean }, emptyText: { attribute: 'empty-text' },
     rowClickable: { type: Boolean, attribute: 'row-clickable' }, searchable: { type: Boolean }, columnPicker: { type: Boolean, attribute: 'column-picker' },
@@ -124,8 +124,16 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare selectable: boolean;
   /** `multiple` (default, checkboxes) or `single` (radio buttons). */
   declare selection?: 'single' | 'multiple';
+  #selected = new Set<string>();
   /** Selected row keys. */
-  declare selected: Set<string>;
+  get selected(): Set<string> { return this.#selected; }
+  // A selection that is taken away is an empty one, never a missing one: every reader here finds a Set. (A
+  // framework that stops passing the prop may write undefined; the React wrapper did.)
+  set selected(next: Set<string> | null | undefined) {
+    const old = this.#selected;
+    this.#selected = next instanceof Set ? next : new Set(next);
+    this.requestUpdate('selected', old);
+  }
   /** Sort levels, first wins. */
   declare sorts: SortState[];
   /** Global search text (matches any visible column, raw or formatted). */
