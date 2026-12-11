@@ -1,6 +1,6 @@
 import './TokensPage.css'
 import { each } from '#lib/reactive.ts'
-import { space, radiusBase, elevation, typeScale, width, fluidSpace, VIEWPORT, ROOT_GROWTH } from '@prismora/tokens'
+import { space, radiusBase, elevation, typeScale, width, fluidSpace, VIEWPORT, ROOT_GROWTH } from '@prismora/elements/tokens'
 
 export default function TokensPage() {
   const type = typeScale(1.2);

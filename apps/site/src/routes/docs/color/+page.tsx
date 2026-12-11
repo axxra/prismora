@@ -1,7 +1,7 @@
 import './ColorPage.css'
 import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
-import { generatePalette, toHex, ROLES } from '@prismora/color'
+import { generatePalette, toHex, ROLES } from '@prismora/elements/color'
 
 export default function ColorPage() {
   const light = generatePalette({ seed: '#7c5cff', mode: 'light' });
@@ -16,7 +16,7 @@ export default function ColorPage() {
     ];
   return (
     <><h1 class="s-color-page">Colour engine</h1>
-<p class="pm-lead s-color-page"><code>@prismora/color</code>{' '}generates perceptually even 12-step scales in OKLCH, maps them into the sRGB gamut, and checks every text and boundary pair against WCAG 2.x. APCA is reported for information.</p>
+<p class="pm-lead s-color-page"><code>@prismora/elements/color</code>{' '}generates perceptually even 12-step scales in OKLCH, maps them into the sRGB gamut, and checks every text and boundary pair against WCAG 2.x. APCA is reported for information.</p>
 <h2 class="s-color-page" id="scale-roles">Scale roles</h2>
 <table class="pm-table s-color-page"><thead><tr><th>Steps</th><th>Use</th></tr></thead>
 <tbody>{each(steps, ([s, d]) => (<><tr><td>{s}</td><td>{d}</td></tr></>))}</tbody></table>
@@ -25,7 +25,7 @@ export default function ColorPage() {
 <div class="scales s-color-page" data-mode={label === 'Dark' ? 'dark' : 'light'}>{each(ROLES, (role) => (<><span class="pm-text-xs pm-muted role">{role}</span>
 {each((p as typeof light).scales[role], (c, i) => (<><span class="site-swatch" title={`${role}-${i + 1} ${toHex(c)}`} style={`background:${toHex(c)}`}></span></>))}</>))}</div></>))}
 <h2 class="s-color-page" id="api">API</h2>
-<Code code={`import { generatePalette, auditPalette, toHex, extractColors } from '@prismora/color';
+<Code code={`import { generatePalette, auditPalette, toHex, extractColors } from '@prismora/elements/color';
 
 const p = generatePalette({ seed: '#7c5cff', mode: 'dark', harmony: 'triadic' });
 p.scales.accent[8];          // step 9 (OKLCH object)

@@ -3,7 +3,7 @@
 import '@prismora/elements/button'
 import { registerIcons } from '@prismora/elements/icon'
 import { moon, sun } from '@prismora/icons'
-import { ThemeController } from '@prismora/theme'
+import { ThemeController } from '@prismora/elements/theme'
 import { onMount, signal } from 'fyrqo'
 
 registerIcons([moon, sun])

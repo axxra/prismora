@@ -7,9 +7,9 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { HARMONIES } from '@prismora/color';
+import { HARMONIES } from '@prismora/elements/color';
 import { MANIFEST } from '@prismora/elements/manifest';
-import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/theme';
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/elements/theme';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
@@ -65,7 +65,7 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
     annotations: ro,
   }, async ({ query, limit }) => json(searchTokens(query, limit)));
 
-  // The style controls of @prismora/theme, per group: light and shadows, borders, and what each surface is made of.
+  // The style controls of @prismora/elements/theme, per group: light and shadows, borders, and what each surface is made of.
   const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.object({
     ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, z.number().min(c.min).max(c.max).optional().describe(`${c.about} Default ${c.default}${c.unit}.`)])),
     ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),

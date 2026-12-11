@@ -9,7 +9,7 @@ export default function CdnPage() {
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <title>My page</title>
-      <link rel="stylesheet" href="${cdn}/@prismora/css@${VERSION}/dist/prismora.css" />
+      <link rel="stylesheet" href="${cdn}/@prismora/elements@${VERSION}/css/dist/prismora.css" />
       <script type="module" src="${cdn}/@prismora/elements@${VERSION}/dist/prismora.standalone.js"><\/script>
     </head>
     <body>
@@ -35,7 +35,7 @@ export default function CdnPage() {
     const theme = `<link rel="stylesheet" href="./prismora.theme.css" />   <!-- after prismora.css -->
 
   <script type="module">
-    import { ThemeController } from '${cdn}/@prismora/theme@${VERSION}/dist/browser.js';
+    import { ThemeController } from '${cdn}/@prismora/elements@${VERSION}/dist/theme/browser.js';
     const theme = new ThemeController();          // remembers the choice in localStorage
     document.getElementById('dark').addEventListener('click', () => theme.set({ mode: theme.resolvedMode === 'dark' ? 'light' : 'dark' }));
   <\/script>`;

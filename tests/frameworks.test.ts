@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { noFlashScript } from '@prismora/theme';
+import { noFlashScript } from '@prismora/elements/theme';
 import { type Browser, chromium } from 'playwright-core';
 import { checkApp } from './framework-app';
 

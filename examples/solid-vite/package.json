@@ -9,12 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/solid": "workspace:*",
-    "@prismora/theme": "workspace:*",
     "solid-js": "^1.9.0"
   },
   "devDependencies": { "@prismora/cli": "workspace:*", "typescript": "^7.0.2", "vite": "^8", "vite-plugin-solid": "^2.11.0" }

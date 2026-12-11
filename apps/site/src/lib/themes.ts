@@ -1,4 +1,4 @@
-import type { Surface, ThemeConfig } from '@prismora/theme';
+import type { Surface, ThemeConfig } from '@prismora/elements/theme';
 
 /**
  * The surface the site is drawn on until a visitor picks another in Display settings. Everything that needs to

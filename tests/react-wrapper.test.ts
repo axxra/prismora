@@ -1,5 +1,5 @@
 /**
- * @prismora/react wrappers, first render. The wrapper imports its element on the client only, so React renders the
+ * @prismora/elements/react wrappers, first render. The wrapper imports its element on the client only, so React renders the
  * tag before it is defined. React then writes unknown props as attributes: `iconStart` became "iconstart" (not
  * icon-start) and an array became "[object Object]", so icons, hidden labels and table rows were missing until
  * something re-rendered. The wrapper now writes the element's own attribute names and sets objects and `false` as
@@ -21,7 +21,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const built = await Bun.build({
-    entrypoints: [join(import.meta.dir, '../packages/react/test/first-render.tsx')], outdir: dir, target: 'browser', splitting: true, minify: false,
+    entrypoints: [join(import.meta.dir, '../packages/elements/test/react/first-render.tsx')], outdir: dir, target: 'browser', splitting: true, minify: false,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));

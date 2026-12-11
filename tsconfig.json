@@ -6,11 +6,14 @@
     "tools/**/*.ts"
   ],
   "exclude": [
-    "packages/react",
-    "packages/vue",
-    "packages/svelte",
-    "packages/solid",
-    "packages/angular",
+    "packages/elements/src/react",
+    "packages/elements/src/vue",
+    "packages/elements/src/svelte",
+    "packages/elements/src/solid",
+    "packages/elements/src/angular",
+    "packages/elements/test/react",
+    "packages/elements/test/vue",
+    "packages/elements/test/svelte",
     "packages/mcp",
     "packages/cli"
   ]

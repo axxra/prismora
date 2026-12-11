@@ -10,10 +10,10 @@
     "moduleResolution": "bundler",
     "lib": ["ES2022", "dom", "dom.iterable"],
     "types": [],
-    // Monorepo only: compile the wrapper from source (a published @prismora/angular ships compiled code), and
+    // Monorepo only: compile the wrapper from source (a published @prismora/elements/angular ships compiled code), and
     // resolve Angular from this app for that source too, so there is exactly one @angular/core at runtime.
     "paths": {
-      "@prismora/angular": ["../../packages/angular/src/index.ts"],
+      "@prismora/elements/angular": ["../../packages/elements/src/angular/index.ts"],
       "@angular/*": ["./node_modules/@angular/*"]
     }
   },

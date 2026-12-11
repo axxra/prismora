@@ -187,7 +187,7 @@ export default function AiResponsesPage() {
 
   - Orders rose from 1,188 to 1,284.
   - The **Business** plan made up 61% of revenue.`;
-    const react = `import { AiResponse } from '@prismora/react';
+    const react = `import { AiResponse } from '@prismora/elements/react';
 
   export function Answer({ text, busy, onAsk }: { text: string; busy: boolean; onAsk: (text: string) => void }) {
     return <AiResponse value={text} streaming={busy} onPmAction={(event) => onAsk(event.detail.text)} />;
@@ -308,7 +308,7 @@ A form checks its required fields before it reports, and is locked once it was s
 <p class="s-ai-responses-page">The element has a wrapper in every framework package, like every other component:</p>
 <Code lang="js" file="Answer.tsx" code={react} />
 <Code lang="markup" file="Answer.vue" code={`<script setup lang="ts">
-import { AiResponse } from '@prismora/vue';
+import { AiResponse } from '@prismora/elements/vue';
 defineProps<{ text: string; busy: boolean }>();
 defineEmits<{ ask: [text: string] }>();
 <\/script>

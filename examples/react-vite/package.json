@@ -9,12 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/react": "workspace:*",
-    "@prismora/theme": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

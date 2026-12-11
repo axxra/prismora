@@ -92,7 +92,7 @@ function linkTarballs(app: App, dir: string) {
   }
   rmSync(join(dir, 'node_modules/@prismora'), { recursive: true, force: true });
   sh('npm install --no-audit --no-fund --loglevel=error', dir, { timeout: 900_000 });
-  const fonts = join(dir, 'node_modules/@prismora/css/package.json');
+  const fonts = join(dir, 'node_modules/@prismora/elements/css/package.json');
   if (existsSync(fonts) && !readFileSync(join(dir, 'package-lock.json'), 'utf8').includes('file:')) throw new Error('local tarballs were not installed');
 }
 

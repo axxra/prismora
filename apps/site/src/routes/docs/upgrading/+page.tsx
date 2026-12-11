@@ -49,16 +49,16 @@ The app shell styles moved out of{' '}<code>foundation.css</code>. Nothing chang
 or{' '}<code>core.css</code>, or if you use the new{' '}<code>&lt;pm-app&gt;</code>{' '}element (it brings its styles). Only if you
   load{' '}<code>foundation.css</code>{' '}alone and write the{' '}<code>.pm-app</code>{' '}classes by hand, add:
 </p>
-<Code code={`import '@prismora/css/foundation.css';
-import '@prismora/css/components/app.css';
-import '@prismora/css/components/app-bar.css';`} />
+<Code code={`import '@prismora/elements/css/foundation.css';
+import '@prismora/elements/css/components/app.css';
+import '@prismora/elements/css/components/app-bar.css';`} />
 <h3 id="v0-2-split">Widths of{' '}<code>.pm-split</code>{' '}and{' '}<code>.pm-switcher</code></h3>
 <p><code>--pm-side</code>,{' '}<code>--pm-split-min</code>{' '}and{' '}<code>--pm-switch-at</code>{' '}were ignored in 0.1: the side
   column was always 18rem and the switcher always folded at 40rem. They work now, so a page that sets them gets the
   size it asked for. Look at those pages once.
 </p>
 <h3 id="v0-2-angular">Angular 17 to 19</h3>
-<p><code>@prismora/angular</code>{' '}is compiled with Angular 20 and needs Angular 20 or newer (an Angular app cannot
+<p><code>@prismora/elements/angular</code>{' '}is compiled with Angular 20 and needs Angular 20 or newer (an Angular app cannot
   link a library compiled with a newer Angular). On Angular 17 to 19, use the elements directly: they work in every
   Angular version, the package only adds forms integration.
 </p>

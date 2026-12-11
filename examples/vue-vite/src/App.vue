@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 3. Components: Vue wrappers with v-model on every form control; each import registers only its own element.
-import { Badge, Button, Card, Input, Switch, toast } from '@prismora/vue';
-import { ThemeController } from '@prismora/theme';
+import { Badge, Button, Card, Input, Switch, toast } from '@prismora/elements/vue';
+import { ThemeController } from '@prismora/elements/theme';
 import { onBeforeUnmount, ref } from 'vue';
 
 const name = ref('Grace');

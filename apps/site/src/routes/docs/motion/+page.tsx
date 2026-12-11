@@ -1,7 +1,7 @@
 import './MotionPage.css'
 import { each, state } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
-import { PRESETS, easings, durations } from '@prismora/motion'
+import { PRESETS, easings, durations } from '@prismora/elements/motion'
 
 const SCRIPT_ONLY: readonly string[] = ['slide-start', 'slide-end'];
 
@@ -24,14 +24,14 @@ export default function MotionPage() {
 <table class="pm-table s-motion-page"><thead><tr><th>Easing</th><th>Value</th></tr></thead>
 <tbody>{each(Object.entries(easings), ([k, v]) => (<><tr><td><code>--pm-ease-{k}</code></td><td class="ease-value"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr></>))}</tbody></table>
 <h2 class="s-motion-page" id="springs">Springs</h2>
-<Code code={`import { spring } from '@prismora/motion';
+<Code code={`import { spring } from '@prismora/elements/motion';
 const { easing, duration } = spring({ stiffness: 260, damping: 22 });
 el.style.transition = \`scale \${duration}ms \${easing}\`;`} />
 <h2 class="s-motion-page" id="scroll-driven-and-view-transitions">Scroll-driven and view transitions</h2>
 <Code code={`<section data-reveal>…</section>          <!-- reveals as it enters the viewport -->
 <img data-parallax style="--pm-parallax: 30px">
 
-import { withViewTransition, animate, stagger } from '@prismora/motion';
+import { withViewTransition, animate, stagger } from '@prismora/elements/motion';
 await withViewTransition(() => list.sort());   // same-document VT when allowed
 animate(card, 'pop');                           // WAAPI, reduced-motion aware`} />
 <p class="s-motion-page"><code>animate()</code>{' '}plays every preset above and, from script only,{' '}{SCRIPT_ONLY.join(' and ')}.</p></>

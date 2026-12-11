@@ -1,7 +1,7 @@
-import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/color';
+import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
 import { COMPONENTS } from '@prismora/elements/manifest';
-import { DEFAULT_THEME, MOTION_LEVELS, SURFACES, auditTheme, buildThemeCss, type MotionLevel, type ThemeConfig } from '@prismora/theme';
-import { DENSITY_PRESETS, RADIUS_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
+import { DEFAULT_THEME, MOTION_LEVELS, SURFACES, auditTheme, buildThemeCss, type MotionLevel, type ThemeConfig } from '@prismora/elements/theme';
+import { DENSITY_PRESETS, RADIUS_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
 
 // Every option list comes from the package that owns it; only the order shown is chosen here.
 /** The harmonies with a second hue first, one colour last. */
@@ -167,16 +167,16 @@ export function autoFix(cfg: ThemeConfig): { config: ThemeConfig; applied: strin
 export function aiPrompt(cfg: ThemeConfig, url: string): string {
   return `Apply this Prismora theme to the project.
 
-1. Install: \`bun add @prismora/css @prismora/elements @prismora/theme\` (or npm/pnpm).
+1. Install: \`bun add @prismora/elements\` (or npm/pnpm).
 2. Generate the theme CSS: \`npx @prismora/cli theme import "${url}" -o src/prismora.theme.css\`
    (or save the config below as prismora.theme.ts and run \`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css\`).
-3. Import order in the app entry: '@prismora/css' first, then './prismora.theme.css'.
-4. Add the no-flash script from @prismora/theme (\`noFlashScript\`) inline in <head>.
+3. Import order in the app entry: '@prismora/elements/css' first, then './prismora.theme.css'.
+4. Add the no-flash script from @prismora/elements/theme (\`noFlashScript\`) inline in <head>.
 5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See https://www.prismora.design/llms.txt.
 
 prismora.theme.ts:
 \`\`\`ts
-import { defineTheme } from '@prismora/theme';
+import { defineTheme } from '@prismora/elements/theme';
 export default defineTheme(${JSON.stringify(clean(cfg), null, 2)});
 \`\`\``;
 }

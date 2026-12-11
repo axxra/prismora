@@ -9,11 +9,9 @@
     "preview": "fyrqo preview"
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/theme": "workspace:*",
     "fyrqo": "^0.8.0"
   },
   "devDependencies": {

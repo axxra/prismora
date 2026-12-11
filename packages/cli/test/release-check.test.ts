@@ -14,10 +14,10 @@ test('the notes of a release are its section of the changelog', () => {
 });
 
 test('a release stops when a package has another version or the changelog has no section', () => {
-  const ok = [{ name: '@prismora/css', version: '0.2.0' }, { name: '@prismora/cli', version: '0.2.0' }];
+  const ok = [{ name: '@prismora/elements', version: '0.2.0' }, { name: '@prismora/cli', version: '0.2.0' }];
   expect(releaseProblems('v0.2.0', ok, changelog)).toEqual([]);
   expect(releaseProblems('v0.2.0', [ok[0]!, { name: '@prismora/cli', version: '0.1.3' }], changelog)).toEqual(['@prismora/cli is 0.1.3, the tag says 0.2.0 (run bun tools/version.ts 0.2.0)']);
-  expect(releaseProblems('v0.3.0', [{ name: '@prismora/css', version: '0.3.0' }], changelog)[0]).toContain('CHANGELOG.md has no "## 0.3.0 (date)" section');
+  expect(releaseProblems('v0.3.0', [{ name: '@prismora/elements', version: '0.3.0' }], changelog)[0]).toContain('CHANGELOG.md has no "## 0.3.0 (date)" section');
 });
 
 test('a release that starts a new line makes the outgoing line an earlier version of the site', () => {

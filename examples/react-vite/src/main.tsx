@@ -1,5 +1,5 @@
 // 1. Styles, once, before any component: tokens + base (foundation), the fonts of the pairing, then your theme.
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 import '@prismora/fonts/pairing-inter.css';
 import './prismora.theme.css';
 

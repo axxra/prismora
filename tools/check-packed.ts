@@ -17,10 +17,12 @@ const ROOT = join(import.meta.dir, '..');
 const OUT = join(ROOT, '.publish');
 const NM = join(OUT, 'node_modules');
 
-/** Not importable in plain Node: styles, fonts, the CLI bin, .svelte files, Angular's partial output. */
-const NO_IMPORT = new Set(['css', 'fonts', 'cli', 'svelte', 'angular']);
-/** Entries that start something when imported. */
-const SKIP_ENTRY = new Set(['@prismora/mcp']);
+/** Not importable in plain Node: fonts (styles only), the CLI bin. */
+const NO_IMPORT = new Set(['fonts', 'cli']);
+/** Entries that start something when imported, or that plain Node cannot import: .svelte files, Angular's partial output. */
+const SKIP_ENTRY = new Set(['@prismora/mcp', '@prismora/elements/svelte', '@prismora/elements/angular']);
+/** Subpaths with code of their own, type-checked as a consumer imports them (besides each package's main entry). */
+const TYPED_SUBPATHS = ['@prismora/elements/tokens', '@prismora/elements/color', '@prismora/elements/motion', '@prismora/elements/theme', '@prismora/elements/theme/browser', '@prismora/elements/react', '@prismora/elements/vue', '@prismora/elements/solid'];
 
 function link(name: string, target: string) {
   const at = join(NM, name);
@@ -43,7 +45,7 @@ function linkModules(pkgs: Pkg[]) {
     }
   }
   // Types the wrappers' declarations refer to.
-  for (const [name, dir] of [['@types/react', 'react'], ['csstype', 'react']] as const) {
+  for (const [name, dir] of [['@types/react', 'elements'], ['csstype', 'elements']] as const) {
     const from = [join(ROOT, 'packages', dir, 'node_modules', name), join(ROOT, 'node_modules', name)].find(existsSync);
     if (from) link(name, realpathSync(from));
   }
@@ -85,11 +87,11 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   console.log(`✓ ${specs.length} entries import without a DOM (${node.includes('bun') ? 'bun' : 'node'})`);
 
   // 2. Strict type check of a consumer.
-  const typed = pkgs.filter((p) => !['css', 'fonts', 'cli', 'svelte', 'angular', 'mcp'].includes(p.dir));
+  const typed = [...pkgs.filter((p) => !['fonts', 'cli', 'mcp'].includes(p.dir)).map((p) => p.name), ...TYPED_SUBPATHS];
   const dir = join(OUT, '.check-types');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'consumer.ts'), `${typed.map((p, i) => `import * as p${i} from '${p.name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
+  writeFileSync(join(dir, 'consumer.ts'), `${typed.map((name, i) => `import * as p${i} from '${name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2023', module: 'ESNext', moduleResolution: 'bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true,
@@ -102,7 +104,7 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   const errors = `${tsc.stdout.toString()}${tsc.stderr.toString()}`.split('\n').filter((l) => /error TS/.test(l));
   const ours = errors.filter((l) => !/node_modules\/(?!@prismora\/)/.test(l.split('(')[0]!) || l.startsWith('consumer.ts'));
   if (ours.length) throw new Error(`Staged declarations fail a strict type check (skipLibCheck: false):\n${ours.slice(0, 30).join('\n')}`);
-  console.log(`✓ ${typed.length} packages type-check with skipLibCheck off${errors.length ? ` (${errors.length} errors in third-party types ignored)` : ''}`);
+  console.log(`✓ ${typed.length} entries type-check with skipLibCheck off${errors.length ? ` (${errors.length} errors in third-party types ignored)` : ''}`);
   if (missing.length) console.log(`  note: not linked (not installed in the workspace): ${missing.join(', ')}`);
   rmSync(dir, { recursive: true, force: true });
   rmSync(script, { force: true });

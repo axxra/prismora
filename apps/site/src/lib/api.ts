@@ -1,5 +1,5 @@
 import { CATALOG, CATALOG_CATEGORIES, FRAMEWORKS, catalogEntry, pascalName } from '@prismora/elements/catalog';
-import { ROLES } from '@prismora/color';
+import { ROLES } from '@prismora/elements/color';
 
 import { COMPONENTS, type ApiAttribute, type ApiComponent } from '@prismora/elements/manifest';
 import { inlineMd } from './md';
@@ -9,7 +9,7 @@ export const TOP_LEVEL = CATALOG.filter((e) => !e.childOf);
 export const CATEGORIES = CATALOG_CATEGORIES;
 /** The frameworks code is written for, as prose names: HTML, React, Vue… */
 export const FRAMEWORK_NAMES = FRAMEWORKS.map((f) => (f === 'html' ? 'HTML' : f[0]!.toUpperCase() + f.slice(1)));
-/** The ones with a package of their own (@prismora/react, …): all but plain HTML. */
+/** The ones with a package of their own (@prismora/elements/react, …): all but plain HTML. */
 export const WRAPPER_NAMES = FRAMEWORK_NAMES.filter((n) => n !== 'HTML');
 /** "a, b and c". */
 export const listOf = (items: readonly string[], last = 'and') => (items.length > 1 ? `${items.slice(0, -1).join(', ')} ${last} ${items.at(-1)}` : items.join(''));

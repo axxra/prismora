@@ -6,9 +6,9 @@
  *   import '@prismora/fonts/fraunces';          // or a single font
  *   <html data-font="inter">                    // apply a pairing (or set typography.font in your theme)
  */
-import { FONT_PAIRINGS, type FontPairingId, type FontRole } from '@prismora/tokens';
+import { FONT_PAIRINGS, type FontPairingId, type FontRole } from '@prismora/elements/tokens';
 
-export { FONT_PAIRINGS, SYSTEM_STACKS, fontStack, pairingDeclarations, type FontPairing, type FontPairingId, type FontRole } from '@prismora/tokens';
+export { FONT_PAIRINGS, SYSTEM_STACKS, fontStack, pairingDeclarations, type FontPairing, type FontPairingId, type FontRole } from '@prismora/elements/tokens';
 
 export interface FontInfo {
   /** CSS font-family name the files register. */

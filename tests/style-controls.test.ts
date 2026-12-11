@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
-import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, buildThemeCss, controlDefault } from '../packages/theme/src';
+import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, buildThemeCss, controlDefault } from '../packages/elements/src/theme';
 import { launch, serve } from './serve';
 
 setDefaultTimeout(60_000);

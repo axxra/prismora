@@ -15,7 +15,7 @@ export default function FrameworksPage() {
   return (
     <><h1>Frameworks</h1>
 <p class="pm-lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from{' '}<code>components.json</code>{' '}and verified against real builds of every supported framework version in CI (see{' '}<a href="#supported-versions">Supported versions</a>).</p>
-<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load{' '}<code>@prismora/css/foundation.css</code>{' '}once for tokens and the theme; component CSS travels with each component.</p>
+<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load{' '}<code>@prismora/elements/css/foundation.css</code>{' '}once for tokens and the theme; component CSS travels with each component.</p>
 <h2 id="supported-versions">Supported versions</h2>
 <p>Every framework is tested on its oldest supported release and on the newest release of each supported major: CI builds the reference app against the published packages for each version and drives it in a browser. The newest releases are fetched from npm when the test runs, and the test runs every day, so a new framework release is checked the day it comes out.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>With</th><th>Oldest supported</th><th>Tested on</th><th>Notes</th></tr></thead>
@@ -24,10 +24,10 @@ export default function FrameworksPage() {
 <p><code>npx @prismora/cli init</code>{' '}sets up any of these for you. Each folder in the repository is a complete, working app with the same page in a different framework, built and browser-tested in CI. Copy one to see exactly where each file goes.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>Reference app</th><th>Components</th></tr></thead>
 <tbody>{each([
-      ['Fyrqo', 'fyrqo', 'elements'], ['React + Vite', 'react-vite', '@prismora/react'], ['Next.js (App Router)', 'nextjs', '@prismora/react'],
-      ['Vue 3 + Vite', 'vue-vite', '@prismora/vue'], ['Nuxt 4', 'nuxt', '@prismora/vue'],
-      ['SvelteKit', 'sveltekit', '@prismora/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/solid'],
-      ['Angular', 'angular', 'elements + @prismora/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
+      ['Fyrqo', 'fyrqo', 'elements'], ['React + Vite', 'react-vite', '@prismora/elements/react'], ['Next.js (App Router)', 'nextjs', '@prismora/elements/react'],
+      ['Vue 3 + Vite', 'vue-vite', '@prismora/elements/vue'], ['Nuxt 4', 'nuxt', '@prismora/elements/vue'],
+      ['SvelteKit', 'sveltekit', '@prismora/elements/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/elements/solid'],
+      ['Angular', 'angular', 'elements + @prismora/elements/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
     ], ([name, dir, pkg]) => (<><tr><td>{name}</td><td><a href={`https://github.com/axxra/prismora/tree/main/examples/${dir}`}><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr></>))}</tbody></table>
 <h2 id="what-prismora-init-sets-up">What{' '}<code>prismora init</code>{' '}sets up</h2>
 <p>Each of these is created with the framework's own starter, set up with{' '}<code>prismora init</code>, given a generated page with{' '}<code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in{' '}<code>tools/test-apps.ts</code>.</p>
@@ -38,7 +38,7 @@ export default function FrameworksPage() {
       ['Next.js Pages Router', 'pages/_app.tsx: styles; pages/_document.tsx: no-flash script'],
       ['React Router 7 / Remix', 'app/root.tsx: styles and no-flash script; add --write also registers the route in app/routes.ts'],
       ['TanStack Start', 'src/routes/__root.tsx: styles and no-flash script; add --write writes a file route'],
-      ['React + Vite, Preact + Vite', 'src/main.tsx: styles; index.html: no-flash script (Preact uses @prismora/react through preact/compat)'],
+      ['React + Vite, Preact + Vite', 'src/main.tsx: styles; index.html: no-flash script (Preact uses @prismora/elements/react through preact/compat)'],
       ['Vue + Vite, Nuxt', 'styles, custom-element config, no-flash script'],
       ['Svelte + Vite, SvelteKit', 'styles in the entry or root layout; no-flash script in index.html / app.html'],
       ['Solid + Vite (Solid 1 and 2), SolidStart', 'styles; elements registered in the browser entry; no-flash script'],
@@ -48,7 +48,7 @@ export default function FrameworksPage() {
 <h2 id="fyrqo">Fyrqo</h2>
 <p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a>{' '}renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them.{' '}<code>prismora init</code>{' '}puts the styles in the root layout and the no-flash script in{' '}<code>app.head</code>.</p>
 <Code code={`// fyrqo.config.ts
-import { noFlashScript } from '@prismora/theme';
+import { noFlashScript } from '@prismora/elements/theme';
 export default defineConfig({ app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` } });
 
 // src/components/Save.tsx
@@ -61,8 +61,8 @@ export function Save() {
 }`} />
 <p>Static parts need no island:{' '}<code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code>{' '}and{' '}<code>&lt;article class="pm-card"&gt;</code>{' '}are plain HTML with Prismora's classes. Elements are typed in TSX like any custom element.</p>
 <h2 id="react-next-js">React / Next.js</h2>
-<Code code={`import '@prismora/css/foundation.css';
-import { Button, Input, Switch, toast } from '@prismora/react';
+<Code code={`import '@prismora/elements/css/foundation.css';
+import { Button, Input, Switch, toast } from '@prismora/elements/react';
 
 export function Profile() {
   const [name, setName] = useState('');
@@ -77,9 +77,9 @@ export function Profile() {
 <p>Wrappers are marked{' '}<code>'use client'</code>{' '}and register elements lazily on the client, so they are safe in Server Components trees. React 18.2 or later: the wrappers set arrays and objects on the element as properties and listen to its events themselves, so React 18 and 19 behave the same.</p>
 <p>In Next.js, load the CSS and the no-flash script in the root layout.{' '}<code>suppressHydrationWarning</code>{' '}is needed because the script sets attributes on{' '}<code>&lt;html&gt;</code>{' '}before React hydrates:</p>
 <Code code={`// app/layout.tsx
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 import './prismora.theme.css';
-import { noFlashScript } from '@prismora/theme';
+import { noFlashScript } from '@prismora/elements/theme';
 
 export default function RootLayout({ children }) {
   return (
@@ -92,7 +92,7 @@ export default function RootLayout({ children }) {
 <p>With the Pages Router, global CSS can only be imported in{' '}<code>pages/_app.tsx</code>, and the no-flash script goes in{' '}<code>pages/_document.tsx</code>:</p>
 <Code code={`// pages/_document.tsx
 import { Html, Head, Main, NextScript } from 'next/document';
-import { noFlashScript } from '@prismora/theme';
+import { noFlashScript } from '@prismora/elements/theme';
 
 export default function Document() {
   return (
@@ -102,14 +102,14 @@ export default function Document() {
     </Html>
   );
 }`} />
-<p>React Router 7 (and Remix) and TanStack Start work the same way: import the CSS at the top of{' '}<code>app/root.tsx</code>{' '}or{' '}<code>src/routes/__root.tsx</code>{' '}and put the script first in{' '}<code>&lt;head&gt;</code>. Preact apps use{' '}<code>@prismora/react</code>{' '}through{' '}<code>preact/compat</code>, which the Preact Vite preset sets up.</p>
+<p>React Router 7 (and Remix) and TanStack Start work the same way: import the CSS at the top of{' '}<code>app/root.tsx</code>{' '}or{' '}<code>src/routes/__root.tsx</code>{' '}and put the script first in{' '}<code>&lt;head&gt;</code>. Preact apps use{' '}<code>@prismora/elements/react</code>{' '}through{' '}<code>preact/compat</code>, which the Preact Vite preset sets up.</p>
 <h2 id="vue-3-nuxt">Vue 3 / Nuxt</h2>
 <Code code={`// vite.config.ts
 vue({ template: { compilerOptions: { isCustomElement: (t) => t.startsWith('pm-') } } })
 
 <!-- Component.vue -->
 <script setup>
-import { Input, Switch } from '@prismora/vue';
+import { Input, Switch } from '@prismora/elements/vue';
 const name = ref(''); const pub = ref(false);
 <\/script>
 <template>
@@ -117,17 +117,17 @@ const name = ref(''); const pub = ref(false);
   <Switch v-model="pub">Public profile</Switch>
 </template>`} />
 <p>In Nuxt, everything goes in{' '}<code>nuxt.config.ts</code>:</p>
-<Code code={`import { noFlashScript } from '@prismora/theme';
+<Code code={`import { noFlashScript } from '@prismora/elements/theme';
 
 export default defineNuxtConfig({
-  css: ['@prismora/css/foundation.css', '~/assets/css/prismora.theme.css'],
+  css: ['@prismora/elements/css/foundation.css', '~/assets/css/prismora.theme.css'],
   vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },
   app: { head: { script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },
 });`} />
 <h2 id="svelte-5-sveltekit">Svelte 5 / SvelteKit</h2>
 <Code code={`<script>
-  import '@prismora/css/foundation.css';
-  import { Input, Switch } from '@prismora/svelte';
+  import '@prismora/elements/css/foundation.css';
+  import { Input, Switch } from '@prismora/elements/svelte';
   let name = $state(''); let pub = $state(false);
 <\/script>
 
@@ -142,18 +142,18 @@ export default defineNuxtConfig({
 </Card>`} />
 <p>Wrappers are SSR-safe: elements register in the browser only. This documentation site is a static SvelteKit build that uses Prismora throughout.</p>
 <h2 id="solid">Solid</h2>
-<Code code={`import '@prismora/css/foundation.css';
-import type {} from '@prismora/solid';  // JSX typings for <pm-*>
+<Code code={`import '@prismora/elements/css/foundation.css';
+import type {} from '@prismora/elements/solid';  // JSX typings for <pm-*>
 import '@prismora/elements/input';      // register only what you use
 
 <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />`} />
 <p>Solid 1 and Solid 2 are both typed. In SolidStart, register the elements in{' '}<code>src/entry-client.tsx</code>{' '}(they need a browser) and put{' '}<code>&lt;script innerHTML={'{'}noFlashScript{'}'}{' '}/&gt;</code>{' '}in the document in{' '}<code>src/entry-server.tsx</code>.</p>
 <h2 id="angular">Angular</h2>
-<Code code={`import '@prismora/css/foundation.css';
+<Code code={`import '@prismora/elements/css/foundation.css';
 import '@prismora/elements/input';   // register the elements you use
 import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { PRISMORA_FORMS } from '@prismora/angular';
+import { PRISMORA_FORMS } from '@prismora/elements/angular';
 
 @Component({
   standalone: true,
@@ -164,7 +164,7 @@ import { PRISMORA_FORMS } from '@prismora/angular';
 <p>A new Angular project allows 1&nbsp;MB for its first bundle, and every element at once is larger than that. So{' '}<code>prismora init</code>{' '}ends{' '}<code>src/main.ts</code>{' '}with{' '}<code>void import('@prismora/elements/define')</code>, which loads the elements in a chunk of their own after the app starts. For the smallest app, replace that line with one import per element you use, as above.</p>
 <h2 id="astro-qwik-lit-plain-html-bun">Astro, Qwik, Lit, plain HTML, Bun</h2>
 <Code code={`---
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 ---
 <pm-button variant="soft">Works in Astro</pm-button>
 <script>import '@prismora/elements/button';<\/script>`} />
@@ -172,7 +172,7 @@ import '@prismora/css/foundation.css';
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
 <h2 id="tailwind-css-v4">Tailwind CSS v4</h2>
 <Code code={`@import 'tailwindcss';
-@import '@prismora/css';
+@import '@prismora/elements/css';
 @import './prismora.tailwind.css'; /* exported from the generator */
 
 <div class="bg-accent-soft text-accent-text rounded-lg shadow-2">…</div>`} /></>

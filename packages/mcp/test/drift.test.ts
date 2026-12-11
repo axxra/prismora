@@ -9,15 +9,15 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { HARMONIES, ROLES } from '@prismora/color';
+import { HARMONIES, ROLES } from '@prismora/elements/color';
 import { CATALOG, FRAMEWORKS } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { TONES } from '@prismora/elements/ai';
 import { ICON_GROUPS, ICON_WORDS } from '@prismora/icons/meta';
-import { PRESETS } from '@prismora/motion';
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme } from '@prismora/theme';
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
+import { PRESETS } from '@prismora/elements/motion';
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme } from '@prismora/elements/theme';
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import { DETECT_ORDER, KINDS } from '../../cli/src/init';
 import { FONTS } from '../../fonts/src/index';
 import { APPS } from '../../../tools/test-apps/apps';
@@ -106,7 +106,7 @@ describe('components', () => {
   });
 
   test('the tone list of AI answers is the list of colour roles', () => {
-    expect([...TONES], 'Edit TONES in packages/elements/src/ai/catalog.ts: it must equal ROLES of @prismora/color.').toEqual([...ROLES]);
+    expect([...TONES], 'Edit TONES in packages/elements/src/ai/catalog.ts: it must equal ROLES of @prismora/elements/color.').toEqual([...ROLES]);
   });
 
   test('registry.ts registers the tags of the manifest', () => {
@@ -166,8 +166,8 @@ describe('command line', () => {
 
   test('the theme a new project starts from sets what init asks for', () => {
     // init.ts reads these four from DEFAULT_THEME as a string and three choices.
-    expect(typeof DEFAULT_THEME.seed, 'DEFAULT_THEME.seed in packages/theme/src/config.ts must be a colour string: the CLI prints it in its help and writes it to new projects.').toBe('string');
-    for (const key of ['surface', 'radius', 'density'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/theme/src/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
+    expect(typeof DEFAULT_THEME.seed, 'DEFAULT_THEME.seed in packages/elements/src/theme/config.ts must be a colour string: the CLI prints it in its help and writes it to new projects.').toBe('string');
+    for (const key of ['surface', 'radius', 'density'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/elements/src/theme/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
   });
 
   test('the home page and llms.txt name every kind `prismora init` sets up', () => {
@@ -237,7 +237,7 @@ describe('numbers in prose', () => {
     const treeshake = read('tests/treeshake.test.ts');
     const kb = (found: RegExpExecArray | null) => Number(found?.[1]);
     const claims: [what: string, budget: number, said: [file: string, kb: number][]][] = [
-      ['foundation.css', kb(/\['packages\/css\/dist\/foundation\.css', ([\d.]+)\]/.exec(budgets)), [
+      ['foundation.css', kb(/\['packages\/elements\/css\/dist\/foundation\.css', ([\d.]+)\]/.exec(budgets)), [
         ['README.md', kb(/base \(≈ ?([\d.]+) KB gzip\)/.exec(readme))],
         ['apps/site/src/routes/+page.tsx', kb(/<code>foundation\.css<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
         ['apps/site/src/routes/docs/+page.tsx', kb(/base styles \(≈ ?([\d.]+) KB gzip\)/.exec(read('apps/site/src/routes/docs/+page.tsx')))],
@@ -247,7 +247,7 @@ describe('numbers in prose', () => {
         ['apps/site/src/routes/+page.tsx', kb(/<code>@prismora\/elements\/button<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
       ['the React button', kb(/entry: 'react-button',[^}]*maxGzipKB: ([\d.]+)/.exec(treeshake)), [
-        ['apps/site/src/routes/+page.tsx', kb(/<code>Button<\/code> from <code>@prismora\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
+        ['apps/site/src/routes/+page.tsx', kb(/<code>Button<\/code> from <code>@prismora\/elements\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
     ];
     for (const [what, budget, said] of claims) {
@@ -280,8 +280,8 @@ describe('docs site', () => {
   });
 
   test('llms.txt: the wrapper packages that register their element are the ones with a component per element', () => {
-    const hasButton = (f: string) => ['src/components/Button.ts', 'src/components/Button.tsx', 'src/components/Button.vue', 'src/Button.svelte'].some((file) => existsSync(join(ROOT, 'packages', f, file)));
-    expect([...COMPONENT_WRAPPERS], 'Edit COMPONENT_WRAPPERS in apps/site/src/lib/llms.ts: the frameworks whose package has a component for each element (a Button file).').toEqual(FRAMEWORKS.filter(hasButton));
+    const hasButton = (f: string) => ['components/Button.ts', 'components/Button.tsx', 'components/Button.vue', 'Button.svelte'].some((file) => existsSync(join(ROOT, 'packages/elements/src', f, file)));
+    expect([...COMPONENT_WRAPPERS], 'Edit COMPONENT_WRAPPERS in apps/site/src/lib/llms.ts: the frameworks whose wrapper (@prismora/elements/<framework>) has a component for each element (a Button file).').toEqual(FRAMEWORKS.filter(hasButton));
     // Every framework has a line under "Framework conventions".
     const conventions = llmsFull().split('## Framework conventions')[1]!.split('## Components')[0]!;
     for (const f of FRAMEWORKS.filter((x) => x !== 'html')) expect(new RegExp(`^- ${f}\\b`, 'im').test(conventions), `Edit llmsFull() in apps/site/src/lib/llms.ts: add a line for ${f} under "Framework conventions".`).toBe(true);
@@ -289,11 +289,11 @@ describe('docs site', () => {
 
   test('the motion page leaves out exactly the presets the stylesheet does not have', () => {
     // data-animate: `fade` is the rule without a value, the others have one each.
-    const css = read('packages/css/src/utilities.css');
+    const css = read('packages/elements/css/src/utilities.css');
     const inCss = new Set(['fade', ...[...css.matchAll(/\[data-animate="([a-z-]+)"\]/g)].map((m) => m[1]!)]);
     const scriptOnly = strings(declaration(read('apps/site/src/routes/docs/motion/+page.tsx'), 'SCRIPT_ONLY'));
-    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/css/src/utilities.css is missing from PRESETS in packages/motion/src/index.ts.').toEqual([]);
-    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/motion) without a [data-animate="…"] rule in packages/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
+    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/elements/css/src/utilities.css is missing from PRESETS in packages/elements/src/motion/index.ts.').toEqual([]);
+    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
   });
 
   test('the generator shows every harmony and every motion level, and starts from the default theme', () => {
@@ -307,16 +307,16 @@ describe('docs site', () => {
 
 describe('theme exports', () => {
   test('every format gives something', () => {
-    for (const { id } of EXPORT_FORMATS) expect(exportTheme(DEFAULT_THEME, id).trim().length, `exportTheme(…, '${id}') in packages/theme/src/exports.ts returns nothing: add its case.`).toBeGreaterThan(20);
+    for (const { id } of EXPORT_FORMATS) expect(exportTheme(DEFAULT_THEME, id).trim().length, `exportTheme(…, '${id}') in packages/elements/src/theme/exports.ts returns nothing: add its case.`).toBeGreaterThan(20);
   });
 
   test('the Tailwind preset reads only tokens that the theme or the stylesheets declare', () => {
-    const cssDir = join(ROOT, 'packages/css/src');
+    const cssDir = join(ROOT, 'packages/elements/css/src');
     const sources = [buildThemeCss(DEFAULT_THEME), ...readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8'))].join('\n');
     const declared = new Set([...sources.matchAll(/(--pm-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
     const used = [...new Set([...exportTheme(DEFAULT_THEME, 'tailwind').matchAll(/var\(\s*(--pm-[a-z0-9-]+)/g)].map((m) => m[1]!))];
     expect(used.length).toBeGreaterThan(50);
-    expect(used.filter((t) => !declared.has(t)), 'Edit toTailwind() in packages/theme/src/exports.ts: it reads tokens that buildThemeCss() does not declare.').toEqual([]);
+    expect(used.filter((t) => !declared.has(t)), 'Edit toTailwind() in packages/elements/src/theme/exports.ts: it reads tokens that buildThemeCss() does not declare.').toEqual([]);
   });
 
   test('every catalog entry is an element of the manifest', () => {

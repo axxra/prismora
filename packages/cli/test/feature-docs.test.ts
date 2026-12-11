@@ -28,7 +28,7 @@ test('a new line outside Fixes needs a docs change, or says why it needs none', 
 test('fixes, dependencies, lines already there and a release need nothing', () => {
   expect(undocumented(BASE, changelog('### Fixes\n- An old fix.\n- A new fix.\n\n### Dependencies\n- Lit 3.4.'), ['CHANGELOG.md'])).toEqual([]);
   const feature = changelog('### Features\n- A new option.');
-  expect(undocumented(feature, feature, ['CHANGELOG.md', 'packages/css/src/base.css'])).toEqual([]);
+  expect(undocumented(feature, feature, ['CHANGELOG.md', 'packages/elements/css/src/base.css'])).toEqual([]);
   // The release commit: "Unreleased" becomes the version's section and starts again empty.
   expect(undocumented(feature, '# Changelog\n\n## Unreleased\n\n## 0.6.0 (2026-12-12)\n\n### Features\n- A new option.\n', ['CHANGELOG.md'])).toEqual([]);
 });
@@ -40,7 +40,7 @@ test('a Migration note needs the upgrade guide, even under Fixes', () => {
 });
 
 test('what counts as the docs', () => {
-  expect(['apps/site/src/routes/docs/tokens/+page.tsx', 'apps/site/src/lib/llms.ts', 'packages/theme/README.md', 'packages/elements/src/catalog.ts'].every(isDocs)).toBe(true);
+  expect(['apps/site/src/routes/docs/tokens/+page.tsx', 'apps/site/src/lib/llms.ts', 'packages/icons/README.md', 'packages/elements/src/catalog.ts'].every(isDocs)).toBe(true);
   expect(['CHANGELOG.md', 'AGENTS.md', 'apps/site/src/lib/generator/model.ts', 'packages/elements/src/components/button.ts', 'examples/html/README.md'].some(isDocs)).toBe(false);
 });
 

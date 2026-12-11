@@ -1,13 +1,13 @@
 /**
  * Theme matrix in a real browser: compiled themes (different seeds, harmonies, contrast level, every surface, a
  * fixed-scheme named theme) are applied to page templates (an app screen, a form page and a marketing page), then axe checks the colour contrast actually
- * rendered, in light and dark. The token-level audit lives in packages/theme/test/matrix.test.ts; this catches what
+ * rendered, in light and dark. The token-level audit lives in packages/elements/test/theme/matrix.test.ts; this catches what
  * only shows up once components combine tokens (soft backgrounds, glass, gradients, disabled and status tones).
  */
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
-import { type ThemeConfig, buildThemeCss } from '../packages/theme/src';
+import { type ThemeConfig, buildThemeCss } from '../packages/elements/src/theme';
 import { SITE_BUILD, collectGarbage, serve, launch } from './serve';
 
 // Starting a browser and the server can take more than the default 5 s on a busy CI machine.

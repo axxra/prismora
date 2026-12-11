@@ -10,8 +10,8 @@ import { maximize2, monitor, moon, palette, smartphone, sun, tablet } from '#lib
 import { DEVICES, type Device, type PreviewOptions } from '#lib/preview.ts'
 import { THEME_NAMES } from '#lib/themes.ts'
 import { useSiteMode } from '#lib/site-mode.ts'
-import { SURFACES } from '@prismora/theme'
-import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/tokens'
+import { SURFACES } from '@prismora/elements/theme'
+import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export function PreviewToolbar(props: {

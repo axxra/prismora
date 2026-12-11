@@ -21,7 +21,7 @@ bun run dev
 | `prismora.theme.ts` | Your theme: one seed colour plus surface, corners, density and fonts. |
 | `prismora.json` | Project settings for the CLI (framework, theme file, CSS output, pages folder). |
 | `src/main.tsx` | Imports the CSS (foundation, font pairing, generated theme), registers the icons it uses, mounts the app. |
-| `src/App.tsx` | Typed wrappers from `@prismora/react` (`onPmInput`, `onPmChange`), a toast, and the light/dark toggle. |
+| `src/App.tsx` | Typed wrappers from `@prismora/elements/react` (`onPmInput`, `onPmChange`), a toast, and the light/dark toggle. |
 | `index.html` | `<html mobile>` for native phone patterns, and the inline no-flash script right after `<meta charset>`. |
 
 Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`prismora theme build`). The `dev` and

@@ -1,7 +1,7 @@
 import './TypographyPage.css'
 import { each, state } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
-import { FONT_PAIRINGS, typeScale } from '@prismora/tokens'
+import { FONT_PAIRINGS, typeScale } from '@prismora/elements/tokens'
 
 export default function TypographyPage() {
   'use island';
@@ -59,6 +59,6 @@ defineTheme({ seed: '#7c5cff', typography: { sans: "'Your Sans', system-ui, sans
 <tr><td><code>.pm-text-start | center | end</code>,{' '}<code>.pm-text-accent | success | warning | danger</code>,{' '}<code>.pm-muted</code></td><td>Alignment and colour</td></tr>
 <tr><td><code>.pm-truncate</code>,{' '}<code>.pm-line-clamp</code>{' '}(<code>--pm-lines</code>),{' '}<code>.pm-balance</code>,{' '}<code>.pm-pretty</code>,{' '}<code>.pm-nowrap</code>,{' '}<code>.pm-measure</code></td><td>Wrapping and overflow</td></tr>
 <tr><td><code>.pm-tabular</code>,{' '}<code>.pm-slashed-zero</code></td><td>Number styles for tables and figures</td></tr></tbody></table>
-<p class="s-typography-page">Tokens:{' '}<code>--pm-font-*</code>,{' '}<code>--pm-font-size-*</code>,{' '}<code>--pm-font-weight-*</code>,{' '}<code>--pm-line-height-*</code>,{' '}<code>--pm-tracking-*</code>,{' '}<code>--pm-measure-*</code>. CSS-only projects can import just{' '}<code>@prismora/css/typography.css</code>.</p></>
+<p class="s-typography-page">Tokens:{' '}<code>--pm-font-*</code>,{' '}<code>--pm-font-size-*</code>,{' '}<code>--pm-font-weight-*</code>,{' '}<code>--pm-line-height-*</code>,{' '}<code>--pm-tracking-*</code>,{' '}<code>--pm-measure-*</code>. CSS-only projects can import just{' '}<code>@prismora/elements/css/typography.css</code>.</p></>
   )
 }

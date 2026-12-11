@@ -18,15 +18,15 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 ## Layout
 | Path | Package | Purpose |
 |---|---|---|
-| `packages/color` | `@prismora/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
-| `packages/tokens` | `@prismora/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
-| `packages/css` | `@prismora/css` | Layered CSS: reset, base, themes, surfaces, components, utilities |
-| `packages/motion` | `@prismora/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/theme` | `@prismora/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./browser` is a 3 KB build of the runtime for pages without a bundler |
+| `packages/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
+| `packages/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
+| `packages/elements/css` | `@prismora/elements/css` | Layered CSS: reset, base, themes, surfaces, components, utilities |
+| `packages/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
+| `packages/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./browser` is a 3 KB build of the runtime for pages without a bundler |
 | `packages/elements` | `@prismora/elements` | Lit web components, `components.json` manifest, `./catalog` (demos + framework snippets), `./patterns` |
 | `packages/{react,vue,svelte,solid,angular}` | `@prismora/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
-| `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
+| `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
 | `packages/cli` | `@prismora/cli` (bin `prismora`) | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor, update. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
@@ -54,8 +54,8 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
 | `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
 | `ai/` | AI answers as components (`@prismora/elements/ai`, drawn by `<pm-ai-response>`). `catalog.ts` (`UI_CATALOG`) is the **only** list of what a model may use: the prompt and JSON Schema (`schema.ts`), the check (`check.ts`) and the renderer (`render.ts`) are generated from it. Add a component there and in `render.ts` (and its element in `load.ts`); `packages/elements/test/ai.test.ts` fails when the renderer sets an attribute the element does not have. No DOM at import, never `innerHTML`, no prop named `type` or `children` |
-| `patterns/` | Page templates, **one folder each** (shared page frames: `shell.ts` for app pages, `site.ts` for public pages, `auth.ts` for account pages, `store.ts` for store pages): `patterns/<id>/index.ts` (`definePattern({ source, data, behavior })`), `data.ts` (typed sample data, `export const data`), `behavior.ts` (`export function setup(root, data): () => void`, DOM and element APIs only: no framework imports, no `innerHTML`; elements by `data-ref`, buttons by `data-action`). `source` is markup with bindings: `{{path}}`, `<template each="list" as="item">`, `<template if="path">` (nothing else; `expand()` fills them, `snippet(source, fw, name, { data, behavior })` compiles them per framework). States: `data-state` on a region, `data-show` on its parts. After editing a `data.ts` or `behavior.ts` run `bun run build:patterns` (writes `patterns/sources.ts`, the text the CLI hands to apps; a test fails when stale). New templates use layout classes from `packages/css/src/layout.css`, not inline styles (at most two `style` attributes, `--pm-*` only); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
-| `styles/` | **Generated** from `packages/css` by `tools/build-css.ts`; never edit |
+| `patterns/` | Page templates, **one folder each** (shared page frames: `shell.ts` for app pages, `site.ts` for public pages, `auth.ts` for account pages, `store.ts` for store pages): `patterns/<id>/index.ts` (`definePattern({ source, data, behavior })`), `data.ts` (typed sample data, `export const data`), `behavior.ts` (`export function setup(root, data): () => void`, DOM and element APIs only: no framework imports, no `innerHTML`; elements by `data-ref`, buttons by `data-action`). `source` is markup with bindings: `{{path}}`, `<template each="list" as="item">`, `<template if="path">` (nothing else; `expand()` fills them, `snippet(source, fw, name, { data, behavior })` compiles them per framework). States: `data-state` on a region, `data-show` on its parts. After editing a `data.ts` or `behavior.ts` run `bun run build:patterns` (writes `patterns/sources.ts`, the text the CLI hands to apps; a test fails when stale). New templates use layout classes from `packages/elements/css/src/layout.css`, not inline styles (at most two `style` attributes, `--pm-*` only); `PATTERN_ROUTES` maps app paths to templates for the prototype previews. Rules: double-quoted attributes (single quotes only around JSON), no comments or scripts, one `h1` and one `main`, ids only where referenced (`packages/mcp/test/patterns.test.ts` checks all of it) |
+| `styles/` | **Generated** from `packages/elements/css` by `tools/build-css.ts`; never edit |
 
 ## Commands
 | Command | Does |
@@ -77,7 +77,7 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 ## Tree-shaking architecture (keep it intact)
 - One element (or parent + children) per file in `packages/elements/src/components/<name>.ts`; it calls
   `defineElement(tag, Class)` at the bottom, so importing `@prismora/elements/<name>` registers exactly that element.
-- Component CSS lives in `packages/css/src/components/<name>.css`, one file per component. Add the name to `ORDER` in
+- Component CSS lives in `packages/elements/css/src/components/<name>.css`, one file per component. Add the name to `ORDER` in
   `tools/build-css.ts` (the build fails otherwise); it generates `packages/elements/src/styles/<name>.ts` for shadow roots.
   Elements import only the stylesheets they render (`foundation` comes from `PmElement`).
 - Light-DOM elements pass their CSS to `defineElement(tag, Class, [css])` so it is adopted by the document on first use.
@@ -104,7 +104,7 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Layer order: `@layer pm.reset, pm.base, pm.themes, pm.components, pm.utilities;`
 - Read only tokens that exist: a misspelt `var(--pm-…)` silently falls back. `packages/elements/test/contract.test.ts` fails on a theme-wide token (`--pm-color-*`, `-space-*`, `-radius-*`, `-font-*`, `-duration-*`, `-ease-*`, `-elevation-*`) that nothing defines.
 - Use `:where()` to keep specificity flat; no BEM; no `*` global resets; logical properties.
-- Generate palettes in JS (`@prismora/color`). Do **not** derive tints with CSS relative-color lightness;
+- Generate palettes in JS (`@prismora/elements/color`). Do **not** derive tints with CSS relative-color lightness;
   runtime tints use `color-mix(in oklab, …)` — never `in oklch` when mixing with white/black/gray.
 - Contrast: text ≥ 4.5:1, UI boundaries/state indicators ≥ 3:1. Provide `@media (forced-colors: active)` fallbacks.
 - A popup (`popover`, `<dialog>`) is in the top layer: a percentage width there is of the screen, not of the
@@ -123,10 +123,10 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Native mode is for touch devices: it changes phones (under 40rem) and tablets (40 to 64rem), never desktops. Size
   classes come from `appSize()` / `onAppSize()` in `packages/elements/src/app/layout.ts`.
 - App shell: `<pm-app>` (light DOM, no Lit, never moves or wraps children) resolves `data-size`, `data-native` and
-  `data-nav` and sets `presentation` on its `pm-nav`; all layout is CSS in `packages/css/src/components/app.css`
+  `data-nav` and sets `presentation` on its `pm-nav`; all layout is CSS in `packages/elements/css/src/components/app.css`
   keyed on those attributes, with class-only fallbacks for pages without the element. `<pm-app-bar>` is the bar.
   Any change to the shell must keep `tests/app.test.ts` green (phone, tablet, desktop × web, native, plus axe).
-- Source comments in `packages/css/src` are stripped from the build (`stripComments` in `tools/build-css.ts`): write
+- Source comments in `packages/elements/css/src` are stripped from the build (`stripComments` in `tools/build-css.ts`): write
   as many as the code needs, they cost nothing.
 
 ## Browser support policy
@@ -146,14 +146,14 @@ slot (`pm-button`'s boolean `icon` means icon-only). Every form control has `lab
 
 ## Style controls (nothing about a surface is fixed)
 Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in
-`packages/theme/src/controls.ts` (`STYLE_CONTROLS`, `STYLE_COLORS`). The theme builder, the saved preferences
+`packages/elements/src/theme/controls.ts` (`STYLE_CONTROLS`, `STYLE_COLORS`). The theme builder, the saved preferences
 (`ThemeController.tune()`), the generator, the site's Display settings and the docs table all read that list.
 - The system never declares a control. The CSS that reads it carries what applies when it is not set:
   `var(--pm-border-width, 1px)`. So a control set in a theme, on a section or by a visitor always wins.
 - In component CSS: borders are `var(--pm-border-width, 1px) solid …`, shadows are `--pm-sf-*` tokens
   (never offsets and blurs written by hand: they would not follow the light direction, depth or strength).
 - A new tunable value means a new entry in that list, read with a fallback equal to its `default`.
-  `packages/theme/test/controls.test.ts` fails when the list and the CSS disagree, and `tests/style-controls.test.ts`
+  `packages/elements/test/theme/controls.test.ts` fails when the list and the CSS disagree, and `tests/style-controls.test.ts`
   checks in a real browser that every control changes what is drawn.
 - A custom property is worked out on the element that declares it, so everything built from the controls (the shadow
   numbers, the elevations, the `--pm-sf-*` tokens) is declared again on `[data-surface]` and on each named theme.
@@ -162,9 +162,9 @@ Shadows, borders and what each surface is made of are **style controls**: one cu
 A surface is one set of tokens, `--pm-sf-*`, named for what is painted: the page, a container, a bar or side panel
 (region), a layer above the page (float), a field (control), a recessed track (well), a raised piece, a quiet fill,
 a hover fill, an opaque fill for sticky parts. The list with one line per token is `SURFACE_TOKENS` in
-`packages/theme/src/surfaces.ts`; `Record<Surface, Record<SurfaceToken, string>>` makes every surface define all.
+`packages/elements/src/theme/surfaces.ts`; `Record<Surface, Record<SurfaceToken, string>>` makes every surface define all.
 - **A component never paints a neutral background or a shadow itself.** No `--pm-color-bg-canvas|surface|raised|
-  subtle|muted|hover|active` and no `--pm-elevation-*` in `packages/css/src` or in a component's own CSS: pick the
+  subtle|muted|hover|active` and no `--pm-elevation-*` in `packages/elements/css/src` or in a component's own CSS: pick the
   role. That is what keeps a table, a sidebar or a menu from looking the same on glass and on neumorphic.
   Tone fills (`--pm-tone-*`), text, icons and chart ink are not surfaces and stay as they are.
 - Something that really is the same on every surface says why on the same line:
@@ -178,7 +178,7 @@ a hover fill, an opaque fill for sticky parts. The list with one line per token 
   invalid on that surface. `--pm-sf-raise` is never `none` for that reason.
 - What is sticky paints `--pm-sf-opaque` under its fill, so rows do not show through on outline and glass.
 - A named theme inside a surface is drawn in that surface with its own colours, unless the theme names a surface.
-- Checked without looking: `packages/theme/test/surface-contract.test.ts` (the stylesheets and each rule above) and
+- Checked without looking: `packages/elements/test/theme/surface-contract.test.ts` (the stylesheets and each rule above) and
   `tests/surfaces.test.ts` (every component and every template in a browser, the app shell on all five surfaces,
   text contrast on neumorphic and outline).
 
@@ -218,9 +218,9 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
   wrapper packages re-export all of them.
 - Wrappers write text, numbers and booleans as the element's attribute (`icon-start`, `hide-label`) and lists,
   objects and functions as properties, so server-rendered HTML is right before any script runs
-  (`packages/vue/test/ssr.test.ts`, `packages/svelte/test/ssr.test.ts`, `tests/react-wrapper.test.ts`,
+  (`packages/elements/test/vue/ssr.test.ts`, `packages/elements/test/svelte/ssr.test.ts`, `tests/react-wrapper.test.ts`,
   `tests/wrappers.test.ts`). Svelte lowercases every name it spreads on an element, so its wrappers send each
-  prop with more than one word through `split` (`packages/svelte/src/props.ts`, generated): never spread `rest`
+  prop with more than one word through `split` (`packages/elements/src/svelte/props.ts`, generated): never spread `rest`
   on the element directly.
 
 ## One fact, one place
@@ -270,7 +270,7 @@ Rules that tests enforce:
   and for a template with a behaviour module every control is clicked and its effect asserted. Add such a block
   when you add a behaviour module. `tools/check-templates.ts` (in `bun run typecheck`) compiles the generated React
   and Solid pages strictly.
-- `@prismora/react` loads its element after the first render, so props must not depend on the element being
+- `@prismora/elements/react` loads its element after the first render, so props must not depend on the element being
   defined: text, numbers and `true` go out as the element's attributes, objects and `false` as properties after
   definition (`createComponent` in `tools/codegen-wrappers.ts`; `tests/react-wrapper.test.ts` renders before
   definition). When a test app only checks "registered and styled", it does not catch a lost prop: assert what the

@@ -11,7 +11,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
-import { buildThemeCss } from '../../theme/src/index';
+import { buildThemeCss } from '../src/theme/index';
 
 const PACKAGES = join(import.meta.dir, '../..');
 const names = (list: { name: string }[] | undefined) => (list ?? []).map((x) => x.name).sort();
@@ -28,10 +28,14 @@ describe('public API contract', () => {
 
   test('package exports', async () => {
     const surface: Record<string, { paths: string[]; names: string[] }> = {};
-    // Wrappers (react, vue, svelte, solid, angular) are generated from the element manifest above; the CLI has no exports.
-    for (const [pkg, entry] of [['color', 'src/index.ts'], ['tokens', 'src/index.ts'], ['motion', 'src/index.ts'], ['theme', 'src/index.ts'], ['mcp', 'src/tools.ts']] as const) {
+    // Wrappers (elements/react, vue, svelte, solid, angular) are generated from the element manifest above; the CLI has no exports.
+    for (const [pkg, entry] of [['mcp', 'src/tools.ts']] as const) {
       const json = JSON.parse(readFileSync(join(PACKAGES, pkg, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
       surface[`@prismora/${pkg}`] = { paths: Object.keys(json.exports).sort(), names: Object.keys(await import(join(PACKAGES, pkg, entry))).sort() };
+    }
+    // Subpaths of @prismora/elements with code of their own (packages of their own until 0.7, docs/rfcs/0001-one-package.md).
+    for (const sub of ['color', 'tokens', 'motion', 'theme']) {
+      surface[`@prismora/elements/${sub}`] = { paths: [], names: Object.keys(await import(`../src/${sub}/index`)).sort() };
     }
     const elements = JSON.parse(readFileSync(join(PACKAGES, 'elements/package.json'), 'utf8')) as { exports: Record<string, unknown> };
     surface['@prismora/elements'] = {
@@ -41,7 +45,7 @@ describe('public API contract', () => {
       // agree on. The element classes are covered by the tag list.
       names: (await Promise.all(['base', 'sheet', 'toast', 'confirm', 'shared', 'deprecate', 'version'].map(async (m) => Object.keys(await import(`../src/${m}`)).map((n) => `${m}: ${n}`)))).flat().sort(),
     };
-    for (const pkg of ['css', 'fonts', 'icons']) {
+    for (const pkg of ['fonts', 'icons']) {
       const json = JSON.parse(readFileSync(join(PACKAGES, pkg, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
       surface[`@prismora/${pkg}`] = { paths: Object.keys(json.exports).sort(), names: [] };
     }
@@ -56,7 +60,7 @@ describe('public API contract', () => {
   });
 
   test('every token the CSS reads is defined', () => {
-    const cssDir = join(PACKAGES, 'css/src');
+    const cssDir = join(PACKAGES, 'elements/css/src');
     const files = [...readdirSync(cssDir), ...readdirSync(join(cssDir, 'components')).map((f) => `components/${f}`)].filter((f) => f.endsWith('.css'));
     const sheets = files.map((f) => [f, readFileSync(join(cssDir, f), 'utf8')] as const);
     const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : d.name.endsWith('.ts') ? [join(dir, d.name)] : []));

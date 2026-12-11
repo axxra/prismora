@@ -15,7 +15,7 @@ Every release is checked for this: each entry of each published package is impor
 </p>
 <h2 id="first-paint">First paint without jumps</h2>
 <p>Between first paint and upgrade an element is a plain box with its children. Three things keep the page still:</p>
-<ul><li><strong>Load the CSS in the document head</strong>, not from a client-only component:{' '}<code>@prismora/css/foundation.css</code>{' '}(or{' '}<code>prismora.css</code>) and your theme CSS.{' '}<code>prismora init</code>{' '}puts them in the right file for each framework.</li>
+<ul><li><strong>Load the CSS in the document head</strong>, not from a client-only component:{' '}<code>@prismora/elements/css/foundation.css</code>{' '}(or{' '}<code>prismora.css</code>) and your theme CSS.{' '}<code>prismora init</code>{' '}puts them in the right file for each framework.</li>
 <li><strong>Layout comes from classes</strong>{' '}(<code>pm-stack</code>,{' '}<code>pm-grid</code>,{' '}<code>pm-app</code>), which need no script. The app shell is laid out by CSS before any element is defined.</li>
 <li><strong>Overlays stay out of the page.</strong>{' '}The content of a dialog, drawer, menu, popover, tooltip or command palette is hidden by the stylesheet until its element is defined, so it never flashes in the page.</li>
 <li><strong>Hide what is not ready</strong>, when it matters, with one rule:{' '}<code>:not(:defined)</code>{' '}matches an element until its script has run.</li></ul>
@@ -27,7 +27,7 @@ The server cannot know whether the visitor chose dark mode. The no-flash script 
   attributes on{' '}<code>&lt;html&gt;</code>{' '}before the first paint. It must be an inline script in{' '}<code>&lt;head&gt;</code>,
   not a module and not deferred.
 </p>
-<Code code={`import { noFlashScript } from '@prismora/theme';
+<Code code={`import { noFlashScript } from '@prismora/elements/theme';
 
 // Next.js (app/layout.tsx): suppressHydrationWarning because the script changes <html> before hydration.
 <html lang="en" suppressHydrationWarning>
@@ -47,7 +47,7 @@ await customElements.whenDefined('pm-dialog');
 document.querySelector('pm-dialog').show();`} />
 <h2 id="frameworks">Notes per framework</h2>
 <table class="pm-table"><thead><tr><th>Framework</th><th>Note</th></tr></thead>
-<tbody><tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/react</code>{' '}components are client components (<code>'use client'</code>{' '}is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component.</td></tr>
+<tbody><tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/elements/react</code>{' '}components are client components (<code>'use client'</code>{' '}is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component.</td></tr>
 <tr><td>Nuxt, Vue</td><td>Tell the compiler that{' '}<code>pm-</code>{' '}tags are custom elements (<code>isCustomElement</code>);{' '}<code>init</code>{' '}sets it.</td></tr>
 <tr><td>SvelteKit</td><td>Works as is. This site is a static SvelteKit build.</td></tr>
 <tr><td>SolidStart</td><td>Import the elements in{' '}<code>entry-client.tsx</code>.</td></tr>

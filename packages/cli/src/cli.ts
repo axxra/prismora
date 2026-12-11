@@ -13,9 +13,9 @@ import {
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme';
-import { HARMONIES } from '@prismora/color';
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens';
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
+import { HARMONIES } from '@prismora/elements/color';
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
   searchTokens, validateMarkup, type Framework,
@@ -199,7 +199,7 @@ async function stripTypes(code: string, file: string): Promise<string> {
 }
 
 /**
- * Load a theme config without needing @prismora/theme resolvable from it: `defineTheme` is an identity function, so
+ * Load a theme config without needing @prismora/elements/theme resolvable from it: `defineTheme` is an identity function, so
  * its import is replaced, types are stripped, and the result is imported from a temporary .mjs next to the file
  * (other imports still resolve from the project).
  */
@@ -469,13 +469,13 @@ function astroPage(code: string, title: string, layout: string | undefined, them
   const { script, markup } = splitHtmlPage(code);
   const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
   const body = '<Fragment set:html={html} />';
-  const lines = script.split('\n').map((l) => l.replace(/^ {2}/, '')).filter((l) => l !== "import '@prismora/css';");
+  const lines = script.split('\n').map((l) => l.replace(/^ {2}/, '')).filter((l) => l !== "import '@prismora/elements/css';");
   const page = layout
     ? `<Layout title=${JSON.stringify(title)}>\n  ${body}\n</Layout>`
     : `<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n    <title>${title}</title>\n    <script is:inline data-prismora set:html={noFlashScript}></script>\n  </head>\n  <body>\n    ${body}\n  </body>\n</html>`;
   const front = layout
     ? [`import Layout from '${layout}';`]
-    : [`import '@prismora/css';`, ...(themeCss ? [`import '${themeCss}';`] : []), `import { noFlashScript } from '@prismora/theme';`];
+    : [`import '@prismora/elements/css';`, ...(themeCss ? [`import '${themeCss}';`] : []), `import { noFlashScript } from '@prismora/elements/theme';`];
   const scriptBody = lines.map((l) => (l ? `  ${l}` : l)).join('\n').replace(/\n+$/, '');
   return `---\n${front.join('\n')}\n\n// The page is plain HTML: Prismora components are custom elements, so Astro renders the markup as it is.\nconst html = \`\n${html}\n\`;\n---\n${page}\n\n<script>\n${scriptBody}\n</script>\n`;
 }
@@ -570,7 +570,7 @@ function addCmd(name: string | undefined) {
         : `<head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    ${title}\n  </head>`;
       // With a bundler the theme CSS is imported by the entry module (dropped above): import it in this page's script too.
       const themeCss = s.css && !docHead.includes(basename(s.css)) ? rel(file, s.css) : undefined;
-      const code = themeCss ? p.code.replace("  import '@prismora/css';\n", `  import '@prismora/css';\n  import '${themeCss}';\n`) : p.code;
+      const code = themeCss ? p.code.replace("  import '@prismora/elements/css';\n", `  import '@prismora/elements/css';\n  import '${themeCss}';\n`) : p.code;
       return writeOrPrint(`<!doctype html>\n<html lang="en">\n  ${docHead}\n  <body>\n${code}\n  </body>\n</html>\n`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'next' && /page\.[jt]sx$/.test(file) && p.code.includes('registerIcons(') && !p.code.startsWith("'use client'")) {
@@ -679,7 +679,7 @@ async function doctor(file?: string) {
   const add = installCommand(p.pm);
   const run = runCommand(p.pm);
   const checks: { level: 'ok' | 'info' | 'warn' | 'fail'; message: string }[] = [];
-  for (const p of ['@prismora/css', '@prismora/elements']) {
+  for (const p of ['@prismora/elements/css', '@prismora/elements']) {
     checks.push(p in d.deps ? { level: 'ok', message: `${p} installed` } : { level: 'fail', message: `${p} missing — ${add} ${p}` });
   }
   if (d.wrapper) {

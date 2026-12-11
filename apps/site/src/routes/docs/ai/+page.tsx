@@ -1,8 +1,8 @@
 import { Code } from '#lib/components/Code.tsx'
-import { HARMONIES, ROLES } from '@prismora/color'
+import { HARMONIES, ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/theme'
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens'
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
 
 export default function AiPage() {
   return (

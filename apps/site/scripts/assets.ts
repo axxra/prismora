@@ -40,7 +40,7 @@ const modulesOnly = process.argv.includes('--modules');
 
 // Prismora's stylesheet, as it ships.
 rmSync(join(STATIC, '_pm'), { recursive: true, force: true });
-const css = readFileSync(require.resolve('@prismora/css'));
+const css = readFileSync(require.resolve('@prismora/elements/css'));
 const cssHref = `/_pm/prismora.${hash(css)}.css`;
 write(join(STATIC, cssHref), css);
 

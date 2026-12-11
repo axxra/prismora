@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS } from '@prismora/theme';
-import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/tokens';
+import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS } from '@prismora/elements/theme';
+import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import { SETTING_ATTRS, THEME_SETTINGS } from '../src/theme-options';
 
 describe('pm-theme-settings choices', () => {
@@ -13,7 +13,7 @@ describe('pm-theme-settings choices', () => {
     expect([...THEME_SETTINGS.transition]).toEqual([...THEME_TRANSITIONS]);
   });
   test('write the root attributes the no-flash script reads', async () => {
-    const { noFlashScript } = await import('@prismora/theme');
+    const { noFlashScript } = await import('@prismora/elements/theme');
     for (const attr of Object.values(SETTING_ATTRS).filter((a) => a !== 'data-theme')) expect(noFlashScript).toContain(`"${attr}"`);
   });
 });

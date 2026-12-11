@@ -1,6 +1,6 @@
 import './OklchSliders.css'
 import { computed } from 'fyrqo'
-import { parseColor, toHex, gamutMap, inGamut } from '@prismora/color'
+import { parseColor, toHex, gamutMap, inGamut } from '@prismora/elements/color'
 
 export function OklchSliders(props: { value: string; onchange: (v: string) => void }) {
   'use island';

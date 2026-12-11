@@ -3,8 +3,8 @@ import { computed } from 'fyrqo'
 import { each, state, bindTo } from '#lib/reactive.ts'
 import { ScrollRegion } from '#lib/components/ScrollRegion.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { resolveThemes, type ThemeConfig } from '@prismora/theme'
-import { toHex } from '@prismora/color'
+import { resolveThemes, type ThemeConfig } from '@prismora/elements/theme'
+import { toHex } from '@prismora/elements/color'
 import type { AuditSummary } from './model'
 
 export function ContrastReport(props: { report: AuditSummary; config: ThemeConfig; onfix: () => void }) {

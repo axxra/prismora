@@ -1,2 +1,2 @@
-import { Switch } from '@prismora/svelte';
+import { Switch } from '@prismora/elements/svelte';
 console.log(Switch);

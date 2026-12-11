@@ -1,4 +1,4 @@
-import { DEFAULT_THEME } from '@prismora/theme';
+import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
 import { PRISMORA_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
 import { NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';

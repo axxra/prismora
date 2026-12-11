@@ -13,12 +13,9 @@
     "@angular/core": "^22.3.2",
     "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
-    "@prismora/angular": "workspace:*",
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/theme": "workspace:*",
     "rxjs": "^7.8.2",
     "tslib": "^2.9.1"
   },

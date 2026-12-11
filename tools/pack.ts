@@ -11,8 +11,10 @@
  * Per package:
  * - TypeScript: compiled 1:1 by tsc (keeps one module per element for tree-shaking), declarations included.
  *   Relative imports get explicit `.js` / `/index.js` so the output also loads in Node without a bundler.
- * - @prismora/angular: Angular's compiler in partial mode (the format Angular libraries publish).
- * - @prismora/svelte: svelte-package (.svelte files with their types).
+ * - @prismora/elements: its own sources with tsc, then each framework wrapper (src/<framework>/) on its own, into
+ *   dist/<framework>/: react, vue and solid with tsc and their tsconfig.<framework>.json, angular with Angular's compiler
+ *   in partial mode (the format Angular libraries publish), svelte with svelte-package (.svelte files with their types).
+ *   The CSS (css/src, css/dist) and the theme's browser bundle (dist/theme/browser.js) are copied as built.
  * - @prismora/cli: the self-contained dist/prismora.js from `bun run build:cli`.
  * - package.json: `./src/x.ts` exports become `{ types: ./dist/x.d.ts, default: ./dist/x.js }`, `workspace:*` becomes
  *   `^<version>`, dev-only fields are dropped, and repository / publishConfig are added.
@@ -79,36 +81,46 @@ function fixSpecifiers(dist: string) {
   }
 }
 
-/** tsc for one package. rootDir is packages/ so imports of sibling packages compile without errors; only this
- * package's output is kept (siblings are dependencies, imported by name). */
-function compileTs(p: Pkg, dist: string) {
-  const own = join(ROOT, 'packages', p.dir, 'tsconfig.json');
-  const tmp = join(OUT, '.tsc', p.dir);
+/** The framework wrappers inside @prismora/elements (src/<framework>/), each compiled with its own settings. */
+export const WRAPPERS = ['react', 'vue', 'solid', 'svelte', 'angular'] as const;
+
+/** A tool installed for a package: in its own node_modules when its version differs from the workspace's, else hoisted. */
+const tool = (p: Pkg, rel: string) => [join(ROOT, 'packages', p.dir, 'node_modules', rel), join(ROOT, 'node_modules', rel)].find(existsSync);
+
+/**
+ * tsc for one package, or for one folder of it (`sub`: a framework wrapper with its tsconfig.<sub>.json). rootDir is
+ * packages/ so imports of sibling packages compile without errors; only this package's (or folder's) output is kept
+ * (siblings are dependencies, imported by name).
+ */
+function compileTs(p: Pkg, dist: string, sub?: string) {
+  const own = join(ROOT, 'packages', p.dir, sub ? `tsconfig.${sub}.json` : 'tsconfig.json');
+  const tmp = join(OUT, '.tsc', sub ? `${p.dir}-${sub}` : p.dir);
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
+  const src = join(ROOT, 'packages', p.dir, 'src');
   const config = {
     extends: existsSync(own) ? own : join(ROOT, 'tsconfig.base.json'),
     compilerOptions: {
       noEmit: false, outDir: join(tmp, 'out'), rootDir: join(ROOT, 'packages'), declaration: true, sourceMap: false,
       declarationMap: false, noEmitOnError: true, types: ['bun'],
     },
-    include: [join(ROOT, 'packages', p.dir, 'src')],
-    exclude: ['**/*.test.ts', join(ROOT, 'packages', p.dir, 'src/standalone.ts')],
+    include: [sub ? join(src, sub) : src],
+    exclude: ['**/*.test.ts', join(src, 'standalone.ts'), ...(sub || p.dir !== 'elements' ? [] : WRAPPERS.map((w) => join(src, w)))],
   };
   writeFileSync(join(tmp, 'tsconfig.json'), JSON.stringify(config, null, 2));
   run(['bun', '--bun', join(ROOT, 'node_modules/.bin/tsc'), '-p', join(tmp, 'tsconfig.json')]);
-  cpSync(join(tmp, 'out', p.dir, 'src'), dist, { recursive: true });
+  cpSync(join(tmp, 'out', p.dir, 'src', sub ?? ''), sub ? join(dist, sub) : dist, { recursive: true });
 }
 
 function compileAngular(p: Pkg, dist: string) {
   // The package's own Angular (its lowest supported major), not the newer one the example app uses: an app's linker
   // rejects a library compiled with a newer Angular than its own.
-  const ngc = join(ROOT, 'packages/angular/node_modules/.bin/ngc');
-  if (!existsSync(ngc)) throw new Error('Angular compiler missing: run `bun install` (@angular/compiler-cli is a devDependency of packages/angular)');
+  const ngc = tool(p, '.bin/ngc');
+  if (!ngc) throw new Error('Angular compiler missing: run `bun install` (@angular/compiler-cli is a devDependency of packages/elements)');
   const tmp = join(OUT, '.ngc');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  const ng = (m: string) => join(ROOT, 'packages/angular/node_modules/@angular', m);
+  const ng = (m: string) => tool(p, `@angular/${m}`) ?? join(ROOT, 'node_modules/@angular', m);
   writeFileSync(join(tmp, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'ES2022', moduleResolution: 'bundler', declaration: true, outDir: join(tmp, 'out'),
@@ -118,23 +130,25 @@ function compileAngular(p: Pkg, dist: string) {
       lib: ['ES2022', 'DOM', 'DOM.Iterable'], types: [],
       paths: { '@angular/core': [ng('core')], '@angular/forms': [ng('forms')], '@prismora/elements': [join(ROOT, 'packages/elements/src/index.ts')] },
     },
-    files: [join(ROOT, 'packages', p.dir, 'src/index.ts')],
+    files: [join(ROOT, 'packages', p.dir, 'src/angular/index.ts')],
     // Partial compilation: the published format, linked by the app's Angular version at build time.
     angularCompilerOptions: { compilationMode: 'partial' },
   }, null, 2));
   run(['bun', '--bun', ngc, '-p', join(tmp, 'tsconfig.json')]);
-  cpSync(join(tmp, 'out', p.dir, 'src'), dist, { recursive: true });
+  cpSync(join(tmp, 'out', p.dir, 'src/angular'), join(dist, 'angular'), { recursive: true });
 }
 
 function compileSvelte(p: Pkg, dist: string) {
-  run(['bun', '--bun', join(ROOT, 'packages', p.dir, 'node_modules/.bin/svelte-package'), '-i', 'src', '-o', dist], join(ROOT, 'packages', p.dir));
+  const bin = tool(p, '.bin/svelte-package');
+  if (!bin) throw new Error('svelte-package missing: run `bun install` (@sveltejs/package is a devDependency of packages/elements)');
+  run(['bun', '--bun', bin, '-i', 'src/svelte', '-o', join(dist, 'svelte'), '--tsconfig', 'tsconfig.svelte.json'], join(ROOT, 'packages', p.dir));
 }
 
 /** `./src/a/b.ts` → `./dist/a/b.js` (or `.d.ts`). */
 const toDist = (v: string, ext: '.js' | '.d.ts') => v.replace(/^\.\/src\//, './dist/').replace(/\.ts$/, ext);
 
 /**
- * Declarations for a stylesheet export. TypeScript 6 checks side-effect imports (`import '@prismora/css/foundation.css'`),
+ * Declarations for a stylesheet export. TypeScript 6 checks side-effect imports (`import '@prismora/elements/css/foundation.css'`),
  * and only some frameworks declare `*.css` for the app (Next.js 15 does not): with this, the import resolves anywhere.
  */
 const STYLESHEET_TYPES = './dist/stylesheet.d.ts';
@@ -168,7 +182,6 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   if (j.exports && p.dir !== 'cli') j.exports = mapExports(j.exports as Exports);
   if (p.dir === 'cli') delete j.exports; // command-line tool only; nothing to import
   if (p.dir === 'mcp') j.bin = { 'prismora-mcp': './dist/bin.js' };
-  if (p.dir === 'svelte') { j.svelte = './dist/index.js'; }
   // npm stores bin paths without a leading ./ (and warns when publishing otherwise).
   if (j.bin && typeof j.bin === 'object') j.bin = Object.fromEntries(Object.entries(j.bin as Record<string, string>).map(([k, v]) => [k, v.replace(/^\.\//, '')]));
   // Old resolvers (and the npm site) look at main/types.
@@ -179,7 +192,6 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   }
   if (Array.isArray(j.sideEffects)) j.sideEffects = [...new Set((j.sideEffects as string[]).map((s) => s.startsWith('./src/') ? toDist(s, '.js') : s))];
   const keep = (j.files as string[] | undefined)?.filter((f) => f !== 'src' && f !== 'dist') ?? [];
-  if (p.dir === 'css') keep.push('src');
   j.files = [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
   j.homepage = 'https://www.prismora.design';
@@ -193,10 +205,11 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
 }
 
 const KEYWORDS: Record<string, string[]> = {
-  css: ['css', 'design-tokens', 'oklch', 'cascade-layers'], elements: ['web-components', 'custom-elements', 'lit', 'ui', 'components'],
-  react: ['react', 'components'], vue: ['vue', 'components'], svelte: ['svelte', 'components'], solid: ['solid-js', 'components'],
-  angular: ['angular', 'forms'], theme: ['theme', 'dark-mode', 'oklch'], tokens: ['design-tokens'], color: ['color', 'oklch', 'contrast', 'apca'],
-  motion: ['animation', 'easing'], icons: ['icons', 'svg'], fonts: ['fonts', 'typography'], mcp: ['mcp', 'model-context-protocol', 'ai'], cli: ['cli'],
+  elements: [
+    'web-components', 'custom-elements', 'lit', 'ui', 'components', 'css', 'design-tokens', 'oklch', 'cascade-layers', 'theme', 'dark-mode',
+    'color', 'contrast', 'apca', 'animation', 'easing', 'react', 'vue', 'svelte', 'solid-js', 'angular', 'forms',
+  ],
+  icons: ['icons', 'svg'], fonts: ['fonts', 'typography'], mcp: ['mcp', 'model-context-protocol', 'ai'], cli: ['cli'],
 };
 
 export function stage(p: Pkg, version: string, names: Set<string>): string {
@@ -209,15 +222,17 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
     if (!existsSync(join(src, 'dist/prismora.js'))) throw new Error('Run `bun run build` first (CLI bundle missing)');
     cpSync(join(src, 'bin'), join(dest, 'bin'), { recursive: true });
     cpSync(join(src, 'dist/prismora.js'), join(dist, 'prismora.js'));
-  } else if (p.dir === 'css') {
-    if (!existsSync(join(src, 'dist/prismora.css'))) throw new Error('Run `bun run build` first (CSS missing)');
-    cpSync(join(src, 'dist'), dist, { recursive: true });
-    cpSync(join(src, 'src'), join(dest, 'src'), { recursive: true });
-  } else if (p.dir === 'angular') compileAngular(p, dist);
-  else if (p.dir === 'svelte') compileSvelte(p, dist);
-  else compileTs(p, dist);
-  if (existsSync(dist) && p.dir !== 'css' && p.dir !== 'cli') fixSpecifiers(dist);
-  // Extra files the package lists besides src/dist (fonts/css, elements' manifests, theme's browser bundle).
+  } else if (p.dir === 'elements') {
+    if (!existsSync(join(src, 'css/dist/prismora.css'))) throw new Error('Run `bun run build` first (CSS missing)');
+    compileTs(p, dist);
+    for (const w of WRAPPERS) {
+      if (w === 'angular') compileAngular(p, dist);
+      else if (w === 'svelte') compileSvelte(p, dist);
+      else compileTs(p, dist, w);
+    }
+  } else compileTs(p, dist);
+  if (existsSync(dist) && p.dir !== 'cli') fixSpecifiers(dist);
+  // Extra files the package lists besides src/dist (the fonts' css, the elements' manifests and css: sources and build).
   for (const f of (p.json.files as string[] | undefined) ?? []) {
     if (['src', 'dist', 'bin'].includes(f) || f.includes('*')) continue;
     if (existsSync(join(src, f))) cpSync(join(src, f), join(dest, f), { recursive: true });
@@ -225,8 +240,10 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
   if (p.dir === 'elements') {
     if (!existsSync(join(src, 'dist/prismora.standalone.js'))) throw new Error('Run `bun run build` first (standalone bundle missing)');
     for (const f of ['prismora.standalone.js', 'prismora.standalone.js.map']) cpSync(join(src, 'dist', f), join(dist, f));
+    // The theme runtime for pages without a bundler: one self-contained file in place of tsc's module of the same name.
+    if (!existsSync(join(src, 'dist/theme/browser.js'))) throw new Error('Run `bun run build` first (theme browser bundle missing)');
+    cpSync(join(src, 'dist/theme/browser.js'), join(dist, 'theme/browser.js'));
   }
-  if (p.dir === 'theme') cpSync(join(src, 'dist/browser.js'), join(dist, 'browser.js')); // prebuilt no-flash bundle
   if (p.dir === 'mcp') {
     const bin = join(dist, 'bin.js');
     writeFileSync(bin, `#!/usr/bin/env node\n${readFileSync(bin, 'utf8').replace(/^#!.*\n/, '')}`);

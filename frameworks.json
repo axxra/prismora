@@ -27,7 +27,7 @@
       "name": "React",
       "note": "Works with React 18.2 and later; the wrappers set properties and listen to events themselves, so React 18 needs nothing extra.",
       "package": "react",
-      "wrapper": "@prismora/react",
+      "wrapper": "@prismora/elements/react",
       "peer": ">=18.2",
       "example": "react-vite", "out": "dist", "initial": "Hello Ada", "typecheck": true,
       "variants": [
@@ -40,7 +40,7 @@
       "name": "Vue",
       "note": "Tell Vue that pm-* tags are custom elements (compilerOptions.isCustomElement), as prismora init does.",
       "package": "vue",
-      "wrapper": "@prismora/vue",
+      "wrapper": "@prismora/elements/vue",
       "peer": ">=3.3",
       "example": "vue-vite", "out": "dist", "initial": "Hello Grace",
       "variants": [
@@ -52,7 +52,7 @@
       "name": "Svelte",
       "note": "Svelte 5.25.6 is the oldest release that server-renders a bound component inside another component's children (an Input in a Card); earlier Svelte 5 releases fail there.",
       "package": "svelte",
-      "wrapper": "@prismora/svelte",
+      "wrapper": "@prismora/elements/svelte",
       "peer": ">=5.25.6",
       "example": "sveltekit", "out": "build", "initial": "Hello Rosalind",
       "variants": [
@@ -71,7 +71,7 @@
       "name": "Solid",
       "note": "Solid 2 apps set \"jsxImportSource\": \"@solidjs/web\"; the typings cover Solid 1 and Solid 2.",
       "package": "solid-js",
-      "wrapper": "@prismora/solid",
+      "wrapper": "@prismora/elements/solid",
       "peer": ">=1.8",
       "example": "solid-vite", "out": "dist", "initial": "Hello Linus", "typecheck": true,
       "variants": [
@@ -93,7 +93,7 @@
       "name": "Angular",
       "note": "Compiled with the oldest supported Angular, so every later major links it. Angular 20 apps without Zone.js add provideZonelessChangeDetection() (zoneless is the default from Angular 21).",
       "package": "@angular/core",
-      "wrapper": "@prismora/angular",
+      "wrapper": "@prismora/elements/angular",
       "peer": ">=20",
       "example": "angular", "out": "dist/browser", "initial": "Hello Katherine",
       "variants": [
@@ -128,7 +128,7 @@
     },
     {
       "name": "Next.js",
-      "note": "App Router and Pages Router, with @prismora/react. Next.js 15 declares no types for CSS imports, which TypeScript 6 requires: keep a Next.js 15 app on TypeScript 5 (Next.js 16 works with both).",
+      "note": "App Router and Pages Router, with @prismora/elements/react. Next.js 15 declares no types for CSS imports, which TypeScript 6 requires: keep a Next.js 15 app on TypeScript 5 (Next.js 16 works with both).",
       "package": "next",
       "uses": "React",
       "example": "nextjs", "out": "out", "initial": "Hello Barbara",
@@ -139,7 +139,7 @@
     },
     {
       "name": "Nuxt",
-      "note": "Nuxt 3 and 4, with @prismora/vue.",
+      "note": "Nuxt 3 and 4, with @prismora/elements/vue.",
       "package": "nuxt",
       "uses": "Vue",
       "example": "nuxt", "out": ".output/public", "initial": "Hello Hedy",

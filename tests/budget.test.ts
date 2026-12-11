@@ -33,19 +33,19 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/css/dist/foundation.css', 13.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/elements/css/dist/foundation.css', 13.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
-  // controls (packages/theme/src/controls.ts), and worked out again wherever a surface is set.
+  // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
   // +0.7 KB (0.2.0): the surface contract. Every surface now says what a well, a neutral fill, an inner panel, an
-  // opaque (sticky) layer and a raised control are made of (packages/theme/src/surfaces.ts), so components read one
+  // opaque (sticky) layer and a raised control are made of (packages/elements/src/theme/surfaces.ts), so components read one
   // token on all six surfaces and no component carries a rule per surface any more.
   // +0.2 (0.2.1): joined pieces, chart marks and tracks on neumorphic (--pm-sf-joined-shadow, --pm-sf-mark-filter,
   // --pm-sf-track-min), and color-scheme set only on :root so a scoped theme follows the page's mode.
   // +0.1 (0.2.1): --pm-sf-modal-shadow, so a dialog or sheet keeps a lit rim on neumorphic instead of a glow.
   // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
-  ['packages/css/dist/theme.css', 7.0],
+  ['packages/elements/css/dist/theme.css', 7.0],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -94,7 +94,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/css/dist/prismora.css', 43.2],
+  ['packages/elements/css/dist/prismora.css', 43.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -125,9 +125,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // defined, and pm-fab hidden until then, so nothing moves when the elements start.
   // +0.1 (0.6.0, 2026-12-10): form fields (input, select, combobox, colour, date, time, number, phone) hold their label and
   // control height before they are defined, and a select's options stay hidden until then.
-  ['packages/css/dist/core.css', 35.9],
+  ['packages/elements/css/dist/core.css', 35.9],
   // Opt-in utility classes; not part of the bundles above.
-  ['packages/css/dist/utilities.css', 3.1],
+  ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
   // +17 KB (2026-12): 17 new elements (chart is the largest). Per-element imports are unchanged: see treeshake.test.ts.
   // +24 KB (2026-12): 13 more elements (editor, scheduler, QR encoder, tree select, cascader, transfer, tour, menubar,

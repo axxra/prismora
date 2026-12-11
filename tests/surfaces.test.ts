@@ -6,14 +6,14 @@
  *
  * How the check works: on the neumorphic surface everything is made of one base colour. The test sets that base to a
  * colour no theme has, so whatever is still painted in one of the theme's own neutral colours did not come from the
- * surface. packages/theme/test/surface-contract.test.ts checks the same rule in the stylesheets themselves.
+ * surface. packages/elements/test/theme/surface-contract.test.ts checks the same rule in the stylesheets themselves.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
-import { SURFACES, surfaceTokens } from '../packages/theme/src/surfaces';
+import { SURFACES, surfaceTokens } from '../packages/elements/src/theme/surfaces';
 import { SITE_SURFACE } from '../apps/site/src/lib/themes';
 import { BROWSER, SITE_BUILD, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
 

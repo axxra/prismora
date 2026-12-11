@@ -1,6 +1,6 @@
 import './Showcase.css'
 import { each } from '#lib/reactive.ts'
-import { ROLES } from '@prismora/color'
+import { ROLES } from '@prismora/elements/color'
 
 export function Showcase(props: { uid?: string }) {
   const tones = ROLES;
