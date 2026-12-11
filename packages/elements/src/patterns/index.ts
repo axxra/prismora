@@ -35,6 +35,9 @@ import { customer } from './customer';
 import { billing } from './billing';
 import { survey } from './survey';
 import { team } from './team';
+import { storefront } from './storefront';
+import { catalogue } from './catalogue';
+import { tracking } from './tracking';
 import { features } from './features';
 import { about } from './about';
 import { careers } from './careers';
@@ -57,7 +60,7 @@ export const PATTERNS: Pattern[] = [
   pricing, product, cart, checkout,
   landing, article, changelog, help, contact, comingSoon, notFound, serverError,
   onboarding, booking, survey,
-  features, about, careers, blog, docs, status, usage, feed, wallet, food, groupedSettings,
+  storefront, catalogue, tracking, features, about, careers, blog, docs, status, usage, feed, wallet, food, groupedSettings,
 ];
 
 export const patternById = (id: string): Pattern | undefined => PATTERNS.find((p) => p.id === id);
@@ -71,5 +74,5 @@ export const PATTERN_ROUTES: Record<string, string> = {
   '/profile': 'profile', '/settings': 'settings', '/sign-in': 'sign-in', '/sign-up': 'sign-up', '/verify': 'verify', '/forgot-password': 'forgot-password', '/reset-password': 'reset-password',
   '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
   '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'blog', '/onboarding': 'onboarding', '/bookings': 'booking',
-  '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/feed': 'feed', '/wallet': 'wallet', '/food': 'food', '/account': 'grouped-settings',
+  '/shop': 'storefront', '/bags': 'catalogue', '/track': 'tracking', '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/feed': 'feed', '/wallet': 'wallet', '/food': 'food', '/account': 'grouped-settings',
 };
