@@ -2602,7 +2602,7 @@ describe('orders: every control works', () => {
   test('no errors were logged', () => { expect(errors).toEqual([]); });
 });
 
-// 0.8 application templates, part A: order detail, printable invoice, two-factor set-up, invitation.
+// 0.9 application templates, part A: order detail, printable invoice, two-factor set-up, invitation.
 describe('order detail: every control works', () => {
   const text = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).innerText();
   const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
@@ -2782,7 +2782,7 @@ describe('invitation: every control works', () => {
 });
 // End of part A.
 
-// 0.8 application templates, part B: calendar, files, audit log.
+// 0.9 application templates, part B: calendar, files, audit log.
 describe('calendar: every control works', () => {
   const events = (page: Page) => page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { events: { title: string; start: string }[] }).events.map((e) => `${e.title} ${e.start}`));
   const set = (page: Page, ref: string, value: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el, v) => { (el as HTMLElement & { value: string }).value = v; el.dispatchEvent(new CustomEvent('pm-change', { bubbles: true })); }, value);
@@ -3001,7 +3001,7 @@ describe('audit log: every control works', () => {
 });
 // End of part B.
 
-// 0.8 application templates, part C: API keys, integrations, support tickets, reports.
+// 0.9 application templates, part C: API keys, integrations, support tickets, reports.
 describe('api keys: every control works', () => {
   const rows = (page: Page) => page.locator('[data-ref="table"]').evaluate((el) => (el as HTMLElement & { rows: { name: string; prefix: string }[] }).rows.map((r) => [r.name, r.prefix]));
   const error = (page: Page, ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
@@ -3221,6 +3221,6 @@ describe('reports: every control works', () => {
 });
 // End of part C.
 
-describe('0.8 application templates', () => {
+describe('0.9 application templates', () => {
   test('no errors were logged by them either', () => { expect(errors).toEqual([]); });
 });

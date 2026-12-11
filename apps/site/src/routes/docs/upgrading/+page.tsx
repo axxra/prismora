@@ -11,6 +11,39 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-9">0.8 to 0.9</h2>
+<p>Most projects need no change. Check the first point if you write pagination as plain HTML, and the list under it
+  if you use native mode on phones.</p>
+<h3 id="v0-9-pagination">Pagination written as plain HTML</h3>
+<p>A page button is{' '}<code>.pm-page-btn</code>{' '}now. It was{' '}<code>.pm-page</code>, which is also the class of the page
+  layout, so a page laid out with{' '}<code>.pm-page</code>{' '}was centred and cut to the height of a button. Rename the
+  class on your links and buttons:</p>
+<Code code={`<nav class="pm-pagination" aria-label="Pages">
+  <a class="pm-page-btn" href="?page=1" aria-current="page">1</a>
+  <a class="pm-page-btn" href="?page=2">2</a>
+</nav>`} />
+<p>The old name is deprecated and still drawn as a page button until the next major version, but only directly inside
+  a{' '}<code>.pm-pagination</code>.{' '}<a href="/components/pagination"><code>&lt;pm-pagination&gt;</code></a>{' '}needs no
+  change; style its buttons with{' '}<code>::part(page)</code>.</p>
+<h3 id="v0-9-notice">Changes you may notice</h3>
+<ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
+  as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole
+  screen (<code>fullscreen</code>) or as a dialog in the middle (<code>center</code>). A drawer that should stay at its
+  side on phones sets{' '}<code>mobile="false"</code>.</li>
+<li><code>size</code>{' '}on a start or end{' '}<code>&lt;pm-drawer&gt;</code>{' '}sets its width (<code>sm</code>{' '}20rem,{' '}
+  <code>md</code>{' '}24rem,{' '}<code>lg</code>{' '}32rem,{' '}<code>full</code>). Before, it did nothing there.</li>
+<li>On a phone in native mode a{' '}<code>.pm-action-bar</code>{' '}outside the app shell is fixed to the bottom edge of
+  the screen, and the page ends above it.</li>
+<li>A{' '}<code>tone</code>{' '}on a{' '}<code>&lt;pm-list-item&gt;</code>{' '}colours the row's text and leading icon. Before, it
+  reached nothing in the row.</li>
+<li><code>&lt;pm-scheduler&gt;</code>{' '}has a month view, so{' '}<code>view</code>{' '}in the detail of{' '}<code>pm-navigate</code>
+  {' '}can be{' '}<code>"month"</code>{' '}(the type{' '}<code>SchedulerView</code>), and a narrow scheduler shows a switch
+  between Day and Month.</li>
+<li>A series of{' '}<code>&lt;pm-chart&gt;</code>{' '}with its own{' '}<code>prefix</code>{' '}or{' '}<code>suffix</code>{' '}no longer
+  also takes the chart's{' '}<code>value-prefix</code>{' '}and{' '}<code>value-suffix</code>.</li>
+<li><code>prismora add</code>{' '}of an application template also writes the app shell's behaviour and data into{' '}
+  <code>prismora/app-shell/</code>{' '}(the workspace switcher and the command palette). Files that are already there
+  are kept.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>
