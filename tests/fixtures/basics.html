@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
   <title>Prismora basics fixture</title>
-  <link rel="stylesheet" href="/packages/css/dist/prismora.css" />
+  <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
   <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
   <style>body { padding: 2rem; display: grid; gap: 1.5rem; max-inline-size: 60rem; } section { display: grid; gap: .75rem; justify-items: start; }</style>
 </head>
@@ -64,6 +64,7 @@
     <pm-spinner id="sp"></pm-spinner>
     <pm-spinner id="sp-named" label="Saving the file" size="lg"></pm-spinner>
   </section>
+    <section><h2>Prose</h2><article class="pm-prose" id="prose" lang="en"><p>Pages are rebuilt on demand with <code>revalidate</code>, <kbd>Enter</kbd> and</p><pre>revalidate</pre></article></section>
   </main>
   <script type="module">
     await customElements.whenDefined('pm-dialog');

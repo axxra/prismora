@@ -9,11 +9,9 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/theme": "workspace:*",
     "astro": "^7"
   },
   "devDependencies": { "@prismora/cli": "workspace:*" }

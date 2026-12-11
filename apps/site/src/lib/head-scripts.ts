@@ -1,4 +1,4 @@
-import { noFlashScript } from '@prismora/theme';
+import { noFlashScript } from '@prismora/elements/theme';
 import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
 import { pairingFontsLink } from '#lib/other-fonts.ts';

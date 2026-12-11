@@ -1,0 +1,93 @@
+/**
+ * Theme option matrix: every `defineTheme` option must compile to valid CSS and keep every text and control colour
+ * pair at its required contrast, in light and dark. One option is varied at a time over a set of very different
+ * seed colours, plus a few combined configurations.
+ */
+import { describe, expect, test } from 'bun:test';
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
+import { SURFACES, type ThemeConfig, auditTheme, buildThemeCss } from '../../src/theme';
+
+const SEEDS = ['#7c5cff', '#e11d48', '#f59e0b', '#facc15', '#16a34a', '#06b6d4', '#2563eb', '#111827', '#f8fafc', '#ff00ff'];
+const HARMONIES = ['mono', 'analogous', 'complementary', 'triadic', 'split'] as const;
+
+/** Failing contrast pairs, as readable lines. */
+const failures = (config: ThemeConfig) =>
+  auditTheme(config).flatMap((t) => t.checks.filter((c) => !c.pass).map((c) => `${t.theme}/${t.mode}: ${c.fg} on ${c.bg} = ${c.ratio.toFixed(2)} (needs ${c.required})`));
+
+const valid = (css: string) => {
+  expect(css).not.toMatch(/NaN|undefined|\[object/);
+  expect(css.split('{').length).toBe(css.split('}').length);
+};
+
+describe('theme matrix: colour options keep contrast', () => {
+  for (const seed of SEEDS) {
+    test(`seed ${seed}: every harmony and contrast level`, () => {
+      for (const harmony of HARMONIES) for (const contrast of ['normal', 'more'] as const) {
+        const config: ThemeConfig = { seed, harmony, contrast };
+        expect(failures(config), `${seed} ${harmony} ${contrast}`).toEqual([]);
+        valid(buildThemeCss(config));
+      }
+    });
+  }
+  test('neutral tint, secondary colour and status overrides', () => {
+    for (const neutralChroma of [0, 0.01, 0.03]) expect(failures({ seed: '#7c5cff', neutralChroma }), `neutralChroma ${neutralChroma}`).toEqual([]);
+    for (const secondary of ['#f59e0b', '#06b6d4', '#111827']) expect(failures({ seed: '#7c5cff', secondary }), `secondary ${secondary}`).toEqual([]);
+    expect(failures({ seed: '#2563eb', status: { success: '#00ff88', danger: '#ff0044', warning: '#ffee00', info: '#00ccff' } })).toEqual([]);
+  });
+  test('per-mode overrides and named themes (following mode, fixed light, fixed dark)', () => {
+    const config: ThemeConfig = {
+      seed: '#7c5cff',
+      light: { seed: '#2563eb' },
+      dark: { seed: '#f59e0b', contrast: 'more' },
+      themes: {
+        forest: { seed: '#16a34a', harmony: 'triadic' },
+        midnight: { seed: '#06b6d4', scheme: 'dark', surface: 'glass' },
+        paper: { seed: '#e11d48', scheme: 'light', surface: 'outline' },
+      },
+    };
+    expect(failures(config)).toEqual([]);
+    const audited = auditTheme(config).map((t) => `${t.theme}/${t.mode}`);
+    expect(audited).toContain('forest/light');
+    expect(audited).toContain('forest/dark');
+    expect(audited).toContain('midnight/dark');
+    expect(audited).not.toContain('midnight/light');
+    expect(audited).toContain('paper/light');
+    expect(audited).not.toContain('paper/dark');
+    const css = buildThemeCss(config);
+    valid(css);
+    for (const name of ['forest', 'midnight', 'paper']) expect(css).toContain(`[data-theme="${name}"]`);
+  });
+});
+
+describe('theme matrix: every non-colour option changes the compiled CSS', () => {
+  const base = buildThemeCss({ seed: '#7c5cff' });
+  const differs = (config: Partial<ThemeConfig>, label: string) => {
+    const css = buildThemeCss({ seed: '#7c5cff', ...config });
+    valid(css);
+    expect(css === base, `${label} has no effect`).toBe(false);
+  };
+  test('surface', () => { for (const surface of SURFACES) if (surface !== 'flat') differs({ surface }, `surface ${surface}`); });
+  test('radius', () => { for (const radius of Object.keys(RADIUS_PRESETS) as (keyof typeof RADIUS_PRESETS)[]) if (radius !== 'rounded') differs({ radius }, `radius ${radius}`); });
+  test('density', () => { for (const density of Object.keys(DENSITY_PRESETS) as (keyof typeof DENSITY_PRESETS)[]) if (density !== 'comfortable') differs({ density }, `density ${density}`); });
+  test('motion', () => { for (const motion of ['none', 'reduced'] as const) differs({ motion }, `motion ${motion}`); });
+  test('glass tuning', () => { differs({ surface: 'glass', glass: { blur: 4, opacity: 0.9 } }, 'glass'); expect(buildThemeCss({ seed: '#7c5cff', surface: 'glass', glass: { blur: 4 } })).not.toBe(buildThemeCss({ seed: '#7c5cff', surface: 'glass', glass: { blur: 30 } })); });
+  test('typography: every font pairing, scale, body and explicit families', () => {
+    for (const font of Object.keys(FONT_PAIRINGS)) if (font !== 'system') differs({ typography: { font } }, `font ${font}`);
+    for (const scale of [1.125, 1.25, 1.333, 1.5]) differs({ typography: { scale } }, `scale ${scale}`);
+    differs({ typography: { body: 'serif' } }, 'body serif');
+    const css = buildThemeCss({ seed: '#7c5cff', typography: { sans: '"My Sans", sans-serif', mono: '"My Mono", monospace' } });
+    expect(css).toContain('"My Sans", sans-serif');
+    expect(css).toContain('"My Mono", monospace');
+  });
+  test('component defaults', () => {
+    const css = buildThemeCss({ seed: '#7c5cff', components: { button: { variant: 'soft' }, card: { surface: 'glass' } } });
+    expect(css).toContain('--pm-default-button-variant: soft;');
+    expect(css).toContain('--pm-default-card-surface: glass;');
+  });
+  test('output options: no layer, custom selector, without surfaces', () => {
+    expect(buildThemeCss({ seed: '#7c5cff' })).toContain('@layer pm.themes');
+    expect(buildThemeCss({ seed: '#7c5cff' }, { layer: false })).not.toContain('@layer pm.themes');
+    expect(buildThemeCss({ seed: '#7c5cff' }, { selector: '.brand' })).toContain('.brand');
+    expect(buildThemeCss({ seed: '#7c5cff' }, { includeSurfaces: false }).length).toBeLessThan(base.length);
+  });
+});

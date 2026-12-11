@@ -12,7 +12,7 @@ export interface PmCopyButtonEvents {
  * @tag pm-copy-button
  * @fires pm-copy - After a successful copy.
  * @fires pm-error - Clipboard unavailable or denied.
- * @example <pm-copy-button value="bun add @prismora/css"></pm-copy-button>
+ * @example <pm-copy-button value="bun add @prismora/elements"></pm-copy-button>
  */
 export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   static override componentName = 'copy-button';

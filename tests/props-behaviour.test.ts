@@ -896,11 +896,11 @@ const CHECKS: Record<string, Check> = {
   },
   'pm-copy-button.for': async (page) => {
     await listen(page, 'pm-copy');
-    await mount(page, '<code id="probe-code">bun add @prismora/css</code><pm-copy-button for="probe-code" value="not this"></pm-copy-button>');
+    await mount(page, '<code id="probe-code">bun add @prismora/elements</code><pm-copy-button for="probe-code" value="not this"></pm-copy-button>');
     await page.locator('#probe pm-copy-button button').click();
     await heard(page, 'pm-copy');
-    expect((await seen(page, 'pm-copy'))[0]!.detail).toEqual({ value: 'bun add @prismora/css' });
-    expect(await page.evaluate(() => (window as Probe).pmCopied)).toBe('bun add @prismora/css');
+    expect((await seen(page, 'pm-copy'))[0]!.detail).toEqual({ value: 'bun add @prismora/elements' });
+    expect(await page.evaluate(() => (window as Probe).pmCopied)).toBe('bun add @prismora/elements');
   },
   'pm-copy-button.value': async (page) => {
     await listen(page, 'pm-copy');

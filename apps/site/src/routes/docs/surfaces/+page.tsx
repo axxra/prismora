@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { each, state } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
-import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/theme'
+import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/elements/theme'
 import { inlineMd } from '#lib/md.ts'
 
 export default function SurfacesPage() {
@@ -63,7 +63,7 @@ export default function SurfacesPage() {
 <div class="pm-cluster">{each(['1', '3', '5'], (e) => (<><div class="pm-surface chip" data-elevation={e}>Elevation{' '}{e}</div></>))}</div></div></div>
 <h3 class="s-surfaces-page" id="three-ways-to-set-them">Three ways to set them</h3>
 <p class="s-surfaces-page"><strong>In the theme</strong>, for the whole app. The{' '}<a href="/generator">generator</a>{' '}has the same sliders and writes this for you:</p>
-<Code lang="js" code={`import { defineTheme } from '@prismora/theme';
+<Code lang="js" code={`import { defineTheme } from '@prismora/elements/theme';
 
 export default defineTheme(${JSON.stringify({ seed: '#7c5cff', surface: surface.value, ...(Object.keys(config.value).length ? config.value : { shadow: { angle: 315, depth: 1.5 } }) }, null, 2)});`} />
 <p class="s-surfaces-page"><strong>In CSS</strong>, on the root or on anything that has{' '}<code>data-surface</code>{' '}(or a component's{' '}<code>surface</code>). The nearest one wins, so one card or one section can differ from the rest:</p>
@@ -71,7 +71,7 @@ export default defineTheme(${JSON.stringify({ seed: '#7c5cff', surface: surface.
   …
 </section>`} />
 <p class="s-surfaces-page"><strong>By the people who use your app</strong>, saved with their other display choices. This site's Display settings do it this way (Fine-tune):</p>
-<Code lang="js" code={`import { STYLE_CONTROLS, ThemeController } from '@prismora/theme';
+<Code lang="js" code={`import { STYLE_CONTROLS, ThemeController } from '@prismora/elements/theme';
 
 const theme = new ThemeController();
 theme.tune({ '--pm-shadow-depth': 1.5, '--pm-light-angle': 315 });  // saved, applied before first paint next time
@@ -105,6 +105,6 @@ theme.tune({ '--pm-shadow-depth': null });                          // back to t
 }
 .my-toolbar { background: var(--pm-sf-region-bg); backdrop-filter: var(--pm-sf-region-backdrop); }
 .my-row:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }`} />
-<p class="s-surfaces-page">To create your own surface, define every token of the table under a selector such as{' '}<code>[data-surface="paper"]</code>. In TypeScript,{' '}<code>Record&lt;SurfaceToken, string&gt;</code>{' '}from{' '}<code>@prismora/theme</code>{' '}tells you when one is missing.</p></>
+<p class="s-surfaces-page">To create your own surface, define every token of the table under a selector such as{' '}<code>[data-surface="paper"]</code>. In TypeScript,{' '}<code>Record&lt;SurfaceToken, string&gt;</code>{' '}from{' '}<code>@prismora/elements/theme</code>{' '}tells you when one is missing.</p></>
   )
 }

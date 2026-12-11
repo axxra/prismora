@@ -9,12 +9,9 @@
     "preview": "nuxt preview"
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/theme": "workspace:*",
-    "@prismora/vue": "workspace:*",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47"
   },

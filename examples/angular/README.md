@@ -24,7 +24,7 @@ bun run dev
 | `src/main.ts` | Registers the elements and icons it uses, then bootstraps the app. |
 | `src/app/app.ts` | `CUSTOM_ELEMENTS_SCHEMA` for `<pm-*>`, `PRISMORA_FORMS` for `[(ngModel)]`, signals and the light/dark toggle. |
 | `src/index.html` | `<html mobile>` and the inline no-flash script. |
-| `tsconfig.json` | `paths` maps `@prismora/angular` to its source, which is needed only inside this monorepo. |
+| `tsconfig.json` | `paths` maps `@prismora/elements/angular` to its source, which is needed only inside this monorepo. |
 
 Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`prismora theme build`). The `dev` and
 `build` scripts run it for you.

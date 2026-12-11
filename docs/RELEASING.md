@@ -17,6 +17,31 @@ The workflow first checks that every package has the tag's version and that `CHA
 The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 
+## The packages that moved into @prismora/elements (0.7.0)
+
+Since 0.7 the CSS, tokens, theme, colour, motion and the framework wrappers are subpaths of `@prismora/elements`
+([decision](rfcs/0001-one-package.md)). Their old names (`@prismora/css`, `tokens`, `theme`, `color`, `motion`,
+`react`, `vue`, `svelte`, `solid`, `angular`) get one last release, at 0.7.0 (`MOVED_IN` in
+`packages/cli/src/moved.ts`): a package that depends on `@prismora/elements` (`>=0.7.0`) and re-exports the new
+import paths, so apps that still import an old name keep working. `tools/publish-moved.ts` writes them, with
+`deprecations.json`, into `.publish/moved/`:
+
+```sh
+bun run build && bun tools/publish-moved.ts     # look at .publish/moved/ (nothing is published)
+```
+
+The release workflow publishes them after everything else, in the run of 0.7.0, and skips them in every later run
+(their version is on npm). Their trusted publishers on npmjs.com already name `release.yml` and the `npm`
+environment. Then deprecate each one by hand (every version, so an install of an older one says it too):
+
+```sh
+npm login --auth-type=web
+sh .publish/moved/deprecate.sh    # npm deprecate '@prismora/css@<=0.7.0' "Moved into @prismora/elements: import from '@prismora/elements/css'", …
+```
+
+`npx @prismora/cli doctor` warns about a moved package in an app, and the upgrade guide
+(`/docs/upgrading`) has every old and new path.
+
 ## The live site
 
 Cloudflare Pages deploys the branch **`site`** to www.prismora.design: the release workflow moves it to each new

@@ -7,33 +7,34 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
-import { parseColor } from '@prismora/color';
-import { DEFAULT_THEME, SURFACES, buildThemeCss, noFlashScript, type Surface, type ThemeConfig } from '@prismora/theme';
+import { parseColor } from '@prismora/elements/color';
+import { DEFAULT_THEME, SURFACES, buildThemeCss, noFlashScript, type Surface, type ThemeConfig } from '@prismora/elements/theme';
 import type { Framework } from '@prismora/elements/catalog';
-import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/tokens';
+import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
 import { type Choice, Prompter } from './prompt';
 
 export type Kind = 'fyrqo' | 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
 export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm';
 
+/** The frameworks `init` knows. `wrapper` is the import path of their components (a subpath of @prismora/elements). */
 export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[]; fw: Framework; wrapper?: string }> = {
   // Fyrqo (https://www.fyrqo.com) renders TSX on the server; the custom elements register in the islands that use them.
   fyrqo: { label: 'Fyrqo', dep: 'fyrqo', fw: 'html' },
-  next: { label: 'Next.js (App or Pages Router)', dep: 'next', fw: 'react', wrapper: '@prismora/react' },
-  'react-router': { label: 'React Router 7 / Remix', dep: '@react-router/dev', also: ['@remix-run/dev'], fw: 'react', wrapper: '@prismora/react' },
-  'tanstack-start': { label: 'TanStack Start', dep: '@tanstack/react-start', fw: 'react', wrapper: '@prismora/react' },
-  react: { label: 'React (Vite)', dep: 'react', fw: 'react', wrapper: '@prismora/react' },
+  next: { label: 'Next.js (App or Pages Router)', dep: 'next', fw: 'react', wrapper: '@prismora/elements/react' },
+  'react-router': { label: 'React Router 7 / Remix', dep: '@react-router/dev', also: ['@remix-run/dev'], fw: 'react', wrapper: '@prismora/elements/react' },
+  'tanstack-start': { label: 'TanStack Start', dep: '@tanstack/react-start', fw: 'react', wrapper: '@prismora/elements/react' },
+  react: { label: 'React (Vite)', dep: 'react', fw: 'react', wrapper: '@prismora/elements/react' },
   // Preact's Vite preset aliases react to preact/compat, so the React wrappers work unchanged.
-  preact: { label: 'Preact (Vite)', dep: 'preact', fw: 'react', wrapper: '@prismora/react' },
-  nuxt: { label: 'Nuxt', dep: 'nuxt', fw: 'vue', wrapper: '@prismora/vue' },
-  vue: { label: 'Vue (Vite)', dep: 'vue', fw: 'vue', wrapper: '@prismora/vue' },
-  sveltekit: { label: 'SvelteKit', dep: '@sveltejs/kit', fw: 'svelte', wrapper: '@prismora/svelte' },
-  svelte: { label: 'Svelte (Vite)', dep: 'svelte', fw: 'svelte', wrapper: '@prismora/svelte' },
-  'solid-start': { label: 'SolidStart', dep: '@solidjs/start', fw: 'solid', wrapper: '@prismora/solid' },
-  solid: { label: 'Solid', dep: 'solid-js', fw: 'solid', wrapper: '@prismora/solid' },
+  preact: { label: 'Preact (Vite)', dep: 'preact', fw: 'react', wrapper: '@prismora/elements/react' },
+  nuxt: { label: 'Nuxt', dep: 'nuxt', fw: 'vue', wrapper: '@prismora/elements/vue' },
+  vue: { label: 'Vue (Vite)', dep: 'vue', fw: 'vue', wrapper: '@prismora/elements/vue' },
+  sveltekit: { label: 'SvelteKit', dep: '@sveltejs/kit', fw: 'svelte', wrapper: '@prismora/elements/svelte' },
+  svelte: { label: 'Svelte (Vite)', dep: 'svelte', fw: 'svelte', wrapper: '@prismora/elements/svelte' },
+  'solid-start': { label: 'SolidStart', dep: '@solidjs/start', fw: 'solid', wrapper: '@prismora/elements/solid' },
+  solid: { label: 'Solid', dep: 'solid-js', fw: 'solid', wrapper: '@prismora/elements/solid' },
   qwik: { label: 'Qwik', dep: '@builder.io/qwik', also: ['@qwik.dev/core'], fw: 'html' },
   astro: { label: 'Astro', dep: 'astro', fw: 'html' },
-  angular: { label: 'Angular', dep: '@angular/core', fw: 'angular', wrapper: '@prismora/angular' },
+  angular: { label: 'Angular', dep: '@angular/core', fw: 'angular', wrapper: '@prismora/elements/angular' },
   lit: { label: 'Lit (Vite)', dep: 'lit', fw: 'html' },
   html: { label: 'Plain HTML (no bundler)', fw: 'html' },
 };
@@ -287,9 +288,9 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
 /* ------------------------------------------------------------------ plan */
 
 export function packagesFor(o: InitOptions) {
-  const k = KINDS[o.kind];
   // icons: named icons (icon-start="…", <pm-icon name>) are registered from @prismora/icons; unused ones are tree-shaken.
-  return ['@prismora/css', '@prismora/elements', '@prismora/theme', '@prismora/icons', ...(k.wrapper ? [k.wrapper] : []), ...(o.font !== 'system' ? ['@prismora/fonts'] : [])];
+  // One package (since 0.7) has the elements, the CSS, the theme and every framework's wrapper (k.wrapper is its subpath).
+  return ['@prismora/elements', '@prismora/icons', ...(o.font !== 'system' ? ['@prismora/fonts'] : [])];
 }
 
 export function themeConfig(o: InitOptions): ThemeConfig {
@@ -300,13 +301,17 @@ export function themeConfig(o: InitOptions): ThemeConfig {
 }
 
 export const themeSource = (config: ThemeConfig, ts = true) =>
-  `import { defineTheme } from '@prismora/theme';\n\n${ts ? '' : '/** @type {import(\'@prismora/theme\').ThemeConfig} */\n'}export default defineTheme(${JSON.stringify(config, null, 2)});\n`;
+  `import { defineTheme } from '@prismora/elements/theme';\n\n${ts ? '' : '/** @type {import(\'@prismora/elements/theme\').ThemeConfig} */\n'}export default defineTheme(${JSON.stringify(config, null, 2)});\n`;
 
 const rel = (fromFile: string, toFile: string) => {
   const r = relative(dirname(fromFile), toFile).replaceAll('\\', '/');
   return r.startsWith('.') ? r : `./${r}`;
 };
-const MARK = '@prismora/css';
+const MARK = '@prismora/elements/css';
+/** A file that loads Prismora's CSS already: by its import path, or by the package name it had before 0.7 (@prismora/css). */
+const wired = (text: string) => /@prismora\/(?:elements\/)?css\b/.test(text);
+/** A file that imports elements already (not only the CSS or the theme, which are subpaths of the same package). */
+const loadsElements = (text: string) => /@prismora\/elements(?!\/(?:css|theme|tokens|color|motion)\b)/.test(text);
 const NOFLASH_HTML = `<script data-prismora>${noFlashScript}</script>`;
 
 /** Attributes for <html>: forced mode and the native phone layout. */
@@ -398,7 +403,7 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
   else create('prismora.json', `${JSON.stringify(settings, null, 2)}\n`, 'project settings for prismora add');
 
   if (o.wire) wire(p, o, { read, edit, create, manual });
-  else manual('Load @prismora/css/foundation.css and your theme CSS, and inline noFlashScript from @prismora/theme in <head>.');
+  else manual('Load @prismora/elements/css/foundation.css and your theme CSS, and inline noFlashScript from @prismora/elements/theme in <head>.');
 
   if (o.agents) {
     const file = existsSync(join(p.cwd, 'AGENTS.md')) || !existsSync(join(p.cwd, 'CLAUDE.md')) ? 'AGENTS.md' : 'CLAUDE.md';
@@ -467,12 +472,12 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
   const viteHtml = () => {
     const f = first(p.cwd, ['index.html']);
     if (f) edit(f, patchHtml(read(f), o), 'no-flash theme script in <head>');
-    else manual('Inline noFlashScript from @prismora/theme at the top of <head> to avoid a flash of the wrong theme.');
+    else manual('Inline noFlashScript from @prismora/elements/theme at the top of <head> to avoid a flash of the wrong theme.');
   };
   const entry = (candidates: string[], extra: string[] = []) => {
     const f = first(p.cwd, candidates);
     if (!f) return manual(`Import the styles in your entry file (${candidates[0]}):`, [...cssImports(candidates[0]!), ...extra].join('\n'));
-    if (read(f).includes(MARK)) return;
+    if (wired(read(f))) return;
     edit(f, addImports(read(f), [...cssImports(f), ...extra]), 'Prismora styles');
   };
   const viteEntries = (names: string[]) => names.flatMap((n) => [`src/${n}.tsx`, `src/${n}.ts`, `src/${n}.jsx`, `src/${n}.js`]);
@@ -506,42 +511,42 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       const pages = nextPagesDir(p.cwd);
       if (layout) {
         const src = read(layout);
-        if (!src.includes(MARK)) edit(layout, patchJsxDocument(addImports(src, [...cssImports(layout), `import { noFlashScript } from '@prismora/theme';`]), o), 'Prismora styles and no-flash script in the root layout');
+        if (!wired(src)) edit(layout, patchJsxDocument(addImports(src, [...cssImports(layout), `import { noFlashScript } from '@prismora/elements/theme';`]), o), 'Prismora styles and no-flash script in the root layout');
       } else if (pages) {
         // Pages Router: global CSS may only be imported in _app; the no-flash script goes in _document's <Head>.
         const app = first(p.cwd, ['tsx', 'jsx', 'js'].map((e) => `${pages}/_app.${e}`));
-        if (app) { if (!read(app).includes(MARK)) edit(app, addImports(read(app), cssImports(app)), 'Prismora styles (Pages Router)'); }
+        if (app) { if (!wired(read(app))) edit(app, addImports(read(app), cssImports(app)), 'Prismora styles (Pages Router)'); }
         else create(`${pages}/_app.${p.ts ? 'tsx' : 'jsx'}`, `${cssImports(`${pages}/_app.tsx`).join('\n')}\n${p.ts ? "import type { AppProps } from 'next/app';\n" : ''}\nexport default function App({ Component, pageProps }${p.ts ? ': AppProps' : ''}) {\n  return <Component {...pageProps} />;\n}\n`, 'Pages Router app with Prismora styles');
         const doc = first(p.cwd, ['tsx', 'jsx', 'js'].map((e) => `${pages}/_document.${e}`));
-        const imp = `import { noFlashScript } from '@prismora/theme';`;
+        const imp = `import { noFlashScript } from '@prismora/elements/theme';`;
         if (doc) { if (!read(doc).includes('noFlashScript')) edit(doc, patchJsxDocument(addImports(read(doc), [imp]), o, { head: 'Head', html: 'Html' }), 'no-flash theme script in _document'); }
         else create(`${pages}/_document.${p.ts ? 'tsx' : 'jsx'}`, patchJsxDocument(`import { Html, Head, Main, NextScript } from 'next/document';\n${imp}\n\nexport default function Document() {\n  return (\n    <Html lang="en">\n      <Head />\n      <body>\n        <Main />\n        <NextScript />\n      </body>\n    </Html>\n  );\n}\n`, o, { head: 'Head', html: 'Html' }), 'document with the no-flash theme script');
       } else {
-        manual('Import the styles in your root layout (app/layout.tsx) and inline noFlashScript in <head>:', [...cssImports('app/layout.tsx'), `import { noFlashScript } from '@prismora/theme';`, '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />'].join('\n'));
+        manual('Import the styles in your root layout (app/layout.tsx) and inline noFlashScript in <head>:', [...cssImports('app/layout.tsx'), `import { noFlashScript } from '@prismora/elements/theme';`, '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />'].join('\n'));
       }
       break;
     }
     case 'react-router': {
       // React Router 7 framework mode (and Remix): app/root.tsx renders the document in Layout.
       const root = first(p.cwd, ['app/root.tsx', 'app/root.jsx']);
-      if (root) { if (!read(root).includes(MARK)) edit(root, patchJsxDocument(addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/theme';`]), o), 'Prismora styles and no-flash script in the root layout'); }
-      else manual('Import the styles in app/root.tsx and inline noFlashScript first in <head>:', [...cssImports('app/root.tsx'), `import { noFlashScript } from '@prismora/theme';`, '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />'].join('\n'));
+      if (root) { if (!wired(read(root))) edit(root, patchJsxDocument(addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/elements/theme';`]), o), 'Prismora styles and no-flash script in the root layout'); }
+      else manual('Import the styles in app/root.tsx and inline noFlashScript first in <head>:', [...cssImports('app/root.tsx'), `import { noFlashScript } from '@prismora/elements/theme';`, '<script dangerouslySetInnerHTML={{ __html: noFlashScript }} />'].join('\n'));
       break;
     }
     case 'tanstack-start': {
       const root = first(p.cwd, ['src/routes/__root.tsx', 'app/routes/__root.tsx']);
-      if (root) { if (!read(root).includes(MARK)) edit(root, patchJsxDocument(addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/theme';`]), o), 'Prismora styles and no-flash script in the root route'); }
-      else manual('Import the styles in src/routes/__root.tsx and inline noFlashScript first in <head>:', [...cssImports('src/routes/__root.tsx'), `import { noFlashScript } from '@prismora/theme';`].join('\n'));
+      if (root) { if (!wired(read(root))) edit(root, patchJsxDocument(addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/elements/theme';`]), o), 'Prismora styles and no-flash script in the root route'); }
+      else manual('Import the styles in src/routes/__root.tsx and inline noFlashScript first in <head>:', [...cssImports('src/routes/__root.tsx'), `import { noFlashScript } from '@prismora/elements/theme';`].join('\n'));
       break;
     }
     case 'solid-start': {
       entry(['src/app.tsx', 'src/app.jsx']);
       // Elements register in the browser only: import them from the client entry, not from shared code.
       const client = first(p.cwd, ['src/entry-client.tsx', 'src/entry-client.jsx']);
-      if (client && !read(client).includes('@prismora/elements')) edit(client, addImports(read(client), [`import '@prismora/elements/define';`]), 'register the elements in the browser');
+      if (client && !loadsElements(read(client))) edit(client, addImports(read(client), [`import '@prismora/elements/define';`]), 'register the elements in the browser');
       const server = first(p.cwd, ['src/entry-server.tsx', 'src/entry-server.jsx']);
       if (server && !read(server).includes('noFlashScript')) {
-        edit(server, patchJsxDocument(addImports(read(server), [`import { noFlashScript } from '@prismora/theme';`]), o, { script: '<script innerHTML={noFlashScript} />' }).replace(/ suppressHydrationWarning/, ''), 'no-flash theme script in <head>');
+        edit(server, patchJsxDocument(addImports(read(server), [`import { noFlashScript } from '@prismora/elements/theme';`]), o, { script: '<script innerHTML={noFlashScript} />' }).replace(/ suppressHydrationWarning/, ''), 'no-flash theme script in <head>');
       }
       manual('SolidStart: @prismora/elements/define registers every element; for smaller bundles import single elements (e.g. @prismora/elements/button) in entry-client.');
       break;
@@ -549,8 +554,8 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
     case 'qwik': {
       const root = first(p.cwd, ['src/root.tsx']);
       const core = '@qwik.dev/core' in p.deps ? '@qwik.dev/core' : '@builder.io/qwik';
-      if (root && !read(root).includes(MARK)) {
-        let src = addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/theme';`, `import { useVisibleTask$ } from '${core}';`]);
+      if (root && !wired(read(root))) {
+        let src = addImports(read(root), [...cssImports(root), `import { noFlashScript } from '@prismora/elements/theme';`, `import { useVisibleTask$ } from '${core}';`]);
         src = patchJsxDocument(src, o, { script: '<script dangerouslySetInnerHTML={noFlashScript} />' }).replace(/ suppressHydrationWarning/, '');
         // Elements register in the browser once the document is ready.
         src = src.replace(/(export default component\$\(\(\) => \{\n)/, `$1  // Custom elements must register in the browser; this loads them once the document is ready.\n  // eslint-disable-next-line qwik/no-use-visible-task\n  useVisibleTask$(() => { import('@prismora/elements/define'); }, { strategy: 'document-ready' });\n`);
@@ -579,17 +584,17 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
         `  app: { head: { ${htmlAttrs(o).length ? `htmlAttrs: { ${htmlAttrs(o).map((a) => (a === 'mobile' ? `mobile: ''` : `'data-mode': '${o.mode}'`)).join(', ')} }, ` : ''}script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },`,
       ];
       const src = cfg ? read(cfg) : '';
-      if (cfg && !src.includes(MARK) && /defineNuxtConfig\(\{/.test(src) && !/^\s{2}(css|vue|app)\s*:/m.test(src)) {
-        edit(cfg, addImports(src, [`import { noFlashScript } from '@prismora/theme';`]).replace(/defineNuxtConfig\(\{\n?/, (m) => `${m.endsWith('\n') ? m : `${m}\n`}${block.join('\n')}\n`), 'styles, custom elements and no-flash script');
-      } else if (!src.includes(MARK)) {
-        manual(`Merge into ${cfg ?? 'nuxt.config.ts'} (import { noFlashScript } from '@prismora/theme'):`, block.join('\n'));
+      if (cfg && !wired(src) && /defineNuxtConfig\(\{/.test(src) && !/^\s{2}(css|vue|app)\s*:/m.test(src)) {
+        edit(cfg, addImports(src, [`import { noFlashScript } from '@prismora/elements/theme';`]).replace(/defineNuxtConfig\(\{\n?/, (m) => `${m.endsWith('\n') ? m : `${m}\n`}${block.join('\n')}\n`), 'styles, custom elements and no-flash script');
+      } else if (!wired(src)) {
+        manual(`Merge into ${cfg ?? 'nuxt.config.ts'} (import { noFlashScript } from '@prismora/elements/theme'):`, block.join('\n'));
       }
       break;
     }
     case 'sveltekit': {
       const layout = 'src/routes/+layout.svelte';
       const lines = cssImports(layout);
-      if (existsSync(join(p.cwd, layout))) { if (!read(layout).includes(MARK)) edit(layout, addSvelteImports(read(layout), lines), 'Prismora styles'); }
+      if (existsSync(join(p.cwd, layout))) { if (!wired(read(layout))) edit(layout, addSvelteImports(read(layout), lines), 'Prismora styles'); }
       else create(layout, `<script${p.ts ? ' lang="ts"' : ''}>\n${lines.map((l) => `  ${l}`).join('\n')}\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`, 'root layout with Prismora styles');
       const app = first(p.cwd, ['src/app.html']);
       if (app) edit(app, patchHtml(read(app), o), 'no-flash theme script in <head>');
@@ -599,7 +604,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       // Styles in the root layout, the no-flash script in fyrqo.config.ts (app.head), the elements in the islands.
       const layout = first(p.cwd, ['src/routes/+layout.tsx']);
       const lines = cssImports(layout ?? 'src/routes/+layout.tsx');
-      if (layout) { if (!read(layout).includes(MARK)) edit(layout, addImports(read(layout), lines), 'Prismora styles'); }
+      if (layout) { if (!wired(read(layout))) edit(layout, addImports(read(layout), lines), 'Prismora styles'); }
       else create('src/routes/+layout.tsx', `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
       const script = '<script id="pm-no-flash" data-prismora>${noFlashScript}</script>';
       const config = first(p.cwd, ['fyrqo.config.ts']);
@@ -611,10 +616,10 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
           ? src.replace(head[0], `head: \`${script}${head[1]}\``)
           : /app:\s*\{/.test(src) ? src.replace(/app:\s*\{/, (m) => `${m}\n    head: \`${script}\`,`)
           : /defineConfig\(\{/.test(src) ? src.replace(/defineConfig\(\{/, (m) => `${m}\n  app: { head: \`${script}\` },`) : undefined;
-        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/theme';`]), 'no-flash theme script in app.head');
-        else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
+        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]), 'no-flash theme script in app.head');
+        else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/elements/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
       } else if (!config) {
-        manual('Create fyrqo.config.ts with the no-flash script in app.head:', `import { noFlashScript } from '@prismora/theme';\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);
+        manual('Create fyrqo.config.ts with the no-flash script in app.head:', `import { noFlashScript } from '@prismora/elements/theme';\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);
       }
       manual("Register elements in the island that uses them: a component file that starts with 'use island' and imports e.g. '@prismora/elements/button'. Pages without islands stay at 0 KB of JavaScript.");
       break;
@@ -624,9 +629,9 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       const page = first(p.cwd, ['src/pages/index.astro']);
       const layout = first(p.cwd, ['src/layouts/Layout.astro', 'src/layouts/BaseLayout.astro', 'src/layouts/Base.astro'])
         ?? (page && /<head[\s>]/i.test(read(page)) ? page : undefined);
-      const lines = [...cssImports(layout ?? 'src/layouts/Layout.astro'), `import { noFlashScript } from '@prismora/theme';`];
+      const lines = [...cssImports(layout ?? 'src/layouts/Layout.astro'), `import { noFlashScript } from '@prismora/elements/theme';`];
       const headLines = ['<script is:inline data-prismora set:html={noFlashScript}></script>', `<script>import '@prismora/elements/define';</script>`];
-      if (layout && !read(layout).includes(MARK)) {
+      if (layout && !wired(read(layout))) {
         let src = read(layout);
         src = /^---\n/.test(src) ? src.replace(/^---\n/, `---\n${lines.join('\n')}\n`) : `---\n${lines.join('\n')}\n---\n${src}`;
         const next = patchHtml(src.replace(/<head[^>]*>/i, (h) => `${h}\n    ${headLines.join('\n    ')}`), o);
@@ -641,12 +646,12 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
     case 'angular': {
       const styles = first(p.cwd, ['src/styles.css', 'src/styles.scss', 'src/styles.sass', 'src/styles.less']);
       const lines = [`@import '${MARK}/foundation.css';`, ...(o.font !== 'system' ? [`@import '@prismora/fonts/pairing-${o.font}.css';`] : []), `@import '${rel(styles ?? 'src/styles.css', o.css)}';`];
-      if (styles) { if (!read(styles).includes(MARK)) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
+      if (styles) { if (!wired(read(styles))) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
       else manual('Add to your global stylesheet:', lines.join('\n'));
       const main = first(p.cwd, [`src/main.${ext}`, 'src/main.ts']);
       // Every element at once is larger than the 1 MB a new Angular project allows for its first bundle, so they
       // load in a chunk of their own, after the app starts.
-      if (main && !read(main).includes('@prismora/elements')) {
+      if (main && !loadsElements(read(main))) {
         const src = read(main);
         const eol = src.includes('\r\n') ? '\r\n' : '\n';
         const lines = ['// Every Prismora element, in a chunk of its own. For the smallest app, replace this with one import per element', "// you use at the top of this file, e.g. import '@prismora/elements/button';", "void import('@prismora/elements/define');"];
@@ -654,7 +659,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       }
       const index = first(p.cwd, ['src/index.html']);
       if (index) edit(index, patchHtml(read(index), o), 'no-flash theme script in <head>');
-      manual('In standalone components add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/angular.');
+      manual('In standalone components add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` (from @angular/core) and, for forms, `imports: [...PRISMORA_FORMS]` from @prismora/elements/angular.');
       break;
     }
     case 'html': {
@@ -669,7 +674,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       const at = f ?? 'index.html';
       const nm = (path: string) => rel(at, `node_modules/${path}`);
       const head = [
-        `<link rel="stylesheet" href="${nm('@prismora/css/dist/prismora.css')}">`,
+        `<link rel="stylesheet" href="${nm('@prismora/elements/css/dist/prismora.css')}">`,
         `<link rel="stylesheet" href="${rel(at, o.css)}">`,
         `<script type="module" src="${nm('@prismora/elements/dist/prismora.standalone.js')}"></script>`,
       ];

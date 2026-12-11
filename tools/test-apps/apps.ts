@@ -35,10 +35,10 @@ const OPTIONS = '<option value="free">Free</option><option value="team">Team</op
 
 /* ---------- React (Vite) and Next.js: the same component, Next adds 'use client' ---------- */
 const reactApp = (opts: { next?: boolean }) => `${opts.next ? "'use client';\n" : ''}import { useEffect, useState } from 'react';
-import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/react';
+import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/elements/react';
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';
-import { ThemeController } from '@prismora/theme';
+import { ThemeController } from '@prismora/elements/theme';
 ${opts.next ? '' : "import Dashboard from './pages/Dashboard';\n"}
 registerIcons([check, moon, sun]);
 
@@ -86,10 +86,10 @@ ${opts.next ? '' : '      <section id="template"><Dashboard /></section>\n'}    
 /* ---------- Vue (Vite) and Nuxt ---------- */
 const vueApp = (opts: { dashboard: boolean }) => `<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/vue';
+import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/elements/vue';
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';
-import { ThemeController } from '@prismora/theme';
+import { ThemeController } from '@prismora/elements/theme';
 ${opts.dashboard ? "import Dashboard from './pages/Dashboard.vue';\n" : ''}
 registerIcons([check, moon, sun]);
 const name = ref('Ada');
@@ -133,10 +133,10 @@ ${opts.dashboard ? '  <section id="template"><Dashboard /></section>\n' : ''}</t
 /* ---------- Svelte (Vite) and SvelteKit ---------- */
 const svelteApp = (opts: { dashboard: boolean }) => `<script lang="ts">
   import { onMount } from 'svelte';
-  import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/svelte';
+  import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/elements/svelte';
   import { registerIcons } from '@prismora/elements/icon';
   import { check, moon, sun } from '@prismora/icons';
-  import { ThemeController } from '@prismora/theme';
+  import { ThemeController } from '@prismora/elements/theme';
 ${opts.dashboard ? "  import Dashboard from './pages/Dashboard.svelte';\n" : ''}
   registerIcons([check, moon, sun]);
   let name = $state('Ada');
@@ -182,8 +182,8 @@ import '@prismora/elements/select';
 import '@prismora/elements/switch';
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';
-import { toast } from '@prismora/solid';
-import { ThemeController } from '@prismora/theme';
+import { toast } from '@prismora/elements/solid';
+import { ThemeController } from '@prismora/elements/theme';
 import Dashboard from './pages/Dashboard';
 
 registerIcons([check, moon, sun]);
@@ -225,10 +225,10 @@ export default function App() {
 /* ---------- Angular: elements + CUSTOM_ELEMENTS_SCHEMA + ngModel through PRISMORA_FORMS ---------- */
 const angularApp = `import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { PRISMORA_FORMS, toast } from '@prismora/angular';
+import { PRISMORA_FORMS, toast } from '@prismora/elements/angular';
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';
-import { ThemeController } from '@prismora/theme';
+import { ThemeController } from '@prismora/elements/theme';
 import { DashboardPageComponent } from './dashboard/dashboard.component';
 
 registerIcons([check, moon, sun]);
@@ -293,7 +293,7 @@ const vanillaMarkup = `<header class="pm-cluster" style="padding: var(--pm-space
 const vanillaScript = (elements: string) => `${elements}import { registerIcons } from '@prismora/elements/icon';
 import { toast } from '@prismora/elements/toast';
 import { check, moon, sun } from '@prismora/icons';
-import { ThemeController } from '@prismora/theme';
+import { ThemeController } from '@prismora/elements/theme';
 
 registerIcons([check, moon, sun]);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T & { value: string; checked: boolean };

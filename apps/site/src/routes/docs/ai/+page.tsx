@@ -1,8 +1,8 @@
 import { Code } from '#lib/components/Code.tsx'
-import { HARMONIES, ROLES } from '@prismora/color'
+import { HARMONIES, ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/theme'
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens'
+import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
 
 export default function AiPage() {
   return (
@@ -49,7 +49,7 @@ npx @prismora/cli doctor                      # versions, wiring, contrast audit
 <tr><td><code>prismora list [components|patterns]</code></td><td>Every component (tag, category, summary) or every template.</td></tr>
 <tr><td><code>prismora tokens &lt;query&gt;</code></td><td>Finds design tokens by name, category or value:{' '}<code>prismora tokens "accent hover"</code>.</td></tr>
 <tr><td><code>prismora validate &lt;file…&gt;</code></td><td>Checks markup against the component API (unknown tags, attributes and values). Exit code 1 on errors.</td></tr>
-<tr><td><code>prismora doctor [config]</code></td><td>Checks the project: packages installed and on one version, no duplicate copies, styles, elements and no-flash script wired in, theme contrast (WCAG 2.2 AA) and theme CSS up to date with its config. Exit code 1 on failures;{' '}<code>--offline</code>{' '}skips the check for a newer release.</td></tr>
+<tr><td><code>prismora doctor [config]</code></td><td>Checks the project: packages installed and on one version, no duplicate copies, no package that moved into <code>@prismora/elements</code>{' '}(0.7), styles, elements and no-flash script wired in, theme contrast (WCAG 2.2 AA) and theme CSS up to date with its config. Exit code 1 on failures;{' '}<code>--offline</code>{' '}skips the check for a newer release.</td></tr>
 <tr><td><code>prismora update</code></td><td>Moves every{' '}<code>@prismora/*</code>{' '}package to one version (<code>--to &lt;version&gt;</code>, latest by default), then rebuilds the theme CSS.{' '}<code>--dry-run</code>{' '}shows the command and changes nothing.</td></tr></tbody></table>
 <p>Where a command writes a file,{' '}<code>-o</code>{' '}(<code>--out &lt;file&gt;</code>) names it; without it the result is printed.</p>
 <h3 id="cli-init">Options of init</h3>

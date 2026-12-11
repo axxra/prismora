@@ -7,15 +7,15 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { HARMONIES } from '@prismora/color';
+import { HARMONIES } from '@prismora/elements/color';
 import { MANIFEST } from '@prismora/elements/manifest';
-import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/theme';
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/elements/theme';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
 const framework = z.enum(FRAMEWORKS).default('html').describe(`Output flavour: ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
-/** The frameworks with a wrapper package, as names: React/Vue/… */
+/** The frameworks with a wrapper (@prismora/elements/<framework>), as names: React/Vue/… */
 const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
 /** The values of a shared attribute, from the manifest (which takes them from the tokens). */
 const context = (name: string) => z.enum(MANIFEST.contextAttributes[name] as [string, ...string[]]);
@@ -27,7 +27,7 @@ export function createServer() {
   const server = new McpServer(
     { name: 'prismora', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
     {
-      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}).
+      instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}), in one npm package: @prismora/elements (CSS at @prismora/elements/css, theme at /theme, wrappers at /react, /vue, /svelte, /solid, /angular).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.
 Shared attributes on every component: variant, tone, size, surface, radius, density, motion. Docs: ${SITE}/llms.txt`,
     },
@@ -65,7 +65,7 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
     annotations: ro,
   }, async ({ query, limit }) => json(searchTokens(query, limit)));
 
-  // The style controls of @prismora/theme, per group: light and shadows, borders, and what each surface is made of.
+  // The style controls of @prismora/elements/theme, per group: light and shadows, borders, and what each surface is made of.
   const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.object({
     ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, z.number().min(c.min).max(c.max).optional().describe(`${c.about} Default ${c.default}${c.unit}.`)])),
     ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),

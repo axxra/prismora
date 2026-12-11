@@ -1,8 +1,8 @@
 import { CATALOG, FRAMEWORKS, type Framework } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
 import { PATTERNS } from '@prismora/elements/patterns';
-import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/theme';
-import { FONT_PAIRINGS } from '@prismora/tokens';
+import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/elements/theme';
+import { FONT_PAIRINGS } from '@prismora/elements/tokens';
 import { COMPONENTS, TOP_LEVEL, WRAPPER_NAMES, listOf, pascalName, type ApiComponent } from './api';
 import { DOC_NAV } from './docs';
 import { SITE as SITE_INFO } from './seo';
@@ -15,8 +15,8 @@ const context = (name: string) => `${name} (${MANIFEST.contextAttributes[name]!.
 const STYLE = [...STYLE_CONTROLS, ...STYLE_COLORS];
 const styleKeys = STYLE_GROUPS.map((g) => `${g}: { ${STYLE.filter((c) => c.group === g).map((c) => c.key).join(', ')} }`).join(', ');
 const styleTokens = STYLE_GROUPS.map((g) => STYLE.filter((c) => c.group === g).map((c) => c.token).join(', ')).join('; ');
-/** The packages for a framework: every framework but plain HTML has one. */
-const PACKAGES = FRAMEWORKS.filter((f) => f !== 'html');
+/** The framework wrappers, subpaths of @prismora/elements: every framework but plain HTML has one. */
+const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html');
 /** The ones with a component per element, which registers its element when imported. Solid and Angular use the tags themselves. */
 export const COMPONENT_WRAPPERS = ['react', 'vue', 'svelte'] as const satisfies readonly Framework[];
 // The kinds `prismora init` knows and the MCP tools are lists of the CLI and the server, which a page cannot import:
@@ -33,15 +33,15 @@ export const RULES = `## Rules for agents
   element with data-surface: ${styleTokens}.
   --pm-light-angle: 0deg is light from above; depth, softness, strength and the like are 1 as designed. Use --pm-elevation-1…5 for your own shadows so they follow the same light. Full list: ${SITE}/docs/surfaces#controls
 - Every form control needs label="…". Icon-only buttons need label="…".
-- Load the foundation once: import '@prismora/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
+- Load the foundation once: import '@prismora/elements/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
-  Wrappers (@prismora/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
+  Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
 - Icons: import { check, trash } from '@prismora/icons' and icon(check), or registerIcons([check]) from '@prismora/elements/icon' then <pm-icon name="check">.
 - Pick the specific component instead of building one: combobox (searchable select, multi tags), date-picker/calendar, number-input, pin-input (OTP),
   rating, segmented, file-upload, data-table, tree, command (⌘K palette), pagination, breadcrumb, steps, carousel, tag, stat, timeline, empty-state.
 - Typography: data-font="${Object.keys(FONT_PAIRINGS).join('|')}" on any element switches font pairings; load fonts with import '@prismora/fonts/pairing-<id>'.
   Long-form text: class="pm-prose". Text utilities: pm-text-xs…5xl, pm-heading, pm-lead, pm-eyebrow, pm-font-mono, pm-truncate, pm-line-clamp, pm-tabular.
-- Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/theme defineTheme({ seed }).
+- Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/elements/theme defineTheme({ seed }).
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <fyrqo|next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
 - Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.
@@ -104,16 +104,16 @@ ${RULES}
 
 ## Install
 \`\`\`sh
-bun add @prismora/css @prismora/elements   # + @prismora/${PACKAGES.join(' | ')}
+bun add @prismora/elements   # one package; framework wrappers are subpaths: @prismora/elements/${WRAPPERS.join(' | ')}
 \`\`\`
 
 ## Framework conventions
-- React: import { Button } from '@prismora/react'; events as camelCase props: pm-change → onPmChange, pm-input → onPmInput.
-- Vue: import { Input } from '@prismora/vue'; v-model on form controls; events @pm-change. Configure isCustomElement: t => t.startsWith('pm-').
-- Svelte 5: import { Input } from '@prismora/svelte'; bind:value / bind:checked; events onPmChange; named slots are snippets: {#snippet footer()}…{/snippet}.
-- Solid: raw tags; prop:value, onPm-change. import type {} from '@prismora/solid' for JSX typings; import '@prismora/elements/<name>' per element.
-- Angular: raw tags with schemas: [CUSTOM_ELEMENTS_SCHEMA]; [prop]="value", [attr.icon-start]="name", events (pm-change)="…". imports: [FormsModule, ...PRISMORA_FORMS] from '@prismora/angular' for [(ngModel)] and formControl; import '@prismora/elements/<name>' per element.
-- Toast: import { toast } from '@prismora/elements/toast' (or any wrapper package); toast({ title, description?, tone?, duration? }).
+- React: import { Button } from '@prismora/elements/react'; events as camelCase props: pm-change → onPmChange, pm-input → onPmInput.
+- Vue: import { Input } from '@prismora/elements/vue'; v-model on form controls; events @pm-change. Configure isCustomElement: t => t.startsWith('pm-').
+- Svelte 5: import { Input } from '@prismora/elements/svelte'; bind:value / bind:checked; events onPmChange; named slots are snippets: {#snippet footer()}…{/snippet}.
+- Solid: raw tags; prop:value, onPm-change. import type {} from '@prismora/elements/solid' for JSX typings; import '@prismora/elements/<name>' per element.
+- Angular: raw tags with schemas: [CUSTOM_ELEMENTS_SCHEMA]; [prop]="value", [attr.icon-start]="name", events (pm-change)="…". imports: [FormsModule, ...PRISMORA_FORMS] from '@prismora/elements/angular' for [(ngModel)] and formControl; import '@prismora/elements/<name>' per element.
+- Toast: import { toast } from '@prismora/elements/toast' (or any framework wrapper: @prismora/elements/react, …); toast({ title, description?, tone?, duration? }).
 
 ## Components
 ${COMPONENTS.map(componentBlock).join('\n\n')}

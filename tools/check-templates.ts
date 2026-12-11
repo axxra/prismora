@@ -11,8 +11,9 @@ import { scaffoldPage, scaffoldShell } from '../packages/mcp/src/tools';
 import { PATTERNS } from '../packages/elements/src/patterns';
 
 const root = join(import.meta.dir, '..');
-// Inside each wrapper package, so imports resolve the way they do in an app that installed it.
-const dirOf = (fw: string) => join(root, 'packages', fw, '.template-check');
+// Inside @prismora/elements, so imports (its subpaths, and the framework it has as a peer) resolve the way they do in an
+// app that installed it.
+const dirOf = (fw: string) => join(root, 'packages/elements/.template-check', fw);
 
 const write = (fw: string, file: string, code: string) => {
   mkdirSync(dirname(join(dirOf(fw), file)), { recursive: true });

@@ -1,5 +1,5 @@
 // 1. Styles, once: tokens + base (foundation), the fonts of the pairing, then your generated theme.
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 import '@prismora/fonts/pairing-inter.css';
 import './prismora.theme.css';
 import './app.css';
@@ -14,8 +14,8 @@ import '@prismora/elements/switch';
 import { registerIcons } from '@prismora/elements/icon';
 import { moon, sun } from '@prismora/icons';
 // JSX typings for <pm-*> (props, prop:value, onPm-input …) and the toast helper.
-import { toast } from '@prismora/solid';
-import { ThemeController } from '@prismora/theme';
+import { toast } from '@prismora/elements/solid';
+import { ThemeController } from '@prismora/elements/theme';
 import { createSignal, onCleanup } from 'solid-js';
 import { render } from 'solid-js/web';
 

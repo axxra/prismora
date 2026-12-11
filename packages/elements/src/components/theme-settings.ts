@@ -10,7 +10,7 @@ import selectCss from '../styles/select';
 type Mode = 'light' | 'dark' | 'system';
 type Key = ThemeSettingKey | 'theme' | 'mode';
 type State = Partial<Record<Key, string | null>>;
-/** A `ThemeController` from @prismora/theme, or anything with the same three members. */
+/** A `ThemeController` from @prismora/elements/theme, or anything with the same three members. */
 export interface ThemeSettingsController { state: State; set(patch: State): unknown; subscribe(fn: (s: State) => void): () => void }
 
 export interface PmThemeSettingsEvents { 'pm-change': { key: Key; value: string | null } }

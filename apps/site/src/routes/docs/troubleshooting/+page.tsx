@@ -2,7 +2,7 @@ import './TroubleshootingPage.css'
 import { Code } from '#lib/components/Code.tsx'
 
 import { createHash } from 'node:crypto'
-import { noFlashScript } from '@prismora/theme'
+import { noFlashScript } from '@prismora/elements/theme'
 
 export const loader = () => ({
   hash: `sha256-${createHash('sha256').update(noFlashScript).digest('base64')}`,
@@ -19,7 +19,7 @@ export default function TroubleshootingPage(props: { data: PageData }) {
 <a href="#bundles">Bundle size</a>{' '}·{' '}<a href="#testing">Testing</a></nav>
 <h2 class="s-troubleshooting-page" id="setup">Setup</h2>
 <h3 class="s-troubleshooting-page" id="components-render-as-plain-text-or-have-no-styles">Components render as plain text, or have no styles</h3>
-<p class="s-troubleshooting-page">Two things must load: the CSS (<code>@prismora/css/foundation.css</code>{' '}plus your theme) and the element definitions. Wrappers (<code>@prismora/react</code>,{' '}<code>vue</code>,{' '}<code>svelte</code>) register each element when you import it. With raw{' '}<code>&lt;pm-*&gt;</code>{' '}tags, import each element (<code>@prismora/elements/button</code>) or all of them (<code>@prismora/elements/define</code>). Until an element is registered, the browser shows its children as plain content. To hide that briefly on slow connections:</p>
+<p class="s-troubleshooting-page">Two things must load: the CSS (<code>@prismora/elements/css/foundation.css</code>{' '}plus your theme) and the element definitions. Wrappers (<code>@prismora/elements/react</code>,{' '}<code>vue</code>,{' '}<code>svelte</code>) register each element when you import it. With raw{' '}<code>&lt;pm-*&gt;</code>{' '}tags, import each element (<code>@prismora/elements/button</code>) or all of them (<code>@prismora/elements/define</code>). Until an element is registered, the browser shows its children as plain content. To hide that briefly on slow connections:</p>
 <Code code={`pm-tabs:not(:defined), pm-data-table:not(:defined) { visibility: hidden; }`} />
 <h3 class="s-troubleshooting-page" id="icons-are-missing">Icons are missing</h3>
 <p class="s-troubleshooting-page">Icons named in attributes (<code>icon-start="moon"</code>,{' '}<code>&lt;pm-icon name="check"&gt;</code>) must be registered once. Register only the ones you use, so the rest are tree-shaken:</p>
@@ -68,7 +68,7 @@ email.addEventListener('pm-input', () => console.log(email.value));`} />
 <p class="s-troubleshooting-page"><code>toggle()</code>{' '}cycles system → light → dark, which suits a three-way control. For a two-state button, use{' '}<code>flip()</code>, which sets the opposite of what is shown:</p>
 <Code code={`button.addEventListener('click', () => theme.flip());`} />
 <h3 class="s-troubleshooting-page" id="using-prismora-with-tailwind-css">Using Prismora with Tailwind CSS</h3>
-<p class="s-troubleshooting-page">Import{' '}<code>@prismora/css</code>{' '}after{' '}<code>tailwindcss</code>{' '}and export a Tailwind preset from the{' '}<a href="/generator">generator</a>{' '}(<code>prismora theme export --format tailwind</code>) so utilities such as{' '}<code>bg-accent-soft</code>{' '}use your theme. Prismora styles live in cascade layers, so your utilities win without{' '}<code>!important</code>.</p>
+<p class="s-troubleshooting-page">Import{' '}<code>@prismora/elements/css</code>{' '}after{' '}<code>tailwindcss</code>{' '}and export a Tailwind preset from the{' '}<a href="/generator">generator</a>{' '}(<code>prismora theme export --format tailwind</code>) so utilities such as{' '}<code>bg-accent-soft</code>{' '}use your theme. Prismora styles live in cascade layers, so your utilities win without{' '}<code>!important</code>.</p>
 <h3 class="s-troubleshooting-page" id="right-to-left-languages">Right-to-left languages</h3>
 <p class="s-troubleshooting-page">Set{' '}<code>dir="rtl"</code>{' '}on{' '}<code>&lt;html&gt;</code>{' '}or any section. Components use logical properties, so padding, icons and drawers mirror automatically.</p>
 <h2 class="s-troubleshooting-page" id="csp">Content Security Policy</h2>

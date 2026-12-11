@@ -65,5 +65,9 @@ Write the commit subject as what changed for the user ("Date picker: keeps the t
 version and are released together by a maintainer: see [docs/RELEASING.md](docs/RELEASING.md) and the
 [versioning policy](https://www.prismora.design/docs/versioning).
 
+A change to what is published (a package name, an entry point) is decided first and written down in
+[docs/rfcs](docs/rfcs), in a page or two: what changes, why, and how apps move. The first is
+[0001: One package](docs/rfcs/0001-one-package.md).
+
 By contributing you agree that your work is released under the [MIT licence](LICENSE), and that you follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { each } from '#lib/reactive.ts'
 import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
-import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/theme'
+import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/elements/theme'
 
 const TITLES: Record<string, string> = { light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic' };
 const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×' };
@@ -30,7 +30,7 @@ export function StyleControls(props: {
   /**
      * Sliders (and colour fields) for the style controls of a surface: light direction, shadow depth, softness and
      * strength, border width, and what the surface itself is made of. The list, the ranges and the defaults come from
-     * @prismora/theme (STYLE_CONTROLS), so this, the theme builder and the docs cannot disagree.
+     * @prismora/elements/theme (STYLE_CONTROLS), so this, the theme builder and the docs cannot disagree.
      * The owner decides where a value goes: a theme config (generator), saved preferences (site settings) or a
      * `style` attribute (docs playground).
      */

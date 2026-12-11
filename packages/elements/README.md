@@ -1,13 +1,15 @@
 # @prismora/elements
 
-Prismora web components (Lit): 100+ accessible elements that work in any framework or plain HTML.
+Prismora in one package: 100+ accessible web components (Lit) that work in any framework or plain HTML, the layered
+CSS, the theme engine (one seed colour, every theme), tokens, colour and motion, and the React, Vue, Svelte, Solid and
+Angular wrappers.
 
 ```sh
-npm install @prismora/elements @prismora/css
+npm install @prismora/elements
 ```
 
 ```ts
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 import '@prismora/elements/button';   // registers <pm-button>; import only the elements you use
 import '@prismora/elements/dialog';
 // or all of them: import '@prismora/elements/define';
@@ -18,6 +20,10 @@ import '@prismora/elements/dialog';
 ```
 
 Without a bundler, load `dist/prismora.standalone.js` from a CDN (it includes Lit and registers every element).
+
+Until 0.7 the CSS, the theme, tokens, colour, motion and each wrapper were packages of their own (`@prismora/css`,
+`@prismora/react`, …). They are subpaths of this package now: the [upgrade guide](https://www.prismora.design/docs/upgrading)
+has the old and new import of each.
 
 ## Entry points
 
@@ -41,5 +47,69 @@ Without a bundler, load `dist/prismora.standalone.js` from a CDN (it includes Li
 | `@prismora/elements/manifest` | The element API (attributes, events, slots, parts) as typed data; `@prismora/elements/components.json` is the same as JSON |
 | `@prismora/elements/custom-elements.json` | The standard Custom Elements Manifest, for editors and Storybook |
 | `@prismora/elements/version` | `VERSION` |
+
+## CSS
+
+Tokens, reset, layout utilities and the class-based styles of every component, in cascade layers. Works without
+JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
+
+| Import | Holds |
+|---|---|
+| `@prismora/elements/css` | Everything: foundation, the default theme and every component's classes |
+| `@prismora/elements/css/foundation.css` | Tokens, the default theme, reset, base, surfaces, typography and layout, without component CSS |
+| `@prismora/elements/css/core.css` | Everything except the default theme, to pair with your own theme CSS |
+| `@prismora/elements/css/theme.css` | The default theme alone |
+| `@prismora/elements/css/typography.css` | Prose (`.pm-prose`) and the text utilities alone |
+| `@prismora/elements/css/components/<name>.css` | One component's classes |
+| `@prismora/elements/css/utilities.css` | The opt-in utility classes (spacing, size, colour), not part of `@prismora/elements/css` |
+| `@prismora/elements/css/src/<file>.css` | The source of each stylesheet, with its comments (the built files have none), for reading |
+
+## Theme, tokens, colour and motion
+
+```ts
+// prismora.theme.ts: build it with `npx @prismora/cli theme build`
+import { defineTheme } from '@prismora/elements/theme';
+export default defineTheme({ seed: '#6d28d9', surface: 'glass', radius: 'soft' });
+```
+
+```ts
+import { ThemeController } from '@prismora/elements/theme';
+const theme = new ThemeController();
+button.addEventListener('click', () => theme.flip()); // light ⇄ dark, saved
+theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tuning, saved too
+```
+
+| Import | Gives |
+|---|---|
+| `@prismora/elements/theme` | `defineTheme()`, the theme CSS compiler, exporters, share links, `ThemeController`, `noFlashScript`, `STYLE_CONTROLS` and `SURFACE_TOKENS` ([Theming](https://www.prismora.design/docs/theming)) |
+| `@prismora/elements/theme/browser` | The runtime alone (`ThemeController` and the no-flash script, about 3 KB), built for pages without a bundler ([CDN](https://www.prismora.design/docs/cdn#theme)) |
+| `@prismora/elements/tokens` | Spacing, radius, type scale, font pairings, elevation, z-index and breakpoints ([Tokens](https://www.prismora.design/docs/tokens)) |
+| `@prismora/elements/color` | OKLCH palettes from one seed, harmonies, gamut mapping, WCAG/APCA contrast ([Colour](https://www.prismora.design/docs/color)) |
+| `@prismora/elements/motion` | Durations, easings and spring curves as CSS `linear()` functions, view transition helpers ([Motion](https://www.prismora.design/docs/motion)) |
+
+## Frameworks
+
+The wrappers are subpaths too. Each framework is an optional peer dependency: an app has its own, and nothing else
+is installed.
+
+| Import | Gives |
+|---|---|
+| `@prismora/elements/react` | React components (18.2 and later): typed props, camelCase events (`onPmChange`), server rendering |
+| `@prismora/elements/vue` | Vue 3 components with `v-model` and typed props |
+| `@prismora/elements/svelte` | Svelte 5 components with `bind:value` and typed props |
+| `@prismora/elements/solid` | Solid JSX typings for the `<pm-*>` tags |
+| `@prismora/elements/angular` | `PRISMORA_FORMS`: `ngModel` and `formControl` on the form controls (Angular's partial-compilation format) |
+
+```tsx
+import '@prismora/elements/css/foundation.css';
+import { Button } from '@prismora/elements/react';
+
+export function Save() {
+  return <Button variant="solid" onClick={() => save()}>Save</Button>;
+}
+```
+
+Each React, Vue and Svelte component registers its element on import, so unused ones are tree-shaken. Setup for each
+framework: [Frameworks](https://www.prismora.design/docs/frameworks).
 
 Documentation: [www.prismora.design/components](https://www.prismora.design/components) · Part of [Prismora](https://github.com/axxra/prismora), one seed, every theme. MIT licence.

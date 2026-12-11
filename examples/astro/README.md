@@ -30,7 +30,7 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 
 - No framework runtime: Astro ships the elements and a few lines of DOM code.
 - Use `is:inline` for the no-flash script so it runs before first paint instead of being bundled.
-- Inside React, Vue, Svelte or Solid islands, use that framework's wrapper package.
+- Inside React, Vue, Svelte or Solid islands, use that framework's wrapper (`@prismora/elements/react`, `/vue`, `/svelte`, `/solid`).
 
 ## Use it outside this repository
 

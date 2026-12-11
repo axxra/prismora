@@ -1,5 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "useDefineForClassFields": false },
-  "include": ["src"]
+  "include": ["src"],
+  // The framework wrappers are checked with their own settings: tsconfig.<framework>.json (bun run typecheck:wrappers).
+  "exclude": ["src/react", "src/vue", "src/svelte", "src/solid", "src/angular"]
 }

@@ -2,7 +2,7 @@ import './UtilitiesPage.css'
 import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
-import '@prismora/css/utilities.css'
+import '@prismora/elements/css/utilities.css'
 import { UTILITY_GROUPS } from '../../../../../../tools/utilities-css'
 import { setServerUrl } from '#lib/app-state.ts'
 
@@ -109,8 +109,8 @@ export default function UtilitiesPage(props: { url: URL }) {
 <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} /></>))}
 <p class="pm-eyebrow group">Utility classes</p>
 <h2 id="utility-classes">Utility classes (opt-in)</h2>
-<p class="pm-muted">One more stylesheet with{' '}{UTILITY_GROUPS.reduce((n, g) => n + classes(g).length, 0)}{' '}small classes for spacing, size, colour, corners, position and effects. It is not part of{' '}<code>@prismora/css</code>: import it when you want it. Every value is a theme token, so the classes follow your theme, dark mode and surface. They sit in the last cascade layer and win over component styles without{' '}<code>!important</code>.</p>
-<Code code={`import '@prismora/css';\nimport '@prismora/css/utilities.css';`} lang="js" label="Import" />
+<p class="pm-muted">One more stylesheet with{' '}{UTILITY_GROUPS.reduce((n, g) => n + classes(g).length, 0)}{' '}small classes for spacing, size, colour, corners, position and effects. It is not part of{' '}<code>@prismora/elements/css</code>: import it when you want it. Every value is a theme token, so the classes follow your theme, dark mode and surface. They sit in the last cascade layer and win over component styles without{' '}<code>!important</code>.</p>
+<Code code={`import '@prismora/elements/css';\nimport '@prismora/elements/css/utilities.css';`} lang="js" label="Import" />
 <div class="site-demo-box u-demo" innerHTML={EFFECTS} />
 <Code code={EFFECTS} lang="markup" label="Effects" />
 {each(UTILITY_GROUPS, (g) => (<><h3 id={`u-${g.id}`}>{g.title}</h3>

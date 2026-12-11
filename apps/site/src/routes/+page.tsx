@@ -6,7 +6,7 @@ import { HeroScene } from '#lib/hero/HeroScene.tsx'
 import { PrismField } from '#lib/hero/PrismField.tsx'
 import { InstallTabs } from '#lib/components/InstallTabs.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { SURFACES } from '@prismora/theme'
+import { SURFACES } from '@prismora/elements/theme'
 
 import { CATALOG, FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS } from '@prismora/elements/patterns';
@@ -117,7 +117,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <h2>Import one component, bundle one component</h2>
 <p class="pm-muted pm-measure">Every element, stylesheet and icon is its own module. Bundlers drop everything you don't import — verified by real Vite builds in the test suite.</p></div>
 <div class="pm-grid size-cards"><Code label="Tree-shaking example" code={`// tokens, theme and base styles
-import '@prismora/css/foundation.css';
+import '@prismora/elements/css/foundation.css';
 // just <pm-button> and its CSS
 import '@prismora/elements/button';
 import { toast } from '@prismora/elements/toast';
@@ -126,7 +126,7 @@ import { check } from '@prismora/icons';`} />
 <table class="pm-table sizes"><caption class="pm-visually-hidden">Bundle size per import (gzip)</caption>
 <thead><tr><th scope="col">You import</th><th class="pm-text-end" scope="col">Shipped (gzip)</th></tr></thead>
 <tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 11 KB</td></tr>
-<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/react</code></td><td>≈ 12 KB</td></tr>
+<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 12 KB</td></tr>
 <tr><td><code>toast</code></td><td>≈ 4 KB</td></tr>
 <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
 <tr><td><code>foundation.css</code></td><td>≈ 13 KB</td></tr></tbody></table></div></section>

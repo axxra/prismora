@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { state, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { Code } from '#lib/components/Code.tsx'
-import { EXPORT_FORMATS, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/theme'
+import { EXPORT_FORMATS, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme'
 import { download, zip } from './model'
 
 export function ExportPanel(props: { config: ThemeConfig }) {

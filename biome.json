@@ -6,7 +6,7 @@
       "packages/*/src/**", "packages/*/test/**", "tools/**", "tests/**", "apps/site/src/**/*.ts",
       "!packages/elements/src/styles", "!packages/elements/src/patterns/sources.ts", "!packages/icons/src/icons.ts",
       "!packages/icons/src/brands.ts", "!packages/icons/src/all.ts", "!packages/icons/src/meta.ts", "!packages/icons/src/names.ts",
-      "!packages/react/src", "!packages/vue/src", "!packages/svelte/src", "!packages/solid/src", "!packages/angular/src", "!tests/fixtures", "!tools/test-apps",
+      "!packages/elements/src/react", "!packages/elements/src/vue", "!packages/elements/src/svelte", "!packages/elements/src/solid", "!packages/elements/src/angular", "!tests/fixtures", "!tools/test-apps",
       "!packages/*/test/**/*.svelte"
     ]
   },

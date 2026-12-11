@@ -8,9 +8,7 @@
     "dev": "prismora theme build && bunx serve ."
   },
   "dependencies": {
-    "@prismora/css": "workspace:*",
-    "@prismora/elements": "workspace:*",
-    "@prismora/theme": "workspace:*"
+    "@prismora/elements": "workspace:*"
   },
   "devDependencies": { "@prismora/cli": "workspace:*" }
 }

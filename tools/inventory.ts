@@ -13,7 +13,7 @@ import { TAGS } from '../packages/elements/src/registry';
 import { utilityClasses } from './utilities-css';
 
 const root = join(import.meta.dir, '..');
-const css = join(root, 'packages/css/src');
+const css = join(root, 'packages/elements/css/src');
 const read = (p: string) => readFileSync(p, 'utf8');
 const classesOf = (text: string) => [...new Set([...text.matchAll(/\.(pm-[a-z0-9-]+)/g)].map((m) => m[1]!))].sort();
 

@@ -5,10 +5,10 @@ export default function DocsPage() {
     <><h1>Getting started</h1>
 <p class="pm-lead">Prismora comes in four parts. Use as many as you need.</p>
 <table class="pm-table"><thead><tr><th>Layer</th><th>Package</th><th>What it gives you</th></tr></thead>
-<tbody><tr><td>CSS</td><td><code>@prismora/css</code></td><td>Tokens, themes, surfaces and a class/attribute API for every component. Zero JavaScript, SSR-safe.</td></tr>
+<tbody><tr><td>CSS</td><td><code>@prismora/elements/css</code></td><td>Tokens, themes, surfaces and a class/attribute API for every component. Zero JavaScript, SSR-safe.</td></tr>
 <tr><td>Elements</td><td><code>@prismora/elements</code></td><td>Interactive web components (<code>&lt;pm-dialog&gt;</code>,{' '}<code>&lt;pm-tabs&gt;</code>, form controls…) that work in any framework.</td></tr>
-<tr><td>Wrappers</td><td><code>@prismora/react</code>,{' '}<code>vue</code>,{' '}<code>svelte</code>,{' '}<code>solid</code>,{' '}<code>angular</code></td><td>Typed components, camelCase events and two-way binding, generated from one manifest.</td></tr>
-<tr><td>Theme</td><td><code>@prismora/theme</code></td><td><code>defineTheme()</code>, the CSS compiler, exporters and the runtime theme switcher.</td></tr></tbody></table>
+<tr><td>Wrappers</td><td><code>@prismora/elements/react</code>,{' '}<code>vue</code>,{' '}<code>svelte</code>,{' '}<code>solid</code>,{' '}<code>angular</code></td><td>Typed components, camelCase events and two-way binding, generated from one manifest.</td></tr>
+<tr><td>Theme</td><td><code>@prismora/elements/theme</code></td><td><code>defineTheme()</code>, the CSS compiler, exporters and the runtime theme switcher.</td></tr></tbody></table>
 <h2 id="quick-start">Quick start</h2>
 <p>In your project folder, run:</p>
 <Code code={`npx @prismora/cli init     # or: bunx / pnpm dlx / yarn dlx @prismora/cli init`} label="Terminal" />
@@ -57,14 +57,14 @@ npx @prismora/cli list patterns            # every template`} />
 <h2 id="or-set-it-up-by-hand">Or set it up by hand</h2>
 <p>These are the steps{' '}<code>init</code>{' '}performs. The{' '}<a href="/docs/frameworks">framework guide</a>{' '}shows where each piece goes.</p>
 <h2 id="1-install">1. Install</h2>
-<Code code={`npm install @prismora/css @prismora/elements @prismora/theme
-# plus your framework's wrapper: @prismora/react, vue, svelte, solid or angular`} />
+<Code code={`npm install @prismora/elements
+# one package: the elements, the CSS, the theme engine and every framework wrapper (@prismora/elements/react, /vue, /svelte, /solid, /angular)`} />
 <h2 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h2>
-<Code code={`import '@prismora/css/foundation.css';  // tokens, default theme, base styles (≈13 KB gzip)
+<Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈13 KB gzip)
 import '@prismora/elements/card';       // each import registers one element
 import '@prismora/elements/input';      // and brings that element's own CSS
 import '@prismora/elements/button';`} />
-<p>Your bundle contains only the elements you import. Framework wrappers do this for you:{' '}<code>import{' '}{'{'}{' '}Button{' '}{'}'}{' '}from '@prismora/react'</code>{' '}ships only the button. For quick prototypes,{' '}<code>import '@prismora/css'</code>{' '}and{' '}<code>import '@prismora/elements/define'</code>{' '}load everything.</p>
+<p>Your bundle contains only the elements you import. Framework wrappers do this for you:{' '}<code>import{' '}{'{'}{' '}Button{' '}{'}'}{' '}from '@prismora/elements/react'</code>{' '}ships only the button. For quick prototypes,{' '}<code>import '@prismora/elements/css'</code>{' '}and{' '}<code>import '@prismora/elements/define'</code>{' '}load everything.</p>
 <h2 id="3-use-it">3. Use it</h2>
 <Code code={`<pm-card heading="Welcome" surface="glass">
   <pm-input label="Email" type="email" name="email" required></pm-input>
@@ -76,7 +76,7 @@ import '@prismora/elements/button';`} />
 <h2 id="4-make-it-yours">4. Make it yours</h2>
 <p>Pick a brand colour in the{' '}<a href="/generator">theme generator</a>, or generate a theme in code:</p>
 <Code code={`// prismora.theme.ts
-import { defineTheme } from '@prismora/theme';
+import { defineTheme } from '@prismora/elements/theme';
 
 export default defineTheme({
   seed: '#7c5cff',
@@ -89,7 +89,7 @@ export default defineTheme({
 <Code code={`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css`} />
 <h2 id="prevent-theme-flashing">Prevent theme flashing</h2>
 <p>Inline the no-flash script near the top of{' '}<code>&lt;head&gt;</code>{' '}(after{' '}<code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>
-<Code code={`import { noFlashScript } from '@prismora/theme';
+<Code code={`import { noFlashScript } from '@prismora/elements/theme';
 // <script>{noFlashScript}<\/script> in your document head`} />
 <p>Problems? See{' '}<a href="/docs/troubleshooting">Troubleshooting and FAQ</a>.</p>
 <h2 id="shared-control-api">Shared control API</h2>

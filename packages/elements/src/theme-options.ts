@@ -1,6 +1,6 @@
 /**
  * The choices of `pm-theme-settings`, kept here so the elements need no theme package. A unit test checks they are
- * the ones @prismora/theme and @prismora/tokens define (surfaces, corners, density, motion, transitions).
+ * the ones @prismora/elements/theme and @prismora/elements/tokens define (surfaces, corners, density, motion, transitions).
  */
 export const THEME_SETTINGS = {
   surface: ['flat', 'outline', 'gradient', 'glass', 'neumorphic'],

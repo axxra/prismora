@@ -5,10 +5,7 @@
   "description": "Builds one-component apps with Vite (Rollup) to prove unused components, CSS and icons are not bundled.",
   "dependencies": {
     "@prismora/elements": "workspace:*",
-    "@prismora/icons": "workspace:*",
-    "@prismora/react": "workspace:*",
-    "@prismora/svelte": "workspace:*",
-    "@prismora/vue": "workspace:*"
+    "@prismora/icons": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7",

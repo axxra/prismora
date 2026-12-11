@@ -1,5 +1,5 @@
 /**
- * @prismora/vue and @prismora/svelte in a browser: what a prop becomes on the element, also when it changes after
+ * @prismora/elements/vue and @prismora/elements/svelte in a browser: what a prop becomes on the element, also when it changes after
  * the first render, and that `v-model` / `bind:value` follow the element.
  *
  * Text and numbers go out as the element's attribute (`icon-start`), so server-rendered HTML is right (the unit
@@ -22,9 +22,9 @@ let server: ReturnType<typeof serve>;
 const errors: string[] = [];
 
 beforeAll(async () => {
-  // Svelte's own compiler, from the package: the wrappers are .svelte files.
-  const { compile, compileModule } = await import(join(root, 'packages/svelte/node_modules/svelte/compiler'));
-  for (const [name, entry] of [['vue', 'packages/vue/test/client.ts'], ['svelte', 'packages/svelte/test/client.ts']] as const) {
+  // Svelte's own compiler, the one @prismora/elements builds with: the wrappers are .svelte files.
+  const { compile, compileModule } = await import(Bun.resolveSync('svelte/compiler', join(root, 'packages/elements')));
+  for (const [name, entry] of [['vue', 'packages/elements/test/vue/client.ts'], ['svelte', 'packages/elements/test/svelte/client.ts']] as const) {
     const built = await Bun.build({
       entrypoints: [join(root, entry)], outdir: join(dir, name), target: 'browser', minify: false, conditions: ['browser'],
       define: { 'process.env.NODE_ENV': '"production"', __VUE_OPTIONS_API__: 'false', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },

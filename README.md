@@ -44,15 +44,15 @@ in [`examples/`](examples). For scripts and agents, pass the answers as flags
 
 ### By hand
 ```sh
-npm install @prismora/css @prismora/elements @prismora/theme   # + @prismora/react | vue | svelte | solid | angular
+npm install @prismora/elements   # one package: elements, CSS, theme, and the React, Vue, Svelte, Solid and Angular wrappers
 ```
 ```js
-import '@prismora/css/foundation.css';   // tokens, theme, base (≈13 KB gzip)
+import '@prismora/elements/css/foundation.css';   // tokens, theme, base (≈13 KB gzip)
 import '@prismora/elements/card';        // import only the elements you use;
 import '@prismora/elements/input';       // each brings its own CSS
 import '@prismora/elements/button';
 ```
-Prototyping? `import '@prismora/css'` + `import '@prismora/elements/define'` loads everything.
+Prototyping? `import '@prismora/elements/css'` + `import '@prismora/elements/define'` loads everything.
 ```html
 <pm-card heading="Welcome" surface="glass">
   <pm-input label="Email" type="email" required></pm-input>
@@ -67,13 +67,13 @@ Having trouble? See [troubleshooting](https://www.prismora.design/docs/troublesh
 ## Packages
 | Package | |
 |---|---|
-| `@prismora/css` | Tokens, default theme, surfaces, component CSS (zero JS) |
+| `@prismora/elements/css` | Tokens, default theme, surfaces, component CSS (zero JS) |
 | `@prismora/elements` | Web components + `components.json` |
-| `@prismora/react` · `vue` · `svelte` · `solid` · `angular` | Generated framework wrappers |
-| `@prismora/theme` | `defineTheme`, theme compiler, exporters, runtime switcher |
-| `@prismora/color` | OKLCH palette engine and contrast tools |
-| `@prismora/tokens` · `@prismora/motion` · `@prismora/icons` | Primitives, motion, icons |
-| `@prismora/fonts` | 12 self-hosted OFL variable fonts and 8 pairings (`data-font="editorial"`); prose (`.pm-prose`) and text utilities ship in `@prismora/css` |
+| `@prismora/elements/react` · `vue` · `svelte` · `solid` · `angular` | Generated framework wrappers |
+| `@prismora/elements/theme` | `defineTheme`, theme compiler, exporters, runtime switcher |
+| `@prismora/elements/color` | OKLCH palette engine and contrast tools |
+| `@prismora/elements/tokens` · `@prismora/elements/motion` · `@prismora/icons` | Primitives, motion, icons |
+| `@prismora/fonts` | 12 self-hosted OFL variable fonts and 8 pairings (`data-font="editorial"`); prose (`.pm-prose`) and text utilities ship in `@prismora/elements/css` |
 | `@prismora/cli` (command `prismora`) | Set-up, templates, theme build, `doctor`, `update` |
 | `@prismora/mcp` | MCP server for AI agents |
 

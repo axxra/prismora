@@ -5,7 +5,7 @@ const config: NextConfig = {
   output: 'export',
   // Only needed inside this monorepo, where the Prismora packages are TypeScript sources. Published packages ship
   // compiled JavaScript, so a normal app does not need this.
-  transpilePackages: ['@prismora/react', '@prismora/elements', '@prismora/theme', '@prismora/icons', '@prismora/color', '@prismora/tokens', '@prismora/motion'],
+  transpilePackages: ['@prismora/elements/react', '@prismora/elements', '@prismora/elements/theme', '@prismora/icons', '@prismora/elements/color', '@prismora/elements/tokens', '@prismora/elements/motion'],
 };
 
 export default config;

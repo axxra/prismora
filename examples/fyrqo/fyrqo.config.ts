@@ -1,5 +1,5 @@
 import { staticAdapter } from 'fyrqo/adapters/static'
-import { noFlashScript } from '@prismora/theme'
+import { noFlashScript } from '@prismora/elements/theme'
 import { defineConfig } from 'fyrqo/config'
 
 export default defineConfig({

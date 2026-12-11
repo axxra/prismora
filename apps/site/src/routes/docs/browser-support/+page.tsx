@@ -47,7 +47,7 @@ The automated suites (behaviour, accessibility, right-to-left, phone layouts, te
 <li><strong>Reduced transparency</strong>: glass surfaces become opaque.</li>
 <li><strong>Touch</strong>: targets are at least 44 px, and text fields are 16 px on touch screens so iOS does not zoom.</li>
 <li><strong>Right-to-left</strong>: every component uses logical properties; all templates are tested with{' '}<code>dir="rtl"</code>.</li>
-<li><strong>Without JavaScript</strong>:{' '}<code>@prismora/css</code>{' '}styles plain HTML (buttons, inputs, tables, cards) by class; the elements need their script.</li></ul>
+<li><strong>Without JavaScript</strong>:{' '}<code>@prismora/elements/css</code>{' '}styles plain HTML (buttons, inputs, tables, cards) by class; the elements need their script.</li></ul>
 <h2 id="policy">How the versions move</h2>
 <p>
 A feature becomes required once it is{' '}<a href="https://web.dev/baseline">Baseline Widely available</a>{' '}(in every

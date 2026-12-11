@@ -2,7 +2,7 @@
    It is drawn by the surface in use, like the components: bars and side panels are regions (--pm-sf-region-*),
    panels above the page are floats (--pm-sf-float-*), code and stages are wells (--pm-sf-well + its shadow), and
    lines are var(--pm-border-width, 1px) solid var(--pm-sf-border). No fixed background, border or shadow colour:
-   packages/theme/test/surface-contract.test.ts fails on one. */
+   packages/elements/test/theme/surface-contract.test.ts fails on one. */
 @view-transition { navigation: auto; }
 /* Page changes: the old page fades out quickly, then the new one rises into place; the header stays put. Both pages
    are never shown at full strength at once, so the text does not double up. */

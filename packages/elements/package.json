@@ -2,9 +2,10 @@
   "name": "@prismora/elements",
   "version": "0.6.0",
   "license": "MIT",
-  "description": "Prismora web components (Lit). Work in any framework or plain HTML.",
+  "description": "Prismora: web components (Lit), the layered CSS, tokens, the theme engine, colour and motion, and the React, Vue, Svelte, Solid and Angular wrappers. Work in any framework or plain HTML.",
   "type": "module",
   "sideEffects": [
+    "*.css",
     "./src/components/*.ts",
     "./src/define.ts",
     "./src/registry.ts",
@@ -30,6 +31,31 @@
     "./ai": "./src/ai/index.ts",
     "./utils": "./src/utils/index.ts",
     "./utils/*": "./src/utils/*.ts",
+    "./css": "./css/dist/prismora.css",
+    "./css/core.css": "./css/dist/core.css",
+    "./css/foundation.css": "./css/dist/foundation.css",
+    "./css/theme.css": "./css/dist/theme.css",
+    "./css/typography.css": "./css/dist/typography.css",
+    "./css/utilities.css": "./css/dist/utilities.css",
+    "./css/components/*": "./css/dist/components/*",
+    "./css/src/*": "./css/src/*",
+    "./tokens": "./src/tokens/index.ts",
+    "./color": "./src/color/index.ts",
+    "./motion": "./src/motion/index.ts",
+    "./theme": "./src/theme/index.ts",
+    "./theme/browser": {
+      "types": "./src/theme/browser.ts",
+      "default": "./dist/theme/browser.js"
+    },
+    "./react": "./src/react/index.ts",
+    "./vue": "./src/vue/index.ts",
+    "./svelte": {
+      "types": "./src/svelte/index.ts",
+      "svelte": "./src/svelte/index.ts",
+      "default": "./src/svelte/index.ts"
+    },
+    "./solid": "./src/solid/index.ts",
+    "./angular": "./src/angular/index.ts",
     "./*": "./src/components/*.ts",
     "./toast": "./src/toast.ts",
     "./confirm": "./src/confirm.ts",
@@ -40,12 +66,63 @@
   "files": [
     "components.json",
     "custom-elements.json",
+    "css",
     "dist",
     "src"
   ],
+  "scripts": {
+    "build:theme": "bun build src/theme/browser.ts --outfile dist/theme/browser.js --minify --target browser"
+  },
   "dependencies": {
-    "@prismora/css": "workspace:*",
     "lit": "^3",
     "@lit/reactive-element": "^2.1.0"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=20",
+    "@angular/forms": ">=20",
+    "react": ">=18.2",
+    "solid-js": ">=1.8",
+    "svelte": ">=5.25.6",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "@angular/forms": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@angular/common": "^22",
+    "@angular/compiler": "^22",
+    "@angular/compiler-cli": "^22",
+    "@angular/core": "^22",
+    "@angular/forms": "^22",
+    "@angular/platform-browser": "^22",
+    "@solidjs/web": "^2.0.5",
+    "@sveltejs/package": "^3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "rxjs": "^7.8.0",
+    "solid-js": "^1.9.0",
+    "svelte": "^5",
+    "svelte-check": "^4",
+    "typescript": "^6.0",
+    "vue": "^3.5.0"
   }
 }

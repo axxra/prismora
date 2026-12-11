@@ -3,7 +3,7 @@ import { each, state, bindTo } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { FONT_PAIRINGS } from '@prismora/tokens'
+import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { setServerUrl } from '#lib/app-state.ts'
 
 export default function TypographyPage(props: { url: URL }) {

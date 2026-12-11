@@ -3,8 +3,8 @@
  * in its name (/site-themes/<hash>.css), so browsers keep it for good and no page carries it inline.
  */
 import { createHash } from 'node:crypto';
-import { DEFAULT_THEME, buildThemeCss, surfaceDeclarations } from '@prismora/theme';
-import stockText from '@prismora/css/theme.css' with { type: 'text' };
+import { DEFAULT_THEME, buildThemeCss, surfaceDeclarations } from '@prismora/elements/theme';
+import stockText from '@prismora/elements/css/theme.css' with { type: 'text' };
 
 // Imported as text (Bun).
 const stock: string = stockText;
@@ -16,7 +16,7 @@ const squeeze = (text: string) => text.replace(/\s+/g, '');
 const SURFACE_LINES = new Set([`--pm-surface: ${SITE_SURFACE};`, ...surfaceDeclarations(SITE_SURFACE)].map(squeeze));
 
 /**
- * The site's root theme is the stock one, which @prismora/css already declares on `:root`. A declaration said there
+ * The site's root theme is the stock one, which @prismora/elements/css already declares on `:root`. A declaration said there
  * with the same value is dropped here; one that differs (a changed seed) stays.
  *
  * The site's default surface is not the stock one. Its tokens are declared where no surface is chosen
@@ -36,7 +36,7 @@ function withoutStock(css: string): string {
 }
 
 /**
- * Showcase themes (the default theme ships in @prismora/css).
+ * Showcase themes (the default theme ships in @prismora/elements/css).
  * `data-theme="default"` re-scopes a subtree to the stock theme's colours: component demos stay independent of the
  * theme a visitor picked for the site. It is drawn on the site's surface, like the showcase themes, so a demo that
  * names no surface has the one around it.

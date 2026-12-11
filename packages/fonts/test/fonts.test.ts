@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildThemeCss } from '@prismora/theme';
+import { buildThemeCss } from '@prismora/elements/theme';
 import { FONTS, FONT_PAIRINGS, type FontPairingId, pairingFonts } from '../src';
 
 const css = (f: string) => readFileSync(join(import.meta.dir, '../css', f), 'utf8');

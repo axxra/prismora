@@ -92,7 +92,7 @@ describe('site', () => {
       await page.waitForTimeout(200);
       expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"');
       await page.locator('pm-segment', { hasText: 'React' }).click();
-      expect(await page.locator('pm-code-block pre').first().textContent()).toContain("from '@prismora/react'");
+      expect(await page.locator('pm-code-block pre').first().textContent()).toContain("from '@prismora/elements/react'");
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

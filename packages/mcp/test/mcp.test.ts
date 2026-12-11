@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { buildThemeCss } from '@prismora/theme';
+import { buildThemeCss } from '@prismora/elements/theme';
 import manifest from '@prismora/elements/components.json' with { type: 'json' };
 import { CATALOG } from '@prismora/elements/catalog';
 import {
@@ -23,7 +23,7 @@ describe('tools', () => {
     const c = getComponent('RadioGroup', 'react');
     expect(c.tag).toBe('pm-radio-group');
     expect(c.children).toEqual(['pm-radio']);
-    expect(c.example).toContain("from '@prismora/react'");
+    expect(c.example).toContain("from '@prismora/elements/react'");
     expect(c.events.find((e) => e.name === 'pm-change')?.prop).toBe('onPmChange');
     expect(() => getComponent('pm-buton')).toThrow(/Unknown component/);
   });

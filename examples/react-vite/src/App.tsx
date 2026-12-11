@@ -1,6 +1,6 @@
 // 2. Components: typed wrappers. Each import registers only its own element, so the bundle holds what you use.
-import { Badge, Button, Card, Input, Switch, toast } from '@prismora/react';
-import { ThemeController } from '@prismora/theme';
+import { Badge, Button, Card, Input, Switch, toast } from '@prismora/elements/react';
+import { ThemeController } from '@prismora/elements/theme';
 import { useEffect, useState } from 'react';
 
 export function App() {

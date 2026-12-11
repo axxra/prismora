@@ -6,8 +6,8 @@ import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/tokens'
-import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/theme'
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
+import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
 import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
@@ -139,7 +139,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       step('theme');
       try { if (!props.bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
       if (props.bare) return;
-      const { ThemeController } = await import('@prismora/theme');
+      const { ThemeController } = await import('@prismora/elements/theme');
       controller.value = new ThemeController();
       // One-time move of the old separate surface key into the saved preferences.
       const legacy = localStorage.getItem('pm-surface');

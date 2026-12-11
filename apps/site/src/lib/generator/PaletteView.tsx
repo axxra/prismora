@@ -1,8 +1,8 @@
 import './PaletteView.css'
 import { computed } from 'fyrqo'
 import { each } from '#lib/reactive.ts'
-import { toHex, ROLES, type Role } from '@prismora/color'
-import { resolveThemes, type ThemeConfig } from '@prismora/theme'
+import { toHex, ROLES, type Role } from '@prismora/elements/color'
+import { resolveThemes, type ThemeConfig } from '@prismora/elements/theme'
 
 export function PaletteView(props: { config: ThemeConfig; mode: 'light' | 'dark'; theme?: string; onpin?: (key: string, hex: string) => void }) {
   'use island';

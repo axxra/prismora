@@ -47,7 +47,7 @@ export default function ThemingPage() {
 <div class="pm-card" data-size="sm" data-theme="forest" data-mode="dark"><b>Forest · dark</b><button class="pm-button" data-size="sm">Action</button></div></div>
 <h2 id="runtime-theming">Runtime theming</h2>
 <p>Generate and apply a theme in the browser, for example when users pick their own brand colour:</p>
-<Code code={`import { createTheme, ThemeController } from '@prismora/theme';
+<Code code={`import { createTheme, ThemeController } from '@prismora/elements/theme';
 
 createTheme({ seed: userColor, surface: 'gradient' }); // injects a constructable stylesheet
 
@@ -61,7 +61,7 @@ button.onclick = (e) => theme.toggle({ x: e.clientX, y: e.clientY }); // circula
   old view into the new, and{' '}<code>none</code>{' '}changes at once. Without a choice it is{' '}<code>circle</code>{' '}after a
   click and{' '}<code>fade</code>{' '}otherwise. Nothing moves under reduced motion, or with{' '}<code>data-motion</code>{' '}at{' '}
 <code>reduced</code>{' '}or{' '}<code>none</code>; browsers without View Transitions change at once.</p>
-<Code code={`import { THEME_TRANSITIONS, ThemeController } from '@prismora/theme';
+<Code code={`import { THEME_TRANSITIONS, ThemeController } from '@prismora/elements/theme';
 
 const theme = new ThemeController();
 theme.set({ transition: 'prism' }); // one of THEME_TRANSITIONS, or null for the default`} />

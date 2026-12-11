@@ -22,9 +22,6 @@
   },
   "devDependencies": {
     "@prismora/elements": "workspace:*",
-    "@prismora/mcp": "workspace:*",
-    "@prismora/theme": "workspace:*",
-    "@prismora/color": "workspace:*",
-    "@prismora/tokens": "workspace:*"
+    "@prismora/mcp": "workspace:*"
   }
 }

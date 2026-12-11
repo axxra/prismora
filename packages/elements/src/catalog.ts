@@ -395,7 +395,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-accordion-item heading="Shipping">Ships in 2–3 business days.</pm-accordion-item>` },
   // ---- Actions ----
   { tag: 'pm-copy-button', category: 'Actions', playground: ['variant', 'size', 'show-label', 'disabled'],
-    demo: `<pm-copy-button value="npm i @prismora/css" show-label></pm-copy-button>` },
+    demo: `<pm-copy-button value="npm i @prismora/elements" show-label></pm-copy-button>` },
   { tag: 'pm-command', category: 'Actions',
     demo: `<pm-button variant="outline" tone="neutral" commandfor="demo-cmd" command="--toggle">Open command palette <pm-kbd>Ctrl K</pm-kbd></pm-button>
 <pm-command id="demo-cmd">
@@ -581,7 +581,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://www.prismora.design"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
   { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
-    demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/theme';
+    demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/elements/theme';
 
 // One seed colour makes the whole palette.
 export default defineTheme({
@@ -1151,13 +1151,13 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
   switch (fw) {
     case 'html':
       // Imported through the module script so any bundler (Vite, Parcel, …) resolves the package; a <link href> cannot.
-      return `<script type="module">\n  import '@prismora/css';\n  ${imports.join('\n  ')}\n${iconBlock('  ')}</script>\n\n${body}`;
+      return `<script type="module">\n  import '@prismora/elements/css';\n  ${imports.join('\n  ')}\n${iconBlock('  ')}</script>\n\n${body}`;
     case 'react':
-      return `${usesCssProperties ? "import type { CSSProperties } from 'react';\n" : ''}${importLine(names, '@prismora/react')}${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `${usesCssProperties ? "import type { CSSProperties } from 'react';\n" : ''}${importLine(names, '@prismora/elements/react')}${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
     case 'vue':
-      return `<script setup lang="ts">\n${importLine(names, '@prismora/vue')}${iconBlock()}</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
+      return `<script setup lang="ts">\n${importLine(names, '@prismora/elements/vue')}${iconBlock()}</script>\n\n<template>\n${body.split('\n').map((l) => `  ${l}`).join('\n')}\n</template>`;
     case 'svelte':
-      return `<script lang="ts">\n${importLine(names, '@prismora/svelte', '  ')}${iconBlock('  ')}</script>\n\n${body}`;
+      return `<script lang="ts">\n${importLine(names, '@prismora/elements/svelte', '  ')}${iconBlock('  ')}</script>\n\n${body}`;
     case 'angular': {
       // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
       const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -1165,7 +1165,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
       return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n${iconBlock()}\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
     }
     case 'solid':
-      return `import type {} from '@prismora/solid'; // JSX typings\n${imports.join('\n')}\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
+      return `import type {} from '@prismora/elements/solid'; // JSX typings\n${imports.join('\n')}\n${iconBlock()}\nexport default function ${name}() {\n  return (\n    <>\n${body.split('\n').map((l) => `      ${l}`).join('\n')}\n    </>\n  );\n}`;
   }
 }
 
@@ -1235,27 +1235,27 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   const lines = (...parts: (string | false | undefined)[]) => parts.filter((p): p is string => typeof p === 'string').join('\n');
   switch (fw) {
     case 'html':
-      return lines(`<script type="module">`, `  import '@prismora/css';`, indent([...elementImports, ...imports].join('\n'), '  '), iconNames.length ? `\n  registerIcons([${iconNames.join(', ')}]);` : false,
+      return lines(`<script type="module">`, `  import '@prismora/elements/css';`, indent([...elementImports, ...imports].join('\n'), '  '), iconNames.length ? `\n  registerIcons([${iconNames.join(', ')}]);` : false,
         opts.behavior ? `  setup(${args('document.body')});` : false, `</script>`, '', body);
     case 'react':
       return lines(opts.behavior && `'use client';`, opts.behavior && `import { useEffect, useRef } from 'react';`, usesCssProperties && `import type { CSSProperties } from 'react';`,
-        !!names && `import { ${names} } from '@prismora/react';`, ...imports, '', ...statements, statements.length ? '' : false,
+        !!names && `import { ${names} } from '@prismora/elements/react';`, ...imports, '', ...statements, statements.length ? '' : false,
         `export default function ${name}() {`,
         opts.behavior && `  const root = useRef<HTMLDivElement>(null);`,
         opts.behavior && `  useEffect(() => setup(${args('root.current!')}), []);`,
         `  return (`, opts.behavior ? `    <div ref={root} className="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
     case 'vue':
-      return lines(`<script setup lang="ts">`, opts.behavior && `import { onBeforeUnmount, onMounted, ref } from 'vue';`, !!names && `import { ${names} } from '@prismora/vue';`, ...imports, '', ...statements,
+      return lines(`<script setup lang="ts">`, opts.behavior && `import { onBeforeUnmount, onMounted, ref } from 'vue';`, !!names && `import { ${names} } from '@prismora/elements/vue';`, ...imports, '', ...statements,
         opts.behavior && `const root = ref<HTMLElement>();`, opts.behavior && `let stop: (() => void) | undefined;`,
         opts.behavior && `onMounted(() => { stop = setup(${args('root.value!')}); });`, opts.behavior && `onBeforeUnmount(() => stop?.());`,
         `</script>`, '', `<template>`, opts.behavior ? `  <div ref="root" class="pm-contents">` : false, indent(body, opts.behavior ? '    ' : '  '), opts.behavior ? `  </div>` : false, `</template>`);
     case 'svelte':
-      return lines(`<script lang="ts">`, !!names && `  import { ${names} } from '@prismora/svelte';`, indent(imports.join('\n'), '  '), '', indent(statements.join('\n'), '  '),
+      return lines(`<script lang="ts">`, !!names && `  import { ${names} } from '@prismora/elements/svelte';`, indent(imports.join('\n'), '  '), '', indent(statements.join('\n'), '  '),
         opts.behavior && `  let root = $state<HTMLElement>();`, opts.behavior && `  $effect(() => (root ? setup(${args('root')}) : undefined));`,
         `</script>`, '', opts.behavior ? `<div bind:this={root} class="pm-contents">` : false, opts.behavior ? indent(body, '  ') : body, opts.behavior ? `</div>` : false);
     case 'solid':
       // Solid 1 calls its mount hook onMount and Solid 2 onSettled: starting from the element's ref works in both.
-      return lines(opts.behavior && `import { onCleanup } from 'solid-js';`, `import type {} from '@prismora/solid'; // JSX typings`, ...elementImports, ...imports, '', ...statements, statements.length ? '' : false,
+      return lines(opts.behavior && `import { onCleanup } from 'solid-js';`, `import type {} from '@prismora/elements/solid'; // JSX typings`, ...elementImports, ...imports, '', ...statements, statements.length ? '' : false,
         `export default function ${name}() {`,
         opts.behavior && `  let stop: (() => void) | undefined;`,
         opts.behavior && `  let gone = false;`,

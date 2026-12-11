@@ -1,16 +1,16 @@
 /**
  * Pure tool implementations shared by the MCP server and the `prismora` CLI.
- * No I/O here: everything is derived from components.json, the catalog and @prismora/theme.
+ * No I/O here: everything is derived from components.json, the catalog and @prismora/elements/theme.
  */
 import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
 import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
-import { ROLES } from '@prismora/color';
+import { ROLES } from '@prismora/elements/color';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
-} from '@prismora/theme';
+} from '@prismora/elements/theme';
 
 export const SITE = 'https://www.prismora.design';
 
@@ -309,12 +309,12 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
   const p = PATTERNS.find((x) => x.id === pattern);
   if (!p) throw new Error(`Unknown pattern "${pattern}". Available: ${PATTERNS.map((x) => x.id).join(', ')}.`);
   const setup: Record<Framework, string> = {
-    html: "Run `npx @prismora/cli init` once, or load @prismora/css/dist/prismora.css and @prismora/elements/dist/prismora.standalone.js.",
-    react: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in your root (app/layout.tsx or main.tsx).",
-    vue: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
-    svelte: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in src/routes/+layout.svelte.",
-    solid: "Run `npx @prismora/cli init` once, or import '@prismora/css/foundation.css' in index.tsx.",
-    angular: "Run `npx @prismora/cli init` once, or add @prismora/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
+    html: "Run `npx @prismora/cli init` once, or load @prismora/elements/css/dist/prismora.css and @prismora/elements/dist/prismora.standalone.js.",
+    react: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in your root (app/layout.tsx or main.tsx).",
+    vue: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in main.ts and set compilerOptions.isCustomElement: (t) => t.startsWith('pm-').",
+    svelte: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in src/routes/+layout.svelte.",
+    solid: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in index.tsx.",
+    angular: "Run `npx @prismora/cli init` once, or add @prismora/elements/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
   const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
   if (!p.source) return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name), files: [] as ScaffoldFile[] };

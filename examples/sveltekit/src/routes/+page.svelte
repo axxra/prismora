@@ -1,8 +1,8 @@
 <script lang="ts">
   // 3. Components: Svelte 5 wrappers with bind:value / bind:checked. They render on the server and upgrade in the
   //    browser (elements register client-side only), so prerendering and SSR work.
-  import { Badge, Button, Card, Input, Switch, toast } from '@prismora/svelte';
-  import { ThemeController } from '@prismora/theme';
+  import { Badge, Button, Card, Input, Switch, toast } from '@prismora/elements/svelte';
+  import { ThemeController } from '@prismora/elements/theme';
   import { onMount } from 'svelte';
 
   let name = $state('Rosalind');

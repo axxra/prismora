@@ -198,25 +198,25 @@ test('wrappers get the prop a tag really has: the property of the attribute, als
 });
 
 test('generated wrappers type data props by the element: JSON attributes, properties without an attribute, v-model', () => {
-  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
-  const react = wrapper('react/src/components/Combobox.ts');
-  const vue = wrapper('vue/src/components/Combobox.ts');
+  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../src', path), 'utf8');
+  const react = wrapper('react/components/Combobox.ts');
+  const vue = wrapper('vue/components/Combobox.ts');
   // `options` of pm-combobox has no attribute (`attribute: false`): it is still a prop, set as a property.
   expect(react).toContain("options?: PmCombobox['options'];");
   expect(react).toContain("'options values loader mapOption');");
   expect(vue).toContain("options: { type: null as unknown as PropType<PmCombobox['options']>, default: undefined },");
   expect(vue).toContain('p[`.${k}`] = v;');
-  expect(wrapper('react/src/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");
+  expect(wrapper('react/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");
   // v-model takes what `value` takes: the comma-joined string for pm-transfer (its list is `values`), a number for
   // pm-rating.
-  expect(wrapper('vue/src/components/Transfer.ts')).toContain('modelValue: { type: String as PropType<string>, default: undefined },');
-  expect(wrapper('react/src/components/Transfer.ts')).toContain("values?: PmTransfer['values'];");
-  expect(wrapper('vue/src/components/Rating.ts')).toContain('modelValue: { type: Number as PropType<number>, default: undefined },');
-  expect(wrapper('react/src/index.ts')).toMatch(/export type \{[^}]*\bTourStep\b[^}]*\} from '@prismora\/elements';/);
+  expect(wrapper('vue/components/Transfer.ts')).toContain('modelValue: { type: String as PropType<string>, default: undefined },');
+  expect(wrapper('react/components/Transfer.ts')).toContain("values?: PmTransfer['values'];");
+  expect(wrapper('vue/components/Rating.ts')).toContain('modelValue: { type: Number as PropType<number>, default: undefined },');
+  expect(wrapper('react/index.ts')).toMatch(/export type \{[^}]*\bTourStep\b[^}]*\} from '@prismora\/elements';/);
 });
 
 test('every event has a typed detail, and the generated wrappers read it from the element class', () => {
-  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
+  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../src', path), 'utf8');
   const detailOf = (tag: string, event: string) => COMPONENTS.find((c) => c.tag === tag)?.events.find((e) => e.name === event)?.detail;
   // The manifest carries the type as the element's `Pm…Events` interface writes it; `void` when the event carries nothing.
   for (const c of COMPONENTS) for (const e of c.events) expect(e.detail?.trim(), `${c.tag} ${e.name}: detail type`).toBeTruthy();
@@ -228,11 +228,11 @@ test('every event has a typed detail, and the generated wrappers read it from th
   expect(detailOf('pm-data-table', 'pm-row-click')).toBe('{ row: R; key: string }');
 
   // No type text is copied into a wrapper: every handler names the element class and the event.
-  const solid = wrapper('solid/src/index.ts');
+  const solid = wrapper('solid/index.ts');
   for (const c of COMPONENTS.filter((x) => x.events.length)) {
     const name = pascalName(c.tag);
     const element = `${c.className}${c.typeParameters ? `<${c.typeParameters.map(() => 'any').join(', ')}>` : ''}`;
-    const [react, vue, svelte] = [wrapper(`react/src/components/${name}.ts`), wrapper(`vue/src/components/${name}.ts`), wrapper(`svelte/src/${name}.svelte`)];
+    const [react, vue, svelte] = [wrapper(`react/components/${name}.ts`), wrapper(`vue/components/${name}.ts`), wrapper(`svelte/${name}.svelte`)];
     for (const e of c.events) {
       const event = `(event: CustomEvent<EventDetail<${element}, '${e.name}'>>) =>`;
       const prop = `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}`;
@@ -245,12 +245,12 @@ test('every event has a typed detail, and the generated wrappers read it from th
   }
   expect(solid).not.toContain('(event: CustomEvent) =>');
   // v-model is typed like the prop it writes, and the list of names is still what runs (no validators).
-  const input = wrapper('vue/src/components/Input.ts');
+  const input = wrapper('vue/components/Input.ts');
   expect(input).toContain("emits: ['pm-clear', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {");
   expect(input).toContain("    'update:modelValue': (value: string) => true;");
-  expect(wrapper('vue/src/components/Rating.ts')).toContain("    'update:modelValue': (value: number) => true;");
+  expect(wrapper('vue/components/Rating.ts')).toContain("    'update:modelValue': (value: number) => true;");
   // The event maps and `EventDetail` come with the data types.
-  for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/src/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
+  for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular']) expect(wrapper(`${fw}/index.ts`), fw).toMatch(/export type \{[^}]*\bEventDetail\b[^}]*\bPmInputEvents\b[^}]*\} from '@prismora\/elements';/);
 });
 
 test('React: a style value keeps its backslashes and quotes (`content: "\\2014"`)', () => {

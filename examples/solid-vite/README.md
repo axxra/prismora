@@ -30,7 +30,7 @@ Change the theme by editing `prismora.theme.ts`, then run `bun run theme` (`pris
 
 - Set live properties with `prop:value` / `prop:checked` (attributes only set the initial value).
 - Listen to custom events with `onPm-input` (Solid lowercases what follows `on`, so it listens for `pm-input`; works in Solid 1 and 2). `onClick` works for native events.
-- Importing from `@prismora/solid` brings the JSX typings for every `<pm-*>` tag.
+- Importing from `@prismora/elements/solid` brings the JSX typings for every `<pm-*>` tag.
 
 ## Use it outside this repository
 

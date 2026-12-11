@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 4. Components: Vue wrappers with v-model. They render on the server; elements register in the browser only.
-import { Badge, Button, Card, Input, Switch, toast } from '@prismora/vue';
-import { ThemeController } from '@prismora/theme';
+import { Badge, Button, Card, Input, Switch, toast } from '@prismora/elements/vue';
+import { ThemeController } from '@prismora/elements/theme';
 
 const name = ref('Hedy');
 const on = ref(false);

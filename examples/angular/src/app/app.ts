@@ -1,8 +1,8 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 // 3. CUSTOM_ELEMENTS_SCHEMA allows <pm-*> tags; PRISMORA_FORMS adds ngModel / formControl support to the form elements.
-import { PRISMORA_FORMS, toast } from '@prismora/angular';
-import { ThemeController } from '@prismora/theme';
+import { PRISMORA_FORMS, toast } from '@prismora/elements/angular';
+import { ThemeController } from '@prismora/elements/theme';
 
 @Component({
   selector: 'app-root',

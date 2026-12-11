@@ -11,14 +11,9 @@
   },
   "dependencies": {
     "@prismora/brand": "workspace:*",
-    "@prismora/color": "workspace:*",
-    "@prismora/css": "workspace:*",
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "@prismora/motion": "workspace:*",
-    "@prismora/theme": "workspace:*",
-    "@prismora/tokens": "workspace:*",
     "fyrqo": "^0.8.0"
   },
   "devDependencies": {

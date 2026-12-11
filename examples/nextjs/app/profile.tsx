@@ -2,8 +2,8 @@
 // 3. Components: typed wrappers; each import registers only its own element, in the browser.
 import { registerIcons } from '@prismora/elements/icon';
 import { moon, sun } from '@prismora/icons';
-import { Badge, Button, Card, Input, Switch, toast } from '@prismora/react';
-import { ThemeController } from '@prismora/theme';
+import { Badge, Button, Card, Input, Switch, toast } from '@prismora/elements/react';
+import { ThemeController } from '@prismora/elements/theme';
 import { useEffect, useState } from 'react';
 
 // Icons used by name (iconStart="moon") are registered once; import only the ones you use.
