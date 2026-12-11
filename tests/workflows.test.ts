@@ -125,6 +125,111 @@ describe('pm-form', () => {
     await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
     expect(await page.evaluate(() => document.querySelector<HTMLButtonElement>('#form-bea button')!.disabled)).toBe(false);
   });
+
+  /** An address the server refuses once: Save, and the answer `{ errors: { email: message } }`. */
+  const reject = async (message: string) => {
+    await page.locator('#save').click();
+    await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    await settle({ errors: { email: message } });
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  };
+  const accept = async () => {
+    await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+    await settle(undefined);
+    await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  };
+  const nativeEmail = `<pm-form id="pf"><form><input id="email" name="email" type="email" value="ada@example.com" aria-label="Email"><button id="save" type="submit">Save</button><button id="reset" type="reset">Reset</button></form></pm-form>`;
+  const field = () => page.evaluate(() => { const el = document.querySelector<HTMLInputElement>('#email')!; return { valid: el.checkValidity(), custom: el.validity.customError, message: el.validationMessage, own: Object.hasOwn(el, 'error') }; });
+  const summary = () => page.locator('#pf .pm-form-summary li').allTextContents();
+
+  test('a server error on a native field: Reset, then a corrected address is saved (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    expect(await summary()).toEqual(['Email: Address in use']);
+    expect(await field()).toMatchObject({ valid: false, custom: true });
+    await page.locator('#reset').click();
+    expect(await summary()).toEqual([]);
+    // Before: the summary went but the browser kept the message, and no later value could be saved.
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+    await page.locator('#email').fill('bea@example.com');
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com']);
+    expect(await summary()).toEqual([]);
+  });
+
+  test('a server error on a native field: Save again without editing asks the server again (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'ada@example.com']);
+    expect(await summary()).toEqual([]);
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+  });
+
+  test('a second server error on the same native field is on the field, and editing clears it (A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('In use');
+    await page.locator('#email').fill('bea@example.com');
+    expect(await field()).toMatchObject({ valid: true, custom: false });
+    await reject('In use 2');
+    expect(await summary()).toEqual(['Email: In use 2']);
+    // Before: cleaning up the first error wrote an `error` property on the input, and the second one went there.
+    expect(await field()).toEqual({ valid: false, custom: true, message: 'In use 2', own: false });
+    await page.locator('#email').fill('cara@example.com');
+    expect(await field()).toMatchObject({ valid: true, custom: false, own: false });
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com', 'cara@example.com']);
+  });
+
+  test('a server error on a Prismora control: its `error`, cleared by Reset, by the next Save and by a choice that fires only pm-change (A2)', async () => {
+    await mount(`<pm-form id="pf"><form><pm-input id="email" name="email" type="email" label="Email" value="ada@example.com"></pm-input><pm-date-picker id="due" name="due" label="Due" value="2026-12-10"></pm-date-picker><button id="save" type="submit">Save</button><button id="reset" type="reset">Reset</button></form></pm-form>`);
+    await record('email', true);
+    const errorsOf = () => page.evaluate(() => ['email', 'due'].map((id) => { const el = document.getElementById(id) as HTMLElement & { error?: string; checkValidity(): boolean }; return [el.error ?? null, el.getAttribute('error'), el.checkValidity()]; }));
+    const rejectBoth = async () => {
+      await page.locator('#save').click();
+      await page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+      await settle({ errors: { email: 'Address in use', due: 'Too soon' } });
+      await page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+      await page.evaluate(async () => { for (const id of ['email', 'due']) await (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete; });
+    };
+    await rejectBoth();
+    expect(await errorsOf()).toEqual([['Address in use', null, false], ['Too soon', null, false]]);
+    await page.locator('#reset').click();
+    await page.evaluate(async () => { for (const id of ['email', 'due']) await (document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete; });
+    expect(await errorsOf()).toEqual([[null, null, true], [null, null, true]]);
+    // Save again without editing: the server is asked again.
+    await rejectBoth();
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toHaveLength(3);
+    // A date is chosen, not typed: the picker fires pm-change and no pm-input, and its error goes with the choice.
+    await rejectBoth();
+    await page.locator('#due [part="trigger"]').click();
+    await page.waitForFunction(() => document.getElementById('due')!.shadowRoot!.activeElement?.localName === 'pm-calendar');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => (document.getElementById('due') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
+    expect(await errorsOf()).toEqual([['Address in use', null, false], [null, null, true]]);
+  });
+
+  test('a replaced form takes its server errors with it (A1, A2)', async () => {
+    await mount(nativeEmail);
+    await record('email', true);
+    await reject('Address in use');
+    const old = await page.evaluateHandle(() => document.querySelector<HTMLInputElement>('#email')!);
+    await swapForm('form-bea', '<input id="email" name="email" type="email" value="bea@example.com" aria-label="Email"><button id="save" type="submit">Save</button>');
+    // An app that keeps the old form to show it again gets it without the last record's error.
+    expect(await old.evaluate((el) => [el.validity.customError, el.form?.querySelector('.pm-form-summary') ?? null])).toEqual([false, null]);
+    await page.locator('#save').click();
+    await accept();
+    expect(await saved()).toEqual(['ada@example.com', 'bea@example.com']);
+  });
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

@@ -2,7 +2,7 @@ import { SafeHTMLElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
-type Field = HTMLElement & { name?: string; label?: string; error?: string; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
+type Field = HTMLElement & { name?: string; label?: string; error?: string; value?: unknown; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
 export interface FormSubmitDetail {
   form: HTMLFormElement;
   data: FormData;
@@ -46,7 +46,8 @@ export class PmForm extends SafeHTMLElement {
   /** The form the helper has set up: the first `<form>` inside, as of the last look. */
   #form: HTMLFormElement | null = null;
   #busy = false;
-  #server = new Set<Field>();
+  /** The server errors that are showing, by field: the value it was refused with, and the way to take the error off that field again. */
+  #server = new Map<Field, { value: unknown; undo(): void }>();
   /** The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped. */
   #save: object | null = null;
   /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
@@ -81,8 +82,7 @@ export class PmForm extends SafeHTMLElement {
     if (!this.style.display) this.style.display = 'block';
     this.addEventListener('submit', this.#onSubmit, true);
     this.addEventListener('reset', this.#clear);
-    this.addEventListener('pm-input', this.#onEdit);
-    this.addEventListener('input', this.#onEdit);
+    for (const type of EDITS) this.addEventListener(type, this.#onEdit);
     // Children can arrive after the element (the parser, a framework's render): look now and at every change.
     this.#adopt();
     this.#swap = new MutationObserver(() => { this.#adopt(); });
@@ -92,8 +92,7 @@ export class PmForm extends SafeHTMLElement {
     this.#swap?.disconnect();
     this.removeEventListener('submit', this.#onSubmit, true);
     this.removeEventListener('reset', this.#clear);
-    this.removeEventListener('pm-input', this.#onEdit);
-    this.removeEventListener('input', this.#onEdit);
+    for (const type of EDITS) this.removeEventListener(type, this.#onEdit);
   }
 
   #fields(): Field[] { return this.form ? ([...this.form.elements] as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
@@ -101,12 +100,26 @@ export class PmForm extends SafeHTMLElement {
     return el.label || el.getAttribute('aria-label') || (el as unknown as HTMLInputElement).labels?.[0]?.textContent?.trim() || el.getAttribute('name') || 'Field';
   }
 
-  /** A server error disappears as soon as its field is edited. */
+  /**
+   * A server error disappears as soon as its field is edited: at once while typing, and for a control whose value is
+   * chosen (a date, an option) when the choice differs. A `change` alone is not an edit: a text field sends one as
+   * focus leaves it for the summary, for what was typed before the save.
+   */
   #onEdit = (e: Event) => {
     const el = e.target as Field;
-    if (this.#server.delete(el)) { el.error = undefined; el.removeAttribute('error'); (el as unknown as HTMLInputElement).setCustomValidity?.(''); }
+    const shown = this.#server.get(el);
+    if (shown && (e.type.endsWith('input') || el.value !== shown.value)) this.#forgive(el);
   };
-  #clear = () => { this.querySelector('.pm-form-summary')?.remove(); for (const el of this.#server) { el.error = undefined; el.removeAttribute('error'); } this.#server.clear(); };
+  /** Take a server error off its field, the way it was put there. */
+  #forgive(el: Field) {
+    this.#server.get(el)?.undo();
+    this.#server.delete(el);
+  }
+  /** Reset, the next submit, another form: the summary and every server error go, from the fields too. */
+  #clear = () => {
+    this.querySelector('.pm-form-summary')?.remove();
+    for (const el of [...this.#server.keys()]) this.#forgive(el);
+  };
 
   #summarise(problems: { el: Field; label: string; message: string }[]) {
     this.querySelector('.pm-form-summary')?.remove();
@@ -140,14 +153,26 @@ export class PmForm extends SafeHTMLElement {
     return problems.length === 0;
   }
 
-  /** Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only. */
+  /**
+   * Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only.
+   * Each error stays on its field until the field is edited, the form is reset or it is submitted again.
+   */
   setErrors(errors: Record<string, string>) {
     const problems: { el: Field; label: string; message: string }[] = [];
     for (const [name, message] of Object.entries(errors)) {
       const el = this.#fields().find((f) => f.getAttribute('name') === name);
       if (!el) { problems.push({ el: this.form as unknown as Field, label: name, message }); continue; }
-      if ('error' in el) el.error = message; else (el as unknown as HTMLInputElement).setCustomValidity?.(message);
-      this.#server.add(el);
+      this.#forgive(el);
+      if (isNative(el)) {
+        // A native control keeps a message until it is taken back: the helper does that on an edit, a reset and
+        // the next submit. Otherwise the browser would refuse every later value.
+        el.setCustomValidity(message);
+        this.#server.set(el, { value: el.value, undo: () => el.setCustomValidity('') });
+      } else {
+        el.error = message;
+        // Only its own message: an error the app has set since is the app's.
+        this.#server.set(el, { value: el.value, undo: () => { if (el.error === message) { el.error = undefined; el.removeAttribute('error'); } } });
+      }
       problems.push({ el, label: this.#labelOf(el), message });
     }
     this.#summarise(problems);
@@ -189,6 +214,11 @@ export class PmForm extends SafeHTMLElement {
     pending.then(done, done);
   };
 }
+
+/** The events an edit can come with: typing, and a choice (a date or an option is chosen, not typed). */
+const EDITS = ['input', 'change', 'pm-input', 'pm-change'] as const;
+/** A control of the browser's own (or one with the same API): its error is set with `setCustomValidity`, not with `error`. */
+const isNative = (el: Field): el is Field & { setCustomValidity(message: string): void } => 'setCustomValidity' in el && typeof el.setCustomValidity === 'function';
 
 const FORM_ATTRS = { 'no-summary': Boolean, 'summary-title': String } as const;
 export interface PmForm extends AttributeProps<typeof FORM_ATTRS> {}

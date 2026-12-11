@@ -203,6 +203,27 @@
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`."
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again."
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw."
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -539,6 +560,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -889,6 +939,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -1394,6 +1473,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -1831,6 +1939,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -2412,6 +2549,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -3243,6 +3409,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -3634,6 +3829,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -4077,6 +4301,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -4442,6 +4695,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -4845,6 +5127,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -6909,6 +7220,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -7256,6 +7596,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -7676,6 +8045,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -8044,6 +8442,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -8596,6 +9023,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -9448,6 +9904,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -9982,6 +10467,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -10671,6 +11185,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -11606,6 +12149,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -12475,6 +13047,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -12997,6 +13598,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -13379,6 +14009,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -13933,6 +14592,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -14927,6 +15615,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -15951,6 +16668,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -16880,6 +17626,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -17488,6 +18263,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -18013,6 +18817,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -19106,6 +19939,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -20567,6 +21429,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -21535,6 +22426,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -22157,6 +23077,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -22935,6 +23884,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -23472,6 +24450,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -23945,6 +24952,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -25917,6 +26953,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -27377,6 +28442,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -27986,6 +29080,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -28315,6 +29438,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -28937,6 +30089,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -29335,6 +30516,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -30076,6 +31286,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -31135,6 +32374,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -31667,6 +32935,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -32180,6 +33477,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -33270,6 +34596,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -33882,6 +35237,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -34564,6 +35948,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -34835,7 +36248,8 @@
               "kind": "field",
               "name": "#server",
               "privacy": "private",
-              "default": "new Set<Field>()"
+              "default": "new Map<Field, { value: unknown; undo(): void }>()",
+              "description": "The server errors that are showing, by field: the value it was refused with, and the way to take the error off that field again."
             },
             {
               "kind": "field",
@@ -34908,12 +36322,27 @@
               "kind": "field",
               "name": "#onEdit",
               "privacy": "private",
-              "description": "A server error disappears as soon as its field is edited."
+              "description": "A server error disappears as soon as its field is edited: at once while typing, and for a control whose value is\nchosen (a date, an option) when the choice differs. A `change` alone is not an edit: a text field sends one as\nfocus leaves it for the summary, for what was typed before the save."
+            },
+            {
+              "kind": "method",
+              "name": "#forgive",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "Field"
+                  }
+                }
+              ],
+              "description": "Take a server error off its field, the way it was put there."
             },
             {
               "kind": "field",
               "name": "#clear",
-              "privacy": "private"
+              "privacy": "private",
+              "description": "Reset, the next submit, another form: the summary and every server error go, from the fields too."
             },
             {
               "kind": "method",
@@ -34949,7 +36378,7 @@
                   }
                 }
               ],
-              "description": "Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only."
+              "description": "Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only.\nEach error stays on its field until the field is edited, the form is reset or it is submitted again."
             },
             {
               "kind": "method",
@@ -35321,6 +36750,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -35773,6 +37231,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -36249,6 +37736,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -36819,6 +38335,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -37382,6 +38927,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -38457,6 +40031,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -39525,6 +41128,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -39946,6 +41578,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -40287,6 +41948,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -40818,6 +42508,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -41438,6 +43157,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -42246,6 +43994,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -42845,6 +44622,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -43217,6 +45023,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -43696,6 +45531,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -44287,6 +46151,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -45210,6 +47103,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -45918,6 +47840,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -47019,6 +48970,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -48147,6 +50127,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -48874,6 +50883,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -49333,6 +51371,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -49753,6 +51820,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -50616,6 +52712,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -51517,6 +53642,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -52297,6 +54451,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -52827,6 +55010,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -53279,6 +55491,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -54057,6 +56298,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -54638,6 +56908,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -55381,6 +57680,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -55825,6 +58153,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -56817,6 +59174,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -57442,6 +59828,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -58265,6 +60680,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -58711,6 +61155,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -59597,6 +62070,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -60365,6 +62867,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -60712,6 +63243,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -61150,6 +63710,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -61599,6 +64188,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -61997,6 +64615,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -62421,6 +65068,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -62855,6 +65531,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -63714,6 +66419,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -64356,6 +67090,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -64990,6 +67753,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -65552,6 +68344,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -66445,6 +69266,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -67047,6 +69897,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -67516,6 +70395,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -68592,6 +71500,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -69135,6 +72072,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -69470,6 +72436,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -70263,6 +73258,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -70745,6 +73769,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -72001,6 +75054,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -73002,6 +76084,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -73818,6 +76929,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -74429,6 +77569,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -75023,6 +78192,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -75570,6 +78768,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -76221,6 +79448,35 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "emit",
               "privacy": "protected",
@@ -76570,6 +79826,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
@@ -77347,6 +80632,35 @@
                 }
               ],
               "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"

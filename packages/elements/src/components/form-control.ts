@@ -85,12 +85,14 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   }
 
   get form() { return this.internals.form; }
-  get validity() { return this.internals.validity; }
-  get validationMessage() { return this.internals.validationMessage; }
-  checkValidity() { return this.internals.checkValidity(); }
-  reportValidity() { this.#touch(); return this.internals.reportValidity(); }
+  // Validity is worked out when the control draws. Whoever asks gets it for the value, `error` and `required` the
+  // control has now, not for those of its last draw: a form helper that has just taken an error back asks at once.
+  get validity() { this.settle(); return this.internals.validity; }
+  get validationMessage() { this.settle(); return this.internals.validationMessage; }
+  checkValidity() { this.settle(); return this.internals.checkValidity(); }
+  reportValidity() { this.#touch(); this.settle(); return this.internals.reportValidity(); }
   /** Check the value and show the error state now (as after leaving the field), without the browser's popup. */
-  validate() { this.#touch(); return this.internals.checkValidity(); }
+  validate() { this.#touch(); this.settle(); return this.internals.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
   formResetCallback() {

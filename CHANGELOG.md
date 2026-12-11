@@ -125,6 +125,15 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   and the browser sent the form as a GET. The form that is there now is the one that is checked and saved; it gets
   `novalidate`, and the old form's summary, server errors and a save still running are let go (its late answer
   shows no errors on the new record) (GPT audit, A1).
+- `<pm-form>`: a server error no longer blocks every later save. On a native field the helper sets the browser's
+  own message (`setCustomValidity`), and Reset and the next Save forgot the field without taking the message back:
+  a corrected value was refused for ever, and so was Save pressed again without an edit. The helper now keeps each
+  server error until it is cleared (an edit, Reset, the next Save, another form) and takes it off the way it was put
+  on: the native API for native controls, `error` for Prismora controls. It no longer writes an `error` property on
+  native inputs, so a second rejection of the same field is on the field again. A control whose value is chosen and
+  not typed (a date) loses its error with the choice. `validity`, `checkValidity()` and `validate()` of the controls
+  built on `PmFormControl` answer for the value and `error` the control has now, not for its last draw
+  (GPT audit, A2).
 
 ## 0.8.0 (2026-12-11)
 
