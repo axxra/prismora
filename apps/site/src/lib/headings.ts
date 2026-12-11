@@ -27,7 +27,9 @@ const HEADING = /<h([23])(\s[^>]*)?>([\s\S]*?)<\/h\1>/g;
 export interface Heading { level: number; id: string; text: string }
 
 export function pageHeadings(source: string): Heading[] {
-  const markup = source.replace(/<script\b[\s\S]*?<\/script\s*>|<style\b[\s\S]*?<\/style\s*>/gi, '');
+  // Until nothing changes: removing one block can join the text around it into another.
+  let markup = source;
+  for (let prev = ''; prev !== markup;) { prev = markup; markup = markup.replace(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>/gi, ''); }
   const used = new Set<string>();
   const out: Heading[] = [];
   for (const m of markup.matchAll(HEADING)) {

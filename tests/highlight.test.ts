@@ -46,9 +46,9 @@ describe('docs highlighter on hostile input', () => {
     expect(decode(highlight(code, 'markup'))).toBe(code);
     expect(performance.now() - start).toBeLessThan(200);
   });
-  test('script and style blocks are found in any case, and with a space before the closing >', () => {
+  test('script and style blocks are found in any case, and with spaces or attributes before the closing >', () => {
     // Their content is coloured as JS or CSS (`let` a keyword, `color` a property), not left as text.
-    for (const [code, inner] of [['<SCRIPT>let a = 1</SCRIPT >', '<span class="t-k">let</span>'], ['<Style>a { color: red }</style >', '<span class="t-a">color</span>']] as const) {
+    for (const [code, inner] of [['<SCRIPT>let a = 1</SCRIPT\t\n x>', '<span class="t-k">let</span>'], ['<Style>a { color: red }</style >', '<span class="t-a">color</span>']] as const) {
       const out = highlight(code, 'markup');
       expect(decode(out)).toBe(code);
       expect(out).toContain(inner);

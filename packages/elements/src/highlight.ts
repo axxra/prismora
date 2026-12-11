@@ -89,8 +89,8 @@ const TAG = /<\/?[A-Za-z][\w:.-]*(?:\s+(?:[^\s=>/"'{}]+(?:=(?:"[^"]*"|'[^']*'|\{
 const markup: Rule[] = [
   ['c', /<!--[\s\S]*?-->/y],
   // <script> and <style> blocks use their own language
-  ['', /<script\b[^>]*>[\s\S]*?<\/script\s*>/iy, (t) => { const m = /^(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
-  ['', /<style\b[^>]*>[\s\S]*?<\/style\s*>/iy, (t) => { const m = /^(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
+  ['', /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/iy, (t) => { const m = /^(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, js) + tag(m[3]!); }],
+  ['', /<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/iy, (t) => { const m = /^(<style\b[^>]*>)([\s\S]*?)(<\/style\b[^>]*>)$/i.exec(t)!; return tag(m[1]!) + run(m[2]!, css) + tag(m[3]!); }],
   ['', TAG, tag],
   ['k', /\{[#:/@][a-z]+|\{\/[a-z]+\}/y],
 ];
