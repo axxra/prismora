@@ -120,11 +120,11 @@ function reactAttrs(c: ApiComponent): string {
 }
 
 /**
- * What `createComponent` is told beyond the tag, the events and the module: the attribute names and the props that
- * are properties only. Trailing empty ones are left out.
+ * What `createComponent` is told beyond the tag, the events and the module: the attribute names, the props that are
+ * properties only, and the booleans that can say "off". Trailing empty ones are left out.
  */
 function reactArgs(c: ApiComponent): string {
-  const args = [reactAttrs(c), c.properties.map((p) => p.name).join(' ')];
+  const args = [reactAttrs(c), c.properties.map((p) => p.name).join(' '), offProps(c).join(' ')];
   while (args.length && !args.at(-1)) args.pop();
   return args.map((a) => `, '${a}'`).join('');
 }
@@ -199,7 +199,10 @@ const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
  *   - text, numbers and \`true\` are written as the element's attributes (\`icon-start\`, from \`attrs\`): right in
  *     server HTML, before the element is defined, and after;
  *   - objects, arrays, functions and \`false\` are set as properties once the element is defined; so is any value of
- *     a prop the element has no attribute for (\`properties\`).
+ *     a prop the element has no attribute for (\`properties\`);
+ *   - \`false\` is an attribute as well, "false", for a boolean that can say "off" (\`off\`): an inherited one
+ *     (\`mobile\`) or one that is on unless switched off (\`columnMenu\`). Left out, as for an ordinary boolean,
+ *     it would say "as the ancestors say" or "on" in server HTML and before the element is defined.
  *
  * A prop that was set as a property and is no longer passed goes back to what the element starts with (an empty
  * \`Set\`, \`[]\`, \`false\`): read from a new element, so it is the element's own default, never a copy kept here.
@@ -210,9 +213,11 @@ export function createComponent<E extends HTMLElement, P extends object>(
   load: () => Promise<unknown>,
   attrs = '',
   properties = '',
+  off = '',
 ) {
   let loaded = false;
   const propertyOnly = properties ? properties.split(' ') : [];
+  const saysOff = off ? off.split(' ') : [];
   const names: Record<string, string> = {};
   for (const a of attrs ? attrs.split(' ') : []) {
     const [prop, attr] = a.split(':') as [string, string?];
@@ -227,8 +232,10 @@ export function createComponent<E extends HTMLElement, P extends object>(
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
       else if (k === 'children') continue;
       else if (OWN.test(k)) rest[k] = v;
-      else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) late[k] = v;
-      else rest[names[k] ?? k] = v;
+      else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) {
+        late[k] = v;
+        if (v === false && saysOff.includes(k)) rest[names[k] ?? k] = 'false';
+      } else rest[names[k] ?? k] = v;
     }
     const latest = React.useRef(handlers);
     latest.current = handlers;

@@ -38,4 +38,4 @@ export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
 
   children?: React.ReactNode;
 }
-export const Nav = /* @__PURE__ */ createComponent<PmNav, NavProps>('pm-nav', { }, () => import('@prismora/elements/nav'), 'autoCurrent mobileVariant maxTabs moreLabel');
+export const Nav = /* @__PURE__ */ createComponent<PmNav, NavProps>('pm-nav', { }, () => import('@prismora/elements/nav'), 'autoCurrent mobileVariant maxTabs moreLabel', '', 'mobile');

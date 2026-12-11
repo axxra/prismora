@@ -205,6 +205,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   (`this.selected.has`) and went on showing the old rows. Every wrapper now puts back the element's own default
   (an empty set, `[]`, `false`), and `<pm-data-table>` reads a missing `selected` as an empty selection whoever
   wrote it (GPT audit, A9).
+- `@prismora/elements/react`: `mobile={false}` and `columnMenu={false}` are in server-rendered HTML, as
+  `mobile="false"` and `column-menu="false"`. They were left out like any other `false` and set as properties once
+  the element loaded, so until then, and for an element that was already registered, the menu took `mobile` from
+  its ancestors and the table drew its column menus. An ordinary boolean that is `false` is still left out
+  (GPT audit, P2).
 
 ## 0.8.0 (2026-12-11)
 

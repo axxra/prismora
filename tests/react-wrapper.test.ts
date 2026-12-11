@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import { serverHtml } from '../packages/elements/test/react/hydrate-server';
 import { serve, launch } from './serve';
 
 setDefaultTimeout(60_000);
@@ -21,13 +22,15 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const built = await Bun.build({
-    entrypoints: ['first-render.tsx', 'records.tsx'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
+    entrypoints: ['first-render.tsx', 'records.tsx', 'hydrate.ts'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
   const html = (entry: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>React wrappers</title></head><body><div id="root"></div><script type="module" src="./${entry}.js"></script></body></html>`;
   writeFileSync(join(dir, 'index.html'), html('first-render'));
   writeFileSync(join(dir, 'records.html'), html('records'));
+  // What a server sends: the app as React's server renderer writes it, hydrated by the same module in the browser.
+  writeFileSync(join(dir, 'hydrate.html'), html('hydrate').replace('<div id="root"></div>', `<div id="root">${serverHtml()}</div>`));
   server = serve(dir);
   browser = await launch();
   page = await browser.newPage();
@@ -139,6 +142,32 @@ describe('an app that switches record', () => {
     await page.locator('#to-cara').click();
     await page.waitForFunction(() => !(document.getElementById('customers') as unknown as { rows?: unknown[] }).rows?.length);
     expect(await shown()).toMatchObject({ drawn: 'drawn', cells: [], selected: [], rows: 0 });
+  });
+});
+
+describe('server-rendered HTML with the elements already registered', () => {
+  const read = () => page.evaluate(async () => {
+    const el = <T,>(id: string) => document.getElementById(id) as HTMLElement & T;
+    const table = el<{ columnMenu: boolean; updateComplete: Promise<unknown> }>('table');
+    await table.updateComplete;
+    return {
+      menu: [el('menu').getAttribute('mobile'), el<{ mobile?: boolean }>('menu').mobile],
+      dialog: [el('dialog').getAttribute('mobile'), el<{ mobile?: boolean }>('dialog').mobile],
+      table: [table.getAttribute('column-menu'), table.columnMenu, table.shadowRoot!.querySelectorAll('.pm-dt-colmenu').length, table.shadowRoot!.querySelectorAll('tbody tr[data-key]').length],
+    };
+  });
+
+  test('`mobile={false}` and `columnMenu={false}` are in the HTML, and still hold after hydration (P2)', async () => {
+    await page.goto(`http://localhost:${server.port}/hydrate.html`);
+    await page.waitForFunction(() => ['pm-menu', 'pm-dialog', 'pm-data-table'].every((t) => customElements.get(t)) && 'hydrate' in window);
+    // Before hydration the elements have only the server's attributes. Before: neither was there, so the menu and
+    // the dialog took `mobile` from the section around them and the table drew its column menus.
+    expect(await read()).toEqual({ menu: ['false', false], dialog: ['false', false], table: ['false', false, 0, 0] });
+    await page.evaluate(() => (window as unknown as { hydrate: () => void }).hydrate());
+    await page.waitForFunction(() => (document.getElementById('table') as unknown as { rows: unknown[] }).rows.length === 1);
+    expect(await read()).toEqual({ menu: ['false', false], dialog: ['false', false], table: ['false', false, 0, 1] });
+    // React found the HTML it expected.
+    expect(await page.evaluate(() => (window as unknown as { recoverable: string[] }).recoverable)).toEqual([]);
   });
 });
 

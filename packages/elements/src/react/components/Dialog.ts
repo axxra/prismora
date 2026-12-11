@@ -41,4 +41,4 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmRequestClose?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close' }, () => import('@prismora/elements/dialog'), 'mobileVariant closeLabel');
+export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close' }, () => import('@prismora/elements/dialog'), 'mobileVariant closeLabel', '', 'mobile');
