@@ -1,0 +1,24 @@
+/* The brand page: logos on their own grounds, the prism's colours, and the do's and don'ts. */
+@scope (.s-brand-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-brand-page)) {
+  :scope { padding-block: var(--pm-space-10) var(--pm-space-16); }
+  /* Squares two to a row on a phone, four on a wide screen; a wordmark takes two. */
+  :is(:scope, :scope *):is(.logos) { display: grid; gap: var(--pm-space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (width >= 60rem) { :is(:scope, :scope *):is(.logos) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  :is(:scope, :scope *):is(.logo) { display: grid; gap: 0; margin: 0; padding: 0; overflow: hidden; }
+  :is(:scope, :scope *):is(.logo[data-wide]) { grid-column: span 2; }
+  :is(:scope, :scope *):is(.logo-ground) { display: grid; place-items: center; min-block-size: clamp(7rem, 18vw, 10rem); padding: var(--pm-space-5); }
+  :is(:scope, :scope *):is(.logo-ground[data-ground="paper"]) { background: #ffffff; }
+  :is(:scope, :scope *):is(.logo-ground[data-ground="ink"]) { background: #17141f; }
+  :is(:scope, :scope *):is(.logo-ground img) { max-block-size: 5rem; max-inline-size: 100%; inline-size: auto; }
+  :is(:scope, :scope *):is(figcaption) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2); padding: var(--pm-space-3) var(--pm-space-4); font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.swatches) { display: grid; gap: var(--pm-space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+  :is(:scope, :scope *):is(.swatch) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.chip) { display: block; block-size: 4rem; border-radius: var(--pm-radius-md); box-shadow: inset 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.08); }
+  :is(:scope, :scope *):is(.hex) { color: var(--pm-color-fg-muted); font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); }
+  :is(:scope, :scope *):is(.usage) { display: grid; gap: var(--pm-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  :is(:scope, :scope *):is(.usage .pm-card) { padding: var(--pm-space-5); }
+  :is(:scope, :scope *):is(.usage h3) { margin: 0 0 var(--pm-space-2); }
+  :is(:scope, :scope *):is(.usage [data-tone="success"] h3) { color: var(--pm-color-success-text); }
+  :is(:scope, :scope *):is(.usage [data-tone="danger"] h3) { color: var(--pm-color-danger-text); }
+  :is(:scope, :scope *):is(.usage ul) { display: grid; gap: var(--pm-space-2); margin: 0; padding-inline-start: var(--pm-space-5); }
+}

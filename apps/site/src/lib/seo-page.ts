@@ -13,7 +13,7 @@ export const SITE = {
   locale: 'en_GB',
 } as const;
 
-export type PageKind = 'home' | 'docs' | 'components' | 'component' | 'examples' | 'example' | 'generator';
+export type PageKind = 'home' | 'docs' | 'components' | 'component' | 'examples' | 'example' | 'generator' | 'brand';
 
 export interface PageMeta {
   path: string;
