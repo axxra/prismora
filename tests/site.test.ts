@@ -1200,4 +1200,24 @@ describe('load', () => {
     }
     expect(shifts).toEqual([]);
   });
+
+  test('phone: a page is no wider than the screen before its scripts run', async () => {
+    // An element that is not defined yet lays out its children itself: a row of options wider than a phone (the
+    // frameworks of the install box, a preview's devices) made the page a few pixels wider until it started, and the
+    // tab bar of the native phone layout, fixed to the screen, jumped into place when it did.
+    const wide: string[] = [];
+    for (const mobile of ['web', 'native']) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      await ctx.addInitScript((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile);
+      const page = await ctx.newPage();
+      await page.route('**/*.js', (r) => r.abort());
+      for (const path of ['/', '/docs', '/docs/color', '/components', '/components/button', '/examples', '/generator']) {
+        await page.goto(base + path);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (over > 0) wide.push(`${path} (${mobile}): ${over}px wider than the screen`);
+      }
+      await ctx.close();
+    }
+    expect(wide).toEqual([]);
+  });
 });

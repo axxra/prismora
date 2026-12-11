@@ -8,6 +8,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ### Fixes
 
 - `pm-theme-switch` and `pm-theme-settings` are not drawn a second time when they are handed a `controller` that holds what they already show, which is every page load (the page is drawn from `data-mode` and the other attributes on `<html>`, written by the no-flash script from the same saved choices). `pm-theme-settings` also no longer redraws for a choice it does not show (the font, the phone layout, a style control). A switch or settings panel taken out of the page and put back follows its controller again.
+- `pm-segmented` is never wider than what holds it before it is defined, as after: a row of options wider than a phone made the whole page a few pixels wider until the element started, and what was fixed to the screen (a tab bar) moved when it did.
 
 ## 0.7.0 (2026-12-11)
 
