@@ -8,7 +8,7 @@ import { donut } from '../chart/donut';
 import { funnel, share } from '../chart/funnel';
 import { gauge, gaugeRange } from '../chart/gauge';
 import { HEAT_STEPS, heatFill, heatRange, heatmap } from '../chart/heatmap';
-import { funnelRows, itemCount, scatterOrder, scatterPoints } from '../chart/logic';
+import { affixes, funnelRows, itemCount, scatterOrder, scatterPoints } from '../chart/logic';
 import { tip } from '../chart/parts';
 import { radar } from '../chart/radar';
 import { scatter } from '../chart/scatter';
@@ -45,7 +45,8 @@ let wells = 0;
  * - `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).
  * - `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series
  *   sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.
- *   A series' `prefix` and `suffix` format its own values ("$" for revenue, "%" for a rate).
+ *   A series' `prefix` and `suffix` format its own values ("$" for revenue, "%" for a rate) in place of the chart's
+ *   `value-prefix` and `value-suffix`, which format the series that set neither.
  * - `donut` and `funnel`: the first series, one slice or stage per label.
  * - `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).
  *   With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.
@@ -86,9 +87,9 @@ export class PmChart extends PmElement<PmChartEvents> {
   declare stacked?: boolean;
   /** Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale). */
   declare hideLegend?: boolean;
-  /** Text before each value, e.g. "$". */
+  /** Text before each value, e.g. "$" (a series with its own `prefix` or `suffix` uses only its own). */
   declare valuePrefix?: string;
-  /** Text after each value, e.g. "%". */
+  /** Text after each value, e.g. "%" (a series with its own `prefix` or `suffix` uses only its own). */
   declare valueSuffix?: string;
   /** Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set. */
   declare min?: number;
@@ -135,7 +136,8 @@ export class PmChart extends PmElement<PmChartEvents> {
   #slice = (i: number) => `var(--pm-color-${TONES[i % TONES.length]}-solid)`;
   #fmt(n: number, compact = false, s?: ChartSeries) {
     const f = new Intl.NumberFormat(elementLocale(this), compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
-    return `${s?.prefix ?? this.valuePrefix ?? ''}${f.format(n)}${s?.suffix ?? this.valueSuffix ?? ''}`;
+    const [before, after] = affixes(s, this.valuePrefix, this.valueSuffix);
+    return `${before}${f.format(n)}${after}`;
   }
   #num(n: number) { return new Intl.NumberFormat(elementLocale(this), { maximumFractionDigits: 2 }).format(n); }
   #labelAt(i: number) { return this.labels?.[i] ?? String(i + 1); }

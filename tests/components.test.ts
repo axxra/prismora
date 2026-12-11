@@ -1130,6 +1130,21 @@ describe('components', () => {
     expect(r.pageHeight).toBeGreaterThanOrEqual(36);
   });
 
+  test('chart: a series with its own suffix does not take the chart\'s value-prefix', async () => {
+    const cells = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-chart id="cfx" type="combo" label="Revenue and margin" value-prefix="$" labels='["Jan","Feb"]'
+        series='[{"name":"Revenue","values":[1200,1500]},{"name":"Margin","values":[38,41],"suffix":"%","axis":"secondary","kind":"line"}]'></pm-chart>`;
+      document.body.append(host);
+      const el = document.getElementById('cfx') as HTMLElement & { updateComplete: Promise<unknown> };
+      await el.updateComplete;
+      const out = [...el.shadowRoot!.querySelectorAll('table tbody td')].map((td) => td.textContent!.trim()).join(' ');
+      host.remove();
+      return out;
+    });
+    expect(cells).toBe('$1,200 38% $1,500 41%');
+  });
+
   test('list item: its own tone colours the row (text and leading icon), not the description; a list tone does not', async () => {
     const r = await page.evaluate(async () => {
       const host = document.createElement('div');

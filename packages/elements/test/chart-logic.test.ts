@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alignedTicks, arcPath, bubbleRadius, clip, funnelRows, gaugeAngle, gaugeMax, heatLevel, itemCount, nearestSpoke, niceTicks, polar, scatterOrder, scatterPoints } from '../src/chart/logic';
+import { affixes, alignedTicks, arcPath, bubbleRadius, clip, funnelRows, gaugeAngle, gaugeMax, heatLevel, itemCount, nearestSpoke, niceTicks, polar, scatterOrder, scatterPoints } from '../src/chart/logic';
 import { axesOf, kindsOf } from '../src/chart/cartesian';
 import { heatFill, heatRange } from '../src/chart/heatmap';
 import { gaugeRange } from '../src/chart/gauge';
@@ -8,6 +8,15 @@ import type { Series } from '../src/chart/types';
 const label = (i: number) => `L${i}`;
 
 describe('chart logic', () => {
+  test('affixes: a series with its own prefix or suffix replaces both of the chart\'s; others take the chart\'s', () => {
+    expect(affixes({ suffix: '%' }, '$', '')).toEqual(['', '%']);
+    expect(affixes({ prefix: '€' }, '$', ' USD')).toEqual(['€', '']);
+    expect(affixes({ prefix: '$', suffix: 'k' }, '£', '%')).toEqual(['$', 'k']);
+    expect(affixes({}, '$', '')).toEqual(['$', '']);
+    expect(affixes(undefined, '$', '%')).toEqual(['$', '%']);
+    expect(affixes(undefined)).toEqual(['', '']);
+  });
+
   test('niceTicks: round steps covering the data, in either order', () => {
     expect(niceTicks(0, 40)).toEqual([0, 10, 20, 30, 40]);
     expect(niceTicks(40, 0)).toEqual([0, 10, 20, 30, 40]);
