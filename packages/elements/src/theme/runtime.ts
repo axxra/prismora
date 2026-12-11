@@ -81,7 +81,8 @@ export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('$
  */
 const forHost = (cssText: string) => cssText
   // `:is(:root, …):not(#_)`: the host cannot stand inside :is(), so it gets a selector of its own.
-  .replace(/:is\(:root, ([^)]*)\)(:not\(#_\))/g, ':host($2), :is($1)$2')
+  // ([^()]: the list holds no brackets, and stopping at any bracket keeps a long sheet from being read again and again.)
+  .replace(/:is\(:root, ([^()]*)\)(:not\(#_\))/g, ':host($2), :is($1)$2')
   .replace(/:root((?:\[[^\]]*\]|:not\([^)]*\))+)/g, ':host($1)')
   .replace(/:root\b/g, ':host');
 
