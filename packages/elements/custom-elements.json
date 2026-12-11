@@ -25514,6 +25514,12 @@
             },
             {
               "kind": "field",
+              "name": "#selected",
+              "privacy": "private",
+              "default": "new Set<string>()"
+            },
+            {
+              "kind": "field",
               "name": "selected",
               "privacy": "public",
               "type": {

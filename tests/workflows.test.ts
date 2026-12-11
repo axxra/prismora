@@ -822,6 +822,31 @@ describe('pm-menu', () => {
   });
 });
 
+test('pm-data-table: a selection that is taken away is an empty one, and the table draws (A9)', async () => {
+  await mount(`<pm-data-table id="dt" label="Customers" selectable></pm-data-table>`);
+  const result = await page.evaluate(async () => {
+    const table = document.getElementById('dt') as HTMLElement & { rows: unknown[]; columns: unknown[]; selected: Set<string> | undefined | null; toCsv(o?: { selectedOnly?: boolean }): string; updateComplete: Promise<unknown> };
+    table.columns = [{ key: 'name', label: 'Customer' }];
+    table.rows = [{ id: 'bea', name: 'Bea' }];
+    table.selected = new Set(['bea']);
+    await table.updateComplete;
+    const out: unknown[] = [];
+    for (const none of [undefined, null]) {
+      table.rows = [{ id: 'cara', name: 'Cara' }];
+      table.selected = none;
+      // Read at once, before the next draw, and after it.
+      out.push(table.selected instanceof Set && table.selected.size, table.toCsv({ selectedOnly: true }).includes('Cara'));
+      out.push(await table.updateComplete.then(() => 'drawn', (e) => `threw: ${String(e)}`));
+      out.push([...table.shadowRoot!.querySelectorAll('tbody tr[data-key] td:not(:first-child)')].map((td) => td.textContent?.trim()).join());
+      table.selected = new Set(['cara']);
+      await table.updateComplete;
+    }
+    return out;
+  });
+  // Before: 'threw: TypeError: Cannot read properties of undefined (reading 'has')', with the old row left on screen.
+  expect(result).toEqual([0, false, 'drawn', 'Cara', 0, false, 'drawn', 'Cara']);
+});
+
 type ThemeApi = typeof import('../packages/elements/src/theme');
 declare const pmTheme: Pick<ThemeApi, 'ThemeController' | 'createTheme' | 'noFlashScript'>;
 /** Put the theme runtime on the page as `pmTheme`. */

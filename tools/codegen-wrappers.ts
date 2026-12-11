@@ -119,6 +119,16 @@ function reactAttrs(c: ApiComponent): string {
     .join(' ');
 }
 
+/**
+ * What `createComponent` is told beyond the tag, the events and the module: the attribute names and the props that
+ * are properties only. Trailing empty ones are left out.
+ */
+function reactArgs(c: ApiComponent): string {
+  const args = [reactAttrs(c), c.properties.map((p) => p.name).join(' ')];
+  while (args.length && !args.at(-1)) args.pop();
+  return args.map((a) => `, '${a}'`).join('');
+}
+
 function react() {
   // One module per component: a bundle only contains the wrappers (and elements) it imports.
   rmSync(join(root, 'packages/elements/src/react/components'), { recursive: true, force: true });
@@ -143,7 +153,7 @@ function react() {
       events,
       '  children?: React.ReactNode;',
       '}',
-      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }, () => import('${c.module}')${reactAttrs(c) || c.properties.length ? `, '${reactAttrs(c)}'` : ''}${c.properties.length ? `, '${c.properties.map((p) => p.name).join(' ')}'` : ''});`,
+      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }, () => import('${c.module}')${reactArgs(c)});`,
       '',
     ].join('\n');
     write(join(root, `packages/elements/src/react/components/${name}.ts`), file);
@@ -190,6 +200,9 @@ const OWN = /^(style|className|dangerouslySetInnerHTML|key|ref|on[A-Z].*)$/;
  *     server HTML, before the element is defined, and after;
  *   - objects, arrays, functions and \`false\` are set as properties once the element is defined; so is any value of
  *     a prop the element has no attribute for (\`properties\`).
+ *
+ * A prop that was set as a property and is no longer passed goes back to what the element starts with (an empty
+ * \`Set\`, \`[]\`, \`false\`): read from a new element, so it is the element's own default, never a copy kept here.
  */
 export function createComponent<E extends HTMLElement, P extends object>(
   tag: string,
@@ -227,8 +240,10 @@ export function createComponent<E extends HTMLElement, P extends object>(
         const el = local.current as unknown as Record<string, unknown> | null;
         const s = state.current;
         if (!el) return;
-        // A property that was set and is gone from the props goes back to undefined (not when it is now an attribute).
-        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = undefined;
+        // A property that was set and is gone from the props goes back to the element's own default (not when it is
+        // now an attribute). Undefined is not that: an element that starts with an empty Set reads it as one.
+        let blank: Record<string, unknown> | undefined;
+        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = (blank ??= document.createElement(tag) as unknown as Record<string, unknown>)[k];
         for (const k in s.late) if (el[k] !== s.late[k]) el[k] = s.late[k];
         s.set = s.late;
       };

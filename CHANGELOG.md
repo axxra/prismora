@@ -200,6 +200,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `ThemeController.dispose()`: stops a controller following other tabs and drops its subscribers. A controller made
   for a preview root had no way to stop: after the root was removed, every change saved in another tab was still
   written to it, and the window kept both (GPT audit, A11).
+- `@prismora/elements/react`: a prop that is no longer passed goes back to what the element starts with. The
+  wrapper wrote `undefined`, so a `<DataTable>` whose `selected` was dropped on the next record threw while drawing
+  (`this.selected.has`) and went on showing the old rows. Every wrapper now puts back the element's own default
+  (an empty set, `[]`, `false`), and `<pm-data-table>` reads a missing `selected` as an empty selection whoever
+  wrote it (GPT audit, A9).
 
 ## 0.8.0 (2026-12-11)
 

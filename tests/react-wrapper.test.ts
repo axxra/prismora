@@ -21,7 +21,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const built = await Bun.build({
-    entrypoints: ['first-render', 'records'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}.tsx`)), outdir: dir, target: 'browser', splitting: true, minify: false,
+    entrypoints: ['first-render.tsx', 'records.tsx'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
@@ -112,6 +112,33 @@ describe('an app that switches record', () => {
     await page.waitForFunction(() => document.getElementById('saved')?.textContent === 'Ada,Bea', undefined, { timeout: 3000 }).catch(() => undefined);
     expect(page.url()).toBe(address);
     expect(await page.locator('#saved').textContent()).toBe('Ada,Bea');
+  });
+  test('a prop that is no longer passed goes back to what the element starts with (A9)', async () => {
+    const shown = () => page.evaluate(async () => {
+      const table = document.getElementById('customers') as HTMLElement & { selected: unknown; rows: unknown[]; columnMenu: unknown; updateComplete: Promise<unknown> };
+      // A render that throws rejects here.
+      const drawn = await table.updateComplete.then(() => 'drawn', (e) => `threw: ${String(e)}`);
+      const button = document.getElementById('released') as HTMLElement & { disabled: unknown; loading: unknown };
+      return {
+        drawn,
+        cells: [...table.shadowRoot!.querySelectorAll('tbody td:not(:first-child)')].map((td) => td.textContent?.trim()),
+        selected: table.selected instanceof Set ? [...table.selected] : String(table.selected),
+        rows: Array.isArray(table.rows) ? table.rows.length : String(table.rows),
+        columnMenu: table.columnMenu,
+        button: [button.disabled, button.loading],
+      };
+    });
+    await page.waitForFunction(() => document.getElementById('customers')?.shadowRoot?.querySelector('tbody td:not(:first-child)')?.textContent?.trim() === 'Bea');
+    expect(await shown()).toEqual({ drawn: 'drawn', cells: ['Bea'], selected: ['bea'], rows: 1, columnMenu: false, button: [false, false] });
+    // The next record, with no selection handed over.
+    await page.locator('#to-cara').click();
+    await page.waitForFunction(() => (document.getElementById('customers') as unknown as { rows: { name: string }[] }).rows[0]?.name === 'Cara');
+    // Before: `selected` was written as undefined, the table threw on `this.selected.has` and kept showing Bea.
+    expect(await shown()).toEqual({ drawn: 'drawn', cells: ['Cara'], selected: [], rows: 1, columnMenu: true, button: [false, false] });
+    // The rows are no longer passed either: an empty table, not a broken one.
+    await page.locator('#to-cara').click();
+    await page.waitForFunction(() => !(document.getElementById('customers') as unknown as { rows?: unknown[] }).rows?.length);
+    expect(await shown()).toMatchObject({ drawn: 'drawn', cells: [], selected: [], rows: 0 });
   });
 });
 
