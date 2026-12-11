@@ -137,7 +137,16 @@ describe('every template', () => {
     watch(page, 'leaving', 1280);
     for (const p of PATTERNS.slice(0, 4)) await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
     // Once the worker is active, every registration the earlier pages started has settled, and any failure is logged.
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    // WebKit does not always get there: left this fast, it can keep the worker "installing" without ever sending it
+    // the install event (2 of 8 runs on 0.8.0's site, 9 of 13 with the templates of 0.9), and `ready` then never
+    // comes. There the wait is for the registration to have its worker, which is when register() has settled, then
+    // for the worker to be active, ten seconds at most.
+    if (BROWSER === 'webkit') {
+      await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!(r?.installing || r?.waiting || r?.active)));
+      await page.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 10_000))]).then(() => undefined));
+    } else {
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    }
     await done(page);
     expect(errors.slice(before)).toEqual([]);
   });
