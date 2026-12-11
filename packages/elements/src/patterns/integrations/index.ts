@@ -78,7 +78,7 @@ export const integrations = definePattern({
   app: true,
   tags: ['integrations', 'cards', 'filters', 'dialog', 'drawer'],
   description: 'Apps to connect, searched and filtered by category and status: connect one with its permissions, configure it in a drawer, or disconnect it.',
-  source: shell(undefined, page, { search: 'Search…', after: overlays }),
+  source: shell('integrations', page, { after: overlays }),
   data,
   behavior: setup,
 });

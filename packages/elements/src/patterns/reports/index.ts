@@ -25,7 +25,7 @@ const page = `<header class="pm-page-header">
       </pm-card>
     </template>
     <pm-card data-span="8" heading="Revenue and margin" description="Revenue in bars, gross margin on the right axis">
-      <pm-chart type="combo" label="Revenue and gross margin" height="260" labels="{{labels}}" series="{{combo}}" data-ref="combo"></pm-chart>
+      <pm-chart type="combo" label="Revenue and gross margin" height="260" value-prefix="$" labels="{{labels}}" series="{{combo}}" data-ref="combo"></pm-chart>
     </pm-card>
     <pm-card data-span="4" heading="Revenue target" description="Share of the period's target reached">
       <pm-chart type="gauge" label="Revenue target reached" labels="{{targetLabel}}" values="{{target}}" value-suffix="%" min="0" max="100" data-ref="gauge"></pm-chart>
@@ -61,7 +61,7 @@ export const reports = definePattern({
   tags: ['analytics', 'chart', 'funnel', 'heat map', 'gauge', 'states'],
   description: 'Sales reports with a period switch: revenue and margin on two axes, a target gauge, a checkout funnel, channels and a heat map of order times.',
   states: ['loading', 'empty'],
-  source: shell(undefined, page, { search: 'Search…' }),
+  source: shell('reports', page),
   data,
   behavior: setup,
 });

@@ -12,6 +12,7 @@ import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type ApiKey, type ApiKeysData, type Scope, keyRow } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error: string };
 const TONES: Record<ApiKey['status'], string> = { Active: 'success', 'Expires soon': 'warning', Expired: 'danger' };
@@ -25,6 +26,8 @@ function secret(): string {
 }
 
 export function setup(root: HTMLElement, data: ApiKeysData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -119,5 +122,5 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     if (run) void run();
   }, on);
 
-  return () => { off.abort(); forget(); };
+  return () => { off.abort(); forget(); stopShell(); };
 }

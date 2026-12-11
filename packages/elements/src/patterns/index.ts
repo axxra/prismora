@@ -87,7 +87,6 @@ export const PATTERN_ROUTES: Record<string, string> = {
   '/pricing': 'pricing', '/checkout': 'checkout', '/cart': 'cart', '/analytics': 'analytics', '/customer': 'customer', '/chat': 'chat', '/assistant': 'assistant',
   '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'blog', '/onboarding': 'onboarding', '/bookings': 'booking',
   '/shop': 'storefront', '/bags': 'catalogue', '/track': 'tracking', '/features': 'features', '/about': 'about', '/careers': 'careers', '/blog/faster-order-list': 'article', '/docs': 'docs', '/status': 'status', '/usage': 'usage', '/feed': 'feed', '/wallet': 'wallet', '/food': 'food', '/account': 'grouped-settings',
-  '/notifications': 'notifications', '/team': 'team', '/billing': 'billing', '/help': 'help', '/contact': 'contact', '/changelog': 'changelog', '/survey': 'survey', '/blog': 'article', '/onboarding': 'onboarding', '/bookings': 'booking',
   '/orders/4821': 'order-detail', '/calendar': 'calendar', '/files': 'files', '/audit-log': 'audit-log', '/settings/api-keys': 'api-keys', '/integrations': 'integrations',
   '/tickets': 'tickets', '/reports': 'reports', '/invoices/INV-2061': 'invoice', '/security/two-factor': 'two-factor', '/invite': 'invitation',
 };

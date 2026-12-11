@@ -11,10 +11,13 @@ import type { PmScheduler } from '../../components/scheduler';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type CalendarData, type CalendarEvent, upcoming, when } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string };
 
 export function setup(root: HTMLElement, data: CalendarData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = Field>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -137,5 +140,5 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
   }, on);
 
   render();
-  return () => { off.abort(); clearTimeout(timer); };
+  return () => { off.abort(); clearTimeout(timer); stopShell(); };
 }

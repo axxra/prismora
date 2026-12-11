@@ -115,7 +115,7 @@ export const files = definePattern({
   tags: ['file manager', 'upload', 'tree', 'bulk actions', 'states'],
   description: 'A file manager: folders in a tree and a breadcrumb, grid and list views, search, upload, new folder, rename, move, delete and storage used.',
   states: ['loading', 'empty', 'error'],
-  source: shell(undefined, page, { search: 'Search files…', after }),
+  source: shell('files', page, { after }),
   data,
   behavior: setup,
 });

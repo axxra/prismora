@@ -74,7 +74,7 @@ export const calendar = definePattern({
   tags: ['calendar', 'scheduler', 'month view', 'form', 'states'],
   description: 'A month, week and day calendar with calendars to show or hide, upcoming events, and a dialog to add, move, edit and delete events.',
   states: ['loading', 'empty', 'error'],
-  source: shell(undefined, page, { search: 'Search events…', after }),
+  source: shell('calendar', page, { after }),
   data,
   behavior: setup,
 });

@@ -72,7 +72,7 @@ export const tickets = definePattern({
   tags: ['support', 'table', 'filters', 'bulk actions', 'detail pane', 'chat', 'states'],
   description: 'Support tickets filtered by status, priority and owner, bulk assign and close, and a detail pane with the conversation, a reply box and ticket fields.',
   states: ['loading', 'empty', 'error'],
-  source: shell(undefined, page, { search: 'Search tickets…', detail: { label: 'Ticket', content: detail } }),
+  source: shell('tickets', page, { detail: { label: 'Ticket', content: detail } }),
   data,
   behavior: setup,
 });

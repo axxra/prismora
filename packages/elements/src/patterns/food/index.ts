@@ -59,7 +59,7 @@ const page = `<header class="pm-page-header">
 
 const actions = `<pm-indicator slot="end" count="0" label="{count} items in your order" data-ref="cart-count"><pm-button variant="ghost" tone="neutral" icon icon-start="shopping-bag" label="Your order" data-action="open-cart"></pm-button></pm-indicator>`;
 
-const sheet = `<pm-dialog mobile heading="Your order" description="{{restaurant.name}}" data-ref="cart">
+const sheet = `<pm-drawer mobile heading="Your order" description="{{restaurant.name}}" data-ref="cart">
   <div class="pm-stack" data-ref="cart-full" hidden>
     <pm-list label="Dishes in your order" divided data-ref="lines"></pm-list>
     <pm-textarea label="Note for the kitchen" rows="2" maxlength="140" placeholder="Allergies, no onions, ring the bell twice" data-ref="note"></pm-textarea>
@@ -76,7 +76,7 @@ const sheet = `<pm-dialog mobile heading="Your order" description="{{restaurant.
     <pm-button variant="outline" tone="neutral" data-action="close-cart">Back to the menu</pm-button>
   </pm-empty-state>
   <pm-button slot="footer" class="pm-full" size="lg" disabled data-action="checkout" data-ref="checkout">Place order · <span data-ref="sheet-total">$0.00</span></pm-button>
-</pm-dialog>`;
+</pm-drawer>`;
 
 export const food = definePattern({
   id: 'food',

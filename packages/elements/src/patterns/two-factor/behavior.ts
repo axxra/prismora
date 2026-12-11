@@ -10,6 +10,7 @@ import type { PmWizard } from '../../components/wizard';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type TwoFactorData, check } from './data';
+import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; disabled: boolean; focus(): void };
 const VERIFY = 2;
@@ -31,6 +32,8 @@ function newCodes(): string[] {
 }
 
 export function setup(root: HTMLElement, data: TwoFactorData): () => void {
+  // The shell around the page: workspace switcher and command palette.
+  const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
@@ -121,5 +124,5 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
     if (run) void run();
   }, on);
 
-  return () => off.abort();
+  return () => { off.abort(); stopShell(); };
 }
