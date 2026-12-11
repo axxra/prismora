@@ -752,6 +752,101 @@ describe('site', () => {
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
+  // The page's own script for a template (`/examples/<id>`), not its preview's (`/examples/<id>/preview`).
+  const TEMPLATE_PAGE_SCRIPT = /\/examples\/(\[id\]|%5Bid%5D)\/(\+|%2B)page-[^/]*\.js$/;
+  const PREVIEW_PAGE_SCRIPT = /\/examples\/(\[id\]|%5Bid%5D)\/preview\/(\+|%2B)page-[^/]*\.js$/;
+  /**
+   * Notes, in the page, what a template's own page can miss while its script is on its way: the preview's "ready"
+   * message and the frame's load event (the gallery's cards hold previews too, and they are not the ones waited
+   * for). A page script starts after this one. A load event does not reach `window`: it is caught on the document.
+   */
+  const recordPreview = (page: Page) => page.addInitScript(() => {
+    const seen: { ready?: boolean; load?: boolean } = {};
+    (window as { previewSeen?: typeof seen }).previewSeen = seen;
+    const template = () => /^\/examples\/[^/]+$/.test(location.pathname);
+    addEventListener('message', (e) => {
+      if ((e.data as { type?: unknown } | null)?.type === 'pm-preview-ready' && template()) seen.ready = true;
+    });
+    document.addEventListener('load', (e) => {
+      if (e.target instanceof HTMLIFrameElement && e.target.closest('.s-id-page') && template()) seen.load = true;
+    }, true);
+  });
+  /** The preview is ready and its frame has loaded: neither event comes again. */
+  const previewSettled = (page: Page) => page.waitForFunction(() => {
+    const seen = (window as { previewSeen?: { ready?: boolean; load?: boolean } }).previewSeen;
+    return seen?.ready === true && seen.load === true;
+  }, undefined, { timeout: SETTLE });
+  /** Whether the template page shows its preview: the frame visible, its skeleton gone. */
+  const previewShown = (page: Page) => page.waitForFunction(() => {
+    // The template's own page: the gallery's cards are preview frames too, and are still there as a click lands.
+    const box = document.querySelector('.s-id-page .s-preview-frame');
+    const frame = box?.querySelector('iframe');
+    return !!frame && box!.hasAttribute('data-loaded') && getComputedStyle(frame).visibility === 'visible' && !box!.querySelector('.wait');
+  }, undefined, { timeout: SETTLE });
+
+  test('a template\'s preview is shown when it was ready and loaded before the page\'s own script ran', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      // The frame is in the server's HTML and loads at once. Here the page's script is held back until the preview has
+      // said it is ready: the order a cached preview, or a page script that arrives late, gives. Its message and the
+      // frame's load event then came before anything listened, and the frame stayed hidden behind its skeleton.
+      await recordPreview(page);
+      let held = 0;
+      let ready: Promise<unknown> | undefined;
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        held++;
+        // One wait for every request of the script (a preload and the import).
+        await (ready ??= previewSettled(page));
+        await route.continue();
+      });
+      await page.goto(base + '/examples/analytics', { waitUntil: 'domcontentloaded' });
+      await previewShown(page);
+      expect(held, 'the page\'s script was held back').toBeGreaterThan(0);
+      // The options reached the preview too (the frame is told the mode the page shows it in).
+      const mode = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.documentElement.dataset.mode);
+      expect(mode === 'light' || mode === 'dark', `the preview's mode is ${mode}`).toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a template\'s preview is shown when it was ready and loaded before the page\'s own script ran, after a click in the templates list', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      await recordPreview(page);
+      await page.goto(base + '/examples', { waitUntil: 'domcontentloaded' });
+      await hydrated(page);
+      // From here on the template page's script is held back until the preview in the new page's frame is ready.
+      let held = 0;
+      let ready: Promise<unknown> | undefined;
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        held++;
+        await (ready ??= previewSettled(page));
+        await route.continue();
+      });
+      await page.locator('a.pm-card-link[href="/examples/analytics"]').click();
+      await page.waitForURL(base + '/examples/analytics');
+      await previewShown(page);
+      expect(held, 'the page\'s script was held back').toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a template\'s preview that loaded early and never says it is ready is still shown, as the server drew it', async () => {
+    const { page, close } = await open('/');
+    try {
+      // The preview's own script fails, so no "ready" ever comes; the frame's load event came before the page's script.
+      await page.route(PREVIEW_PAGE_SCRIPT, (route) => route.abort());
+      await page.route(TEMPLATE_PAGE_SCRIPT, async (route) => {
+        await page.waitForFunction(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.readyState === 'complete', undefined, { timeout: SETTLE });
+        await route.continue();
+      });
+      await page.goto(base + '/examples/analytics', { waitUntil: 'domcontentloaded' });
+      await previewShown(page);
+      const text = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.body.innerText.length ?? 0);
+      expect(text).toBeGreaterThan(100);
+    } finally { await close(); }
+  });
+
   test('full screen opens a dialog on the same page (a new tab only when asked), and a changed prop keeps the drawn demo', async () => {
     const isOpen = (page: Page, id: string) => page.evaluate((x) => (document.getElementById(x) as HTMLElement & { open?: boolean } | null)?.open === true, id);
     const gallery = await open('/examples');

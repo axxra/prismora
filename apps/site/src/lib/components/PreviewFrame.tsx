@@ -3,7 +3,7 @@ import { computed } from 'fyrqo'
 import { bindable, state, watch, refTo } from '#lib/reactive.ts'
 import type { PreviewOptions, PropValues } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
-import { previewMessage, sendOptions, sendProps } from '#lib/preview-protocol.ts'
+import { previewMessage, previewReady, sendOptions, sendProps } from '#lib/preview-protocol.ts'
 
 export function PreviewFrame(props: {
     src: string; title: string; options: PreviewOptions; values?: PropValues;
@@ -44,6 +44,13 @@ export function PreviewFrame(props: {
       sendOptions(frame.value?.contentWindow, shown.value);
       if (props.values) sendProps(frame.value?.contentWindow, props.values);
     }
+    /** A preview that loaded and never says it is ready (its script failed) is shown anyway, as the server drew it. */
+    let settling: ReturnType<typeof setTimeout> | undefined;
+    function settle() {
+      apply();
+      settling ??= setTimeout(() => (loaded.value = true), 2500);
+    }
+    watch(() => () => clearTimeout(settling));
     watch(() => { void [props.options.mode, props.options.theme, shown.value.surface, props.options.radius, props.options.density, props.options.mobile, props.options.state, JSON.stringify(props.values)]; apply(); });
     // The preview says when it has hydrated (after the iframe's load event): send the options again then.
     watch(() => {
@@ -53,10 +60,16 @@ export function PreviewFrame(props: {
         loaded.value = true;
       };
       addEventListener('message', onMessage);
+      // The frame is in the server's HTML and loads while this island's code is still on its way, so the preview
+      // can be ready, and the frame loaded, before anything here listens. Neither event comes again: ask.
+      if (previewReady(frame.value)) {
+        apply();
+        loaded.value = true;
+      } else if (frame.value?.contentDocument?.readyState === 'complete' && frame.value.contentWindow?.location.href !== 'about:blank') settle();
       return () => removeEventListener('message', onMessage);
     });
   return (
     <><div class="preview s-preview-frame" data-mode={props.options.mode} data-loaded={loaded.value ? '' : undefined} aria-busy={loaded.value ? undefined : 'true'}>{(!loaded.value && (props.placeholder ?? true)) ? (<><div class="pm-skeleton wait" role="status" aria-label="Loading preview"></div></>) : null}
-<iframe src={props.src} title={props.title} onLoad={() => { apply(); setTimeout(() => (loaded.value = true), 2500); }} ref={refTo(frame)}></iframe></div></>
+<iframe src={props.src} title={props.title} onLoad={settle} ref={refTo(frame)}></iframe></div></>
   )
 }
