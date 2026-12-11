@@ -44,7 +44,11 @@ export function movedImport(specifier: string): string | undefined {
     const sub = specifier === name ? '.' : `.${specifier.slice(name.length)}`;
     if (entries[sub]) return entries[sub];
     for (const [pattern, target] of Object.entries(entries)) {
-      if (pattern.endsWith('/*') && sub.startsWith(pattern.slice(0, -1))) return target.replace('*', sub.slice(pattern.length - 1));
+      if (!pattern.endsWith('/*') || !sub.startsWith(pattern.slice(0, -1))) continue;
+      // Like package.json `exports`: one `*` in the target, which stands for what the pattern's `*` matched.
+      const star = target.indexOf('*');
+      const rest = sub.slice(pattern.length - 1);
+      return star < 0 ? target : target.slice(0, star) + rest + target.slice(star + 1);
     }
   }
   return undefined;
