@@ -1999,6 +1999,25 @@ describe('components', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   });
 
+  test('code block: a long line scrolls inside a narrow block instead of being cut off', async () => {
+    const m = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.style.cssText = 'inline-size: 200px';
+      const el = document.createElement('pm-code-block');
+      el.textContent = `const line = '${'x'.repeat(200)}';`;
+      box.append(el);
+      document.body.append(box);
+      await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+      const pre = el.shadowRoot!.querySelector('pre')!;
+      const r = { block: el.getBoundingClientRect().width, pre: pre.getBoundingClientRect().width, scrolls: pre.scrollWidth > pre.clientWidth };
+      box.remove();
+      return r;
+    });
+    expect(m.block).toBeLessThanOrEqual(200);
+    expect(m.pre).toBeLessThanOrEqual(m.block);
+    expect(m.scrolls).toBe(true);
+  });
+
   test('code block: reads and dedents its text, colours tokens, numbers lines, collapses and copies', async () => {
     const sr = (sel: string) => page.evaluate((q) => { const r = document.getElementById('cblock')!.shadowRoot!; const el = r.querySelector(q); return el ? { text: el.textContent, n: r.querySelectorAll(q).length } : null; }, sel);
     expect(await prop<string>('cblock', 'value')).toBe('const a = 1;\nconst b = "two";\n// three\nexport { a, b };');
