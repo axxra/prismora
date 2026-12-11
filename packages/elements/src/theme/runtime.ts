@@ -180,12 +180,25 @@ export class ThemeController {
     // Nothing wrote `mobile` before this controller: what is there is the page's own.
     if (!('mobile' in this.#authored)) this.#authored.mobile = root.getAttribute('mobile');
     this.#apply();
-    addEventListener('storage', (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEY) return;
-      this.#state = ThemeController.read();
-      this.#apply();
-      this.#emit();
-    });
+    addEventListener('storage', this.#onStorage);
+  }
+
+  /** Another tab saved a choice: this one follows. */
+  #onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY) return;
+    this.#state = ThemeController.read();
+    this.#apply();
+    this.#emit();
+  };
+
+  /**
+   * Stop this controller: it no longer follows other tabs and its subscribers hear nothing more. For a controller
+   * made for a root that goes away (a preview, a dialog): until then the window keeps it, and its root, and writes
+   * every change another tab saves to it. What it wrote on the root stays.
+   */
+  dispose(): void {
+    removeEventListener('storage', this.#onStorage);
+    this.#listeners.clear();
   }
 
   static read(): ThemeState {

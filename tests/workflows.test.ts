@@ -986,6 +986,36 @@ describe('theme runtime', () => {
     expect(result).toEqual({ before: ['0.4', 'system'], after: '0.4', inline: '0.4', saved: { '--pm-shadow-depth': '0.4' } });
   });
 
+  test('a disposed controller no longer follows other tabs; one in use still does (A11)', async () => {
+    await mount(`<div id="p1"></div><div id="p2"></div>`);
+    await withTheme();
+    await page.evaluate(() => {
+      const w = window as unknown as { heard: string[]; previews: { root: HTMLElement; theme: InstanceType<ThemeApi['ThemeController']> }[]; main: InstanceType<ThemeApi['ThemeController']> };
+      w.heard = [];
+      w.main = new pmTheme.ThemeController();
+      w.previews = ['p1', 'p2'].map((id) => {
+        const root = document.getElementById(id)!;
+        const theme = new pmTheme.ThemeController(root);
+        theme.subscribe((s) => { w.heard.push(`${id}:${s.mode}`); });
+        return { root, theme };
+      });
+      // The first preview is closed: its root leaves the page and its controller is disposed.
+      w.previews[0]!.theme.dispose();
+      w.previews[0]!.root.remove();
+      w.heard.length = 0;
+    });
+    const other = await ctx.newPage();
+    await other.goto(url);
+    await other.evaluate(() => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'dark', theme: null })));
+    await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as { heard: string[]; previews: { root: HTMLElement }[] };
+      return { closed: w.previews[0]!.root.dataset.mode ?? null, open: w.previews[1]!.root.dataset.mode ?? null, heard: w.heard };
+    });
+    await other.close();
+    // Before: there was no way to stop a controller, and the removed root was written to for as long as the window lived.
+    expect(seen).toEqual({ closed: null, open: 'dark', heard: ['p2:dark'] });
+  });
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });

@@ -197,6 +197,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `ThemeController`: `state`, and the state a subscriber is handed, is a copy all the way down. Its `tune` map was
   the controller's own, so an editor that changed a draft changed the controller, and saving any other preference
   then applied and stored the draft (GPT audit, A10).
+- `ThemeController.dispose()`: stops a controller following other tabs and drops its subscribers. A controller made
+  for a preview root had no way to stop: after the root was removed, every change saved in another tab was still
+  written to it, and the window kept both (GPT audit, A11).
 
 ## 0.8.0 (2026-12-11)
 
