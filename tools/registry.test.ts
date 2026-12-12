@@ -3,10 +3,11 @@
  * what a change runs again.
  */
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { closure, format, generate, listFiles, REGISTRY_FILE } from './registry';
+import { report, usage } from './registry-usage';
 
 const ROOT = join(import.meta.dir, '..');
 const reg = generate();
@@ -90,5 +91,33 @@ describe('registry', () => {
     expect(closure(reg, 'typecheck').files.has('docs/RELEASING.md')).toBe(false);
     expect(closure(reg, 'unit').files.has('docs/RELEASING.md')).toBe(true);
     expect(closure(reg, 'lint').files.has('packages/elements/src/styles/input.ts')).toBe(false);
+  });
+
+  test('usedBy: which app of the repository uses which element, never another checkout (CI has none)', () => {
+    expect(reg.usedBy['pm-alert']?.['template billing']).toContain('element');
+    expect(Object.values(reg.usedBy).flatMap((by) => Object.keys(by))).not.toContain('fyrqo-site');
+    // The site's demo catalog is not a use: no element is used by the site through its component pages alone.
+    expect(Object.keys(reg.usedBy).filter((tag) => reg.usedBy[tag]?.site).length).toBeLessThan(Object.keys(reg.usedBy).length);
+  });
+
+  test('--usage reads another checkout by tag, class and import, flags old names, and skips one that is not here', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'consumer-'));
+    try {
+      mkdirSync(join(dir, 'src'));
+      writeFileSync(join(dir, 'src/index.html'), '<pm-tabs></pm-tabs><span class="pm-badge">new</span>');
+      writeFileSync(join(dir, 'src/app.css'), "@import '@prismora/css/foundation.css';");
+      writeFileSync(join(dir, 'src/main.ts'), "import { Button } from '@prismora/elements/react';\nimport '@prismora/elements/rating';\nimport { ThemeController } from '@prismora/theme';");
+      const repo = relative(join(ROOT, '..'), dir);
+      const u = usage(ROOT, { config: { app: { dir: '', repo, why: 'a test' }, gone: { dir: '', repo: 'no-such-checkout-here', why: 'a test' } } });
+      expect(u.usedBy['pm-tabs']?.app).toEqual(['element']);
+      expect(u.usedBy['pm-badge']?.app).toEqual(['class']);
+      expect(u.usedBy['pm-button']?.app).toEqual(['import']);
+      expect(u.usedBy['pm-rating']?.app).toEqual(['import']);
+      expect(u.consumers.app?.old.map((o) => o.specifier).sort()).toEqual(['@prismora/css/foundation.css', '@prismora/theme']);
+      expect(u.absent.map((a) => a.name)).toEqual(['gone']);
+      const text = report(u);
+      expect(text).toContain('gone: not here');
+      expect(text).toContain('Used by no real app');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

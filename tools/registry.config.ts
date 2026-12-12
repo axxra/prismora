@@ -177,3 +177,27 @@ export const EXTERNAL: Record<string, { units: 'all' | 'browser' | 'codeql' | 'f
  * clock), and code scanning's one network input (main's alerts) is part of its hash instead.
  */
 export const NEVER_CACHED: Record<string, string> = {};
+
+/**
+ * The real apps that use Prismora, for `usedBy` in the registry and `bun tools/registry.ts --usage`: which element
+ * each app uses, and how (its tag, its CSS class, an import of it). A `dir` ending in `/*` is one consumer per folder
+ * in it (the `*` of the name is the folder's). `repo` is another checkout, a folder beside this repository's: read
+ * when it is there and skipped with a note when not, and never written to tools/registry.json (CI has no such
+ * checkout, and the registry has to be the same everywhere). `skip`: the files that show elements rather than use
+ * them (the site's demo catalog).
+ */
+export const CONSUMERS: Record<string, { dir: string; repo?: string; skip?: string[]; why: string }> = {
+  site: {
+    dir: 'apps/site',
+    skip: [
+      'apps/site/src/routes/components/', 'apps/site/src/routes/docs/', 'apps/site/src/routes/examples/', 'apps/site/src/routes/generator/',
+      'apps/site/src/lib/examples/', 'apps/site/src/lib/generator/', 'apps/site/src/lib/gallery.ts', 'apps/site/src/lib/api.ts',
+      'apps/site/src/lib/seo.ts', 'apps/site/src/lib/llms.ts', 'apps/site/src/lib/generated/', 'apps/site/test/', 'apps/site/static/',
+    ],
+    why: 'the site\'s own pages and chrome; its component pages, docs pages, template gallery and generator are the demo catalog',
+  },
+  'example *': { dir: 'examples/*', why: 'the reference app of each framework' },
+  'template *': { dir: 'packages/elements/src/patterns/*', why: 'the app templates `prismora add` writes into a project' },
+  'fyrqo-site': { dir: '', repo: 'fyrqo-site', why: 'www.fyrqo.com, built with Prismora' },
+  'create-fyrqo': { dir: 'packages/create-fyrqo/template', repo: 'framework', why: 'the starter of `bun create fyrqo`' },
+};
