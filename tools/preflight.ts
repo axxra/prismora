@@ -90,6 +90,7 @@ export const NOT_HERE: Record<string, string> = {
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tests/serve.ts)',
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
+  'git config --global --add safe.directory': 'Playwright\'s image runs as root over a checkout the runner\'s user owns; here the checkout is yours',
 };
 
 const git = (...args: string[]) => Bun.spawnSync(['git', ...args], { cwd: ROOT }).stdout.toString();
