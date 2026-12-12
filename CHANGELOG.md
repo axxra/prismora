@@ -307,6 +307,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-checkbox-group>`, `<pm-toggle-group>`, `<pm-combobox multiple>` and `<pm-tree-select multiple>`: setting
   `values` to a list that joins to the same text as the current one (`['a,b']` and `['a', 'b']`) now updates what the
   control shows and sends. It kept the old list (GPT audit, B7).
+- `<pm-number-input>`: the arrow keys, the buttons and `stepBy()` step as a native number field does, in exact
+  decimals from `min` (or 0): `step="0.1"` from 0.2 gives 0.3, not 0.30000000000000004; a value off the steps goes to
+  the next one in that direction; `min` and `max` hold; an empty field starts from `min`. `1e-7` steps and negative
+  values work too (GPT audit, B8).
 
 ## 0.8.0 (2026-12-11)
 

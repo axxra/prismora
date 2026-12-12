@@ -1707,4 +1707,64 @@ describe('`values` that join to the same text (B7)', () => {
   });
 });
 
+describe('pm-number-input steps as a native number field does (B8)', () => {
+  /** min, max, step and value as attributes (omitted when undefined), then n steps. */
+  const CASES: { min?: string; max?: string; step?: string; value: string }[] = [
+    { min: '0.5', step: '1', value: '0.5' },
+    { min: '0', step: '1e-7', value: '0.0000001' },
+    { min: '0', step: '0.1', value: '0.2' },
+    { step: '0.1', value: '0.7' },
+    { min: '-1.5', step: '0.5', value: '-1.5' },
+    { min: '-10', max: '10', step: '3', value: '-10' },
+    { min: '-10', max: '10', step: '3', value: '8' },
+    { min: '0', max: '1', step: '0.3', value: '0.9' },
+    { step: '0.25', value: '0.1' },
+    { min: '0.1', step: '0.2', value: '0.4' },
+    { min: '5', max: '50', value: '' },
+    { min: '1', max: '10', value: '12' },
+    { step: '0.000001', value: '1.000001' },
+    { min: '0.05', step: '0.05', max: '0.95', value: '0.9' },
+  ];
+  test('increments, decrements, ten steps at a time and the bounds, as `stepUp()` and `stepDown()`', async () => {
+    await mount('<form><pm-number-input id="n" label="Amount"></pm-number-input></form>');
+    const results = await page.evaluate(async (cases) => {
+      const out: { case: string; n: number; native: string; ours: string }[] = [];
+      const el = document.getElementById('n') as HTMLElement & { value: string; stepBy(n: number): void; updateComplete: Promise<unknown> };
+      for (const c of cases) {
+        for (const n of [1, -1, 10, -10, 2]) {
+          // An empty field stepped down below min: Chrome and Firefox go to min, Safari leaves it empty (as HTML's
+          // text says); stepValue follows the first two, and the unit tests hold it.
+          if (c.value === '' && c.min !== undefined && n < 0) continue;
+          const native = document.createElement('input');
+          native.type = 'number';
+          for (const k of ['min', 'max', 'step'] as const) {
+            if (c[k] === undefined) { native.removeAttribute(k); el.removeAttribute(k); } else { native.setAttribute(k, c[k]!); el.setAttribute(k, c[k]!); }
+          }
+          native.value = c.value;
+          if (n > 0) native.stepUp(n); else native.stepDown(-n);
+          el.value = c.value;
+          await el.updateComplete;
+          el.stepBy(n);
+          await el.updateComplete;
+          out.push({ case: JSON.stringify(c), n, native: native.value === '' ? '' : String(Number(native.value)), ours: el.value === '' ? '' : String(Number(el.value)) });
+        }
+      }
+      return out;
+    }, CASES);
+    // Before: 0.5 + 1 gave 2 (refused by the field's own step check) and 1e-7 + 1e-7 gave 0.
+    expect(results.filter((r) => r.native !== r.ours)).toEqual([]);
+  });
+
+  test('the value it steps to is one the field accepts', async () => {
+    await mount('<form><pm-number-input id="n" name="n" label="Amount" min="0.5" step="1" value="0.5"></pm-number-input></form>');
+    const after = await page.evaluate(async () => {
+      const el = document.getElementById('n') as HTMLElement & { value: string; stepBy(n: number): void; checkValidity(): boolean; updateComplete: Promise<unknown> };
+      el.stepBy(1);
+      await el.updateComplete;
+      return { value: el.value, valid: el.checkValidity(), sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).get('n') };
+    });
+    expect(after).toEqual({ value: '1.5', valid: true, sent: '1.5' });
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });

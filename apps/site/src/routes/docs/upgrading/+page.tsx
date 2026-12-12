@@ -93,7 +93,9 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
   A control with a text value goes back to its{' '}<code>value</code>{' '}attribute as it is at the reset, as a native
   field goes back to its{' '}<code>defaultValue</code>, so a framework that writes the attribute for a new record
   gets that record's default.</li>
-<li>A control moved within its form keeps what was entered in it.</li></ul>
+<li>A control moved within its form keeps what was entered in it.</li>
+<li><code>&lt;pm-number-input&gt;</code>{' '}steps as a native number field: from{' '}<code>min</code>, in exact decimals, a
+  value off the steps first goes to the next one.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>
