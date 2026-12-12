@@ -351,6 +351,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   selected key whose row the table never had (a selection set from code) cannot be exported: the new cancelable
   `pm-export` event lists those keys in `detail.missing` with the rows it will export, so an app can export from its
   server instead, and the toolbar says how many the file leaves out (string `exportMissing`) (GPT audit, B12).
+- The docs site: the current page's row comes back into the docs menu's view when a search that hid it is cleared,
+  beside the page and in the drawer. It stayed below the menu's fold. Only then: typing leaves the menu where it is,
+  and the page and the focus (in the search field) stay (GPT audit, B1).
 
 ## 0.8.0 (2026-12-11)
 

@@ -10,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { SITE_BUILD, arrived, eventually, hydrated, launch, serve, settle, sitePages, tap, until, updated } from './serve';
+import { BROWSER, SITE_BUILD, arrived, eventually, hydrated, launch, serve, settle, sitePages, tap, until, updated } from './serve';
 
 declare global {
   interface Window {
@@ -1853,6 +1853,89 @@ describe('docs navigation', () => {
       await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
       await shows(page, second!.id);
       await frames(page);
+  /**
+   * Whether the current page's row of the docs menu is whole inside the box that shows it: the menu beside the page, or
+   * the drawer's scrolling body. The box is the nearest ancestor that scrolls (across shadow roots).
+   */
+  const currentInView = (page: Page) => page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('#doc-menu a[aria-current="page"]');
+    if (!row?.checkVisibility()) return false;
+    let box: Element | null = row.parentElement;
+    const up = (el: Element): Element | null => el.assignedSlot ?? el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null);
+    while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = up(box);
+    const view = box ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    const r = row.getBoundingClientRect();
+    return r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5;
+  });
+  /**
+   * Empty the docs search from the keyboard, as a reader does: select what is typed and delete it. The field is
+   * focused without scrolling: Playwright's `selectText()` scrolls it into view first, which in Firefox moves the
+   * document under the sticky menu (a reader clicks the field where it shows).
+   */
+  const clearSearch = async (page: Page) => {
+    await page.evaluate(() => { const field = document.getElementById('doc-search'); field?.focus({ preventScroll: true }); if (field instanceof HTMLInputElement) field.select(); });
+    await page.keyboard.press('Backspace');
+    await frames(page);
+  };
+
+  test('docs menu: a search is cleared, and the current page\'s row shows again in the menu; the page and the focus stay (B1)', async () => {
+    // A short window: the menu scrolls, and Versioning's row is below its fold.
+    const { page, errors, close } = await docs('/docs/accessibility', { viewport: { width: 1480, height: 650 } });
+    try {
+      await page.locator('#doc-search').fill('Accessibility');
+      await page.locator('.site-foot a[href="/docs/versioning#docs"]').first().click();
+      await navigated(page, 1);
+      expect(new URL(page.url()).pathname).toBe('/docs/versioning');
+      // The search hides the page now marked current.
+      expect(await currentInView(page)).toBe(false);
+      const where = await page.evaluate(() => Math.round(scrollY));
+      await clearSearch(page);
+      // Before: the row stayed below the menu's fold (y 968 in a menu ending at 633), with the menu at its top.
+      await eventually(async () => expect(await currentInView(page), 'the current row once the search is cleared').toBe(true));
+      // Firefox's editor scrolls the document after a key deletes the search (144 px here) when the menu grows back,
+      // before the menu brings its row in: a field cleared from script does not move it, nor does the row's reveal
+      // (it sets the menu's scrollTop only). Chrome and Safari keep the page where it was.
+      const kept = BROWSER === 'firefox' ? [expect.any(Number), 'doc-search'] : [where, 'doc-search'];
+      expect(await page.evaluate(() => [Math.round(scrollY), document.activeElement?.id])).toEqual(kept);
+
+      // Typing does not move the menu: each keystroke leaves it where the reader scrolled it.
+      await page.evaluate(() => { document.getElementById('doc-menu')!.scrollTop = 0; });
+      await page.locator('#doc-search').pressSequentially('ver');
+      await frames(page);
+      expect(await page.evaluate(() => document.getElementById('doc-menu')!.scrollTop)).toBe(0);
+      await clearSearch(page);
+      expect(await page.evaluate(() => document.getElementById('doc-menu')!.scrollTop), 'the row was not hidden: the menu stays').toBe(0);
+
+      // Back and Forward with a search that hides the page come back to: clearing it shows the row.
+      await page.locator('#doc-search').fill('Accessibility');
+      await page.goBack();
+      await navigated(page, 2);
+      expect(new URL(page.url()).pathname).toBe('/docs/accessibility');
+      await page.goForward();
+      await navigated(page, 3);
+      expect(new URL(page.url()).pathname).toBe('/docs/versioning');
+      await page.evaluate(() => { document.getElementById('doc-menu')!.scrollTop = 0; });
+      await clearSearch(page);
+      await eventually(async () => expect(await currentInView(page), 'after Back and Forward').toBe(true));
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('doc-search');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('docs menu in the drawer: a search is cleared, and the current page\'s row shows in the drawer (B1)', async () => {
+    const { page, errors, close } = await docs('/docs/versioning', { viewport: { width: 760, height: 560 } });
+    try {
+      await page.locator('pm-fab.doc-menu-btn').click();
+      await page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open === true);
+      await page.locator('#doc-search').fill('Accessibility');
+      expect(await currentInView(page)).toBe(false);
+      await clearSearch(page);
+      await eventually(async () => expect(await currentInView(page), 'the current row in the drawer').toBe(true));
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('doc-search');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
       now = await reading(page);
       expect(now.hash).toBe(second!.id);
       belowHeader(now, 'the pager: the heading of the older release');
