@@ -14,10 +14,17 @@
  *
  * Names after the flags choose suites: `bun run preflight --browser --slow mobile components`.
  *
- * Every step runs, also after one has failed, and the last line names the failures: `PREFLIGHT OK`,
- * `PREFLIGHT FAILED: <steps>`, or `PREFLIGHT INCOMPLETE: <steps>` when nothing failed and a step could not run here
- * (no CodeQL CLI). Each step's output is in `.preflight/<step>.log`. `PREFLIGHT_WRAP` is put in front of every
- * command (a memory limit, a lock).
+ * Every step runs, also after one has failed, and the last line names the failures: `PREFLIGHT OK (<n> run, <m>
+ * cached)`, `PREFLIGHT FAILED: <units>`, or `PREFLIGHT INCOMPLETE: <units>` when nothing failed and a unit could not
+ * run here (no CodeQL CLI) or did not run whole (a skipped test, `.only`). Each step's output is in
+ * `.preflight/<step>.log`. `PREFLIGHT_WRAP` is put in front of every command (a memory limit, a lock).
+ *
+ * What passed is not run again while nothing it depends on changes (tools/preflight-cache.ts; the units and what each
+ * depends on are in tools/registry.json): `cached <unit> (passed <date>)`. The results are in `.preflight/status.json`.
+ *   bun run preflight --affected  runs nothing: each unit that would run, and why (the path from what changed to it)
+ *   bun run preflight --no-cache  runs everything, and writes every result again
+ *   bun run preflight --status    the results, the tree each was taken at, and whether they hold for the tree now
+ * CI keeps nothing between runs: it runs everything on every pull request and on main.
  *
  * The browser suites draw with CI's fonts here when DejaVu Sans is installed (tools/ci-fonts.conf, Linux).
  *
@@ -25,9 +32,12 @@
  * job or a step that this script does not run.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findCli, HOW_TO_INSTALL } from './codeql';
+import { cached, engineOf, environment, expand, fontsHere, Hasher, hasOnly, loadStore, ofGroup, readJunit, RESULTS, type RunRecord, savedHash, saveStore, treeState, type Unit, verdict, why } from './preflight-cache';
+import { generate } from './registry';
+import { SPLITS } from './registry.config';
 
 const ROOT = join(import.meta.dir, '..');
 const LOGS = join(ROOT, '.preflight');
@@ -81,14 +91,6 @@ export const NOT_HERE: Record<string, string> = {
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
 };
-
-/** Whether the browser suites draw with CI's fonts here, and why not. */
-export function fontsHere(): { file?: string; why: string } {
-  if (process.platform !== 'linux') return { why: 'not Linux: the browsers do not read fontconfig here' };
-  const found = Bun.spawnSync(['fc-list', 'DejaVu Sans'], { stdout: 'pipe', stderr: 'pipe' });
-  if (found.exitCode !== 0 || !found.stdout.toString().trim()) return { why: 'DejaVu Sans is not installed (fonts-dejavu-core): the browser suites draw with this machine\'s fonts, which may be narrower than CI\'s' };
-  return { file: join(ROOT, 'tools/ci-fonts.conf'), why: 'tools/ci-fonts.conf: DejaVu Sans for system-ui, sans-serif and Ubuntu, as on CI\'s runner' };
-}
 
 const git = (...args: string[]) => Bun.spawnSync(['git', ...args], { cwd: ROOT }).stdout.toString();
 
@@ -192,9 +194,40 @@ export function options(args: string[]): Options {
   };
 }
 
+/** The command of a step, with a JUnit report when it runs `bun test` (the counts, and each test's result and time). */
+function command(step: Step, report: string): string[] {
+  const cmd = step.cmd ?? [];
+  const at = cmd.indexOf('bun');
+  return at >= 0 && cmd[at + 1] === 'test' ? [...cmd, '--reporter=junit', `--reporter-outfile=${report}`] : cmd;
+}
+
+/** `--status`: the store, the tree each result was taken at, and which units pass at the tree as it is now. */
+function status(ci: string): void {
+  const store = loadStore();
+  const all = plan({ browser: true, engines: [], slow: 0, codeql: true, suites: [] }, ci);
+  const reg = generate();
+  const units = expand(all, reg);
+  const state = treeState();
+  const hasher = new Hasher(reg, state.blobs, environment(state.blobs, { engines: [...new Set(units.flatMap((u) => (u.engine ? [u.engine] : [])))], slow: 0, base: base(), codeql: true }));
+  console.log(store.tree ? `Last run at tree ${store.tree} (commit ${store.commit}, ${store.date}). The tree now: ${state.tree}.` : 'No run recorded here yet.');
+  let current = 0;
+  const not: string[] = [];
+  for (const u of units) {
+    const r = store.units[u.id];
+    const fresh = r ? r.hash === hasher.hash(u, units) : false;
+    if (r?.result === 'pass' && fresh) current++;
+    else if (u.kind !== 'producer') not.push(u.id);
+    if (r) console.log(`${r.result.padEnd(10)} ${u.id} ${r.date} ${r.seconds}s at tree ${r.tree}${fresh ? '' : ' (its inputs changed since)'}`);
+  }
+  const producers = units.filter((u) => u.kind === 'producer').length;
+  console.log(not.length
+    ? `${current} of ${units.length - producers} units pass at tree ${state.tree}; not: ${not.slice(0, 20).join(' ')}${not.length > 20 ? ` and ${not.length - 20} more` : ''}`
+    : `Every unit of \`bun run preflight --browser --engines --codeql\` passed at tree ${state.tree}.`);
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const known = ['--browser', '--engines', '--slow', '--codeql'];
+  const known = ['--browser', '--engines', '--slow', '--codeql', '--affected', '--status', '--no-cache'];
   const unknown = args.filter((a) => a.startsWith('--') && !known.includes(a.split('=')[0] ?? ''));
   const chosen = options(args);
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
@@ -207,47 +240,172 @@ if (import.meta.main) {
     if (!Number.isInteger(chosen.slow) || chosen.slow < 0) console.error('--slow=<n>: the number of processor threads, 1 or more.');
     process.exit(2);
   }
+  if (args.includes('--status')) { status(ci); process.exit(0); }
+  const noCache = args.includes('--no-cache');
 
   const wrap = (process.env.PREFLIGHT_WRAP ?? '').split(' ').filter(Boolean);
   mkdirSync(LOGS, { recursive: true });
-  const failed: string[] = [];
-  const skipped: string[] = [];
-  const fonts = fontsHere();
-  let saidFonts = false;
-  for (const step of plan(chosen, ci)) {
-    const log = join(LOGS, `${step.name}.log`);
-    // CI's runner draws text in DejaVu Sans: the browser suites do here too, where it is installed.
-    const browser = /^(browser|firefox|webkit)-/.test(step.name);
-    if (browser && !saidFonts) { console.log(`fonts: ${fonts.why}`); saidFonts = true; }
-    const env = { ...step.env, ...(browser && fonts.file ? { FONTCONFIG_FILE: fonts.file } : {}) };
-    if (step.skip) {
-      skipped.push(step.name);
-      writeFileSync(log, `${step.skip}\n`);
-      console.log(`skip  ${step.name}: ${step.skip}`);
-      continue;
+  const steps = plan(chosen, ci);
+  const reg = generate();
+  const units = expand(steps, reg);
+  const store = loadStore();
+  let state = treeState();
+  const env = environment(state.blobs, { engines: [...new Set(units.flatMap((u) => (u.engine ? [u.engine] : [])))], slow: chosen.slow, base: base(), codeql: chosen.codeql });
+  let hasher = new Hasher(reg, state.blobs, env);
+  const hashOf = (u: Unit) => hasher.hash(u, units);
+  const skips = (u: Unit) => cached(store.units[u.id], hashOf(u), u.id, noCache);
+  /** What a producer is for: install and build for any unit, the apps and the site for the browser suites. */
+  const needed = (p: Unit) => units.some((u) => u.kind !== 'producer' && (p.id !== 'build-apps' || u.engine) && !skips(u));
+
+  if (args.includes('--affected')) {
+    let n = 0;
+    for (const u of units) {
+      if (u.kind === 'producer' ? !needed(u) : skips(u)) continue;
+      n++;
+      const reasons = u.kind === 'producer' ? ['it makes what the units below test'] : why(u, store.units[u.id], hasher, noCache);
+      console.log(`${u.id}${u.engine ? ` (${u.engine})` : ''}: ${reasons[0]}`);
+      for (const r of reasons.slice(1)) console.log(`    ${r}`);
     }
+    console.log(`AFFECTED: ${n} to run, ${units.length - n} cached (at tree ${state.tree})`);
+    process.exit(0);
+  }
+
+  const commit = git('rev-parse', 'HEAD').trim();
+  const fonts = fontsHere();
+  const failed = new Set<string>();
+  const incomplete = new Set<string>();
+  let ran = 0;
+  let kept = 0;
+  let saidFonts = false;
+  // Local time, written as 2026-12-12 14:05.
+  const now = () => new Date().toLocaleString('sv').slice(0, 16);
+  const remember = (u: Unit, r: Pick<RunRecord, 'result' | 'pass' | 'fail' | 'skip'>, seconds: number, saved?: string) => {
+    store.units[u.id] = { hash: hashOf(u), ...r, seconds, date: now(), commit, tree: state.tree, env: hasher.envOf(u), ...(saved ? { saved } : {}) };
+    Object.assign(store, { tree: state.tree, commit, date: now() });
+    saveStore(store, state.blobs, state.tree);
+  };
+  const said = (u: Unit) => `passed ${store.units[u.id]?.date ?? '?'}`;
+
+  /** Runs one command of a step; its output goes to the step's log, its JUnit report beside it. */
+  const execute = (step: Step, extra: { [key: string]: string }, log: string) => {
+    const report = log.replace(/\.log$/, '.xml');
+    rmSync(report, { force: true });
     const started = performance.now();
     let output = '';
     let ok = true;
     const problem = step.check?.();
     if (problem !== undefined) { ok = false; output += `${problem}\n`; }
+    let code = ok ? 0 : 1;
     if (ok && step.cmd) {
-      const run = Bun.spawnSync([...wrap, ...step.cmd], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
-      output += `$ ${Object.entries(env).map(([k, v]) => `${k}=${v} `).join('')}${step.cmd.join(' ')}\n${run.stdout.toString()}${run.stderr.toString()}`;
-      ok = run.exitCode === 0;
+      const cmd = command(step, report);
+      const vars = { ...step.env, ...extra };
+      const r = Bun.spawnSync([...wrap, ...cmd], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...vars } });
+      output += `$ ${Object.entries(vars).map(([k, v]) => `${k}=${v} `).join('')}${cmd.join(' ')}\n${r.stdout.toString()}${r.stderr.toString()}`;
+      code = r.exitCode ?? 1;
     }
     writeFileSync(log, output);
-    if (!ok) failed.push(step.name);
-    const seconds = Math.round((performance.now() - started) / 1000);
-    console.log(`${ok ? 'pass' : 'FAIL'}  ${step.name} (${seconds}s${step.note ? `; ${step.note}` : ''})${ok ? '' : `  → ${log}`}`);
+    return { code, seconds: Math.round((performance.now() - started) / 1000), report: existsSync(report) ? readJunit(readFileSync(report, 'utf8')) : undefined };
+  };
+  const show = (name: string, result: RunRecord['result'], seconds: number, note: string | undefined, log: string) =>
+    console.log(`${result === 'pass' ? 'pass ' : result === 'fail' ? 'FAIL ' : 'INCOMPLETE'} ${name} (${seconds}s${note ? `; ${note}` : ''})${result === 'pass' ? '' : `  → ${log}`}`);
+
+  for (const step of steps) {
+    const mine = units.filter((u) => u.step === step);
+    const log = join(LOGS, `${step.name}.log`);
+    const engine = engineOf(step.name);
+    const extra: { [key: string]: string } = {};
+    if (engine && fonts.file) extra.FONTCONFIG_FILE = fonts.file;
+    if (engine && !saidFonts) { console.log(`fonts: ${fonts.why}`); saidFonts = true; }
+    const first = mine[0];
+    if (!first) continue;
+
+    if (step.skip) {
+      if (first.kind !== 'producer' && mine.every(skips)) { kept += mine.length; console.log(`cached ${step.name} (${said(first)})`); continue; }
+      for (const u of mine) { if (u.kind !== 'producer') remember(u, { result: 'incomplete', pass: 0, fail: 0, skip: 0 }, 0); incomplete.add(step.name); }
+      writeFileSync(log, `${step.skip}\n`);
+      console.log(`skip  ${step.name}: ${step.skip}`);
+      continue;
+    }
+
+    if (first.kind === 'producer') {
+      if (!noCache && !needed(first)) { kept++; console.log(`cached ${step.name} (nothing that runs needs it)`); continue; }
+      const r = execute(step, extra, log);
+      ran++;
+      if (r.code !== 0) failed.add(step.name);
+      show(step.name, r.code === 0 ? 'pass' : 'fail', r.seconds, step.note, log);
+      // The build writes generated files that git tracks: hash what the steps after it will see.
+      if (step.name === 'build') { state = treeState(); hasher = new Hasher(reg, state.blobs, env); }
+      continue;
+    }
+
+    const groups = mine.filter((u) => u.kind === 'group');
+    if (!groups.length) {
+      const u = first;
+      if (skips(u)) { kept++; console.log(`cached ${u.id} (${said(u)})`); continue; }
+      const r = execute(step, extra, log);
+      ran++;
+      const v = verdict(r.code, r.report, hasOnly(hasher.closure(u.node).files));
+      remember(u, v, r.seconds);
+      if (v.result === 'fail') failed.add(u.id);
+      if (v.result === 'incomplete') incomplete.add(u.id);
+      show(u.id, v.result, r.seconds, step.note ?? (v.result === 'incomplete' ? `${v.skip} skipped, or a test file with .only` : undefined), log);
+      continue;
+    }
+
+    // A split suite: the groups that changed run together, each with its own result; then the lists over all of them.
+    const suite = groups[0]?.node.split(':')[0] ?? '';
+    const split = SPLITS[suite];
+    const lists = mine.find((u) => u.kind === 'results');
+    const listsRun = !!lists && !skips(lists);
+    const todo = groups.filter((g) => !skips(g) || (listsRun && !!split?.save && savedHash(step.name, suite, g.group ?? '') !== store.units[g.id]?.saved));
+    const keptGroups = groups.filter((g) => !todo.includes(g));
+    kept += keptGroups.length;
+    if (keptGroups.length) {
+      const dates = keptGroups.map((g) => store.units[g.id]?.date ?? '').sort();
+      console.log(`cached ${step.name}: ${keptGroups.length} of ${groups.length} groups (passed ${dates[0]}${dates.length > 1 && dates.at(-1) !== dates[0] ? ` to ${dates.at(-1)}` : ''})`);
+    }
+    if (todo.length && split) {
+      const dir = join(ROOT, RESULTS, step.name);
+      mkdirSync(dir, { recursive: true });
+      for (const g of todo) rmSync(join(dir, `${g.group}.json`), { force: true });
+      const r = execute(step, { ...extra, [split.only]: todo.map((g) => g.group).join(','), ...(split.save ? { [split.save]: dir } : {}) }, log);
+      const tags = groups.map((g) => g.group ?? '');
+      const shared = r.report?.cases.filter((c) => !tags.some((t) => ofGroup(c.name, t))) ?? [];
+      const only = hasOnly(hasher.closure(todo[0]?.node ?? '').files);
+      for (const g of todo) {
+        ran++;
+        const own = r.report?.cases.filter((c) => ofGroup(c.name, g.group ?? '')) ?? [];
+        const cases = [...own, ...shared];
+        const report = r.report ? { tests: own.length ? cases.length : 0, failures: cases.filter((c) => !c.ok).length, skipped: cases.filter((c) => c.skipped).length, cases } : undefined;
+        const v = verdict(r.code, report, only);
+        const seconds = Math.round(own.reduce((t, c) => t + c.seconds, 0));
+        remember(g, v, seconds, v.result === 'pass' ? savedHash(step.name, suite, g.group ?? '') : undefined);
+        if (v.result === 'fail') failed.add(g.id);
+        if (v.result === 'incomplete') incomplete.add(g.id);
+        show(g.id, v.result, seconds, undefined, log);
+      }
+      console.log(`      ${step.name}: ${todo.length} group(s) in one run (${r.seconds}s)`);
+    }
+    if (lists && split?.from) {
+      if (!listsRun) { kept++; console.log(`cached ${lists.id} (${said(lists)})`); continue; }
+      const listLog = join(LOGS, `${step.name}-lists.log`);
+      const r = execute(step, { ...extra, [split.from]: join(ROOT, RESULTS, step.name) }, listLog);
+      ran++;
+      const v = verdict(r.code, r.report, hasOnly(hasher.closure(lists.node).files));
+      remember(lists, v, r.seconds);
+      if (v.result === 'fail') failed.add(lists.id);
+      if (v.result === 'incomplete') incomplete.add(lists.id);
+      show(lists.id, v.result, r.seconds, undefined, listLog);
+    }
   }
-  if (failed.length > 0) {
-    console.log(`PREFLIGHT FAILED: ${failed.join(' ')}`);
+  const counts = `(${ran} run, ${kept} cached)`;
+  if (failed.size > 0) {
+    console.log(`PREFLIGHT FAILED: ${[...failed].join(' ')} ${counts}`);
     process.exit(1);
   }
-  if (skipped.length > 0) {
-    console.log(`PREFLIGHT INCOMPLETE: ${skipped.join(' ')}`);
+  if (incomplete.size > 0) {
+    console.log(`PREFLIGHT INCOMPLETE: ${[...incomplete].join(' ')} ${counts}`);
     process.exit(2);
   }
-  console.log('PREFLIGHT OK');
+  console.log(`PREFLIGHT OK ${counts}`);
 }
