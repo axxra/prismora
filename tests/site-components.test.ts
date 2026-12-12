@@ -107,3 +107,34 @@ describe('every component page', () => {
     }, 30_000);
   }
 });
+
+/**
+ * A component's preview page on a 320 px phone: the page itself never scrolls sideways, whatever the demo; a wide
+ * one (a toolbar, an app bar) scrolls or wraps inside its own box. Both directions, and after the window was wide.
+ */
+describe('preview pages at 320 px (GPT audit B16)', () => {
+  for (const tag of ['pm-toolbar', 'pm-app-bar']) {
+    test(`${tag}: the preview fits the phone, left to right and right to left, before and after a wide window`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 320, height: 570 }, hasTouch: true, reducedMotion: 'reduce' });
+      const phone = await ctx.newPage();
+      const failures: string[] = [];
+      phone.on('pageerror', (e) => failures.push(e.message));
+      try {
+        await phone.goto(`http://localhost:${server.port}/components/${tag.slice(3)}/preview`);
+        await phone.waitForFunction((t) => !!document.querySelector(t) && !!customElements.get(t), tag);
+        const over = (dir: string) => phone.evaluate(async (d) => {
+          document.documentElement.dir = d;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        }, dir);
+        // Before: 52 px (the toolbar) and 19 px (the app bar) outside the viewport.
+        expect({ ltr: await over('ltr'), rtl: await over('rtl') }).toEqual({ ltr: 0, rtl: 0 });
+        await phone.setViewportSize({ width: 1024, height: 620 });
+        await over('ltr');
+        await phone.setViewportSize({ width: 320, height: 570 });
+        expect({ ltr: await over('ltr'), rtl: await over('rtl') }).toEqual({ ltr: 0, rtl: 0 });
+        expect(failures).toEqual([]);
+      } finally { await ctx.close(); }
+    });
+  }
+});

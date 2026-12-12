@@ -354,6 +354,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The docs site: the current page's row comes back into the docs menu's view when a search that hid it is cleared,
   beside the page and in the drawer. It stayed below the menu's fold. Only then: typing leaves the menu where it is,
   and the page and the focus (in the search field) stay (GPT audit, B1).
+- The site, a component's preview page on a 320 px phone: the toolbar and app bar previews no longer make the page
+  wider than the screen (52 and 19 px); the demo's box takes the width there is (GPT audit, B16).
 
 ## 0.8.0 (2026-12-11)
 
