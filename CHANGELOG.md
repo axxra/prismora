@@ -13,6 +13,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `CustomEvent` of the element's own detail type, on every element that declares its events (`PmSegmentedEvents`,
   `PmMenuEvents`…), light-DOM ones included. Before, `e` was an `Event` and an app had to cast it. The DOM's own events
   and any other name work as before ([frameworks](https://www.prismora.design/docs/frameworks#typed-events)).
+- `pm-code-block` takes code highlighted elsewhere (at build time or on the server, by Shiki or any highlighter) as its
+  `<pre>` child: that `<pre>` is shown as it is, never highlighted again, with the bar (label, Wrap, Copy) and
+  `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
 
 ### Fixes
 - A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a

@@ -25,18 +25,28 @@ export interface PmCodeBlockEvents { 'pm-copy': { value: string } }
  *
  * Put the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language
  * is detected when not given. Long snippets can start collapsed with `max-lines`.
+ *
+ * Code highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in
+ * as its `<pre>`: `<pm-code-block label="app.ts"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is
+ * shown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy
+ * copies its text. `line-numbers` applies to text only.
  * @tag pm-code-block
- * @slot - The code, as text (used when `code` is not set).
+ * @slot - The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is.
  * @fires pm-copy - The code was copied.
  * @example <pm-code-block label="install" language="shell">npm install @prismora/elements</pm-code-block>
  */
 export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   static override componentName = 'code-block';
-  static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  // A <pre> highlighted elsewhere sits in the block as its own <pre> would (the page's own rules for it still win).
+  static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }
+::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
+::slotted(pre:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+[data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-collapsed] ::slotted(pre) { max-block-size: var(--_max, 20rem); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }`];
   static override properties: PropertyDeclarations = {
     code: {}, language: {}, label: {}, lineNumbers: { type: Boolean, attribute: 'line-numbers' }, wrap: { type: Boolean, reflect: true },
     maxLines: { type: Number, attribute: 'max-lines' }, hideCopy: { type: Boolean, attribute: 'hide-copy' },
-    _copied: { state: true }, _open: { state: true }, _text: { state: true },
+    _copied: { state: true }, _open: { state: true }, _text: { state: true }, _pre: { state: true },
   };
   /** The code to show. When not set, the element's text content is used. */
   declare code?: string;
@@ -55,10 +65,12 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   declare _copied: boolean;
   declare _open: boolean;
   declare _text: string;
+  /** The element holds a `<pre>` of code highlighted elsewhere, shown as it is. */
+  declare _pre: boolean;
   #timer = 0;
   #observer?: MutationObserver;
 
-  constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this._copied = false; this._open = false; this._text = ''; }
+  constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this._copied = false; this._open = false; this._text = ''; this._pre = false; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -68,7 +80,14 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#observer?.disconnect(); clearTimeout(this.#timer); }
-  #read() { this._text = dedent(this.textContent ?? ''); }
+  #read() {
+    const pre = this.querySelector(':scope > pre');
+    this._pre = !!pre;
+    // Highlighted markup is shown as it is, so it is copied as it is: no dedent.
+    this._text = pre ? pre.textContent ?? '' : dedent(this.textContent ?? '');
+    // A <pre> that scrolls sideways is reached with the keyboard, as the block's own one is.
+    if (pre instanceof HTMLElement && !pre.hasAttribute('tabindex')) pre.tabIndex = 0;
+  }
 
   /** The code as shown. */
   get value(): string { return this.code !== undefined ? dedent(this.code) : this._text; }
@@ -90,7 +109,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const lines = code.split('\n');
     const long = !!this.maxLines && lines.length > this.maxLines;
     const collapsed = long && !this._open;
-    const marked = highlight(code, lang);
+    // A <pre> highlighted elsewhere is shown as it is (slotted): nothing to highlight or number here.
+    const own = !this._pre || this.code !== undefined;
+    const marked = own ? highlight(code, lang) : '';
     // Line numbers need one element per line; tokens never span lines except comments and strings, which are re-wrapped.
     const body = this.lineNumbers ? marked.split('\n').map((l) => `<span class="pm-code-line">${l}</span>`).join('\n') : marked;
     const title = this.label ?? LANG_LABEL[lang] ?? '';
@@ -101,7 +122,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
         <button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>
         ${this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> code</span></button>`}
       </div>`}
-      <pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : 'Code'}><code>${unsafeHTML(body)}</code></pre>
+      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : 'Code'}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
       ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? 'Show less' : `Show all ${lines.length} lines`}</button>` : nothing}
       <span class="pm-visually-hidden" aria-live="polite">${this._copied ? 'Copied' : ''}</span>
     </div>`;

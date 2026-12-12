@@ -20,6 +20,8 @@
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
   }
+  /* Code highlighted elsewhere is its own <pre>: where the lines are, without the browser's margins around it. */
+  :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button). Other variants (labels, sizes,

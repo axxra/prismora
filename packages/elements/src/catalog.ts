@@ -640,7 +640,8 @@ export default defineTheme({
   seed: '#7c5cff',
   surface: 'glass',
   radius: 'rounded',
-});</pm-code-block>` },
+});</pm-code-block>
+<pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: var(--pm-color-accent-text)">import</span> { defineTheme } <span style="color: var(--pm-color-accent-text)">from</span> <span style="color: var(--pm-color-success-text)">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],

@@ -18153,11 +18153,11 @@
         },
         {
           "kind": "class",
-          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.",
+          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only.",
           "name": "PmCodeBlock",
           "slots": [
             {
-              "description": "The code, as text (used when `code` is not set).",
+              "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is.",
               "name": ""
             }
           ],
@@ -18279,6 +18279,17 @@
               },
               "default": "''",
               "attribute": "_text"
+            },
+            {
+              "kind": "field",
+              "name": "_pre",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
+              "default": "false",
+              "attribute": "_pre"
             },
             {
               "kind": "field",
@@ -18621,6 +18632,15 @@
               },
               "default": "''",
               "fieldName": "_text"
+            },
+            {
+              "name": "_pre",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
+              "default": "false",
+              "fieldName": "_pre"
             },
             {
               "name": "tone",

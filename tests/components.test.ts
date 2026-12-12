@@ -2248,6 +2248,58 @@ describe('components', () => {
     expect(await got('pm-copy')).toBeTruthy();
   });
 
+  test('code block: a <pre> highlighted elsewhere is shown as it is, with the bar, Wrap, max-lines and Copy of its text', async () => {
+    // What a docs site's build writes (Shiki: colours on spans, light and dark as custom properties). Before, the
+    // block showed only its text, highlighted again by its own highlighter, and the site's colours were lost.
+    const read = () => page.evaluate(() => {
+      const el = document.getElementById('cb-pre')!;
+      const root = el.shadowRoot!;
+      const pre = el.querySelector('pre')!;
+      const slot = root.querySelector('slot');
+      return {
+        own: !!root.querySelector('[part="pre"]'),
+        slotted: slot ? slot.assignedElements().map((n) => n.localName) : [],
+        drawn: pre.getBoundingClientRect().height > 0,
+        colour: getComputedStyle(pre.querySelector('.kw')!).color,
+        label: root.querySelector('.pm-code-label')!.textContent,
+        value: (el as HTMLElement & { value: string }).value,
+        focusable: pre.tabIndex === 0,
+        wrap: getComputedStyle(pre).whiteSpace,
+        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflow === 'hidden',
+      };
+    });
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-pre-box';
+      box.innerHTML = '<pm-code-block id="cb-pre" label="app.ts" max-lines="2"><pre class="shiki" style="--shiki-dark: #eee"><code><span class="line"><span class="kw" style="color: rgb(200, 30, 90)">const</span> a = 1;</span>\n<span class="line">const b = 2;</span>\n<span class="line">const c = 3;</span></code></pre></pm-code-block>';
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    try {
+      expect(await read()).toEqual({
+        own: false, slotted: ['pre'], drawn: true, colour: 'rgb(200, 30, 90)', label: 'app.ts',
+        value: 'const a = 1;\nconst b = 2;\nconst c = 3;', focusable: true, wrap: 'pre', collapsed: true,
+      });
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('[part="wrap"]') as HTMLElement).click());
+      await eventually(async () => expect((await read()).wrap).toBe('pre-wrap'));
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('.pm-code-more') as HTMLElement).click());
+      await eventually(async () => expect((await read()).collapsed).toBe(false));
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+      await eventually(async () => expect(await clipboardText(page)).toBe('const a = 1;\nconst b = 2;\nconst c = 3;'));
+      // Text, as before: highlighted by the block itself, in its own <pre>.
+      await page.evaluate(async () => {
+        const el = document.getElementById('cb-pre') as HTMLElement & { updateComplete: Promise<unknown> };
+        el.textContent = 'const d = 4;';
+        await new Promise(requestAnimationFrame);
+        await el.updateComplete;
+      });
+      expect(await page.evaluate(() => {
+        const root = document.getElementById('cb-pre')!.shadowRoot!;
+        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector('slot')];
+      })).toEqual([true, false]);
+    } finally { await page.evaluate(() => document.getElementById('cb-pre-box')?.remove()); }
+  });
+
   test('qr code: draws a 29-module symbol with a quiet zone, names it, and explains an empty value', async () => {
     const info = await page.evaluate(() => { const svg = document.getElementById('qr')!.shadowRoot!.querySelector('svg')!; return [svg.getAttribute('viewBox'), svg.getAttribute('role'), svg.getAttribute('aria-label'), svg.querySelector('path')!.getAttribute('d')!.startsWith('M4 4h7v1h-7z')]; });
     expect(info).toEqual(['0 0 37 37', 'img', 'Open www.prismora.design', true]);

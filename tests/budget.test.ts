@@ -230,7 +230,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.2 (Unreleased; measured 244.40 KB before and 244.62 with them): pm-command's item descriptions (the attribute,
   // `description-key`, the search and the second line with its styles; 0.18) and a chosen link followed as a click on
   // a link (0.04).
-  ['packages/elements/dist/prismora.standalone.js', 244.6],
+  // +0.3 (Unreleased): pm-code-block showing a <pre> highlighted elsewhere as it is (slotted, with its styles for the
+  // block, Wrap and max-lines). Measured: 244.64 KB before, 244.90 with it.
+  ['packages/elements/dist/prismora.standalone.js', 244.9],
 ];
 
 describe('size budgets (gzip KB)', () => {
