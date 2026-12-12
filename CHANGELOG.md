@@ -300,6 +300,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Form controls: a control moved to another place in its form (a framework reordering fields, a step of a wizard)
   keeps what the user entered. It went back to its first value each time it was attached again, and a later reset
   brought that back too (GPT audit, B5).
+- `<pm-select>` and `<pm-checkbox-group>`: a chosen option that is taken away (options replaced or removed, or
+  `options` set to another list) is no longer chosen, sent or counted by `required`. A select with a placeholder becomes empty,
+  one without shows and holds its first option, as a native select does. While options load from a server, a value
+  waits for them as before (GPT audit, B6).
 
 ## 0.8.0 (2026-12-11)
 

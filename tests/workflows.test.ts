@@ -1594,4 +1594,79 @@ describe('a control moved in the form (B5)', () => {
   });
 });
 
+describe('the options of a choice are replaced (B6)', () => {
+  /** What the control shows, holds and sends. */
+  const group = () => page.evaluate(async () => {
+    const el = document.querySelector<HTMLElement & { values: string[]; updateComplete: Promise<unknown>; checkValidity(): boolean }>('#stage pm-checkbox-group')!;
+    await el.updateComplete;
+    return {
+      checked: [...el.shadowRoot!.querySelectorAll<HTMLInputElement>('input')].filter((i) => i.checked).map((i) => i.value),
+      values: el.values,
+      sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('sku'),
+      valid: el.checkValidity(),
+    };
+  });
+  const select = () => page.evaluate(async () => {
+    const el = document.querySelector<HTMLElement & { value: string; updateComplete: Promise<unknown>; checkValidity(): boolean }>('#stage pm-select')!;
+    await el.updateComplete;
+    return { shown: el.shadowRoot!.querySelector('select')!.value, value: el.value, sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).get('plan'), valid: el.checkValidity() };
+  });
+
+  test('pm-checkbox-group: a chosen option that is taken away is no longer chosen, sent or counted', async () => {
+    await mount(`<form><pm-checkbox-group name="sku" label="Items" required><pm-choice value="a">A</pm-choice><pm-choice value="b">B</pm-choice><pm-choice value="c">C</pm-choice></pm-checkbox-group></form>`);
+    await page.locator('#stage pm-checkbox-group input').nth(1).click();
+    expect(await group()).toEqual({ checked: ['b'], values: ['b'], sent: ['b'], valid: true });
+    await page.evaluate(() => document.querySelector('#stage pm-choice[value="b"]')!.remove());
+    // Before: nothing showed checked, and the form still sent sku=b and passed `required`.
+    expect(await group()).toEqual({ checked: [], values: [], sent: [], valid: false });
+  });
+
+  test('pm-checkbox-group: options drawn again by a framework (taken away and put back at once) keep the choice', async () => {
+    await mount(`<form><pm-checkbox-group name="sku" label="Items" value="a,b"><pm-choice value="a">A</pm-choice><pm-choice value="b">B</pm-choice></pm-checkbox-group></form>`);
+    await page.evaluate(() => {
+      const el = document.querySelector('#stage pm-checkbox-group')!;
+      const make = (v: string) => { const c = document.createElement('pm-choice'); c.setAttribute('value', v); c.textContent = v.toUpperCase(); return c; };
+      el.replaceChildren(make('a'), make('c'));
+    });
+    expect(await group()).toEqual({ checked: ['a'], values: ['a'], sent: ['a'], valid: true });
+  });
+
+  test('pm-select: plans replaced by others: what shows is what is held and sent', async () => {
+    await mount(`<form><pm-select name="plan" label="Plan" required value="annual"><option value="monthly">Monthly</option><option value="annual">Annual</option></pm-select></form>`);
+    expect(await select()).toEqual({ shown: 'annual', value: 'annual', sent: 'annual', valid: true });
+    await page.evaluate(() => {
+      const el = document.querySelector('#stage pm-select')!;
+      const make = (v: string) => { const o = document.createElement('option'); o.value = v; o.textContent = v; return o; };
+      el.replaceChildren(make('weekly'), make('monthly'));
+    });
+    // Before: Weekly on screen, and Annual held and sent.
+    expect(await select()).toEqual({ shown: 'weekly', value: 'weekly', sent: 'weekly', valid: true });
+  });
+
+  test('pm-select with a placeholder, options as data: a plan that is gone leaves no choice, so `required` refuses', async () => {
+    await mount(`<form><pm-select name="plan" label="Plan" required placeholder="Choose a plan"></pm-select></form>`);
+    await page.evaluate(async () => {
+      const el = document.querySelector<HTMLElement & { options: unknown; value: string; updateComplete: Promise<unknown> }>('#stage pm-select')!;
+      el.options = ['monthly', 'annual'];
+      el.value = 'annual';
+      await el.updateComplete;
+    });
+    expect(await select()).toEqual({ shown: 'annual', value: 'annual', sent: 'annual', valid: true });
+    await page.evaluate(() => { (document.querySelector('#stage pm-select') as HTMLElement & { options: unknown }).options = ['weekly', 'monthly']; });
+    expect(await select()).toEqual({ shown: '', value: '', sent: '', valid: false });
+    // While options load from a server, the value waits for them (as before): a value not offered yet is not a value taken away.
+    await page.evaluate(async () => {
+      const el = document.querySelector<HTMLElement & { loader: unknown; value: string; updateComplete: Promise<unknown> }>('#stage pm-select')!;
+      (window as unknown as { give(list: string[]): void }).give = () => {};
+      el.loader = () => new Promise((done) => { (window as unknown as { give(list: string[]): void }).give = done; });
+      el.value = 'quarterly';
+      await el.updateComplete;
+    });
+    expect(await page.evaluate(() => (document.querySelector('#stage pm-select') as HTMLElement & { value: string }).value)).toBe('quarterly');
+    await page.evaluate(() => (window as unknown as { give(list: string[]): void }).give(['monthly', 'quarterly']));
+    await page.waitForFunction(() => !!document.querySelector('#stage pm-select')!.shadowRoot!.querySelector('option[value="quarterly"]'));
+    expect(await select()).toEqual({ shown: 'quarterly', value: 'quarterly', sent: 'quarterly', valid: true });
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });
