@@ -1333,4 +1333,69 @@ describe('theme runtime', () => {
   });
 });
 
+/* ---------------- The review of 12 December 2026 (B3 to B14) ---------------- */
+
+describe('a server answer that comes late (B3)', () => {
+  const order = (email: string) => `<pm-form id="pf"><form action="/orders/1"><pm-input id="email" name="email" label="Email" type="email" value="${email}"></pm-input><pm-input id="plan" name="plan" label="Plan" value="GOLD"></pm-input><button id="save" type="submit">Save</button><button id="reset" type="reset">Reset</button></form></pm-form>`;
+  const busy = () => page.waitForFunction(() => (document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  const idle = () => page.waitForFunction(() => !(document.getElementById('pf') as HTMLElement & { busy: boolean }).busy);
+  /** A field as the reader sees it after the answer: its value, its error, whether it is valid, and the summary. */
+  const shown = (id: string) => page.evaluate(async (which) => {
+    const el = document.getElementById(which) as HTMLElement & { value: string; error?: string; checkValidity(): boolean; updateComplete: Promise<unknown> };
+    await el.updateComplete;
+    return { value: el.value, error: el.error ?? null, valid: el.checkValidity(), summary: document.querySelectorAll('#pf .pm-form-summary').length, summaryFocused: !!document.activeElement?.classList.contains('pm-form-summary') };
+  }, id);
+
+  test('the field that was saved, unchanged: the error is on it (as before)', async () => {
+    await mount(order('used@example.test'));
+    await record('email', true);
+    await page.locator('#save').click();
+    await busy();
+    await settle({ errors: { email: 'Already in use' } });
+    await idle();
+    expect(await shown('email')).toEqual({ value: 'used@example.test', error: 'Already in use', valid: false, summary: 1, summaryFocused: true });
+  });
+
+  test('an address typed while the save ran keeps its own value: the answer about the old one is dropped', async () => {
+    await mount(order('used@example.test'));
+    await record('email', true);
+    await page.locator('#save').click();
+    await busy();
+    await page.locator('#email input').fill('different@example.test');
+    await settle({ errors: { email: 'Already in use' } });
+    await idle();
+    // Before: "Already in use" on the new address, and the focus taken to the summary.
+    expect(await shown('email')).toEqual({ value: 'different@example.test', error: null, valid: true, summary: 0, summaryFocused: false });
+  });
+
+  test('a reset while the save ran: the answer about the discarded draft is dropped', async () => {
+    await mount(order('first@example.test'));
+    await record('email', true);
+    await page.locator('#email input').fill('used@example.test');
+    await page.locator('#save').click();
+    await busy();
+    await page.locator('#reset').click();
+    await settle({ errors: { email: 'Already in use' } });
+    await idle();
+    expect(await shown('email')).toEqual({ value: 'first@example.test', error: null, valid: true, summary: 0, summaryFocused: false });
+  });
+
+  test('another record in the same form: order 1\'s answer is not put on order 2, not even on a field both have alike', async () => {
+    await mount(order('same@example.test'));
+    await record('plan', true);
+    await page.locator('#save').click();
+    await busy();
+    // What a framework does on a client navigation to /orders/2: the same form, the next record written into it.
+    await page.evaluate(() => {
+      document.querySelector('#pf form')!.setAttribute('action', '/orders/2');
+      (document.getElementById('plan') as HTMLElement & { value: string }).value = 'SILVER';
+    });
+    await settle({ errors: { plan: 'GOLD is sold out', email: 'Already in use' } });
+    await idle();
+    // Before: order 2 was told "GOLD is sold out" on SILVER.
+    expect(await shown('plan')).toEqual({ value: 'SILVER', error: null, valid: true, summary: 0, summaryFocused: false });
+    expect(await shown('email')).toMatchObject({ value: 'same@example.test', error: null, valid: true });
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });

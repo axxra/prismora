@@ -287,6 +287,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   elements in a later chunk) is kept in WebKit 27.2 as well, the build Playwright 1.66 tests with. Its HTML parser
   runs waiting work in the middle of the element's start-up, and the editor then wrote its empty start over the
   value.
+- `<pm-form>`: a server answer that arrives after the form changed is about what was sent. An error for a field
+  edited since is dropped, and so are all of them after a reset or once the form holds another record (its `action`
+  changed). Before, the answer to the first record's save marked the second record's fields (GPT audit, B3).
 
 ## 0.8.0 (2026-12-11)
 
