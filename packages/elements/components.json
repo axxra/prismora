@@ -6616,7 +6616,7 @@
         "R"
       ],
       "module": "@prismora/elements/data-table",
-      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
+      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nSelection and export with `manual` (server pages): the table remembers the selected rows of each page it shows, so a\nselection made over several pages is exported whole. It cannot export a selected key whose row it was never given\n(a selection set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out. A row\nwithout its `row-key` field is known by its position, which another page or new data gives to another row: such a\nselection is dropped when `rows` is replaced. Give rows a key field to select across pages.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -6645,8 +6645,9 @@
           "name": "row-key",
           "property": "rowKey",
           "type": "string",
+          "tsType": "keyof R & string",
           "default": "id",
-          "description": "Field that identifies a row (default \"id\", else its position)."
+          "description": "Field that identifies a row (default \"id\"). A row without it is known by its position, and a selection made that\nway is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name."
         },
         {
           "name": "stack",
@@ -6968,8 +6969,13 @@
         },
         {
           "name": "pm-selection-change",
-          "description": "The selected rows changed.",
+          "description": "The selected rows changed. `detail.keys` is the whole selection; `detail.rows` the selected rows the table has (with `manual`, from every page it has shown).",
           "detail": "{ keys: string[]; rows: R[] }"
+        },
+        {
+          "name": "pm-export",
+          "description": "A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key.",
+          "detail": "{ selectedOnly: boolean; keys: string[]; rows: R[]; missing: string[] }"
         },
         {
           "name": "pm-page",
@@ -7059,7 +7065,7 @@
       "tag": "pm-date-picker",
       "className": "PmDatePicker",
       "module": "@prismora/elements/date-picker",
-      "description": "Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.\n\nThe popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.",
+      "description": "Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.\n\nThe popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.\n\nThe value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not\nexist (`2026-02-31`), a range with one end only (`2026-01-10/`, open ranges are not supported) or with its end\nbefore its start, a date outside `min` / `max` (both ends of a range) or one `isDateDisabled` refuses makes the field\ninvalid, and it shows the text it was given so the reader can see what to correct.",
       "formAssociated": true,
       "attributes": [
         {
@@ -9113,7 +9119,7 @@
       "tag": "pm-form",
       "className": "PmForm",
       "module": "@prismora/elements/form",
-      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
+      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.\n\nAn answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was\nnever checked), and so are all of them after a reset or when the form is given another record (its `action`\nchanges, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way.",
       "formAssociated": false,
       "attributes": [
         {
@@ -14661,7 +14667,7 @@
       "tag": "pm-scheduler",
       "className": "PmScheduler",
       "module": "@prismora/elements/scheduler",
-      "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
+      "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.\n\nDays the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on\nthe 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its\nrow, and a click on it starts at the time the clock goes on to (03:00 for 02:00); an event in the hour that comes\ntwice when they go back is drawn in that hour's row either time, and a click there gives that clock time, which\n`new Date()` reads as the first of the two. Store an event as an instant (with its offset, or `Z`) when that matters.",
       "formAssociated": false,
       "attributes": [
         {
@@ -14830,7 +14836,7 @@
         },
         {
           "name": "pm-slot-click",
-          "description": "An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times.",
+          "description": "An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times: the clock time of the row (see \"Days the clocks change\").",
           "detail": "{ start: string; end: string }"
         },
         {

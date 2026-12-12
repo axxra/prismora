@@ -78,8 +78,9 @@ function tsType(a: ApiAttribute, c: ApiComponent, kept = false): string {
   if (a.type === 'enum') return a.values!.map((v) => `'${v}'`).join(' | ');
   if (a.type === 'boolean') return 'boolean';
   if (a.type === 'number') return 'number';
-  // Data (arrays, objects): the element's type, minus the `undefined` an optional property carries.
-  if (a.type === 'json') return `NonNullable<${propertyType(c, a.property, kept)}>`;
+  // Data (arrays, objects), and text that names a field of the row type (`rowKey`): the element's type, minus the
+  // `undefined` an optional property carries.
+  if (a.type === 'json' || a.tsType) return `NonNullable<${propertyType(c, a.property, kept)}>`;
   return 'string';
 }
 /** Whether a component's props or events name the element class, so its file needs the type-only import. */
@@ -311,7 +312,9 @@ function vue() {
     names.push(name);
     const model = modelOf(c);
     // Runtime check and TypeScript type of an attribute's prop; v-model takes the ones of `value`, whatever it holds.
-    const propOf = (a: ApiAttribute, kept = false) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? 'Number' : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c, kept)}>, default: undefined }`;
+    // A field name of the row type (`rowKey`) is checked against the row in the React and Svelte wrappers; here it stays
+    // text, since a runtime `String` does not convert to a type only the app's row knows without a cast.
+    const propOf = (a: ApiAttribute, kept = false) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? 'Number' : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c, kept && !(a.type === 'string' && a.tsType))}>, default: undefined }`;
     const propsOf = (kept = false) => [
       ...c.attributes.map((a) => `    ${propName(a)}: ${propOf(a, kept)},`),
       // No attribute, so no text form: any value is allowed at runtime and the type is the element's.

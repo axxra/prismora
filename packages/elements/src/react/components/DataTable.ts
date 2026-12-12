@@ -14,8 +14,9 @@ export interface DataTableProps<R extends object = object> extends Omit<React.HT
   rows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
   /** Accessible name (caption). */
   label?: string;
-  /** Field that identifies a row (default "id", else its position). */
-  rowKey?: string;
+  /** Field that identifies a row (default "id"). A row without it is known by its position, and a selection made that
+way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name. */
+  rowKey?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rowKey']>;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a horizontally scrolling table. */
   stack?: 'auto' | 'never';
   /** Show row checkboxes (see `selection` for single or multiple). */
@@ -104,6 +105,7 @@ card layout, where cards flow with the page. */
   onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
   onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => void;
   onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => void;
+  onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-export'>>) => void;
   onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => void;
   onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
   onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => void;
@@ -115,4 +117,4 @@ card layout, where cards flow with the page. */
   onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-end-reached'>>) => void;
   children?: React.ReactNode;
 }
-export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, () => import('@prismora/elements/data-table'), 'rowKey pageSize emptyText rowClickable columnPicker columnMenu groupBy pinnedRows maxHeight pageSizes rowsPath totalPath', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu') as unknown as <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
+export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmExport: 'pm-export', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, () => import('@prismora/elements/data-table'), 'rowKey pageSize emptyText rowClickable columnPicker columnMenu groupBy pinnedRows maxHeight pageSizes rowsPath totalPath', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu') as unknown as <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;

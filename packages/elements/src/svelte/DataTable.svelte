@@ -6,11 +6,11 @@
   import '@prismora/elements/data-table';
   import { split } from './props';
 
-  let {  children, onPmSort, onPmFilter, onPmSelectionChange, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmColumnResize, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: {
+  let {  children, onPmSort, onPmFilter, onPmSelectionChange, onPmExport, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmColumnResize, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: {
     columns?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
     rows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
     label?: string;
-    rowKey?: string;
+    rowKey?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rowKey']>;
     stack?: 'auto' | 'never';
     selectable?: boolean;
     selection?: 'single' | 'multiple';
@@ -64,6 +64,7 @@
     onPmSort?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => void;
     onPmFilter?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => void;
     onPmSelectionChange?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => void;
+    onPmExport?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-export'>>) => void;
     onPmPage?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => void;
     onPmRowClick?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
     onPmExpand?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => void;
@@ -83,6 +84,7 @@
   const handlePmSort = (e: Event) => { onPmSort?.(e as CustomEvent); };
   const handlePmFilter = (e: Event) => { onPmFilter?.(e as CustomEvent); };
   const handlePmSelectionChange = (e: Event) => { onPmSelectionChange?.(e as CustomEvent); };
+  const handlePmExport = (e: Event) => { onPmExport?.(e as CustomEvent); };
   const handlePmPage = (e: Event) => { onPmPage?.(e as CustomEvent); };
   const handlePmRowClick = (e: Event) => { onPmRowClick?.(e as CustomEvent); };
   const handlePmExpand = (e: Event) => { onPmExpand?.(e as CustomEvent); };
@@ -103,6 +105,7 @@
   onpm-sort={handlePmSort}
   onpm-filter={handlePmFilter}
   onpm-selection-change={handlePmSelectionChange}
+  onpm-export={handlePmExport}
   onpm-page={handlePmPage}
   onpm-row-click={handlePmRowClick}
   onpm-expand={handlePmExpand}

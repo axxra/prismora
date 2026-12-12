@@ -70,6 +70,13 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
   there, and show the signed-in state only for what your server answers. An email address is never proof of who
   is typing it: the identity provider checks the visitor, and your server signs them in when the provider sends
   them back.</p>
+<h3 id="v0-9-row-key">The row key of a typed data table</h3>
+<p>With a row type,{' '}<code>rowKey</code>{' '}of{' '}<code>DataTable</code>{' '}(React, Svelte) and of{' '}
+  <code>PmDataTable&lt;Order&gt;</code>{' '}is a field of that type, so a misspelt key (<code>rowKey="orderID"</code>{' '}for{' '}
+  <code>orderId</code>) is a type error where it used to select rows by their position. Name a field the rows have.
+  A key known only when the page runs (a string from a setting) takes the table of any row:{' '}
+  <code>&lt;DataTable&lt;Order &amp; Row&gt; …&gt;</code>{' '}or{' '}<code>PmDataTable&lt;Row&gt;</code>. The element in HTML,
+  Vue and Solid are unchanged.</p>
 <h3 id="v0-9-notice">Changes you may notice</h3>
 <ul><li>On a phone in native mode (<code>mobile</code>){' '}<code>&lt;pm-drawer&gt;</code>{' '}follows{' '}<code>mobile-variant</code>,
   as{' '}<code>&lt;pm-dialog&gt;</code>{' '}does: a start or end drawer opens as a bottom sheet (the default), over the whole
@@ -99,7 +106,10 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
 <li><code>&lt;pm-date-picker&gt;</code>{' '}refuses a value set from code that a reader could not type: a date that does
   not exist, outside{' '}<code>min</code>/<code>max</code>, refused by{' '}<code>isDateDisabled</code>, or a range with
   its end before its start or missing. Such a form no longer submits until it is corrected.</li>
-<li><code>&lt;pm-scheduler&gt;</code>{' '}draws events by the wall clock on the days the clocks change.</li></ul>
+<li><code>&lt;pm-scheduler&gt;</code>{' '}draws events by the wall clock on the days the clocks change.</li>
+<li><code>&lt;pm-data-table&gt;</code>{' '}drops a selection made by position (rows without their key field) when{' '}
+  <code>rows</code>{' '}is replaced; with{' '}<code>manual</code>{' '}it exports the selected rows of every page it showed and
+  fires{' '}<code>pm-export</code>{' '}before an export.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>

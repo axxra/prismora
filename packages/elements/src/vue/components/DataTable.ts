@@ -15,7 +15,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     columns: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<any>['columns']>>, default: undefined },
     rows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<any>['rows']>>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
-    rowKey: { type: String as PropType<string>, default: undefined },
+    rowKey: { type: String as PropType<NonNullable<PmDataTable<any>['rowKey']>>, default: undefined },
     stack: { type: String as PropType<'auto' | 'never'>, default: undefined },
     selectable: { type: Boolean as PropType<boolean>, default: undefined },
     selection: { type: String as PropType<'single' | 'multiple'>, default: undefined },
@@ -59,10 +59,11 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     sort: { type: null as unknown as PropType<PmDataTable<any>['sort']>, default: undefined },
     state: { type: null as unknown as PropType<PmDataTable<any>['state']>, default: undefined },
   },
-  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
+  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-export', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
     'pm-sort': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => true;
     'pm-filter': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => true;
     'pm-selection-change': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => true;
+    'pm-export': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => true;
     'pm-page': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => true;
     'pm-row-click': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-row-click'>>) => true;
     'pm-expand': (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => true;
@@ -84,6 +85,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
       p['onPm-sort'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => { emit('pm-sort', ev); };
       p['onPm-filter'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => { emit('pm-filter', ev); };
       p['onPm-selection-change'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => { emit('pm-selection-change', ev); };
+      p['onPm-export'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => { emit('pm-export', ev); };
       p['onPm-page'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => { emit('pm-page', ev); };
       p['onPm-row-click'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-row-click'>>) => { emit('pm-row-click', ev); };
       p['onPm-expand'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-expand'>>) => { emit('pm-expand', ev); };
@@ -103,7 +105,7 @@ const typed = <R extends object = object>() => defineComponent({
     columns: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>>, default: undefined },
     rows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
-    rowKey: { type: String as PropType<string>, default: undefined },
+    rowKey: { type: String as PropType<NonNullable<PmDataTable<any>['rowKey']>>, default: undefined },
     stack: { type: String as PropType<'auto' | 'never'>, default: undefined },
     selectable: { type: Boolean as PropType<boolean>, default: undefined },
     selection: { type: String as PropType<'single' | 'multiple'>, default: undefined },
@@ -147,10 +149,11 @@ const typed = <R extends object = object>() => defineComponent({
     sort: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sort']>, default: undefined },
     state: { type: null as unknown as PropType<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['state']>, default: undefined },
   },
-  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
+  emits: ['pm-sort', 'pm-filter', 'pm-selection-change', 'pm-export', 'pm-page', 'pm-row-click', 'pm-expand', 'pm-cell-edit', 'pm-state-change', 'pm-column-resize', 'pm-load', 'pm-load-error', 'pm-end-reached'] as unknown as {
     'pm-sort': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-sort'>>) => true;
     'pm-filter': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-filter'>>) => true;
     'pm-selection-change': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-selection-change'>>) => true;
+    'pm-export': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-export'>>) => true;
     'pm-page': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-page'>>) => true;
     'pm-row-click': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => true;
     'pm-expand': (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-expand'>>) => true;

@@ -1936,6 +1936,102 @@ describe('pm-scheduler: wall-clock hours on the days the clocks change (B10)', (
   });
 });
 
+describe('pm-data-table: selection across pages and data (B11, B12)', () => {
+  type Table = HTMLElement & { rows: unknown[]; columns: unknown[]; selected: Set<string>; manual: boolean; toCsv(o?: { selectedOnly?: boolean }): string; updateComplete: Promise<unknown> };
+  /** A server page: the rows are replaced, as a response replaces them. */
+  const serve = (rows: unknown[]) => page.evaluate(async (r) => { const t = document.getElementById('dt') as Table; t.rows = r; await t.updateComplete; }, rows);
+  const tick = (name: string) => page.locator('#dt tbody tr', { hasText: name }).locator('input[type="checkbox"]').click();
+  const seen = () => page.evaluate(async () => {
+    const t = document.getElementById('dt') as Table;
+    await t.updateComplete;
+    const w = window as unknown as { heard: { keys: string[]; rows: { name: string }[] }[] };
+    return {
+      selected: [...t.selected],
+      checked: [...t.shadowRoot!.querySelectorAll<HTMLInputElement>('tbody tr input[type="checkbox"]')].filter((i) => i.checked).length,
+      csv: t.toCsv({ selectedOnly: true }).replace(/^﻿/, '').trim().split(/\r?\n/).slice(1),
+      event: w.heard.at(-1) ? { keys: w.heard.at(-1)!.keys, rows: w.heard.at(-1)!.rows.map((r) => r.name) } : null,
+    };
+  });
+  const table = (attrs: string) => mount(`<pm-data-table id="dt" label="Customers" selectable manual ${attrs}></pm-data-table>`).then(() => page.evaluate(async () => {
+    const t = document.getElementById('dt') as Table;
+    const w = window as unknown as { heard: unknown[] };
+    w.heard = [];
+    t.addEventListener('pm-selection-change', (e) => w.heard.push((e as CustomEvent).detail));
+    t.columns = [{ key: 'name', label: 'Customer' }];
+    await t.updateComplete;
+  }));
+
+  test('rows without their key field: a selection by position does not pass to the next page\'s row (B11)', async () => {
+    await table('');
+    await serve([{ name: 'Ada' }]);
+    await tick('Ada');
+    expect(await seen()).toMatchObject({ selected: ['0'], checked: 1, csv: ['Ada'] });
+    await serve([{ name: 'Bea' }]);
+    // Before: Bea showed selected (key "0") and was the row exported.
+    expect(await seen()).toMatchObject({ selected: [], checked: 0, csv: [] });
+    // Rows that are not paged by a server: replacing them drops a selection by position too.
+    await page.evaluate(async () => { const t = document.getElementById('dt') as Table; t.manual = false; t.rows = [{ name: 'Cy' }, { name: 'Di' }]; await t.updateComplete; });
+    await tick('Di');
+    expect(await seen()).toMatchObject({ selected: ['1'], checked: 1, csv: ['Di'] });
+    await serve([{ name: 'Ed' }, { name: 'Flo' }]);
+    expect(await seen()).toMatchObject({ selected: [], checked: 0, csv: [] });
+  });
+
+  test('a key field: a selection on page 1 stays, and the row of page 2 is not taken for it (B11)', async () => {
+    await table('row-key="code"');
+    await serve([{ code: 'A', name: 'Ada' }]);
+    await tick('Ada');
+    await serve([{ code: 'B', name: 'Bea' }]);
+    expect(await seen()).toMatchObject({ selected: ['A'], checked: 0 });
+  });
+
+  test('a selection over two server pages: the event, the CSV and the toolbar\'s export hold both rows (B12)', async () => {
+    await table('row-key="id" exportable');
+    await serve([{ id: '1', name: 'Ada' }, { id: '2', name: 'Al' }]);
+    await tick('Ada');
+    await serve([{ id: '3', name: 'Bea' }, { id: '4', name: 'Bo' }]);
+    await tick('Bea');
+    // Before: the event, toCsv and the export held Bea only, while the toolbar said "2 selected".
+    expect(await seen()).toEqual({ selected: ['1', '3'], checked: 1, csv: ['Ada', 'Bea'], event: { keys: ['1', '3'], rows: ['Ada', 'Bea'] } });
+    const exported = await page.evaluate(async () => {
+      const t = document.getElementById('dt') as Table;
+      const out: unknown[] = [];
+      t.addEventListener('pm-export', (e) => {
+        const d = (e as CustomEvent<{ selectedOnly: boolean; keys: string[]; rows: { name: string }[]; missing: string[] }>).detail;
+        out.push({ selectedOnly: d.selectedOnly, keys: d.keys, rows: d.rows.map((r) => r.name), missing: d.missing });
+        e.preventDefault();
+      });
+      t.shadowRoot!.querySelector<HTMLButtonElement>('.pm-dt-btn[title="Export CSV"]')!.click();
+      await t.updateComplete;
+      return out;
+    });
+    expect(exported).toEqual([{ selectedOnly: true, keys: ['1', '3'], rows: ['Ada', 'Bea'], missing: [] }]);
+    // Unticked on its own page: gone from the export too.
+    await tick('Bea');
+    expect(await seen()).toMatchObject({ selected: ['1'], csv: ['Ada'], event: { keys: ['1'], rows: ['Ada'] } });
+  });
+
+  test('selected keys the table has no row for: the export says so, and the toolbar shows what was left out (B12)', async () => {
+    await table('row-key="id" exportable');
+    await serve([{ id: '1', name: 'Ada' }]);
+    await page.evaluate(async () => { const t = document.getElementById('dt') as Table; t.selected = new Set(['1', '9']); await t.updateComplete; });
+    const result = await page.evaluate(async () => {
+      const t = document.getElementById('dt') as Table;
+      const out: unknown[] = [];
+      t.addEventListener('pm-export', (e) => { const d = (e as CustomEvent<{ rows: { name: string }[]; missing: string[] }>).detail; out.push({ rows: d.rows.map((r) => r.name), missing: d.missing }); });
+      // The download itself is not what is looked at here.
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {};
+      try {
+        t.shadowRoot!.querySelector<HTMLButtonElement>('.pm-dt-btn[title="Export CSV"]')!.click();
+        await t.updateComplete;
+      } finally { HTMLAnchorElement.prototype.click = click; }
+      return { out, note: t.shadowRoot!.querySelector('[data-export-note]')?.textContent?.trim() ?? null };
+    });
+    expect(result).toEqual({ out: [{ rows: ['Ada'], missing: ['9'] }], note: '1 selected not exported (not loaded)' });
+  });
+});
+
 describe('theme controllers that share the saved choices (B13, B14)', () => {
   type W = { a: InstanceType<ThemeApi['ThemeController']>; b: InstanceType<ThemeApi['ThemeController']>; heard: string[] };
   const roots = () => page.evaluate(() => {

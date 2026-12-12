@@ -339,6 +339,18 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-dialog>`: `show()` while the dialog is closing (its exit transition, or the moment before its `close`
   event) leaves it open. It closed anyway, so a dialog opened again at once, as a list's next row does after Save,
   stayed shut.
+- `<pm-data-table>`: rows without their `row-key` field are known by their position, and a selection made that
+  way is dropped when `rows` is replaced, since the same position is another row then. It stayed selected and
+  went to whatever row came there. In the React and Svelte wrappers and on the element's type, `rowKey` is a
+  field of the row type (`keyof Row & string`); `Row` (or `YourRow & Row`) takes any name. **Migration:** a table
+  with a row type whose `rowKey` names a field the type does not have no longer type-checks
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-row-key)) (GPT audit, B11).
+- `<pm-data-table manual>`: a selection made over several pages is exported whole. The table remembers the selected
+  rows of every page it has shown, so `pm-selection-change`'s `rows`, `toCsv({ selectedOnly: true })` and the
+  toolbar's Export hold them, where they held the current page's only and dropped the others without a word. A
+  selected key whose row the table never had (a selection set from code) cannot be exported: the new cancelable
+  `pm-export` event lists those keys in `detail.missing` with the rows it will export, so an app can export from its
+  server instead, and the toolbar says how many the file leaves out (string `exportMissing`) (GPT audit, B12).
 
 ## 0.8.0 (2026-12-11)
 
