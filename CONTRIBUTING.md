@@ -44,6 +44,9 @@ runs every step even after one fails, keeps each step's output in `.preflight/<s
 | `--slow` | each browser suite is kept to one processor thread, about what CI's runner gives it (Linux, `taskset`; `--slow=2` for two). A test that reads the page too early passes on a fast machine and fails there |
 | `--codeql` | GitHub's code scanning itself, with the workflow's own settings (five to ten minutes; needs the [CodeQL CLI](https://github.com/github/codeql-action/releases) and Node.js). For a push that touches source |
 
+On Linux the browser suites draw with CI's fonts when DejaVu Sans is installed
+([tools/ci-fonts.conf](tools/ci-fonts.conf): the runner has no Ubuntu font, and DejaVu Sans is wider).
+
 `PREFLIGHT_WRAP="<command>"` is put in front of every step, for a memory limit or a lock. The repository has no git
 hooks: run the command yourself before `git push`. `bun run check` still runs everything in one go, including all
 browser suites, and needs a few gigabytes of memory; one or two suites are enough locally, and CI runs all of them

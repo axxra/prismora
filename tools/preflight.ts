@@ -19,6 +19,8 @@
  * (no CodeQL CLI). Each step's output is in `.preflight/<step>.log`. `PREFLIGHT_WRAP` is put in front of every
  * command (a memory limit, a lock).
  *
+ * The browser suites draw with CI's fonts here when DejaVu Sans is installed (tools/ci-fonts.conf, Linux).
+ *
  * The suites are read from ci.yml, never listed here, and packages/mcp/test/drift.test.ts fails when ci.yml gets a
  * job or a step that this script does not run.
  */
@@ -79,6 +81,14 @@ export const NOT_HERE: Record<string, string> = {
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
 };
+
+/** Whether the browser suites draw with CI's fonts here, and why not. */
+export function fontsHere(): { file?: string; why: string } {
+  if (process.platform !== 'linux') return { why: 'not Linux: the browsers do not read fontconfig here' };
+  const found = Bun.spawnSync(['fc-list', 'DejaVu Sans'], { stdout: 'pipe', stderr: 'pipe' });
+  if (found.exitCode !== 0 || !found.stdout.toString().trim()) return { why: 'DejaVu Sans is not installed (fonts-dejavu-core): the browser suites draw with this machine\'s fonts, which may be narrower than CI\'s' };
+  return { file: join(ROOT, 'tools/ci-fonts.conf'), why: 'tools/ci-fonts.conf: DejaVu Sans for system-ui, sans-serif and Ubuntu, as on CI\'s runner' };
+}
 
 const git = (...args: string[]) => Bun.spawnSync(['git', ...args], { cwd: ROOT }).stdout.toString();
 
@@ -202,8 +212,14 @@ if (import.meta.main) {
   mkdirSync(LOGS, { recursive: true });
   const failed: string[] = [];
   const skipped: string[] = [];
+  const fonts = fontsHere();
+  let saidFonts = false;
   for (const step of plan(chosen, ci)) {
     const log = join(LOGS, `${step.name}.log`);
+    // CI's runner draws text in DejaVu Sans: the browser suites do here too, where it is installed.
+    const browser = /^(browser|firefox|webkit)-/.test(step.name);
+    if (browser && !saidFonts) { console.log(`fonts: ${fonts.why}`); saidFonts = true; }
+    const env = { ...step.env, ...(browser && fonts.file ? { FONTCONFIG_FILE: fonts.file } : {}) };
     if (step.skip) {
       skipped.push(step.name);
       writeFileSync(log, `${step.skip}\n`);
@@ -216,8 +232,8 @@ if (import.meta.main) {
     const problem = step.check?.();
     if (problem !== undefined) { ok = false; output += `${problem}\n`; }
     if (ok && step.cmd) {
-      const run = Bun.spawnSync([...wrap, ...step.cmd], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...step.env } });
-      output += `$ ${Object.entries(step.env ?? {}).map(([k, v]) => `${k}=${v} `).join('')}${step.cmd.join(' ')}\n${run.stdout.toString()}${run.stderr.toString()}`;
+      const run = Bun.spawnSync([...wrap, ...step.cmd], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
+      output += `$ ${Object.entries(env).map(([k, v]) => `${k}=${v} `).join('')}${step.cmd.join(' ')}\n${run.stdout.toString()}${run.stderr.toString()}`;
       ok = run.exitCode === 0;
     }
     writeFileSync(log, output);
