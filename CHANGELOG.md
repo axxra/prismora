@@ -356,6 +356,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   and the page and the focus (in the search field) stay (GPT audit, B1).
 - The site, a component's preview page on a 320 px phone: the toolbar and app bar previews no longer make the page
   wider than the screen (52 and 19 px); the demo's box takes the width there is (GPT audit, B16).
+- The site's theme generator leaves the address as it is until the theme changes. It wrote the default theme's link
+  a moment after the page opened.
 
 ## 0.8.0 (2026-12-11)
 

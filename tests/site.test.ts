@@ -1225,6 +1225,33 @@ describe('theme generator', () => {
     } finally { await close(); }
   });
 
+  test('the address is left as it is until the theme changes; then it holds the changed theme only', async () => {
+    // The Firefox CI flake of the test above: the page wrote the default theme's link a moment after it opened, and a
+    // test (or a reader) that read the address before then took that link for the one of its change.
+    const { page, errors, close } = await open('/generator', { before: async (p) => {
+      await p.clock.install();
+      await p.addInitScript(() => {
+        const links: string[] = [];
+        Reflect.set(window, '__links', links);
+        const replace = history.replaceState.bind(history);
+        history.replaceState = (data, unused, url) => { if (String(url ?? '').includes('#t=')) links.push(String(url)); replace(data, unused, url); };
+      });
+    } });
+    try {
+      const links = () => page.evaluate(() => [...(Reflect.get(window, '__links') as string[])]);
+      // Past the moment the theme is saved after a change (350 ms), with nothing changed.
+      await page.clock.runFor(2000);
+      await seedField(page).fill('#0ea5e9');
+      await seedField(page).press('Enter');
+      await page.clock.runFor(2000);
+      const written = await until(links, (list) => list.length > 0);
+      // Before: the default theme's link, then the new one.
+      expect(written).toHaveLength(1);
+      expect(JSON.stringify((await importThemeUrl(`${base}/generator${written[0]}`)).config)).toContain('#0ea5e9');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('randomize: icons, not emoji; one part at a time; history of the last 10 to restore or save, kept on reload', async () => {
     const { page, errors, close } = await open('/generator');
     // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result
@@ -1826,33 +1853,6 @@ describe('docs navigation', () => {
     } finally { await close(); }
   });
 
-  test('changelog: each way of choosing a release sends the reader to one place, under the header; Back and Forward return to where they were', async () => {
-    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
-    try {
-      // The picker: the reader is at the picker and stays there, with the chosen release under it.
-      const start = await reading(page);
-      expect(start).toMatchObject({ y: 0, shown: [newest!.id], marked: [newest!.id], picked: newest!.id });
-      await forgetScrolls(page);
-      await page.selectOption('#release-pick', oldest!.id);
-      await shows(page, oldest!.id);
-      await frames(page);
-      let now = await reading(page);
-      expect(now).toMatchObject({ hash: oldest!.id, picked: oldest!.id, y: 0 });
-      expect(now.h1, 'the picker: the page heading stays out from under the header').toBeGreaterThanOrEqual(now.header);
-      expect(now.heading!, 'the picker: the release shows in the window').toBeLessThan(800);
-      expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
-
-      // The pager at the end of a long release: the next release opens at its heading.
-      await page.selectOption('#release-pick', newest!.id);
-      await shows(page, newest!.id);
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      await frames(page);
-      const end = (await reading(page)).y;
-      expect(end, 'the newest release is longer than the window').toBeGreaterThan(800);
-      await forgetScrolls(page);
-      await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
-      await shows(page, second!.id);
-      await frames(page);
   /**
    * Whether the current page's row of the docs menu is whole inside the box that shows it: the menu beside the page, or
    * the drawer's scrolling body. The box is the nearest ancestor that scrolls (across shadow roots).
@@ -1936,6 +1936,33 @@ describe('docs navigation', () => {
     } finally { await close(); }
   });
 
+  test('changelog: each way of choosing a release sends the reader to one place, under the header; Back and Forward return to where they were', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
+    try {
+      // The picker: the reader is at the picker and stays there, with the chosen release under it.
+      const start = await reading(page);
+      expect(start).toMatchObject({ y: 0, shown: [newest!.id], marked: [newest!.id], picked: newest!.id });
+      await forgetScrolls(page);
+      await page.selectOption('#release-pick', oldest!.id);
+      await shows(page, oldest!.id);
+      await frames(page);
+      let now = await reading(page);
+      expect(now).toMatchObject({ hash: oldest!.id, picked: oldest!.id, y: 0 });
+      expect(now.h1, 'the picker: the page heading stays out from under the header').toBeGreaterThanOrEqual(now.header);
+      expect(now.heading!, 'the picker: the release shows in the window').toBeLessThan(800);
+      expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
+
+      // The pager at the end of a long release: the next release opens at its heading.
+      await page.selectOption('#release-pick', newest!.id);
+      await shows(page, newest!.id);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await frames(page);
+      const end = (await reading(page)).y;
+      expect(end, 'the newest release is longer than the window').toBeGreaterThan(800);
+      await forgetScrolls(page);
+      await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
+      await shows(page, second!.id);
+      await frames(page);
       now = await reading(page);
       expect(now.hash).toBe(second!.id);
       belowHeader(now, 'the pager: the heading of the older release');
