@@ -1473,6 +1473,40 @@ describe('components', () => {
     await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
   });
 
+  test('command palette: a chosen link is followed as a link click, which a client router can take; a cancelled pm-select follows nothing', async () => {
+    // Before, `location.assign(href)`: a full page load that no client router (Fyrqo, Next, SvelteKit…) could stop.
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<pm-command id="cmd-link" shortcut=""><pm-command-item value="docs" href="#cmd-followed">Docs</pm-command-item><pm-command-item value="kept" href="#cmd-kept">Kept</pm-command-item></pm-command>';
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; updateComplete: Promise<unknown> };
+      const clicks: string[] = [];
+      // What a router does: it listens for clicks on links in the document and takes them.
+      const router = (e: MouseEvent) => {
+        const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.hasAttribute('href'));
+        if (!link) return;
+        clicks.push(link.getAttribute('href')!);
+        e.preventDefault();
+      };
+      document.addEventListener('click', router);
+      const hash = location.hash;
+      const choose = async (label: string) => {
+        el.show();
+        await el.updateComplete;
+        [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent!.trim() === label)!.click();
+        await el.updateComplete;
+      };
+      try {
+        await choose('Docs');
+        const followed = { clicks: [...clicks], hash: location.hash === hash };
+        el.addEventListener('pm-select', (e) => e.preventDefault(), { once: true });
+        await choose('Kept');
+        return { followed, cancelled: { clicks: clicks.slice(followed.clicks.length), hash: location.hash === hash }, left: document.querySelectorAll('body > a[hidden]').length };
+      } finally { document.removeEventListener('click', router); host.remove(); }
+    });
+    expect(out).toEqual({ followed: { clicks: ['#cmd-followed'], hash: true }, cancelled: { clicks: [], hash: true }, left: 0 });
+  });
+
   test('calendar: title drills into month and year views; picking returns to days', async () => {
     const cal = page.locator('#cal');
     await cal.locator('.pm-calendar-title').click();

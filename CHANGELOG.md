@@ -10,6 +10,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the
   backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule
   only matched `[open]`.
+- `pm-command` follows a chosen item's `href` as a click on a link (`<a href>`), not with `location.assign()`, so a
+  client router (Fyrqo, Next, SvelteKit…) takes it without a full page load. Cancelling `pm-select` still keeps the
+  page.
 
 ## 0.9.0 (2026-12-12)
 

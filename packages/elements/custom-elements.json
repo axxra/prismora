@@ -22542,6 +22542,20 @@
             },
             {
               "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "href",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)\nlistens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the\npage. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow\nroot where a router would see only the host), hidden, and removed at once."
+            },
+            {
+              "kind": "method",
               "name": "#onKey",
               "privacy": "private",
               "parameters": [

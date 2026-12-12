@@ -58,6 +58,8 @@ export interface PmCommandEvents {
  * Local commands still match instantly; server results follow under their own group (`results-group`), debounced,
  * with loading and error (Retry) states.
  * @tag pm-command
+ * An item with `href` is followed as a click on a link (`<a href>`), so a client router that handles link clicks
+ * takes it without a full page load.
  * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
@@ -237,7 +239,21 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item.disabled) return;
     const ok = this.emit('pm-select', { value: item.value, item }, { cancelable: true });
     this.hide();
-    if (ok && item.href) location.assign(item.href);
+    if (ok && item.href) this.#follow(item.href);
+  }
+
+  /**
+   * Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)
+   * listens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the
+   * page. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow
+   * root where a router would see only the host), hidden, and removed at once.
+   */
+  #follow(href: string) {
+    const link = document.createElement('a');
+    link.href = href;
+    link.hidden = true;
+    document.body.append(link);
+    try { link.click(); } finally { link.remove(); }
   }
 
   #onKey(e: KeyboardEvent) {
