@@ -1056,12 +1056,12 @@ describe('an open overlay that is moved in the page (A7)', () => {
     test(`${tag}: removed and attached again while open, it is modal again`, async () => {
       await mount(`<button id="behind">Behind</button><div id="first"><${tag} id="ov" heading="Details" label="Details">${inner}</${tag}></div><div id="home"></div>`);
       const events: string[] = [];
-      await page.exposeFunction(`heard_${tag.replace('-', '_')}`, (name: string) => { events.push(name); }).catch(() => undefined);
+      await page.exposeFunction(`heard_${tag.replaceAll('-', '_')}`, (name: string) => { events.push(name); }).catch(() => undefined);
       await page.evaluate((fn) => {
         const el = document.getElementById('ov') as HTMLElement & { show(): void };
         for (const name of ['pm-open', 'pm-close']) el.addEventListener(name, () => void (window as unknown as Record<string, (n: string) => void>)[fn]!(name));
         el.show();
-      }, `heard_${tag.replace('-', '_')}`);
+      }, `heard_${tag.replaceAll('-', '_')}`);
       await page.waitForFunction(() => document.getElementById('ov')!.shadowRoot?.querySelector('dialog')?.matches(':modal'));
       expect(await modality('ov')).toEqual(MODAL);
       await move('ov');

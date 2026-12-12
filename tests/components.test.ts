@@ -726,7 +726,7 @@ describe('components', () => {
         (cb.shadowRoot!.querySelectorAll<HTMLElement>('.pm-option'))[0]!.click();
         await type('grace'); await until(() => opts().length === 1 && opts()[0] === 'Grace Hopper');
         out.cbSecond = opts();
-        out.cbTags = [...cb.shadowRoot!.querySelectorAll('.pm-tag')].map((t) => t.textContent!.replace('✕', '').trim());
+        out.cbTags = [...cb.shadowRoot!.querySelectorAll('.pm-tag')].map((t) => t.textContent!.replaceAll('✕', '').trim());
         out.cbValues = (cb as HTMLElement & { values: string[] }).values;
         await type('fail'); await until(() => status().startsWith("Couldn't"));
         out.cbError = status();

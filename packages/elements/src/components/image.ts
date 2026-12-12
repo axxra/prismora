@@ -73,7 +73,7 @@ export class PmImage extends PmElement<PmImageEvents> {
   };
 
   override render() {
-    const style = `${this.ratio ? `--pm-ratio:${this.ratio.replace(':', '/')};` : ''}${this.fit ? `--pm-image-fit:${this.fit};` : ''}`;
+    const style = `${this.ratio ? `--pm-ratio:${this.ratio.replaceAll(':', '/')};` : ''}${this.fit ? `--pm-image-fit:${this.fit};` : ''}`;
     return html`<div class="pm-image" part="base" data-state=${this._state} style=${style || nothing}>
       ${this._state === 'error'
         ? html`<div class="pm-image-fallback" part="fallback" role=${this.alt ? 'img' : nothing} aria-label=${this.alt || nothing}><slot name="fallback">${this.alt ?? ''}</slot></div>`

@@ -54,7 +54,7 @@ describe('versions of the site', () => {
     expect(new Set(lines).size).toBe(lines.length);
     for (const v of data.archived) {
       expect(lineOf(v.version)).toBe(v.line);
-      expect(v.url).toBe(`https://v${v.line.replace('.', '-')}.prismora.design`);
+      expect(v.url).toBe(`https://v${v.line.replaceAll('.', '-')}.prismora.design`);
     }
     expect(isVersionList(versionList('99.0.0'))).toBe(true);
   });

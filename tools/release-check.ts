@@ -34,7 +34,7 @@ const lineOf = (version: string) => version.split('.').slice(0, 2).join('.');
 const newer = (a: string, b: string) => { const [a1 = 0, a2 = 0] = a.split('.').map(Number); const [b1 = 0, b2 = 0] = b.split('.').map(Number); return (a1 - b1 || a2 - b2) > 0; };
 /** The address of the frozen site of a release line: v0-1.prismora.design for 0.1. */
 /** A line's copy is a subdomain of the site's domain: https://www.prismora.design → https://v0-3.prismora.design. */
-const archiveUrl = (line: string, site: string) => site.replace(/^https:\/\/(www\.)?/, `https://v${line.replace('.', '-')}.`);
+const archiveUrl = (line: string, site: string) => site.replace(/^https:\/\/(www\.)?/, `https://v${line.replaceAll('.', '-')}.`);
 
 /**
  * The list of earlier lines after a version change from `from` to `to`: a release that starts a new line makes the

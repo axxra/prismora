@@ -86,7 +86,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     }
     if (action === 'calendar') {
       // A calendar file (.ics) every calendar app can open.
-      const start = `${calendar.value.replaceAll('-', '')}T${time.replace(':', '')}00`;
+      const start = `${calendar.value.replaceAll('-', '')}T${time.replaceAll(':', '')}00`;
       const [h = 0, m = 0] = time.split(':').map(Number);
       const until = new Date(`${calendar.value}T00:00:00`);
       until.setHours(h, m + chosen().minutes);
