@@ -152,10 +152,11 @@ async function localCombobox(page: Page, extra: string, query: string) {
   return comboboxRead(page);
 }
 
-const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'group-key': 'area', 'href-key': 'link', debounce: '0' };
+const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'description-key': 'note', 'group-key': 'area', 'href-key': 'link', debounce: '0' };
 const commandInput = (page: Page) => page.locator('#probe pm-command input[role="combobox"]');
 const commandRead = async (page: Page) => ({
   labels: await texts(page, '#probe pm-command .pm-option-label'),
+  descriptions: await texts(page, '#probe pm-command .pm-command-description'),
   groups: await texts(page, '#probe pm-command .pm-listbox-group'),
   status: (await texts(page, '#probe pm-command .pm-listbox-empty')).join(' '),
 });
@@ -371,6 +372,10 @@ const CHECKS: Record<string, Check> = {
   'pm-command.label-key': async (page) => {
     expect((await command(page)).labels).toEqual(['Germany', 'Japan']);
     expect((await command(page, { drop: 'label-key' })).labels).toEqual(['de', 'jp']);
+  },
+  'pm-command.description-key': async (page) => {
+    expect((await command(page)).descriptions).toEqual(['Berlin', 'Tokyo']);
+    expect((await command(page, { drop: 'description-key' })).descriptions).toEqual([]);
   },
   'pm-command.group-key': async (page) => {
     expect((await command(page)).groups).toEqual(['Europe', 'Asia']);

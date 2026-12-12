@@ -112,7 +112,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // than the field, pin cells and their gap that shrink to fit, rating stars and a button group's buttons and the
   // transfer's buttons that wrap, and calendar days narrower than tall on a narrow screen. Measured: 45.31 KB before,
   // 45.36 with them.
-  ['packages/elements/css/dist/prismora.css', 45.4],
+  // +0.1 (Unreleased): a pm-command item's description, a muted line or two under its label. Measured: 45.38 KB
+  // before, 45.46 with it.
+  ['packages/elements/css/dist/prismora.css', 45.5],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -149,7 +151,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // prismora.css above. Measured: 36.98 KB on 0.8.0, 38.02 with them.
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
-  ['packages/elements/css/dist/core.css', 38.1],
+  // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
+  ['packages/elements/css/dist/core.css', 38.2],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -221,7 +224,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // its pm-export event (B11, B12); pm-form dropping a late answer about another draft (B3); theme controllers that
   // share the saved choice (B13, B14); a dialog shown while closing that stays open; the chart's hidden table in a
   // box, a calendar, button group and app bar that fit a narrow screen; and the styles of the same fixes above.
-  ['packages/elements/dist/prismora.standalone.js', 244.4],
+  // +0.2 (Unreleased; measured 244.40 KB before and 244.62 with them): pm-command's item descriptions (the attribute,
+  // `description-key`, the search and the second line with its styles; 0.18) and a chosen link followed as a click on
+  // a link (0.04).
+  ['packages/elements/dist/prismora.standalone.js', 244.6],
 ];
 
 describe('size budgets (gzip KB)', () => {

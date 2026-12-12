@@ -26,6 +26,8 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   valueKey?: string;
   /** Item field for the label (default `label`, then `name`, then `title`). */
   labelKey?: string;
+  /** Item field for the second line under the label (default `description`). */
+  descriptionKey?: string;
   /** Item field for the group heading (default: `results-group`). */
   groupKey?: string;
   /** Item field for a link to open (default `href`, then `url`). */
@@ -60,4 +62,4 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmLoadError?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey groupKey hrefKey resultsGroup minChars', 'items loader mapItem');
+export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey descriptionKey groupKey hrefKey resultsGroup minChars', 'items loader mapItem');

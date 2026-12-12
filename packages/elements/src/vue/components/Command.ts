@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCommand } from '@prismora/elements/command';
 import '@prismora/elements/command';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
+const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
 
 /** Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven. — `<pm-command>` */
 export const Command = /* @__PURE__ */ defineComponent({
@@ -21,6 +21,7 @@ export const Command = /* @__PURE__ */ defineComponent({
     itemsPath: { type: String as PropType<string>, default: undefined },
     valueKey: { type: String as PropType<string>, default: undefined },
     labelKey: { type: String as PropType<string>, default: undefined },
+    descriptionKey: { type: String as PropType<string>, default: undefined },
     groupKey: { type: String as PropType<string>, default: undefined },
     hrefKey: { type: String as PropType<string>, default: undefined },
     resultsGroup: { type: String as PropType<string>, default: undefined },

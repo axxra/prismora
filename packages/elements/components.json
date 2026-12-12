@@ -5296,7 +5296,7 @@
       "tag": "pm-command",
       "className": "PmCommand",
       "module": "@prismora/elements/command",
-      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
       "formAssociated": false,
       "attributes": [
         {
@@ -5357,6 +5357,12 @@
           "property": "labelKey",
           "type": "string",
           "description": "Item field for the label (default `label`, then `name`, then `title`)."
+        },
+        {
+          "name": "description-key",
+          "property": "descriptionKey",
+          "type": "string",
+          "description": "Item field for the second line under the label (default `description`)."
         },
         {
           "name": "group-key",
@@ -5547,6 +5553,12 @@
           "property": "group",
           "type": "string",
           "description": "Group heading."
+        },
+        {
+          "name": "description",
+          "property": "description",
+          "type": "string",
+          "description": "A second line under the label, muted (at most two lines). The search matches it too."
         },
         {
           "name": "keywords",

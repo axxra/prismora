@@ -9,6 +9,7 @@ export const CommandItem = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String as PropType<string>, default: undefined },
     group: { type: String as PropType<string>, default: undefined },
+    description: { type: String as PropType<string>, default: undefined },
     keywords: { type: String as PropType<string>, default: undefined },
     shortcut: { type: String as PropType<string>, default: undefined },
     href: { type: String as PropType<string>, default: undefined },

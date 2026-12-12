@@ -863,6 +863,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     "attributes": [
       "debounce: number",
       "density: compact | comfortable | spacious",
+      "description-key: string",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "empty-text: string",
       "group-key: string",
@@ -899,6 +900,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   },
   "pm-command-item": {
     "attributes": [
+      "description: string",
       "disabled: boolean",
       "group: string",
       "href: string",

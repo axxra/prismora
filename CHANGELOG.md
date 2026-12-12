@@ -5,6 +5,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### Elements
+- `pm-command` items take a description: a muted line or two under the label (a page's description in a docs
+  search), matched by the search too. `description` on `pm-command-item`, `description` on a `CommandItem`, and
+  `description-key` for server results (default `description`).
+
 ### Fixes
 - A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a
   `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the

@@ -16,6 +16,7 @@
     itemsPath?: string;
     valueKey?: string;
     labelKey?: string;
+    descriptionKey?: string;
     groupKey?: string;
     hrefKey?: string;
     resultsGroup?: string;
@@ -49,7 +50,7 @@
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
+  const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });

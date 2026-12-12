@@ -22202,11 +22202,11 @@
               }
             }
           ],
-          "description": "Fuzzy score: substring beats subsequence; 0 = no match."
+          "description": "Fuzzy score: substring beats subsequence; 0 = no match. The description matches as a whole word run only (scored\nlast): a long text holds the letters of almost any query in order."
         },
         {
           "kind": "class",
-          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
           "name": "PmCommand",
           "members": [
             {
@@ -22341,6 +22341,16 @@
               },
               "description": "Item field for the label (default `label`, then `name`, then `title`).",
               "attribute": "label-key"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the second line under the label (default `description`).",
+              "attribute": "description-key"
             },
             {
               "kind": "field",
@@ -22875,6 +22885,14 @@
               "fieldName": "labelKey"
             },
             {
+              "name": "description-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the second line under the label (default `description`).",
+              "fieldName": "descriptionKey"
+            },
+            {
               "name": "group-key",
               "type": {
                 "text": "string | undefined"
@@ -23039,6 +23057,13 @@
               },
               "description": "Group heading.",
               "name": "group"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A second line under the label, muted (at most two lines). The search matches it too.",
+              "name": "description"
             },
             {
               "type": {

@@ -1473,6 +1473,37 @@ describe('components', () => {
     await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
   });
 
+  test('command palette: an item\'s description is a muted line under its label, at most two lines, and the search finds it', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-desc" shortcut=""><pm-command-item value="theming" description="${'One seed colour refracted into light and dark modes, '.repeat(6)}">Theming</pm-command-item><pm-command-item value="icons">Icons</pm-command-item></pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; updateComplete: Promise<unknown> };
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const option = root.querySelector<HTMLElement>('[role="option"]')!;
+        const label = option.querySelector<HTMLElement>('.pm-option-label')!;
+        const description = option.querySelector<HTMLElement>('.pm-command-description')!;
+        const lines = description.getBoundingClientRect().height / parseFloat(getComputedStyle(description).lineHeight);
+        const drawn = {
+          below: description.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1,
+          lines: Math.round(lines),
+          muted: getComputedStyle(description).color !== getComputedStyle(label).color,
+          smaller: parseFloat(getComputedStyle(description).fontSize) < parseFloat(getComputedStyle(label).fontSize),
+          plain: root.querySelectorAll('.pm-command-description').length,
+        };
+        const input = root.querySelector('input')!;
+        input.value = 'dark modes';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        return { drawn, found: [...root.querySelectorAll('.pm-option-label')].map((n) => n.textContent!.trim()) };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ drawn: { below: true, lines: 2, muted: true, smaller: true, plain: 1 }, found: ['Theming'] });
+  });
+
   test('command palette: a chosen link is followed as a link click, which a client router can take; a cancelled pm-select follows nothing', async () => {
     // Before, `location.assign(href)`: a full page load that no client router (Fyrqo, Next, SvelteKit…) could stop.
     const out = await page.evaluate(async () => {

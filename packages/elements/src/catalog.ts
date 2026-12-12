@@ -441,8 +441,8 @@ export const CATALOG: CatalogEntry[] = [
   <pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>
   <pm-command-item value="invite" group="Actions" keywords="share team">Invite people</pm-command-item>
   <pm-command-item value="theme" group="Actions" keywords="dark light">Toggle theme</pm-command-item>
-  <pm-command-item value="settings" group="Pages">Settings</pm-command-item>
-  <pm-command-item value="billing" group="Pages">Billing</pm-command-item>
+  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on">Settings</pm-command-item>
+  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method">Billing</pm-command-item>
 </pm-command>` },
   { tag: 'pm-command-item', category: 'Actions', childOf: 'pm-command', demo: `<pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>` },
   { tag: 'pm-toolbar', category: 'Actions', playground: ['orientation'],
