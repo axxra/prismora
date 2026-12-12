@@ -97,7 +97,7 @@ type Saved = { a: Node; ao: number; f: Node; fo: number };
  * @fires pm-upload-error - A picture could not be uploaded. `detail.file`, `detail.error`.
  * @example <pm-block-editor label="Article" name="body" stats></pm-block-editor>
  */
-export class PmBlockEditor extends SafeHTMLElement {
+export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

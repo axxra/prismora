@@ -18,7 +18,7 @@ export interface PmSortableEvents { 'pm-reorder': { order: string[]; from: numbe
  * @fires pm-reorder - Order changed.
  * @example <pm-sortable label="Priorities"><div data-value="a">Alpha</div><div data-value="b">Beta</div><div data-value="c">Gamma</div></pm-sortable>
  */
-export class PmSortable extends SafeHTMLElement {
+export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

@@ -47,7 +47,7 @@ export interface PmFormEvents {
  * @fires pm-invalid - Submit was blocked. `detail.fields` lists the fields with a problem.
  * @example <pm-form><form><pm-input label="Email" name="email" type="email" required></pm-input><pm-button type="submit">Subscribe</pm-button></form></pm-form>
  */
-export class PmForm extends SafeHTMLElement {
+export class PmForm extends SafeHTMLElement<PmFormEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

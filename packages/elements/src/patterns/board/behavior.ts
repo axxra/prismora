@@ -12,7 +12,7 @@ import type { PmDialog } from '../../components/dialog';
 import type { KanbanMove, PmKanban } from '../../components/kanban';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type BoardData, STAGE_LABEL, type Priority, type Stage, rows, task } from './data';
+import { type BoardData, STAGE_LABEL, type Priority, type Stage, type TaskRow, rows, task } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 type Task = BoardData['tasks'][number];
@@ -28,7 +28,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const value = (name: string) => (ref(name) as Valued).value ?? '';
   const board = ref<PmKanban>('board');
-  const list = ref<PmDataTable>('list');
+  const list = ref<PmDataTable<TaskRow>>('list');
   const region = ref('region');
   const app = root.querySelector<PmApp>('pm-app');
   let tasks: Task[] = [...data.tasks];
@@ -140,7 +140,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     if (t && t.column !== stage) { place(t.id, stage); toast({ title: `${t.id} moved to ${STAGE_LABEL[stage]}` }); }
   }, on);
   board.addEventListener('pm-select', (e) => show((e as CustomEvent<{ id: string }>).detail.id), on);
-  list.addEventListener('pm-row-click', (e) => show((e as CustomEvent<{ row: { id: string } }>).detail.row.id), on);
+  list.addEventListener('pm-row-click', (e) => show(e.detail.row.id), on);
 
   /* ---- Add dialog: the + of a column opens it with that stage chosen ---- */
   const dialog = ref<PmDialog>('new-task');

@@ -116,7 +116,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   ref<HTMLFormElement>('details-form').addEventListener('submit', (e) => { e.preventDefault(); saveDetails(); }, on);
 
   /* ---- Invoices: a year filter, a row opens the invoice ---- */
-  const table = ref<PmDataTable>('invoices');
+  const table = ref<PmDataTable<Invoice>>('invoices');
   const year = ref<Field>('year');
   let open: Invoice | undefined;
   const showInvoices = () => { table.rows = invoices.filter((i) => !year.value || year.value === 'all' || i.date.startsWith(year.value)); };
@@ -131,7 +131,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   };
   year.addEventListener('pm-change', () => { table.page = 1; showInvoices(); }, on);
   table.addEventListener('pm-row-click', (e) => {
-    open = invoices.find((i) => i.id === (e as CustomEvent<{ row: Invoice }>).detail.row.id);
+    open = invoices.find((i) => i.id === e.detail.row.id);
     showInvoice();
     void dialog('invoice').show();
   }, on);

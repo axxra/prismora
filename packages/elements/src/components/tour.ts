@@ -30,7 +30,7 @@ export interface PmTourEvents {
  * @fires pm-skip - The tour was closed early.
  * @example <pm-tour id="tour" steps='[{"target":"#new","title":"Create","text":"Start a project here."}]'></pm-tour>
  */
-export class PmTour extends SafeHTMLElement {
+export class PmTour extends SafeHTMLElement<PmTourEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

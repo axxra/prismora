@@ -141,6 +141,15 @@ export default defineNuxtConfig({
   {/snippet}
 </Card>`} />
 <p>Wrappers are SSR-safe: elements register in the browser only. This documentation site is a static SvelteKit build that uses Prismora throughout.</p>
+<h2 id="typed-events">Typed events</h2>
+<p>Every element declares the events it fires with the type of each detail, and its{' '}<code>addEventListener</code>{' '}
+  and{' '}<code>removeEventListener</code>{' '}know them: no cast to{' '}<code>CustomEvent</code>. The DOM's own events
+  and any other name work as before.</p>
+<Code code={`const view = document.querySelector('pm-segmented')!;
+view.addEventListener('pm-change', (e) => show(e.detail.value));   // e: CustomEvent<{ value: string }>
+
+const menu = document.querySelector('pm-menu')!;
+menu.addEventListener('pm-select', (e) => e.detail.item.focus());  // item: HTMLElement`} />
 <h2 id="typed-table-rows">Typed table rows</h2>
 <p><code>&lt;pm-table&gt;</code>{' '}and{' '}<code>&lt;pm-data-table&gt;</code>{' '}are generic in their row, and so are their React and
   Svelte wrappers: the row type comes from{' '}<code>rows</code>, and the columns' callbacks, the events and the ref all

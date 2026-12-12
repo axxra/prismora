@@ -23,7 +23,7 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<Ticket>>('table');
   const region = ref('region');
   const filters = ref<Field & { active: number }>('filters');
   const bulk = ref<HTMLElement & { count: number }>('bulk');
@@ -102,7 +102,7 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
     (ref('composer') as HTMLElement & { label: string }).label = `Reply to ${t.customer}`;
     app?.showDetail();
   };
-  table.addEventListener('pm-row-click', (e) => show((e as CustomEvent<{ row: Ticket }>).detail.row), on);
+  table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
   const field = (name: string, key: 'status' | 'priority' | 'assignee') => ref(name).addEventListener('pm-change', () => {
     if (!open) return;
     const v = ref<Field>(name).value;
