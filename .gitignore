@@ -14,6 +14,8 @@ playwright-report/
 .wrangler/
 .claude/settings.local.json
 .publish/
+# What `bun run preflight` writes: each step's output, and the code scanner's database and results
+.preflight/
 
 # Local end-to-end testing of the published packages (fresh framework apps made by tools/test-apps.ts; see docs/RELEASING.md)
 testing/

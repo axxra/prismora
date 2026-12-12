@@ -21,6 +21,7 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elemen
 import { DETECT_ORDER, KINDS } from '../../cli/src/init';
 import { FONTS } from '../../fonts/src/index';
 import { APPS } from '../../../tools/test-apps/apps';
+import { JOBS, NOT_HERE, jobs, matrix, plan, runs } from '../../../tools/preflight';
 
 const ROOT = join(import.meta.dir, '../../..');
 /** A module of the site, loaded by path when the test runs: the site has its own type-check, which this package's must not take over. */
@@ -85,6 +86,26 @@ describe('continuous integration', () => {
     // git fetch: a pull request's own check, against its base. echo "version=: it hands the installed playwright-core to the engines job.
     const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch|^echo "version=/.test(s));
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
+  });
+
+  test('`bun run preflight` runs every job, every step and every suite of ci.yml', () => {
+    expect(sorted(jobs(ci)), 'Edit JOBS in tools/preflight.ts: one entry for every job of .github/workflows/ci.yml, with the flag that runs it here (and its steps in plan()).').toEqual(sorted(Object.keys(JOBS)));
+    const none = { browser: false, engines: null, slow: 0, codeql: false, suites: [] };
+    const plans = { check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
+    for (const [name, steps] of Object.entries(plans)) {
+      // A step stands for a line of ci.yml by its command, or by the text it names where the two cannot be the same.
+      const here = (line: string) => steps.some((s) => (s.ci ? line.includes(s.ci) : line === (s.cmd ?? []).join(' ')));
+      const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
+      expect(runs(job(name)).filter((line) => !here(line) && !elsewhere(line)), `Edit plan() in tools/preflight.ts: it must run these steps of the "${name}" job of .github/workflows/ci.yml (or name them in NOT_HERE there, with the reason).`).toEqual([]);
+    }
+    const every = Object.keys(JOBS).flatMap((name) => runs(job(name)));
+    expect(Object.keys(NOT_HERE).filter((start) => !every.some((line) => line.startsWith(start))), 'Edit NOT_HERE in tools/preflight.ts: no step of .github/workflows/ci.yml starts like this any more.').toEqual([]);
+    // The suites are read from ci.yml when the script runs, so they cannot differ: this fails when that stops being so.
+    const names = (steps: { name: string }[], prefix: string) => steps.map((s) => s.name).filter((n) => n.startsWith(prefix)).map((n) => n.slice(prefix.length));
+    expect(names(plans.browser, 'browser-')).toEqual(suites('browser'));
+    const engines = matrix(job('engines'), 'browser');
+    expect(engines.length).toBeGreaterThan(0);
+    for (const engine of engines) expect(names(plans.engines, `${engine}-`)).toEqual(suites('engines'));
   });
 
   test("the Firefox and WebKit jobs run in Playwright's image of the installed playwright-core, whatever version that is", () => {

@@ -51,7 +51,7 @@ jobs:
       # A pull request that adds a feature to CHANGELOG.md changes the docs too, or says why not (tools/feature-docs.ts).
       - if: github.event_name == 'pull_request'
         run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}" && bun tools/feature-docs.ts "${{ github.event.pull_request.base.sha }}"
-      - run: bun test packages apps/site/test
+      - run: bun test packages apps/site/test tools
         env:
           PRISMORA_NODE: node
       - name: Pack every package, import each entry in Node, type-check the declarations
