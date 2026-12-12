@@ -206,7 +206,9 @@ function declared(statement: ts.Statement): string[] {
   return [];
 }
 
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
+/** A page's comments and scripts, matched to be passed over, and the tags written outside them. */
+const MARKUP = /<!--[\s\S]*?--!?>|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<(pm-[a-z0-9]+(?:-[a-z0-9]+)*)/gi;
 
 /** Imports of a file of any kind. `strings`: also the strings that may name files (scripts and tests). */
 function parse(path: string, text: string, withStrings: boolean): Parsed {
@@ -218,7 +220,7 @@ function parse(path: string, text: string, withStrings: boolean): Parsed {
     for (const m of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) out.imports.push(m[1] ?? '');
   }
   if (['svelte', 'vue', 'astro', 'html'].includes(e)) {
-    for (const m of text.replace(/<!--[\s\S]*?-->/g, '').replace(SCRIPT, '').matchAll(OPENING)) out.tags.add(m[1] ?? '');
+    for (const m of text.matchAll(MARKUP)) if (m[1]) out.tags.add(m[1].toLowerCase());
     for (const m of text.matchAll(SCRIPT)) {
       const src = /\bsrc=["']([^"']+)["']/.exec(m[1] ?? '')?.[1];
       if (src) out.imports.push(src);
@@ -414,7 +416,7 @@ export function generate(root = ROOT, files = listFiles(root)): Registry {
    */
   const named = (raw: string, from: string): string[] => {
     const text = raw.trim();
-    if (!PATHLIKE.test(text) || /^(\.\.?\/?)+$/.test(text)) return [];
+    if (!PATHLIKE.test(text) || /^[./]+$/.test(text)) return [];
     // In the site's code `/docs` is an address, not a path of the repository (only a test serves the repository).
     const site = from.startsWith('apps/site/') && !from.startsWith('apps/site/test/');
     if (site && text.startsWith('/')) return [];
