@@ -29,6 +29,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   tab list draws them, so the panel below does not move when it starts, and every panel is shown as a block under
   them, so a page without script keeps all its content. Before, the labels ran together as one line of text
   ("ProfileBillingTeam") with the panels inline after them.
+- The docs site, changelog: Back from another page returns to where the reader was in a release that is longer than
+  the newest one. The router put the reader there before the page had started, in the server's markup, which shows
+  the newest release; a place further down than that page is long could not be reached, the entry kept the place
+  that could, and the page then restored that one (Firefox: 1548 px instead of 3321). The page now goes back to the
+  place the entry had when Back was pressed.
 
 ## 0.9.0 (2026-12-12)
 

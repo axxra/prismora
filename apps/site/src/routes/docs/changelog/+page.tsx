@@ -1,7 +1,7 @@
 import './ChangelogPage.css'
 import { computed } from 'fyrqo'
 import { each, onMount, started } from '#lib/reactive.ts'
-import { arrivedBy, hashId, keepPlace, placeChosen, pushEntry, savedPlace, syncUrl } from '#lib/app-state.ts'
+import { arrivedAt, arrivedBy, hashId, keepPlace, placeChosen, pushEntry, savedPlace, syncUrl } from '#lib/app-state.ts'
 import { changelogView, shownRelease } from '#lib/changelog-view.ts'
 import { Pager } from '#lib/components/Pager.tsx'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -91,10 +91,12 @@ export default function ChangelogPage(props: { data: PageData }) {
     // A link to another release or area: the entry being left keeps the reader's place, before the browser goes.
     const leaving = (e: MouseEvent) => { if (placeChosen(e)) keepPlace(); };
     // Arriving. By Back or Forward from another page: where the reader was (the router has put them there, but in
-    // the server's markup, which shows the newest release). Otherwise, with a #hash: its place, when this render
-    // moved it (a link from another page; a loaded page already shows the release alone, see ChangelogPage.css).
+    // the server's markup, which shows the newest release: a place further down than that page is long, it could
+    // not, and the entry now says where it could; `arrivedAt` is what the entry said before). Otherwise, with a
+    // #hash: its place, when this render moved it (a link from another page; a loaded page already shows the
+    // release alone, see ChangelogPage.css).
     const how = arrivedBy();
-    const saved = how === 'link' ? undefined : savedPlace(history.state);
+    const saved = arrivedAt();
     const now = named();
     const shifted = !!now && (before === undefined || Math.abs(down(now) - before) > 1);
     if (how === 'pop' ? saved !== undefined || shifted : shifted) place(saved);
