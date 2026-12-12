@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.9.0 (2026-12-12)
 
 ### App shell
 - A workspace switcher at the top of the shell's sidebar: the open workspace's avatar and name, opening a menu of
