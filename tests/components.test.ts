@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
-import { clipboardText, copyText, launch, serve } from './serve';
+import { arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -27,7 +27,8 @@ beforeAll(async () => {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/components.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
-  await page.waitForTimeout(200);
+  // Ready is not drawn: each element has rendered, and a frame has shown it.
+  await updated(page);
   // Launching the browser and defining every element on one page: a busy CI machine took over the 20 s a test gets.
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
@@ -45,6 +46,29 @@ const listen = (id: string, name: string) => page.evaluate(([i, n]) => {
   document.getElementById(i!)!.addEventListener(n!, (e) => { (window as unknown as Record<string, unknown>)[`ev_${n}`] = (e as CustomEvent).detail ?? true; }, { once: true });
 }, [id, name]);
 const got = (name: string) => page.evaluate((n) => (window as unknown as Record<string, unknown>)[`ev_${n}`], name);
+
+/**
+ * The block editor's handle has got to a block: it is level with the block's first line and has stood still for three
+ * frames. Its name changes at once and it slides there from a later frame on, so the name alone does not say where it
+ * is. A hover() or click() that finds it moving tries again after scrolling it to the window's edge, and the page
+ * moving under a pointer that stays where it is puts another block under it.
+ */
+const handleBeside = (block: string) => page.evaluate((selector) => new Promise<void>((done, fail) => {
+  const end = performance.now() + 10_000;
+  let last = Number.NaN, still = 0;
+  const frame = () => {
+    const handle = document.querySelector('#be .pm-be-handle')?.getBoundingClientRect();
+    const at = document.querySelector(selector)?.getBoundingClientRect();
+    const middle = handle ? (handle.top + handle.bottom) / 2 : Number.NaN;
+    const level = !!at && middle > at.top && middle < at.bottom;
+    still = level && handle?.top === last ? still + 1 : 0;
+    last = handle?.top ?? Number.NaN;
+    if (still >= 3) done();
+    else if (performance.now() > end) fail(new Error(`the handle is not beside ${selector}: its middle is at ${middle}, the block from ${at?.top} to ${at?.bottom}`));
+    else requestAnimationFrame(frame);
+  };
+  frame();
+}), block);
 
 describe('components', () => {
   test('segmented: click, arrows skip disabled, form value', async () => {
@@ -105,8 +129,7 @@ describe('components', () => {
     await copyText(page, '9-8 7');
     await page.evaluate(() => document.getElementById('pin')!.shadowRoot!.querySelectorAll('input')[1]!.focus());
     await page.keyboard.press('ControlOrMeta+v');
-    await page.waitForTimeout(50);
-    expect(await prop('pin', 'value')).toBe('1987');
+    await eventually(async () => expect(await prop('pin', 'value')).toBe('1987'));
     expect(await got('pm-complete')).toEqual({ value: '1987' });
     expect((await formData()).code).toEqual(['1987']);
     // A separator only where it splits the boxes into equal groups: none for 3 on four boxes, one for 2.
@@ -186,8 +209,7 @@ describe('components', () => {
     expect(await prop('dp', 'value')).toBe('2026-12-02');
     expect(await input.inputValue()).toBe('2 Dec 2026');
     await page.locator('#dp [part="trigger"]').click();
-    await page.waitForTimeout(100);
-    expect(await page.evaluate(() => (document.getElementById('dp')!.shadowRoot!.activeElement as Element | null)?.tagName)).toBe('PM-CALENDAR');
+    await eventually(async () => expect(await page.evaluate(() => (document.getElementById('dp')!.shadowRoot!.activeElement as Element | null)?.tagName)).toBe('PM-CALENDAR'));
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Enter');
     expect(await prop('dp', 'value')).toBe('2026-12-01');
@@ -252,9 +274,10 @@ describe('components', () => {
   test('carousel: next/prev and dots', async () => {
     await listen('car', 'pm-change');
     await page.locator('#car [part="next"]').click();
-    await page.waitForTimeout(600);
-    expect(await got('pm-change')).toEqual({ index: 1 });
-    expect(await page.locator('#car .pm-carousel-dot[aria-current="true"]').getAttribute('aria-label')).toBe('Slide 2 of 3');
+    await eventually(async () => {
+      expect(await got('pm-change')).toEqual({ index: 1 });
+      expect(await page.locator('#car .pm-carousel-dot[aria-current="true"]').getAttribute('aria-label')).toBe('Slide 2 of 3');
+    });
     expect(await page.locator('#car > div').first().getAttribute('aria-roledescription')).toBe('slide');
   });
 
@@ -283,6 +306,7 @@ describe('components', () => {
     expect(await pause.getAttribute('aria-label')).toBe('Play slides');
     const at = await index();
     await page.mouse.move(0, 0);
+    // A fixed wait, on purpose: this shows that a paused carousel does NOT move on (it would have, in this time).
     await page.waitForTimeout(2200);
     expect(await index()).toBe(at);
     // Play from code, then keyboard focus into the slides stops it for good.
@@ -392,21 +416,17 @@ describe('components', () => {
     test('max-height scrolls inside a wide table, and cards in a narrow one flow with the page', async () => {
       const box = () => dt2().locator('[part="scroll"]').evaluate((el) => ({ limit: getComputedStyle(el).maxBlockSize, scrolls: el.scrollHeight > el.clientHeight + 1 }));
       await page.evaluate(() => { const el = document.getElementById('dt2')!; el.setAttribute('max-height', '6rem'); });
-      await page.waitForTimeout(100);
-      expect(await box()).toEqual({ limit: '96px', scrolls: true });
+      await eventually(async () => expect(await box()).toEqual({ limit: '96px', scrolls: true }));
       await page.evaluate(() => { document.getElementById('dt2')!.style.maxInlineSize = '24rem'; });
-      await page.waitForTimeout(150);
-      expect(await box()).toEqual({ limit: 'none', scrolls: false });
+      await eventually(async () => expect(await box()).toEqual({ limit: 'none', scrolls: false }));
       await page.evaluate(() => { const el = document.getElementById('dt2')!; el.removeAttribute('max-height'); el.style.maxInlineSize = '56rem'; });
-      await page.waitForTimeout(150);
+      await updated(dt2());
       // Over the limit by less than a wheel notch: shown whole, no sliver of inner scroll to swallow the wheel.
       const full = await dt2().locator('[part="scroll"]').evaluate((el) => el.scrollHeight);
       await page.evaluate((h) => document.getElementById('dt2')!.setAttribute('max-height', `${h - 60}px`), full);
-      await page.waitForTimeout(150);
-      expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([true, false]);
+      await eventually(async () => expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([true, false]));
       await page.evaluate((h) => document.getElementById('dt2')!.setAttribute('max-height', `${h - 200}px`), full);
-      await page.waitForTimeout(150);
-      expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([false, true]);
+      await eventually(async () => expect(await dt2().locator('[part="scroll"]').evaluate((el) => [el.hasAttribute('data-fit'), el.scrollHeight > el.clientHeight + 1])).toEqual([false, true]));
       await page.evaluate(() => document.getElementById('dt2')!.removeAttribute('max-height'));
     });
 
@@ -415,11 +435,10 @@ describe('components', () => {
       // The last column's resize handle stays inside: no 4px sideways scroll (a scrollbar with classic scrollbars).
       expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
       await page.evaluate(() => document.getElementById('dt2')!.setAttribute('max-height', '6rem'));
-      await page.waitForTimeout(100);
+      await eventually(async () => expect(await area.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true));
       await area.evaluate((el) => { el.scrollTop = 60; });
       await dt2().locator('thead th[data-col] button.pm-sort').first().click();
-      await page.waitForTimeout(100);
-      expect(await area.evaluate((el) => el.scrollTop)).toBe(0);
+      await eventually(async () => expect(await area.evaluate((el) => el.scrollTop)).toBe(0));
       await dt2().locator('thead th[data-col] button.pm-sort').first().click();
       await dt2().locator('thead th[data-col] button.pm-sort').first().click();
       await page.evaluate(() => document.getElementById('dt2')!.removeAttribute('max-height'));
@@ -531,8 +550,7 @@ describe('components', () => {
       await dt2().locator('tbody:not(.pm-dt-pinned) tr[data-key="INV-4"] .pm-select-cell input').click({ modifiers: ['Shift'] });
       expect(((await got('pm-selection-change')) as { keys: string[] }).keys.sort()).toEqual(['INV-2', 'INV-3', 'INV-4']);
       await set(`t.clearSelection(); t.groupBy = 'region';`);
-      await page.waitForTimeout(50);
-      expect(await dt2().locator('.pm-dt-group').count()).toBe(2);
+      await eventually(async () => expect(await dt2().locator('.pm-dt-group').count()).toBe(2));
       await dt2().locator('.pm-dt-group-toggle').first().click();
       expect(await ids()).toEqual(['INV-1', 'INV-2']);
       await set(`t.groupBy = undefined;`);
@@ -570,7 +588,7 @@ describe('components', () => {
     });
     const before = await probe();
     await dt.evaluate((e) => (e as unknown as { pinColumn(k: string, p: null): void }).pinColumn('id', null));
-    await page.waitForTimeout(50);
+    await updated(dt);
     const after = await probe();
     expect(after.w).toBeGreaterThanOrEqual(40);
     expect(after.w).toBe(before.w);
@@ -726,7 +744,7 @@ describe('components', () => {
         (cb.shadowRoot!.querySelectorAll<HTMLElement>('.pm-option'))[0]!.click();
         await type('grace'); await until(() => opts().length === 1 && opts()[0] === 'Grace Hopper');
         out.cbSecond = opts();
-        out.cbTags = [...cb.shadowRoot!.querySelectorAll('.pm-tag')].map((t) => t.textContent!.replace('✕', '').trim());
+        out.cbTags = [...cb.shadowRoot!.querySelectorAll('.pm-tag')].map((t) => t.textContent!.replaceAll('✕', '').trim());
         out.cbValues = (cb as HTMLElement & { values: string[] }).values;
         await type('fail'); await until(() => status().startsWith("Couldn't"));
         out.cbError = status();
@@ -1357,12 +1375,12 @@ describe('components', () => {
     expect(await got('pm-load')).toMatchObject({ value: 'reports' });
     expect(await t.locator('pm-tree-item[value="reports"]').getAttribute('aria-busy')).toBe('true');
     await page.evaluate(() => { const it = document.querySelector('#ctree pm-tree-item[value="reports"]')!; it.innerHTML = '<pm-tree-item label="Sales" value="rep.sales"></pm-tree-item>'; });
-    await page.waitForTimeout(50);
-    expect(await t.locator('pm-tree-item[value="reports"]').getAttribute('aria-busy')).toBeNull();
+    await eventually(async () => expect(await t.locator('pm-tree-item[value="reports"]').getAttribute('aria-busy')).toBeNull());
     await page.evaluate(() => { (document.getElementById('ctree') as unknown as { filter: string }).filter = 'pay'; });
-    await page.waitForTimeout(50);
-    expect(await t.locator('pm-tree-item:not([hidden])').evaluateAll((els) => els.map((e) => e.getAttribute('label')))).toEqual(['Billing', 'Pay invoices']);
-    expect(await t.locator('pm-tree-item[value="inv.pay"] mark').textContent()).toBe('Pay');
+    await eventually(async () => {
+      expect(await t.locator('pm-tree-item:not([hidden])').evaluateAll((els) => els.map((e) => e.getAttribute('label')))).toEqual(['Billing', 'Pay invoices']);
+      expect(await t.locator('pm-tree-item[value="inv.pay"] mark').textContent()).toBe('Pay');
+    });
     await page.evaluate(() => { (document.getElementById('ctree') as unknown as { filter: string }).filter = ''; });
   });
 
@@ -1410,15 +1428,13 @@ describe('components', () => {
   test('command palette: Ctrl+K opens, fuzzy filters, Enter selects, focus returns', async () => {
     await page.locator('#seg pm-segment[value="list"]').focus();
     await page.keyboard.press('Control+k');
-    await page.waitForTimeout(150);
-    expect(await prop('cmd', 'open')).toBe(true);
+    await eventually(async () => expect(await prop('cmd', 'open')).toBe(true));
     await page.keyboard.type('share');
     expect(await page.locator('#cmd [role="option"]').evaluateAll((els) => els.map((e) => e.textContent!.trim()))).toEqual(['Invite people']);
     await listen('cmd', 'pm-select');
     await page.keyboard.press('Enter');
     expect(await got('pm-select')).toMatchObject({ value: 'invite' });
-    await page.waitForTimeout(400);
-    expect(await prop('cmd', 'open')).toBe(false);
+    await eventually(async () => expect(await prop('cmd', 'open')).toBe(false));
     // Focus returns when the closing animation ends (a little later in Firefox and Safari).
     await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
   });
@@ -1450,8 +1466,7 @@ describe('components', () => {
     expect(await resolve('-1m')).toBe('2026-02-10');
     expect(await resolve('year-start')).toBe('2026-01-01');
     await page.locator('#dpr [part="trigger"]').click();
-    await page.waitForTimeout(100);
-    expect(await page.locator('#dpr pm-calendar .pm-calendar-grid').count()).toBe(2);
+    await eventually(async () => expect(await page.locator('#dpr pm-calendar .pm-calendar-grid').count()).toBe(2));
     await page.locator('#dpr .presets button', { hasText: 'This month' }).click();
     const v = await prop<string>('dpr', 'value');
     expect(v).toMatch(/^\d{4}-\d{2}-01\/\d{4}-\d{2}-\d{2}$/);
@@ -1464,9 +1479,8 @@ describe('components', () => {
     await input.press('Tab');
     expect(await prop('cp', 'value')).toBe('#0ea5e9');
     await page.locator('#cp [part="trigger"]').click();
-    await page.waitForTimeout(100);
     const thumb = page.locator('#cp .pm-color-area-thumb');
-    expect(await page.evaluate(() => document.getElementById('cp')!.shadowRoot!.activeElement?.className)).toBe('pm-color-area-thumb');
+    await eventually(async () => expect(await page.evaluate(() => document.getElementById('cp')!.shadowRoot!.activeElement?.className)).toBe('pm-color-area-thumb'));
     await listen('cp', 'pm-change');
     await page.keyboard.press('Shift+ArrowDown');
     expect(await got('pm-change')).toBeTruthy();
@@ -1485,8 +1499,7 @@ describe('components', () => {
     expect(await prop('tp', 'value')).toBe('14:30');
     expect(await input.inputValue()).toBe('14:30');
     await page.locator('#tp [part="trigger"]').click();
-    await page.waitForTimeout(100);
-    expect(await page.locator('#tp .pm-time-col').count()).toBe(2);
+    await eventually(async () => expect(await page.locator('#tp .pm-time-col').count()).toBe(2));
     await page.locator('#tp .pm-time-col[aria-label="Minutes"] [role="option"]', { hasText: '45' }).click();
     expect(await prop('tp', 'value')).toBe('14:45');
     await page.keyboard.press('Escape');
@@ -1547,14 +1560,14 @@ describe('components', () => {
   test('context menu: Shift+F10 and right-click open the menu; Escape closes', async () => {
     await page.locator('#ctx-area').focus();
     await page.keyboard.press('Shift+F10');
-    await page.waitForTimeout(80);
-    expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true);
-    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Open');
+    await eventually(async () => {
+      expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true);
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Open');
+    });
     await page.keyboard.press('Escape');
     expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(false);
     await page.locator('#ctx-area').click({ button: 'right' });
-    await page.waitForTimeout(80);
-    expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true);
+    await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true));
     await page.keyboard.press('Escape');
   });
 
@@ -1884,12 +1897,15 @@ describe('components', () => {
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('light');
     await page.evaluate(() => { delete document.documentElement.dataset.mode; localStorage.removeItem('pm-theme'); });
     await page.evaluate(() => (document.getElementById('dr-top') as unknown as { show(): void }).show());
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!.open);
+    // It slides down from the top edge: it is measured once it has arrived.
+    await arrived(page.locator('#dr-top'));
     await page.evaluate(() => Promise.all(document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!.getAnimations().map((a) => a.finished)));
     const box = await page.evaluate(() => { const d = document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!; const r = d.getBoundingClientRect(); return [d.open, Math.round(r.top), Math.round(r.width) >= innerWidth - 20]; });
     expect(box).toEqual([true, 0, true]);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    // Closed (its exit transition has run) before the next test starts.
+    await page.waitForFunction(() => !document.getElementById('dr-top')!.shadowRoot!.querySelector('dialog')!.open);
   });
 
   test('theme switch and theme settings: a controller that holds what they show draws nothing again; a different choice does', async () => {
@@ -1955,18 +1971,19 @@ describe('components', () => {
 
   test('menu: submenu opens with Arrow Right, closes with Arrow Left, selecting closes the chain; checkbox and radio items', async () => {
     const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
-    const active = async () => { await page.waitForTimeout(80); return page.evaluate(() => document.activeElement?.id); };
+    // Focus moves when the menu has opened or closed, a moment after the key.
+    const focused = (id: string) => eventually(async () => expect(await page.evaluate(() => document.activeElement?.id)).toBe(id));
     await page.locator('#m2-btn').click();
-    expect(await active()).toBe('m2-a');
+    await focused('m2-a');
     await page.keyboard.press('ArrowDown');
-    expect(await active()).toBe('m2-sub-btn');
+    await focused('m2-sub-btn');
     // Arrow Down in the parent skips the submenu's items.
     await page.keyboard.press('ArrowDown');
-    expect(await active()).toBe('m2-c');
+    await focused('m2-c');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowRight');
     expect(await open('m2-sub')).toBe(true);
-    expect(await active()).toBe('m2-s1');
+    await focused('m2-s1');
     expect(await page.evaluate(() => document.getElementById('m2-sub-btn')!.getAttribute('aria-expanded'))).toBe('true');
     // The submenu sits beside its item, not over the parent menu.
     const beside = await page.evaluate(() => { const a = document.getElementById('m2')!.getBoundingClientRect(); const b = document.getElementById('m2-sub')!.getBoundingClientRect(); return b.left >= a.right - 12 || b.right <= a.left + 12; });
@@ -1974,16 +1991,16 @@ describe('components', () => {
     await page.keyboard.press('ArrowLeft');
     expect(await open('m2-sub')).toBe(false);
     expect(await open('m2')).toBe(true);
-    expect(await active()).toBe('m2-sub-btn');
+    await focused('m2-sub-btn');
     await page.keyboard.press('ArrowRight');
-    expect(await active()).toBe('m2-s1');
+    await focused('m2-s1');
     await listen('m2', 'pm-select');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     expect(await open('m2')).toBe(false);
     expect(await open('m2-sub')).toBe(false);
     expect(await got('pm-select')).toBeTruthy();
-    expect(await active()).toBe('m2-btn');
+    await focused('m2-btn');
     // Checkbox item toggles and keeps the menu open; radio item moves the tick within its group and closes.
     await page.locator('#m2-btn').click();
     await page.locator('#m2-c').click();
@@ -1996,19 +2013,20 @@ describe('components', () => {
 
   test('menubar: roving focus, Arrow Down opens, Left and Right switch menus', async () => {
     const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
-    const active = async () => { await page.waitForTimeout(80); return page.evaluate(() => document.activeElement?.id); };
+    // Focus moves when the menu has opened or closed, a moment after the key.
+    const focused = (id: string) => eventually(async () => expect(await page.evaluate(() => document.activeElement?.id)).toBe(id));
     expect(await page.evaluate(() => [document.getElementById('mb')!.getAttribute('role'), document.getElementById('mb-1')!.tabIndex, document.getElementById('mb-2')!.tabIndex, document.getElementById('mb-1')!.getAttribute('role')])).toEqual(['menubar', 0, -1, 'menuitem']);
     await page.locator('#mb-1').focus();
     await page.keyboard.press('ArrowRight');
-    expect(await active()).toBe('mb-2');
+    await focused('mb-2');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowDown');
     expect(await open('mb-m1')).toBe(true);
-    expect(await active()).toBe('mb-new');
+    await focused('mb-new');
     await page.keyboard.press('ArrowRight');
     expect(await open('mb-m1')).toBe(false);
     expect(await open('mb-m2')).toBe(true);
-    expect(await active()).toBe('mb-undo');
+    await focused('mb-undo');
     await page.keyboard.press('Escape');
     expect(await open('mb-m2')).toBe(false);
   });
@@ -2017,19 +2035,17 @@ describe('components', () => {
     const open = () => page.evaluate(() => document.getElementById('hc')!.matches(':popover-open'));
     await page.mouse.move(5, 5);
     await page.locator('#hc-a').hover();
-    await page.waitForTimeout(600);
-    expect(await open()).toBe(true);
+    await eventually(async () => expect(await open()).toBe(true));
     const above = await page.evaluate(() => document.getElementById('hc')!.getBoundingClientRect().bottom <= document.getElementById('hc-a')!.getBoundingClientRect().top + 2);
     expect(above).toBe(true);
     await page.locator('#hc-link').hover();
+    // A fixed wait, on purpose: this shows that the card does NOT close while the pointer is over it.
     await page.waitForTimeout(350);
     expect(await open()).toBe(true);
     await page.mouse.move(5, 5);
-    await page.waitForTimeout(350);
-    expect(await open()).toBe(false);
+    await eventually(async () => expect(await open()).toBe(false));
     await page.locator('#hc-a').focus();
-    await page.waitForTimeout(100);
-    expect(await open()).toBe(true);
+    await eventually(async () => expect(await open()).toBe(true));
     await page.keyboard.press('Escape');
     expect(await open()).toBe(false);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -2072,7 +2088,7 @@ describe('components', () => {
     await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="wrap"]') as HTMLElement).click());
     await listen('cblock', 'pm-copy');
     await page.evaluate(() => (document.getElementById('cblock')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
-    await page.waitForTimeout(100);
+    await eventually(async () => expect(await got('pm-copy')).toBeTruthy());
     expect(await clipboardText(page)).toContain('export { a, b };');
     expect(await got('pm-copy')).toBeTruthy();
   });
@@ -2086,21 +2102,19 @@ describe('components', () => {
 
   test('virtual list: renders only the rows in view, keeps positions for screen readers, fires pm-end', async () => {
     await page.evaluate(() => { (document.getElementById('vl') as unknown as { items: string[] }).items = Array.from({ length: 5000 }, (_x, i) => `Row ${i + 1}`); });
-    await page.waitForTimeout(100);
+    await updated(page.locator('#vl'));
     const rows = () => page.evaluate(() => [...document.getElementById('vl')!.shadowRoot!.querySelectorAll('.pm-vlist-row')].map((r) => [r.textContent, r.getAttribute('aria-posinset'), r.getAttribute('aria-setsize')]));
     const first = await rows();
     expect(first.length).toBeLessThan(20);
     expect(first[0]).toEqual(['Row 1', '1', '5000']);
     expect(await page.evaluate(() => document.getElementById('vl')!.shadowRoot!.querySelector<HTMLElement>('.pm-vlist-space')!.offsetHeight)).toBe(150000);
     await page.evaluate(() => (document.getElementById('vl') as unknown as { scrollToIndex(i: number): void }).scrollToIndex(2500));
-    await page.waitForTimeout(150);
-    const mid = await rows();
+    const mid = await until(rows, (now) => now.some((r) => r[0] === 'Row 2501'));
     expect(mid.length).toBeLessThan(20);
     expect(mid.some((r) => r[0] === 'Row 2501')).toBe(true);
     await listen('vl', 'pm-end');
     await page.evaluate(() => (document.getElementById('vl') as unknown as { scrollToIndex(i: number): void }).scrollToIndex(4999));
-    await page.waitForTimeout(150);
-    expect(await got('pm-end')).toEqual({ count: 5000 });
+    await eventually(async () => expect(await got('pm-end')).toEqual({ count: 5000 }));
   });
 
   test('signature: required until drawn, submits a PNG, clear empties it', async () => {
@@ -2115,16 +2129,14 @@ describe('components', () => {
     await page.mouse.move(box.x + 80, box.y + 30, { steps: 4 });
     await page.mouse.move(box.x + 140, box.y + 80, { steps: 4 });
     await page.mouse.up();
-    await page.waitForTimeout(100);
-    expect(await got('pm-change')).toEqual({ empty: false });
+    await eventually(async () => expect(await got('pm-change')).toEqual({ empty: false }));
     expect(await valid()).toBe(true);
     expect(String(await value()).startsWith('data:image/png;base64,')).toBe(true);
     expect(await page.evaluate(() => (document.getElementById('sig') as unknown as { strokes: unknown[][] }).strokes.length)).toBe(1);
     // Something was really drawn on the canvas.
     expect(await page.evaluate(() => { const c = document.getElementById('sig')!.shadowRoot!.querySelector('canvas')!; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 50; })).toBe(true);
     await page.evaluate(() => (document.getElementById('sig')!.shadowRoot!.querySelector('[part="clear"]') as HTMLElement).click());
-    await page.waitForTimeout(50);
-    expect(await prop<boolean>('sig', 'empty')).toBe(true);
+    await eventually(async () => expect(await prop<boolean>('sig', 'empty')).toBe(true));
     expect(await value()).toBe(null);
   });
 
@@ -2173,8 +2185,7 @@ describe('components', () => {
     await page.evaluate(() => document.getElementById('casc')!.focus());
     expect((await trigger())[1]).toBe('Select…');
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(50);
-    expect(await trigger()).toEqual(['true', 'Select…', 'o-de']);
+    await eventually(async () => expect(await trigger()).toEqual(['true', 'Select…', 'o-de']));
     expect(await inShadow<number>('casc', `(r) => r.querySelectorAll('.pm-cascader-panel ul').length`)).toBe(2);
     // Enter on a branch opens it instead of choosing it.
     await page.keyboard.press('Enter');
@@ -2204,9 +2215,8 @@ describe('components', () => {
   test('tree select: single choice expands branches; multiple ticks a whole branch and shows mixed parents', async () => {
     await page.evaluate(() => document.getElementById('ts-one')!.focus());
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(50);
     const active = (id: string) => inShadow<string | null>(id, `(r) => r.querySelector('[data-active]')?.id ?? null`);
-    expect(await active('ts-one')).toBe('t-docs');
+    await eventually(async () => expect(await active('ts-one')).toBe('t-docs'));
     // The panel is as wide as the field or its rows, not as wide as the screen.
     const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').getBoundingClientRect().width, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
     expect(widths[0]!).toBeGreaterThanOrEqual(Math.floor(widths[1]!));
@@ -2223,23 +2233,25 @@ describe('components', () => {
     expect((await pickData()).folder).toEqual(['contracts']);
 
     await inShadow('ts-many', `(r) => r.querySelector('button').click()`);
-    await page.waitForTimeout(100);
+    // The search field has the focus once the panel has drawn.
+    await eventually(async () => expect(await inShadow<boolean>('ts-many', `(r) => !!r.activeElement?.matches('.pm-tree-search input')`)).toBe(true));
     // Search filters to matches and their parents.
     await page.keyboard.type('q1');
-    await page.waitForTimeout(80);
-    expect(await inShadow<string[]>('ts-many', `(r) => [...r.querySelectorAll('[role="treeitem"]')].map((e) => e.id)`)).toEqual(['t-docs', 't-reports', 't-q1']);
+    await eventually(async () => expect(await inShadow<string[]>('ts-many', `(r) => [...r.querySelectorAll('[role="treeitem"]')].map((e) => e.id)`)).toEqual(['t-docs', 't-reports', 't-q1']));
     await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace');
-    await page.waitForTimeout(80);
+    // The whole tree is back.
+    await eventually(async () => expect(await inShadow<boolean>('ts-many', `(r) => !!r.querySelector('#t-media')`)).toBe(true));
     await listen('ts-many', 'pm-change');
     await inShadow('ts-many', `(r) => r.querySelector('#t-media').click()`);
     expect(await got('pm-change')).toEqual({ value: 'photos,video', values: ['photos', 'video'] });
     await inShadow('ts-many', `(r) => r.querySelector('#t-docs .pm-tree-twist').click()`);
-    await page.waitForTimeout(50);
+    await eventually(async () => expect(await inShadow<boolean>('ts-many', `(r) => !!r.querySelector('#t-invoices')`)).toBe(true));
     await inShadow('ts-many', `(r) => r.querySelector('#t-invoices').click()`);
-    await page.waitForTimeout(50);
-    expect(await inShadow<(string | null)[]>('ts-many', `(r) => ['t-media', 't-docs', 't-invoices', 't-contracts'].map((i) => r.getElementById(i)?.getAttribute('aria-checked') ?? null)`)).toEqual(['true', 'mixed', 'true', 'false']);
-    expect((await pickData()).folders).toEqual(['photos', 'video', 'invoices']);
-    expect(await inShadow<string>('ts-many', `(r) => r.querySelector('.pm-picker-value').textContent.trim()`)).toBe('Photos and 2 more');
+    await eventually(async () => {
+      expect(await inShadow<(string | null)[]>('ts-many', `(r) => ['t-media', 't-docs', 't-invoices', 't-contracts'].map((i) => r.getElementById(i)?.getAttribute('aria-checked') ?? null)`)).toEqual(['true', 'mixed', 'true', 'false']);
+      expect((await pickData()).folders).toEqual(['photos', 'video', 'invoices']);
+      expect(await inShadow<string>('ts-many', `(r) => r.querySelector('.pm-picker-value').textContent.trim()`)).toBe('Photos and 2 more');
+    });
     await page.keyboard.press('Escape');
     expect(await inShadow<string>('ts-many', `(r) => r.querySelector('button').getAttribute('aria-expanded')`)).toBe('false');
   });
@@ -2249,28 +2261,27 @@ describe('components', () => {
     expect((await lists())[1]).toEqual(['Name']);
     expect((await lists())[0]).toEqual(['Email', 'Role', 'Team', 'Status', 'Created', 'Last active']);
     await inShadow('tr', `(r) => { r.querySelector('#lb-source-0').click(); r.querySelector('#lb-source-2').click(); }`);
-    await page.waitForTimeout(50);
+    await updated(page.locator('#tr'));
     await listen('tr', 'pm-change');
     await inShadow('tr', `(r) => r.querySelector('[aria-label="Add ticked to Selected"]').click()`);
-    await page.waitForTimeout(50);
-    expect(await got('pm-change')).toEqual({ value: 'name,email,team', values: ['name', 'email', 'team'] });
+    await eventually(async () => expect(await got('pm-change')).toEqual({ value: 'name,email,team', values: ['name', 'email', 'team'] }));
     expect((await pickData()).cols).toEqual(['name', 'email', 'team']);
     // Keyboard in the source list: Down, Space ticks, Enter moves.
     await inShadow('tr', `(r) => r.querySelector('#lb-source').focus()`);
     await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press(' '); await page.keyboard.press('Enter');
-    await page.waitForTimeout(50);
-    expect((await lists())[1]).toEqual(['Name', 'Email', 'Team', 'Status']);
+    await eventually(async () => expect((await lists())[1]).toEqual(['Name', 'Email', 'Team', 'Status']));
     await inShadow('tr', `(r) => r.querySelector('#lb-target-0').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-    await page.waitForTimeout(50);
-    expect((await lists())[1]).toEqual(['Email', 'Team', 'Status']);
+    await eventually(async () => expect((await lists())[1]).toEqual(['Email', 'Team', 'Status']));
     await inShadow('tr', `(r) => r.querySelector('[aria-label="Remove all from Selected"]').click()`);
-    await page.waitForTimeout(50);
-    expect((await pickData()).cols).toBeUndefined();
-    expect(await page.evaluate(() => document.getElementById('tr')!.matches(':invalid'))).toBe(true);
+    await eventually(async () => {
+      expect((await pickData()).cols).toBeUndefined();
+      expect(await page.evaluate(() => document.getElementById('tr')!.matches(':invalid'))).toBe(true);
+    });
     await inShadow('tr', `(r) => r.querySelector('[aria-label="Add all to Selected"]').click()`);
-    await page.waitForTimeout(50);
-    expect((await lists())[1]!.length).toBe(7);
-    expect(await page.evaluate(() => document.getElementById('tr')!.matches(':valid'))).toBe(true);
+    await eventually(async () => {
+      expect((await lists())[1]!.length).toBe(7);
+      expect(await page.evaluate(() => document.getElementById('tr')!.matches(':valid'))).toBe(true);
+    });
   });
 
   test('scheduler: week grid, overlapping events side by side, all-day row, navigation and slot events', async () => {
@@ -2300,28 +2311,26 @@ describe('components', () => {
     expect(await got('pm-slot-click')).toEqual({ start: '2026-12-14T10:00', end: '2026-12-14T11:00' });
     await listen('sch', 'pm-navigate');
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Next week"]').click()`);
-    await page.waitForTimeout(80);
-    expect(await got('pm-navigate')).toEqual({ date: '2026-12-21', view: 'week', from: '2026-12-21', to: '2026-12-27' });
-    expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-empty')?.textContent ?? ''`)).toBe('No events in this period.');
+    await eventually(async () => {
+      expect(await got('pm-navigate')).toEqual({ date: '2026-12-21', view: 'week', from: '2026-12-21', to: '2026-12-27' });
+      expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-empty')?.textContent ?? ''`)).toBe('No events in this period.');
+    });
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous week"]').click()`);
     await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-views button').click()`);
-    await page.waitForTimeout(80);
-    expect(await inShadow<number>('sch', `(r) => r.querySelectorAll('.pm-scheduler-day').length`)).toBe(1);
+    await eventually(async () => expect(await inShadow<number>('sch', `(r) => r.querySelectorAll('.pm-scheduler-day').length`)).toBe(1));
     // Narrow container: one day; the view switch offers Day and Month only.
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.style.inlineSize = '22rem'; });
-    await page.waitForTimeout(150);
-    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']);
+    await eventually(async () => expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, [...r.querySelectorAll('.pm-scheduler-views button')].map((b) => b.textContent).join()]`)).toEqual([1, 'Day,Month']));
     // A narrow month keeps its grid, with the number of events on a day instead of their titles.
     await page.evaluate(() => { document.getElementById('sch')!.setAttribute('view', 'month'); });
-    await page.waitForTimeout(80);
-    expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-more').getAttribute('aria-label')`)).toMatch(/^3 events on Monday/);
+    await eventually(async () => expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-more').getAttribute('aria-label')`)).toMatch(/^3 events on Monday/));
     await page.evaluate(() => { document.getElementById('sch')!.style.inlineSize = '60rem'; });
-    await page.waitForTimeout(150);
+    await updated(page.locator('#sch'));
   });
 
   test('scheduler: month view with whole weeks, events per day, a day opens from its number, months step', async () => {
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'month'); s.setAttribute('date', '2026-12-14'); });
-    await page.waitForTimeout(80);
+    await updated(page.locator('#sch'));
     const info = await inShadow<{ cells: number; outside: number; title: string; first: string; events: number }>('sch', `(r) => ({
       cells: r.querySelectorAll('.pm-scheduler-cell').length,
       outside: r.querySelectorAll('.pm-scheduler-cell[data-outside]').length,
@@ -2338,15 +2347,13 @@ describe('components', () => {
     expect(info.events).toBe(3);
     await listen('sch', 'pm-navigate');
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Next month"]').click()`);
-    await page.waitForTimeout(80);
-    expect(await got('pm-navigate')).toEqual({ date: '2027-01-14', view: 'month', from: '2026-12-28', to: '2027-01-31' });
+    await eventually(async () => expect(await got('pm-navigate')).toEqual({ date: '2027-01-14', view: 'month', from: '2026-12-28', to: '2027-01-31' }));
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous month"]').click()`);
-    await page.waitForTimeout(80);
+    await updated(page.locator('#sch'));
     await inShadow('sch', `(r) => [...r.querySelectorAll('.pm-scheduler-date')].find((b) => b.textContent === '17').click()`);
-    await page.waitForTimeout(80);
-    expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, r.querySelector('.pm-scheduler-allday .pm-scheduler-event').textContent.trim()]`)).toEqual([1, 'Release, all day']);
+    await eventually(async () => expect(await inShadow<[number, string]>('sch', `(r) => [r.querySelectorAll('.pm-scheduler-day').length, r.querySelector('.pm-scheduler-allday .pm-scheduler-event').textContent.trim()]`)).toEqual([1, 'Release, all day']));
     await page.evaluate(() => { const s = document.getElementById('sch')!; s.setAttribute('view', 'week'); s.setAttribute('date', '2026-12-14'); });
-    await page.waitForTimeout(80);
+    await updated(page.locator('#sch'));
   });
 
   test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
@@ -2429,8 +2436,10 @@ describe('components', () => {
       await first.hover();
       await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Heading 1'), undefined, { timeout: 1000 }).catch(() => {});
     }
-    // Then it slides there: hover() waits until it stands still.
-    await page.locator('#be .pm-be-handle').hover();
+    // Then it slides there. Not hover(): on a slow machine it found the handle still moving, scrolled it to the bottom
+    // of the window for its next try, and the drag below then began at the edge, where the page scrolls along with it
+    // (one thread: every run; WebKit at full speed: one run in three). The pointer goes to where the handle stands.
+    await handleBeside('#be .pm-be-doc > h1');
     expect(await page.locator('#be .pm-be-handle').getAttribute('aria-label')).toBe('Heading 1: drag to move, or press for options');
     const handle = await page.locator('#be .pm-be-handle').boundingBox();
     const list = await page.locator('#be .pm-be-doc > ul').first().boundingBox();
@@ -2483,12 +2492,12 @@ describe('components', () => {
     expect(await state()).toEqual({ left: false, right: true, x: 0 });
     await seg.locator('.pm-row-arrow[data-side="right"]').click();
     await page.waitForFunction(() => { const r = document.querySelector('#seg-over')!.shadowRoot!.querySelector('.pm-segmented') as HTMLElement; return r.scrollLeft > 0 && !r.getAnimations().length; });
-    await page.waitForTimeout(400);
-    expect((await state()).left).toBe(true);
+    await eventually(async () => expect((await state()).left).toBe(true));
     await seg.locator('pm-segment[value="d"]').click();
-    await page.waitForTimeout(500);
-    expect(await seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect(); const s = el.querySelector('pm-segment[value="d"]')!.getBoundingClientRect(); return s.left >= r.left - 1 && s.right <= r.right + 1; })).toBe(true);
-    expect(await state()).toMatchObject({ right: false, left: true });
+    await eventually(async () => {
+      expect(await seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect(); const s = el.querySelector('pm-segment[value="d"]')!.getBoundingClientRect(); return s.left >= r.left - 1 && s.right <= r.right + 1; })).toBe(true);
+      expect(await state()).toMatchObject({ right: false, left: true });
+    });
   });
 
   test('select, slider and number input: a pick fires pm-change with { value } (never the native event)', async () => {
@@ -2528,6 +2537,7 @@ describe('components', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
     await page.waitForFunction(() => document.querySelector('#be .pm-be-handle')?.getAttribute('aria-label')?.startsWith('Video'), undefined, { timeout: 3000 }).catch(() => {});
     expect(await be.locator('.pm-be-handle').getAttribute('aria-label')).toMatch(/^Video/);
+    await handleBeside('#be .pm-be-doc > figure[data-embed]');
     await be.locator('.pm-be-handle').click();
     const items = (await be.locator('.pm-be-menu li').allInnerTexts()).map((t) => t.trim().split('\n')[0]);
     expect(items).toEqual(expect.arrayContaining(['Video address…', 'Full width', 'Duplicate', 'Delete']));
@@ -2674,8 +2684,7 @@ describe('components', () => {
   test('back to top inside a scrolling panel: appears after the threshold and scrolls the panel', async () => {
     const shown = () => page.evaluate(() => !document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
     await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 0; });
-    await page.waitForTimeout(50);
-    expect(await shown()).toBe(false);
+    await eventually(async () => expect(await shown()).toBe(false));
     await page.locator('#bttx-box').evaluate((el) => { el.scrollTop = 200; });
     // It appears on the panel's scroll event, which a busy machine can send later than a fixed wait allows.
     await page.waitForFunction(() => !document.getElementById('bttx2')!.shadowRoot!.querySelector('button')!.hasAttribute('data-hidden'));
@@ -2708,22 +2717,23 @@ describe('components', () => {
     expect(m).toMatchObject({ hidden: true, filled: true, anim: 'pm-marquee-x', group: 'Customers' });
     const x = () => page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement).getBoundingClientRect().x);
     const x1 = await x();
-    await page.waitForTimeout(150);
     // Moved left, or wrapped back to the start of the next run (the loop can end between the two readings).
-    const moved = await x();
+    const moved = await until(x, (now) => now < x1 || now - x1 > 100);
     expect(moved < x1 || moved - x1 > 100).toBe(true);
     // The pause button is reachable by keyboard and stops the movement.
     await page.evaluate(() => (document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-toggle') as HTMLElement).click());
     expect(await prop('mq', 'paused')).toBe(true);
-    await page.waitForTimeout(60);
+    // Paused, and drawn where it stopped: the frame after the pause is the first that holds its place.
+    await page.waitForFunction(() => document.getElementById('mq')!.shadowRoot!.querySelector('.pm-marquee-inner')!.getAnimations().every((a) => a.playState === 'paused'));
+    await updated(page.locator('#mq'));
     const x2 = await x();
+    // A fixed wait, on purpose: this shows that a paused marquee does NOT move.
     await page.waitForTimeout(120);
     expect(await x()).toBe(x2);
     await page.evaluate(() => (document.getElementById('mq') as unknown as { play(): void }).play());
     // A new item is copied too.
     await page.evaluate(() => { const s = document.createElement('span'); s.className = 'mq-item'; s.textContent = 'Litware'; document.getElementById('mq')!.append(s); });
-    await page.waitForTimeout(100);
-    expect(await page.evaluate(() => [...document.querySelectorAll('#mq [data-pm-copy]')].some((c) => c.textContent === 'Litware'))).toBe(true);
+    await eventually(async () => expect(await page.evaluate(() => [...document.querySelectorAll('#mq [data-pm-copy]')].some((c) => c.textContent === 'Litware'))).toBe(true));
     // Its copies never widen a grid or flex parent.
     expect(await page.evaluate(() => document.getElementById('mq-grid')!.getBoundingClientRect().width)).toBe(320);
     // motion="none": no copies, no animation, a row the reader scrolls.
@@ -2737,11 +2747,9 @@ describe('components', () => {
     expect(await page.evaluate(() => ['mq-still', 'mq'].map((id) => document.getElementById(id)!.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')))).toEqual(['0', null]);
     // The reader's system setting does the same as motion="none".
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(80);
-    expect(await page.evaluate(() => { const el = document.getElementById('mq')!; return [el.querySelectorAll('[data-pm-copy]').length, el.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')]; })).toEqual([0, '0']);
+    await eventually(async () => expect(await page.evaluate(() => { const el = document.getElementById('mq')!; return [el.querySelectorAll('[data-pm-copy]').length, el.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')]; })).toEqual([0, '0']));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.waitForTimeout(80);
-    expect(await page.evaluate(() => document.querySelectorAll('#mq [data-pm-copy]').length)).toBeGreaterThanOrEqual(4);
+    await eventually(async () => expect(await page.evaluate(() => document.querySelectorAll('#mq [data-pm-copy]').length)).toBeGreaterThanOrEqual(4));
   });
 
   test('compare: the slider uncovers the second picture by keyboard and pointer', async () => {
@@ -2772,17 +2780,30 @@ describe('components', () => {
     const seen = new Set<string>();
     // Not Playwright's scroll: it waits for the box to hold still, and a typewriter changes its width as it types.
     await page.evaluate(() => document.getElementById('tw')!.scrollIntoView({ block: 'center' }));
-    for (let i = 0; i < 60 && !(seen.has('fair') && seen.has('yours')); i++) { seen.add((await shown('tw')) ?? ''); await page.waitForTimeout(15); }
+    // Every frame's text, until both phrases have been typed out (or ten seconds are over: the assertions then say which is missing).
+    for (const text of await page.evaluate(() => new Promise<string[]>((done) => {
+      const shown = () => document.getElementById('tw')!.shadowRoot!.querySelector('[aria-hidden="true"]')!.textContent ?? '';
+      const texts = new Set<string>();
+      const end = performance.now() + 10_000;
+      const frame = () => {
+        texts.add(shown());
+        if ((texts.has('fair') && texts.has('yours')) || performance.now() > end) done([...texts]);
+        else requestAnimationFrame(frame);
+      };
+      frame();
+    }))) seen.add(text);
     expect(seen.has('fair')).toBe(true);
     expect(seen.has('yours')).toBe(true);
     // "fast" to "fair" keeps the letters they share.
     expect([...seen].every((t) => ['fast', 'fair', 'yours'].some((w) => w.startsWith(t)))).toBe(true);
     await page.evaluate(() => (document.getElementById('tw') as unknown as { stop(): void }).stop());
     const at = await shown('tw');
+    // A fixed wait, on purpose: this shows that a stopped typewriter does NOT go on typing.
     await page.waitForTimeout(150);
     expect(await shown('tw')).toBe(at);
     // Without motion it shows the first phrase and does not change.
     expect(await shown('tw-still')).toBe('calm');
+    // A fixed wait, on purpose: this shows that the phrase does NOT change.
     await page.waitForTimeout(100);
     expect(await shown('tw-still')).toBe('calm');
   });
@@ -2813,8 +2834,7 @@ describe('components', () => {
     expect(await prop('col', 'open')).toBe(true);
     expect(await got('pm-toggle')).toEqual({ open: true });
     expect(await trigger.getAttribute('aria-expanded')).toBe('true');
-    await page.waitForTimeout(400);
-    expect((await page.locator('#col-btn').boundingBox())!.height).toBeGreaterThan(20);
+    await eventually(async () => expect((await page.locator('#col-btn').boundingBox())!.height).toBeGreaterThan(20));
     // A listener can keep it open.
     await page.evaluate(() => document.getElementById('col')!.addEventListener('pm-toggle', (e) => e.preventDefault(), { once: true }));
     await trigger.click();
@@ -2827,8 +2847,7 @@ describe('components', () => {
     const h1 = (await page.locator('#col-more').boundingBox())!.height;
     await more.click();
     expect(await more.textContent()).toContain('Show less');
-    await page.waitForTimeout(100);
-    expect((await page.locator('#col-more').boundingBox())!.height).toBeGreaterThan(h1 + 20);
+    await eventually(async () => expect((await page.locator('#col-more').boundingBox())!.height).toBeGreaterThan(h1 + 20));
     expect(await page.locator('#col-short .pm-collapsible-trigger').isVisible()).toBe(false);
   });
 
@@ -2839,10 +2858,11 @@ describe('components', () => {
     expect(await page.locator('#fab-a').isVisible()).toBe(false);
     await main.click();
     expect(await prop('fab', 'open')).toBe(true);
-    await page.waitForTimeout(250);
-    expect(await page.locator('#fab-a').isVisible()).toBe(true);
-    // Focus goes to the action nearest the button; arrows move through the list.
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab-b');
+    await eventually(async () => {
+      expect(await page.locator('#fab-a').isVisible()).toBe(true);
+      // Focus goes to the action nearest the button; arrows move through the list.
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab-b');
+    });
     await page.keyboard.press('ArrowUp');
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('fab-a');
     await page.keyboard.press('Escape');
@@ -2853,7 +2873,7 @@ describe('components', () => {
     expect(await prop('fab', 'open')).toBe(false);
     // Choosing an action closes it and the action gets its click.
     await main.click();
-    await page.waitForTimeout(250);
+    await page.locator('#fab-a').waitFor({ state: 'visible' });
     await page.evaluate(() => { (window as unknown as { __fab?: boolean }).__fab = false; document.getElementById('fab-a')!.addEventListener('click', () => { (window as unknown as { __fab?: boolean }).__fab = true; }, { once: true }); });
     await page.locator('#fab-a').click();
     expect(await page.evaluate(() => (window as unknown as { __fab?: boolean }).__fab)).toBe(true);
@@ -2913,12 +2933,12 @@ describe('components', () => {
     expect(await got('pm-change')).toMatchObject({ country: 'FR' });
     // Italy keeps the leading zero; a value set from outside is split.
     await page.evaluate(() => { (document.getElementById('ph') as unknown as { value: string }).value = '+390612345678'; });
-    await page.waitForTimeout(50);
-    expect([await prop('ph', 'country'), await input.inputValue(), await prop('ph', 'value')]).toEqual(['IT', '0612345678', '+390612345678']);
+    await eventually(async () => expect([await prop('ph', 'country'), await input.inputValue(), await prop('ph', 'value')]).toEqual(['IT', '0612345678', '+390612345678']));
     await page.evaluate(() => (document.getElementById('ph-form') as HTMLFormElement).reset());
-    await page.waitForTimeout(50);
-    expect((await form()).office).toBe('+14155550123');
-    expect(await prop('ph', 'value')).toBe('');
+    await eventually(async () => {
+      expect((await form()).office).toBe('+14155550123');
+      expect(await prop('ph', 'value')).toBe('');
+    });
     // Leave the field, so its error message does not appear (and move the page) in the middle of a later click.
     await page.evaluate(() => (document.getElementById('ph')!.shadowRoot!.activeElement as HTMLElement | null)?.blur());
   });
@@ -2984,10 +3004,11 @@ describe('components', () => {
     await page.keyboard.press('ArrowDown');
     expect(await order()).toBe('todo:bac doing:d done:');
     await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(30);
-    expect(await order()).toBe('todo:bc doing:da done:');
-    expect(await say()).toBe('Doing, position 2 of 2.');
-    expect(await page.evaluate(() => (document.getElementById('kb')!.shadowRoot!.activeElement as HTMLElement | null)?.dataset.id)).toBe('a');
+    await eventually(async () => {
+      expect(await order()).toBe('todo:bc doing:da done:');
+      expect(await say()).toBe('Doing, position 2 of 2.');
+      expect(await page.evaluate(() => (document.getElementById('kb')!.shadowRoot!.activeElement as HTMLElement | null)?.dataset.id)).toBe('a');
+    });
     expect(await got('pm-move')).toBeUndefined();
     await page.keyboard.press(' ');
     expect(await got('pm-move')).toMatchObject({ id: 'a', from: { column: 'todo', index: 0 }, to: { column: 'doing', index: 1 } });
@@ -2998,8 +3019,7 @@ describe('components', () => {
     await page.keyboard.press(' ');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(30);
-    expect(await order()).toBe('todo:c doing:da done:b');
+    await eventually(async () => expect(await order()).toBe('todo:c doing:da done:b'));
     await page.keyboard.press('Escape');
     expect(await order()).toBe('todo:bc doing:da done:');
     // A listener can refuse a move.
@@ -3020,6 +3040,7 @@ describe('components', () => {
     await page.mouse.up();
     expect(await order()).toBe('todo:b doing:da done:c');
     expect(await page.locator('#kb .pm-kanban-ghost').count()).toBe(0);
+    // A fixed wait, on purpose: this shows that a drag does NOT end in a pm-select.
     await page.waitForTimeout(30);
     expect(await got('pm-select')).toBeUndefined();
     // Reorder inside a column: drop Delta below Alpha.
@@ -3087,6 +3108,7 @@ describe('components', () => {
     // Before the 350 ms show delay ends: the timer then called showPopover() on an element no longer in the page,
     // which throws InvalidStateError, and so did the retry in its catch.
     await page.evaluate(() => document.getElementById('tip-gone-t')!.remove());
+    // A fixed wait, on purpose: longer than the show delay, to show that its timer does NOT throw for a trigger that is gone.
     await page.waitForTimeout(600);
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.getElementById('tip-gone')!.remove());

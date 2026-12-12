@@ -10,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { SITE_BUILD, hydrated, launch, serve, settle, sitePages, tap } from './serve';
+import { SITE_BUILD, arrived, eventually, hydrated, launch, serve, settle, sitePages, tap, until, updated } from './serve';
 
 declare global {
   interface Window {
@@ -73,7 +73,10 @@ async function open(path: string, how: boolean | OpenOptions = false) {
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
   // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
-  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
+  // Firefox 162 (Playwright 1.66) crosses from one document to the next with the view transition site.css asks for
+  // (`@view-transition`), and reports "Skipped ViewTransition due to document being hidden" when the page being left
+  // is hidden by then: a test that goes straight to another address, not something a reader's page does wrong.
+  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850|Skipped ViewTransition due to document being hidden/;
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
@@ -93,7 +96,8 @@ async function open(path: string, how: boolean | OpenOptions = false) {
   }
   await page.goto(base + path);
   await hydrated(page);
-  await page.waitForTimeout(700);
+  // Started is not drawn: each element has rendered what the start-up handed it, and a frame has shown it.
+  await updated(page);
   return { page, errors, close: () => ctx.close() };
 }
 const seedField = (p: Page) => p.locator('.cf input.pm-input').first();
@@ -114,8 +118,7 @@ describe('site', () => {
       await page.click('#pg-props-btn');
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('pg-props')));
       await page.selectOption('#pg-variant', 'outline');
-      await page.waitForTimeout(200);
-      expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"');
+      await eventually(async () => expect(await page.locator('pm-code-block pre').first().textContent()).toContain('variant="outline"'));
       await page.locator('pm-segment', { hasText: 'React' }).click();
       expect(await page.locator('pm-code-block pre').first().textContent()).toContain("from '@prismora/elements/react'");
       expect(errors).toEqual([]);
@@ -177,14 +180,14 @@ describe('site', () => {
       const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
       for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
       await panel.getByRole('radio', { name: 'Dark' }).check();
-      await page.waitForTimeout(400);
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
         return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
           textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: Math.round(parseFloat(getComputedStyle(d).fontSize) * 10) / 10 };
       });
       const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
-      expect(await attrs()).toEqual(applied);
+      // Each choice is applied in a view transition, which ends a frame or more after the choice.
+      await eventually(async () => expect(await attrs()).toEqual(applied));
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
       expect((await settingsBox(page)).backdrop).toContain('blur');
       expect(await page.locator('.site-header').evaluate((e) => e.hasAttribute('data-surface'))).toBe(false);
@@ -201,8 +204,7 @@ describe('site', () => {
       expect(await page.locator('#ts-radius').inputValue()).toBe('pill');
       expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
-      await page.waitForTimeout(400);
-      expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 });
+      await eventually(async () => expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 }));
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -240,10 +242,12 @@ describe('site', () => {
       const next = async (kind: string) => {
         await panel.locator('#ts-transition').selectOption(kind);
         await page.evaluate(() => { (window as unknown as { seen: string[] }).seen = []; });
-        const theme = await panel.locator('#ts-theme').inputValue();
-        await panel.locator('#ts-theme').selectOption(theme === 'ocean' ? 'forest' : 'ocean');
-        // Every transition has run its course before the next change (WebKit takes over a second to start the first).
-        await page.waitForTimeout(100);
+        const theme = (await panel.locator('#ts-theme').inputValue()) === 'ocean' ? 'forest' : 'ocean';
+        await panel.locator('#ts-theme').selectOption(theme);
+        // The theme is on the page: its transition, when there is one, has been started by then (the page is changed
+        // inside it). Then every transition has run its course before the next change (WebKit takes over a second to
+        // start the first).
+        await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme, { timeout: 45_000 });
         // A starved WebKit can take many seconds just to take the two pictures.
         await page.waitForFunction(() => (window as unknown as { running: number }).running === 0, undefined, { timeout: 45_000 });
         return page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)].sort());
@@ -419,13 +423,13 @@ describe('site', () => {
         if (mobile === 'native') { expect(Math.round(side.y + side.height)).toBe(844); expect(Math.round(side.width)).toBe(390); }
         else { expect(side.x).toBe(0); expect(side.width).toBeLessThan(390); }
         await tap(page.locator('#doc-menu a').nth(1));
-        await page.waitForTimeout(500);
-        expect(await closed_('doc-menu-sheet')).toBe(true);
+        // Closed once its exit transition has run, which a slow WebKit takes seconds over.
+        await eventually(async () => expect(await closed_('doc-menu-sheet')).toBe(true), SETTLE);
         // Component sidebar: filter, then follow a link
         await page.goto(base + '/components/data-table');
         await hydrated(page);
         await tap(page.getByRole('button', { name: 'Components', exact: true }));
-        await page.waitForTimeout(300);
+        await settledIn('doc-menu-sheet');
         await page.locator('#comp-filter').fill('tree');
         await tap(page.locator('#doc-menu a', { hasText: /^\s*Tree\s*$/ }).first());
         await page.waitForURL('**/components/tree');
@@ -463,7 +467,9 @@ describe('site', () => {
           for (let i = 0; i < await choices.count(); i++) {
             if (!(await choices.nth(i).isVisible())) continue;
             await choices.nth(i).click();
-            await page.waitForTimeout(250);
+            // The choice is drawn (the frame takes its new width in a transition) before the page is measured.
+            await updated(page);
+            await settle(page);
             const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             expect(over, `${mobile} /examples/${id} choice ${i} overflows by ${over}px`).toBeLessThanOrEqual(0);
           }
@@ -536,6 +542,8 @@ describe('site', () => {
       expect(size).toBeLessThan(32 * 1024);
       await page.click('a[href="/components"]');
       await page.waitForURL('**/components');
+      // A fixed wait, on purpose: this shows that the navigation does NOT take the stylesheet out, which it could do
+      // at any moment after the address has changed.
       await page.waitForTimeout(500);
       expect(await sheets(), 'the saved pairing is still drawn after a client navigation').toEqual(first);
       // Another pairing set on the page loads just that one.
@@ -626,8 +634,7 @@ describe('site', () => {
       await page.keyboard.press('Escape');
       // The frame is a phone: 390 px wide whatever its scale on this page, in native mode, with the chosen colour mode.
       await page.locator('.toolbar:not(.narrow) pm-segmented[name=mode] pm-segment[value=dark]').click();
-      await page.waitForTimeout(300);
-      expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' });
+      await eventually(async () => expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' }));
       // Open the dialog inside the frame and measure it there.
       const sheet = () => frame.locator('pm-dialog').evaluate(async (el) => {
         (el as HTMLElement & { show(): void }).show();
@@ -648,8 +655,7 @@ describe('site', () => {
       await page.click('#appearance-btn');
       await page.locator('pm-segmented[name=mobile] pm-segment[value=web]').click();
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(300);
-      expect(await frame.locator('html').getAttribute('mobile')).toBe('false');
+      await eventually(async () => expect(await frame.locator('html').getAttribute('mobile')).toBe('false'));
       expect(await sheet()).toEqual({ full: false, atBottom: false });
       // Full screen carries the options and the changed props.
       const link = (await page.locator('.toolbar:not(.narrow) a[aria-label="Full screen"]').getAttribute('href'))!;
@@ -680,7 +686,9 @@ describe('site', () => {
     try {
       expect((await page.locator('.version-btn').innerText()).replace(/\s+/g, ' ').replace(' ,', ',').trim()).toBe(`v${VERSION}, choose a version`);
       await page.click('.version-btn');
-      await page.waitForTimeout(400);
+      // The menu is open and in its place: its rows are measured against its box.
+      await page.waitForFunction(() => !!document.querySelector('#site-versions a[role="menuitem"]')?.closest('pm-menu')?.matches(':popover-open'));
+      await settle(page);
       const rows = await page.locator('#site-versions a[role="menuitem"]').evaluateAll((items) => items.map((a) => {
         const menu = a.closest('pm-menu')!.getBoundingClientRect();
         const box = a.getBoundingClientRect();
@@ -702,8 +710,7 @@ describe('site', () => {
     try {
       expect(await phone.page.locator('.version-btn').isVisible()).toBe(false);
       await phone.page.click('.site-menu-btn');
-      await phone.page.waitForTimeout(500);
-      expect(await phone.page.locator('.nav-version').isVisible()).toBe(true);
+      await eventually(async () => expect(await phone.page.locator('.nav-version').isVisible()).toBe(true));
       expect((await phone.page.locator('.nav-version').innerText()).replace(/\s+/g, ' ')).toBe(`v${VERSION} Other versions`);
     } finally { await phone.close(); }
   });
@@ -732,9 +739,12 @@ describe('site', () => {
       expect(await frames()).toBeLessThan(cards / 2);
       const first = await page.evaluate(() => { const f = document.querySelector('.live iframe')!; (window as unknown as { kept: Element }).kept = f; return !!f; });
       expect(first).toBe(true);
+      const near = await frames();
       await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-      await page.waitForTimeout(600);
+      // The cards at the end have their frames: the page has been told what is near the window now.
+      await page.waitForFunction((n) => document.querySelectorAll('.live iframe').length > n, near, { timeout: 10000 });
       await page.evaluate(() => scrollTo(0, 0));
+      // A fixed wait, on purpose: this shows that coming back does NOT draw the first card again, nor the rest.
       await page.waitForTimeout(300);
       expect(await page.evaluate(() => (window as unknown as { kept: Element }).kept === document.querySelector('.live iframe'))).toBe(true);
       expect(await frames()).toBeLessThan(cards);
@@ -752,14 +762,14 @@ describe('site', () => {
       await hydrated(page);
       const card = page.locator('.s-live-template').first();
       await card.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(400);
-      const blocks = await card.evaluate((el) => {
+      // The card draws its skeleton once it is near the window.
+      const blocks = await until(() => card.evaluate((el) => {
         const box = el.getBoundingClientRect();
         return [...el.querySelectorAll<HTMLElement>('.pm-skeleton')].map((b) => {
           const r = b.getBoundingClientRect();
           return { translate: getComputedStyle(b).translate, inside: r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1, height: r.height };
         });
-      });
+      }), (blocks) => blocks.length > 5);
       expect(blocks.length).toBeGreaterThan(5);
       // The sweep moves a band of light over each block, never the block (a utility's keyframes of the same name did).
       for (const b of blocks) expect(b).toMatchObject({ translate: 'none', inside: true });
@@ -963,7 +973,8 @@ describe('site', () => {
       const box = () => page.evaluate(() => { const r = document.getElementById('gen-settings')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, header: document.querySelector('.site-header')!.getBoundingClientRect().bottom }; });
       for (const y of [0, 300, 900]) {
         await page.evaluate((y) => scrollTo(0, y), y);
-        await page.waitForTimeout(150);
+        // Drawn where it was sent: a sticky panel is in its place on that frame.
+        await updated(page);
         const b = await box();
         // Under the header and above the bottom edge: nothing of it is out of reach.
         expect(b.top).toBeGreaterThanOrEqual(b.header);
@@ -1059,9 +1070,15 @@ describe('site', () => {
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(await wide()).toBe(0);
       // History gets a count and each theme brings its own sizes: the action row stays one row inside the screen.
+      const count = () => page.locator('.hist-btn button').getAttribute('aria-label');
+      let before = await count();
       for (let i = 0; i < 6; i++) {
         await tap(page.getByRole('button', { name: /^Randomize$/ }));
-        await page.waitForTimeout(400);
+        // The new theme is on the page: the history has counted the one it replaced, and its view transition is over.
+        const after = await until(count, (label) => label !== before);
+        expect(after, `Randomize ${i + 1} added to the history`).not.toBe(before);
+        before = after;
+        await settle(page);
         expect(await wide()).toBe(0);
         const row = await page.locator('.gen-head > .pm-cluster').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right <= innerWidth, r.height < 80]; });
         expect(row).toEqual([true, true]);
@@ -1095,7 +1112,8 @@ describe('site', () => {
       expect(await page.locator('.playground form.controls').isVisible()).toBe(false);
       await tap(page.locator('#pg-props-sheet-btn'));
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('pg-props')));
-      await page.waitForTimeout(600);
+      // The sheet slides up: what it leaves in sight is measured once it has arrived (on its way it covers less).
+      await arrived(page.locator('#pg-props'));
       const seen = await page.evaluate(() => {
         const stage = document.querySelector('[data-peek-target]')!.getBoundingClientRect();
         const host = document.getElementById('pg-props')!; const sheet = (host.shadowRoot?.querySelector('dialog') ?? host).getBoundingClientRect();
@@ -1169,8 +1187,8 @@ describe('site', () => {
     const { page, errors, close } = await open('/components/dialog');
     try {
       await page.locator('.site-demo-content pm-button', { hasText: 'Open dialog' }).click();
-      await page.waitForTimeout(400);
-      expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true);
+      await eventually(async () => expect(await page.evaluate(() => (document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open)).toBe(true));
+      await arrived(page.locator('#demo-dialog'));
       await page.locator('#demo-dialog').getByRole('button', { name: 'Close' }).click();
       // Closed once its exit transition has run, which takes longer in WebKit.
       await page.waitForFunction(() => !(document.querySelector('#demo-dialog') as HTMLElement & { open: boolean }).open, undefined, { timeout: SETTLE }).catch(() => undefined);
@@ -1185,23 +1203,23 @@ describe('theme generator', () => {
     const { page, errors, close } = await open('/generator');
     try {
       const before = await accentBg(page);
+      const address = await page.evaluate(() => location.href);
       // Prismora's colour picker applies a typed colour on Enter (or when the field is left).
       await seedField(page).fill('#0ea5e9');
       await seedField(page).press('Enter');
-      await page.waitForTimeout(700);
-      expect(await accentBg(page)).not.toBe(before);
-
-      const url = await page.evaluate(() => location.href);
+      // The theme is applied in a view transition, and the address follows the theme.
+      await eventually(async () => expect(await accentBg(page)).not.toBe(before));
+      const url = await until(() => page.evaluate(() => location.href), (href) => href !== address && href.includes('#t=1.'));
+      expect(url).not.toBe(address);
       expect(url).toContain('#t=1.');
       const fresh = await open(url.replace(base, ''));
       expect(await seedField(fresh.page).inputValue()).toBe('#0ea5e9');
       await fresh.close();
 
       await page.locator('pm-button[commandfor="export-dlg"]').click();
-      await page.waitForTimeout(500);
-      // The code block holds the text without its final line break.
-      const exported = (await page.locator('.exp pre').textContent())!;
+      // The code block holds the text without its final line break (and has it once the dialog has drawn it).
       const viaMcp = await importThemeUrl(url);
+      const exported = await until(async () => (await page.locator('.exp pre').textContent()) ?? '', (text) => text.trimEnd() === viaMcp.css.trimEnd());
       expect(exported.trimEnd()).toBe(viaMcp.css.trimEnd());
       expect(errors).toEqual([]);
     } finally { await close(); }
@@ -1211,7 +1229,6 @@ describe('theme generator', () => {
     const { page, errors, close } = await open('/generator');
     // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result
     // (up to 10 s: a busy CI machine runs twelve transitions back to back below).
-    const until = async <T,>(get: () => Promise<T>, ok: (v: T) => boolean) => { let v = await get(); for (let i = 0; i < 200 && !ok(v); i++) { await page.waitForTimeout(50); v = await get(); } return v; };
     try {
       const rand = page.getByRole('button', { name: 'Randomize', exact: true });
       const histBtn = page.locator('.hist-btn');
@@ -1246,7 +1263,8 @@ describe('theme generator', () => {
       await page.keyboard.press('Escape');
       for (let i = 0; i < 12; i++) await rand.click();
       expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
-      await page.waitForTimeout(500);
+      // Kept means stored: the reload reads what the browser holds by then.
+      expect(await until(() => page.evaluate(() => (JSON.parse(localStorage.getItem('pm-gen-history') ?? '[]') as unknown[]).length), (n) => n === 10)).toBe(10);
       await page.reload();
       await hydrated(page);
       expect(await until(() => histBtn.locator('button').getAttribute('aria-label'), (v) => v === 'History: 10 earlier themes')).toBe('History: 10 earlier themes');
@@ -1266,19 +1284,16 @@ describe('theme generator', () => {
         const input = document.querySelector('#gen-settings pm-file-upload')!.shadowRoot!.querySelector<HTMLInputElement>('input[type=file]')!;
         input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
       });
-      await page.waitForTimeout(700);
-      expect((await seedField(page).inputValue()).toLowerCase()).toBe('#e11d48');
+      await eventually(async () => expect((await seedField(page).inputValue()).toLowerCase()).toBe('#e11d48'));
 
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
       await page.selectOption('#pin-role', 'neutral');
       await page.selectOption('#pin-step', '12');
       await page.locator('.cf', { hasText: 'Colour' }).last().locator('input.pm-input').fill('#bbbbbb');
       await page.getByRole('button', { name: /^Pin neutral-12/ }).click();
-      await page.waitForTimeout(400);
-      expect(await page.locator('.report .pm-badge').first().textContent()).toContain('failing');
+      await eventually(async () => expect(await page.locator('.report .pm-badge').first().textContent()).toContain('failing'));
       await page.getByRole('button', { name: 'Auto-fix' }).click();
-      await page.waitForTimeout(400);
-      expect(await page.locator('.report .pm-badge').first().textContent()).toContain('pass');
+      await eventually(async () => expect(await page.locator('.report .pm-badge').first().textContent()).toContain('pass'));
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1311,6 +1326,7 @@ describe('load', () => {
         await page.goto(base + path);
         // A page with no islands (the template gallery) has nothing to start.
         if (await page.locator('fyrqo-island').count()) await hydrated(page);
+        // A fixed wait, on purpose: this shows that nothing moves after the start, and a late shift needs time to come.
         await page.waitForTimeout(500);
         const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
         // "Good" is under 0.1; a page here stays well under it (a component's live demo may settle inside its stage).
@@ -1412,6 +1428,7 @@ describe('load', () => {
         await page.goto(base + path);
         await hydrated(page);
         // Started, with the saved theme handed over and the fonts in: anything later would be a late change too.
+        // A fixed wait, on purpose: this shows that the header does NOT change, and a late change needs time to come.
         await page.waitForTimeout(300);
         const { changed, whenDefined } = await page.evaluate(() => window.__headerChanges?.() ?? { changed: ['the page was not watched'], whenDefined: 0 });
         // The observers were in place when the elements started: their own attributes were seen.
@@ -1443,6 +1460,8 @@ describe('load', () => {
         if (!started) await page.route('**/*.js', (r) => r.abort());
         await page.goto(base + '/');
         // Started, with the saved theme handed over and the fonts in. Not `settle()`: the home page's backdrop never rests.
+        // A fixed wait, on purpose: this shows that the header does NOT move once the page has started, and a late
+        // move needs time to come.
         if (started) { await hydrated(page); await page.waitForTimeout(300); }
         await page.evaluate(() => document.fonts.ready);
         // Where each part of the header is, with the page's own content in place (it is what can widen the page).
@@ -1673,13 +1692,25 @@ describe('docs navigation', () => {
   test('docs and component menus, On this page: the first render in the browser is the server\'s at every width, whenever their code arrives', async () => {
     const paths = ['/docs', '/docs/changelog', `/docs/changelog#${middle!.id}`, `/docs/changelog#${middle!.areas[1]}`, '/components/button', '/examples/dashboard'];
     const failed: string[] = [];
+    const MENUS = /\/(DocsMenu|DocsToc|PageToc|ComponentNav|SideMenu)-[a-z0-9]+\.js$/;
     for (const width of [1500, 1100, 390]) for (const late of [false, true]) for (const path of paths) {
+      let held = 0, landed = 0;
       const { page, errors, close } = await docs(path, {
         viewport: { width, height: 900 },
         // On a real network the menus' code can arrive after the header has measured the window.
-        before: async (p) => { if (late) await p.route(/\/(DocsMenu|DocsToc|PageToc|ComponentNav|SideMenu)-[a-z0-9]+\.js$/, async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.continue(); }); },
+        before: async (p) => {
+          if (!late) return;
+          p.on('requestfinished', (request) => { if (MENUS.test(request.url())) landed++; });
+          await p.route(MENUS, async (route) => { held++; await new Promise((done) => setTimeout(done, 300)); await route.continue(); });
+        },
       });
       try {
+        // The code that was held back is here.
+        await until(async () => landed, (n) => n >= held);
+        // Fixed wait, on purpose: a menu drawn again is reported when its code has run, and nothing on the page says
+        // that it has. Time has to pass for "none was drawn again" to mean it (the page's start-up waited this long
+        // before every test until 2026-12-12).
+        await page.waitForTimeout(700);
         const seen = await seenOn(page);
         if (seen.mismatches.length) failed.push(`${width}px ${path}${late ? ' (menus last)' : ''}: ${seen.mismatches.join(', ')} drawn again`);
         if (errors.length) failed.push(`${width}px ${path}: ${errors.join('; ')}`);

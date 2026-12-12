@@ -21,6 +21,7 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elemen
 import { DETECT_ORDER, KINDS } from '../../cli/src/init';
 import { FONTS } from '../../fonts/src/index';
 import { APPS } from '../../../tools/test-apps/apps';
+import { JOBS, NOT_HERE, jobs, matrix, plan, runs } from '../../../tools/preflight';
 
 const ROOT = join(import.meta.dir, '../../..');
 /** A module of the site, loaded by path when the test runs: the site has its own type-check, which this package's must not take over. */
@@ -82,8 +83,43 @@ describe('continuous integration', () => {
       return name && scripts[name] ? [c, scripts[name]!, ...expand(scripts[name]!)] : [c];
     }));
     const local = expand(scripts.check!);
-    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch/.test(s)); // git fetch: a pull request's own check, against its base
+    // git fetch: a pull request's own check, against its base. echo "version=: it hands the installed playwright-core to the engines job.
+    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch|^echo "version=/.test(s));
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
+  });
+
+  test('`bun run preflight` runs every job, every step and every suite of ci.yml', () => {
+    expect(sorted(jobs(ci)), 'Edit JOBS in tools/preflight.ts: one entry for every job of .github/workflows/ci.yml, with the flag that runs it here (and its steps in plan()).').toEqual(sorted(Object.keys(JOBS)));
+    const none = { browser: false, engines: null, slow: 0, codeql: false, suites: [] };
+    const plans = { check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
+    for (const [name, steps] of Object.entries(plans)) {
+      // A step stands for a line of ci.yml by its command, or by the text it names where the two cannot be the same.
+      const here = (line: string) => steps.some((s) => (s.ci ? line.includes(s.ci) : line === (s.cmd ?? []).join(' ')));
+      const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
+      expect(runs(job(name)).filter((line) => !here(line) && !elsewhere(line)), `Edit plan() in tools/preflight.ts: it must run these steps of the "${name}" job of .github/workflows/ci.yml (or name them in NOT_HERE there, with the reason).`).toEqual([]);
+    }
+    const every = Object.keys(JOBS).flatMap((name) => runs(job(name)));
+    expect(Object.keys(NOT_HERE).filter((start) => !every.some((line) => line.startsWith(start))), 'Edit NOT_HERE in tools/preflight.ts: no step of .github/workflows/ci.yml starts like this any more.').toEqual([]);
+    // The suites are read from ci.yml when the script runs, so they cannot differ: this fails when that stops being so.
+    const names = (steps: { name: string }[], prefix: string) => steps.map((s) => s.name).filter((n) => n.startsWith(prefix)).map((n) => n.slice(prefix.length));
+    expect(names(plans.browser, 'browser-')).toEqual(suites('browser'));
+    const engines = matrix(job('engines'), 'browser');
+    expect(engines.length).toBeGreaterThan(0);
+    for (const engine of engines) expect(names(plans.engines, `${engine}-`)).toEqual(suites('engines'));
+  });
+
+  test("the Firefox and WebKit jobs run in Playwright's image of the installed playwright-core, whatever version that is", () => {
+    // Browsers are built for one version of the package. A tag written in a workflow stays behind when Dependabot
+    // moves the package (every Firefox and WebKit job of that pull request then fails), so no tag is written: the
+    // check job reads the installed version and the engines job takes its image by it.
+    const hint = 'Edit .github/workflows/ci.yml: the "check" job has the output `playwright` (the installed playwright-core, read by its step with id "playwright"), and the "engines" job needs "check" and takes its image by that output.';
+    expect(job('check'), hint).toContain('playwright: ${{ steps.playwright.outputs.version }}');
+    expect(/\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/.test(job('check')), hint).toBe(true);
+    expect(/^ {4}needs: check$/m.test(job('engines')), hint).toBe(true);
+    const mentions = Bun.spawnSync(['git', 'grep', '-n', 'mcr\\.microsoft\\.com/playwright', '--', '.', ':!CHANGELOG.md', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean);
+    expect(mentions.some((line) => line.startsWith('.github/workflows/ci.yml:')), hint).toBe(true);
+    expect(mentions.filter((line) => !line.includes('mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-')),
+      "Playwright's image is named with a version of its own here. In a workflow, take the tag from the check job of ci.yml (`v${{ needs.check.outputs.playwright }}-noble`); in prose, leave the version out.").toEqual([]);
   });
 
   test('one Bun version: "packageManager" in package.json, read by both workflows', () => {

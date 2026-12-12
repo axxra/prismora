@@ -283,6 +283,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The docs site, changelog: a release chosen before the page has started shows alone, at its heading, with the docs
   menu and the picker naming it. On a slow connection the browser revealed it beside the newest release, the menu
   still marked the newest, and the page jumped once its code arrived (GPT audit, D6).
+- `<pm-editor>`: a `value` set before the element is defined (a framework that renders the tag first and loads the
+  elements in a later chunk) is kept in WebKit 27.2 as well, the build Playwright 1.66 tests with. Its HTML parser
+  runs waiting work in the middle of the element's start-up, and the editor then wrote its empty start over the
+  value.
 
 ## 0.8.0 (2026-12-11)
 

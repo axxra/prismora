@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { PATTERNS, PATTERN_ROUTES } from '../packages/elements/src/patterns';
-import { BROWSER, launch, serve, tap } from './serve';
+import { BROWSER, eventually, launch, serve, tap, updated } from './serve';
 
 setDefaultTimeout(60_000);
 let browser: Browser;
@@ -37,7 +37,8 @@ async function open(id: string, width: number, query = '', height = 800): Promis
   watch(page, id, width);
   await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-  await page.waitForTimeout(200);
+  // Defined is not drawn: each element has rendered, and what observers of its size changed is drawn too.
+  await updated(page);
   return page;
 }
 
@@ -47,7 +48,10 @@ function watch(page: Page, id: string, width: number) {
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
   // Safari says the same of the service worker's own file ("Fetch API cannot load …/sw.js due to access control
   // checks") when the page is left while it registers: about one run in ten on a slow machine.
-  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850|Skipped ViewTransition due to document being hidden/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  // "Skipped ViewTransition due to document being hidden": Firefox 162 (Playwright 1.66) crosses from one document to
+  // the next with a view transition where the page asks for one (`@view-transition`), and says so when the page being
+  // left is hidden by then, as it is when the test goes straight to the next address.
   // Where: a test that starts on one template may go through every other one, and Firefox gives some errors no
   // script location, so the page's address is the clue.
   page.on('console', (m) => {
@@ -118,7 +122,7 @@ describe('every template', () => {
       for (const p of PATTERNS) {
         await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
         await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-        await page.waitForTimeout(120);
+        await updated(page);
         const o = await overflow(page);
         if (o.length) wide[p.id] = o;
       }
@@ -820,6 +824,7 @@ describe('sign-in: every control works', () => {
     await page.locator('[data-action="sso"]').click();
     await page.locator('[data-ref="submit"]').click();
     await page.locator('[data-action="sso"]').click();
+    // A fixed wait, on purpose: this shows that nothing appears, and the dropped answer would have come in this time.
     await page.waitForTimeout(500);
     expect(await shown(page, 'notice')).toBe(false);
     expect(await busy(page)).toEqual({ form: false, loading: false, readonly: false, passkey: false });
@@ -1964,10 +1969,12 @@ describe('features, about and careers: every control works', () => {
     const page = await open('careers', 390, 'mobile=native', 844);
     await page.locator('[data-ref="roles"] [data-id="senior-frontend"]').click();
     await page.waitForFunction(() => (document.querySelector('[data-ref="detail"]') as HTMLElement & { open: boolean }).open);
-    await page.waitForTimeout(400);
-    const box = await page.locator('[data-ref="detail"]').evaluate((el) => { const r = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
-    expect(box[0]).toBeGreaterThanOrEqual(389);
-    expect(box[1]).toBeGreaterThan(400);
+    // The pane has its size when it has been laid out as a whole-width sheet (and, with motion, has arrived).
+    await eventually(async () => {
+      const box = await page.locator('[data-ref="detail"]').evaluate((el) => { const r = el.shadowRoot!.querySelector('dialog')!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+      expect(box[0]).toBeGreaterThanOrEqual(389);
+      expect(box[1]).toBeGreaterThan(400);
+    });
     await done(page);
   });
 });

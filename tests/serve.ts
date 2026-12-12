@@ -165,7 +165,8 @@ export async function settle(page: Page): Promise<void> {
     const running = () => {
       const roots: (Document | ShadowRoot)[] = [document];
       for (const el of document.querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
-      return roots.flatMap((root) => root.getAnimations()).filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity);
+      // Not the ones that run for ever, and not the ones that follow scrolling: those are "running" and never end.
+      return roots.flatMap((root) => root.getAnimations()).filter((a) => a.playState === 'running' && a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity);
     };
     for (let quiet = 0, tries = 0; quiet < 2 && tries < 60; tries++) {
       const now = running();
@@ -173,6 +174,82 @@ export async function settle(page: Page): Promise<void> {
       else { quiet++; await new Promise((done) => setTimeout(done, 60)); }
     }
   });
+}
+
+/**
+ * Runs `check` again until it passes, and gives what it returns. What a test reads after an action is often there a
+ * moment later (an element's update, a resize observer, a frame, a slow machine): this waits for it, where a fixed
+ * pause only hopes it was long enough. When `timeout` is over the check's own failure is thrown, so the report says
+ * what was read. Not for showing that something does NOT happen: that takes time passing, `page.waitForTimeout()` with
+ * a comment that says so (tools/waits.test.ts counts them).
+ */
+export async function eventually<T>(check: () => T | Promise<T>, timeout = 5_000): Promise<T> {
+  const end = Date.now() + timeout;
+  for (;;) {
+    try { return await check(); } catch (e) {
+      if (Date.now() >= end) throw e;
+      await new Promise((again) => setTimeout(again, 25));
+    }
+  }
+}
+
+/**
+ * Reads again until `ok` accepts the value, and gives the last value read: when the time is up the assertion on it
+ * says what it was. For a value that a test goes on to use; `eventually()` is for assertions alone.
+ */
+export async function until<T>(get: () => Promise<T>, ok: (value: T) => boolean, timeout = 10_000): Promise<T> {
+  const end = Date.now() + timeout;
+  let value = await get();
+  while (!ok(value) && Date.now() < end) {
+    await new Promise((again) => setTimeout(again, 50));
+    value = await get();
+  }
+  return value;
+}
+
+/**
+ * Until an overlay has arrived: its box (its dialog's, for a dialog or a drawer) is inside the window and has been in
+ * the same place for three frames. Geometry, not `getAnimations()`: WebKit does not list a top-layer element's
+ * transition there, so "nothing is running" holds at the start of a slide too. When `timeout` is over it gives up
+ * quietly: the assertion that follows says where the box is.
+ */
+export async function arrived(target: Locator, timeout = 15_000): Promise<void> {
+  await target.first().evaluate((el, timeout) => new Promise<void>((done) => {
+    const box = (el as Element & { dialog?: Element }).dialog ?? el.shadowRoot?.querySelector('dialog') ?? el;
+    const end = performance.now() + timeout;
+    let last = '';
+    let held = 0;
+    const frame = () => {
+      const r = box.getBoundingClientRect();
+      const at = [r.x, r.y, r.width, r.height].map(Math.round).join();
+      held = at === last ? held + 1 : 0;
+      last = at;
+      const inside = r.width > 0 && Math.round(r.left) >= 0 && Math.round(r.top) >= 0 && Math.round(r.right) <= innerWidth && Math.round(r.bottom) <= innerHeight;
+      if ((held >= 3 && inside) || performance.now() > end) done();
+      else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }), timeout);
+}
+
+/**
+ * An element (and what is inside it), or every element of the page, has drawn its last change: each update is complete
+ * (Lit's `updateComplete`; an element without one has nothing to wait for), and a frame has been drawn with it, which
+ * is when resize and intersection observers answer and what they change is drawn in turn.
+ */
+export async function updated(target: Page | Locator): Promise<void> {
+  const drawn = async (el: Element | null) => {
+    const pending = (root: ParentNode): unknown[] => [...root.querySelectorAll('*')].flatMap((e) => [(e as Element & { updateComplete?: Promise<unknown> }).updateComplete, ...(e.shadowRoot ? pending(e.shadowRoot) : [])]);
+    const all = () => Promise.all(el ? [(el as Element & { updateComplete?: Promise<unknown> }).updateComplete, ...pending(el), ...(el.shadowRoot ? pending(el.shadowRoot) : [])] : pending(document));
+    // Twice: what an observer changed on the first frame is rendered, and drawn on the next.
+    for (let round = 0; round < 2; round++) {
+      await all();
+      await new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame)));
+    }
+    await all();
+  };
+  if ('goto' in target) await target.evaluate(drawn, null);
+  else await target.first().evaluate(drawn);
 }
 
 /** The docs site answers to input: its script has taken over the prerendered page. WebKit and Firefox need longer than Chrome. */
