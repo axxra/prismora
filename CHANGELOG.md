@@ -336,6 +336,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   transfer's buttons go to a second line, an app bar with a border counts it in its width, and a chart's table for
   screen readers no longer widens the page. Nothing changes at the normal text size (GPT audit, enlarged-text
   overflow).
+- `<pm-dialog>`: `show()` while the dialog is closing (its exit transition, or the moment before its `close`
+  event) leaves it open. It closed anyway, so a dialog opened again at once, as a list's next row does after Save,
+  stayed shut.
 
 ## 0.8.0 (2026-12-11)
 

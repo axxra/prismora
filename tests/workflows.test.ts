@@ -1541,6 +1541,38 @@ describe('reset, and at once what the form sends (B4)', () => {
   });
 });
 
+describe('a dialog opened again while it closes', () => {
+  // The team template's CI flake (WebKit): Save closed the member dialog, and the next row's click opened it during
+  // the exit transition, which then closed it: the Remove button in it was never visible.
+  for (const [when, between] of [['at once', 'none'], ['a frame later', 'frame']] as const) {
+    test(`pm-dialog: show() ${when} after hide() leaves it open and modal`, async () => {
+      await mount(`<pm-dialog id="member" heading="Member"><p>Ada</p><pm-button slot="footer" id="remove">Remove</pm-button></pm-dialog>`);
+      const state = await page.evaluate(async (wait) => {
+        type Dialog = HTMLElement & { show(): void; hide(): Promise<void>; open: boolean; updateComplete: Promise<unknown> };
+        const el = document.getElementById('member') as Dialog;
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        let opened = 0;
+        el.addEventListener('pm-open', () => opened++);
+        el.show();
+        await el.updateComplete;
+        await frame();
+        const closing = el.hide();
+        if (wait === 'frame') await frame();
+        el.show();
+        await closing;
+        // The close event (a task after close()) and the exit transition have had their time.
+        await Promise.all(el.shadowRoot!.querySelector('dialog')!.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
+        await frame();
+        await el.updateComplete;
+        const d = el.shadowRoot!.querySelector('dialog')!;
+        return { open: el.open, shown: d.open && d.matches(':modal') && !d.hasAttribute('data-closing'), opened: opened > 0 };
+      }, between);
+      expect(state).toEqual({ open: true, shown: true, opened: true });
+      await page.locator('#remove').click();
+    });
+  }
+});
+
 describe('a control moved in the form (B5)', () => {
   /** Move the control to the other container of the form. */
   const move = (to: string) => page.evaluate(async (where) => {

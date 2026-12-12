@@ -110,8 +110,19 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     return this.renderRoot?.querySelector('dialog') ?? null;
   }
 
-  /** Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`). */
-  show() { this.#onMq(); this.open = true; restoreModal(this.dialog); }
+  /**
+   * Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`). On one that is
+   * closing it stays open: a close still running its exit transition is called off, and one that has closed but not
+   * yet said so (its `close` event comes in a later task) opens again.
+   */
+  show() {
+    this.#onMq();
+    const d = this.dialog;
+    d?.removeAttribute('data-closing');
+    if (this.open && d?.isConnected && !d.open) { d.showModal(); this.emit('pm-open'); }
+    this.open = true;
+    restoreModal(d);
+  }
   /** Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`. */
   async hide(returnValue = '') {
     const d = this.dialog;
@@ -176,6 +187,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
 
   #onClose = () => {
     const d = this.dialog;
+    // Opened again before this close was heard (see `show`): it is not closed.
+    if (d?.open) return;
     this.open = false;
     this.emit('pm-close', { returnValue: d?.returnValue ?? '' });
     if (d) d.returnValue = '';
