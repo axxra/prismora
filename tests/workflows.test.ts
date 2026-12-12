@@ -1904,4 +1904,58 @@ describe('pm-scheduler: wall-clock hours on the days the clocks change (B10)', (
   });
 });
 
+describe('theme controllers that share the saved choices (B13, B14)', () => {
+  type W = { a: InstanceType<ThemeApi['ThemeController']>; b: InstanceType<ThemeApi['ThemeController']>; heard: string[] };
+  const roots = () => page.evaluate(() => {
+    const read = (el: HTMLElement) => `${el.dataset.mode ?? 'system'}/${el.dataset.density ?? '-'}`;
+    const w = window as unknown as W;
+    return { one: read(document.getElementById('r1')!), two: read(document.getElementById('r2')!), a: w.a.state.mode, b: w.b.state.mode, saved: JSON.parse(localStorage.getItem('pm-theme') ?? '{}') as Record<string, unknown> };
+  });
+
+  test('a second controller does not write back a choice it never made (B13)', async () => {
+    await mount(`<div id="r1"></div><div id="r2"></div>`);
+    await withTheme();
+    await page.evaluate(async () => {
+      const w = window as unknown as W;
+      w.heard = [];
+      w.a = new pmTheme.ThemeController(document.getElementById('r1')!);
+      w.b = new pmTheme.ThemeController(document.getElementById('r2')!);
+      w.b.subscribe((s) => w.heard.push(`b:${s.mode}/${s.density ?? '-'}`));
+      await w.a.set({ mode: 'dark' });
+      await w.b.set({ density: 'compact' });
+    });
+    // Before: the second wrote system mode back over dark, and a reload lost the visitor's mode.
+    expect(await roots()).toEqual({ one: 'dark/compact', two: 'dark/compact', a: 'dark', b: 'dark', saved: expect.objectContaining({ mode: 'dark', density: 'compact' }) });
+    expect(await page.evaluate(() => (window as unknown as W).heard)).toEqual(['b:system/-', 'b:dark/-', 'b:dark/compact']);
+  });
+
+  for (const how of ['clear', 'remove'] as const) {
+    test(`another tab ${how === 'clear' ? 'clears the storage' : 'removes the saved choices'}: this one goes back to the page's defaults, a disposed one is left alone (B14)`, async () => {
+      await mount(`<div id="r1"></div><div id="r2"></div>`);
+      await withTheme();
+      await page.evaluate(async () => {
+        const w = window as unknown as W;
+        w.heard = [];
+        w.a = new pmTheme.ThemeController(document.getElementById('r1')!);
+        await w.a.set({ mode: 'dark' });
+        // A preview made after the choice, and closed again.
+        w.b = new pmTheme.ThemeController(document.getElementById('r2')!);
+        w.a.subscribe((s) => w.heard.push(`a:${s.mode}`));
+        w.b.subscribe((s) => w.heard.push(`b:${s.mode}`));
+        w.b.dispose();
+        w.heard.length = 0;
+      });
+      expect(await roots()).toMatchObject({ one: 'dark/-', two: 'dark/-' });
+      const other = await ctx.newPage();
+      await other.goto(url);
+      await other.evaluate((which) => { if (which === 'clear') localStorage.clear(); else localStorage.removeItem('pm-theme'); }, how);
+      await other.close();
+      // Before (clear): the storage event of a clear has no key, and the old mode stayed.
+      await page.waitForFunction(() => document.getElementById('r1')!.dataset.mode === undefined, undefined, { timeout: 5_000 }).catch(() => undefined);
+      expect(await roots()).toMatchObject({ one: 'system/-', two: 'dark/-', a: 'system' });
+      expect(await page.evaluate(() => (window as unknown as W).heard)).toEqual(['a:system']);
+    });
+  }
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });

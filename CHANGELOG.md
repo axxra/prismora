@@ -320,6 +320,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   at 09:00 is drawn at 09:00, where it was drawn an hour off for the rest of the day, and a click on the 10:00 row
   makes a slot from 10:00 to 11:00. The hour the clocks skip starts when they go on (03:00 for 02:00), and the hour
   that comes twice is the first one (GPT audit, B10).
+- Theme: two `ThemeController`s of one page that share the saved choice (two theme switches, a switch and a settings
+  panel) follow each other. One kept showing and applying the old mode after the other changed it (GPT audit,
+  B13).
+- Theme: another tab clearing the site's storage (`localStorage.clear()`, which tells other tabs with a `storage`
+  event whose `key` is null) puts the theme back to its default in this tab too, as removing the key did. Before, it
+  was not heard (GPT audit, B14).
 
 ## 0.8.0 (2026-12-11)
 
