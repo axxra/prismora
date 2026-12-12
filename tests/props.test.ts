@@ -17,9 +17,13 @@
  * either seen to work here or tested there.
  *
  * `PROPS_REPORT=<file>` writes every row as JSON, for looking into a failure; `PROPS_ONLY=pm-tabs,pm-nav` runs
- * those components alone (the whole suite takes half an hour).
+ * those components alone (the whole suite takes half an hour). The preflight runs one element at a time that way
+ * (only those whose code changed), each saving what it found (`PROPS_SAVE=<folder>`), and then the checks over all
+ * of them from the saved files, without a browser (`PROPS_FROM=<folder>`).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
@@ -119,6 +123,10 @@ const KEEPS: Record<string, string> = {
 
 const api = new Map(MANIFEST.components.map((c) => [c.tag, c]));
 const ONLY = process.env.PROPS_ONLY?.split(',');
+/** Each element's results are saved here, one file per element, for the checks over all of them. */
+const SAVE = process.env.PROPS_SAVE;
+/** The checks over every element alone, from the results the elements saved here (no browser). */
+const FROM = process.env.PROPS_FROM;
 
 /** Elements that are as wide as the screen when open, by design: [tag, why]. */
 const FULL_WIDTH: [string, string][] = [];
@@ -136,8 +144,25 @@ let desk: BrowserContext;
 let phone: BrowserContext;
 const rows: Row[] = [];
 const probed = new Set<string>();
+/** The elements the width check opened something of. */
+const opened = new Set<string>();
+/** What one element's run found, as `PROPS_SAVE` writes it. */
+interface Saved { rows: Row[]; probed: string[]; opened: string[] }
+/** Elements with no saved results in `PROPS_FROM`. */
+const unsaved: string[] = [];
+if (FROM) {
+  for (const top of TOP) {
+    const file = join(FROM, `${top}.json`);
+    if (!existsSync(file)) { unsaved.push(top); continue; }
+    const saved = JSON.parse(readFileSync(file, 'utf8')) as Saved;
+    rows.push(...saved.rows);
+    for (const tag of saved.probed) probed.add(tag);
+    for (const tag of saved.opened) opened.add(tag);
+  }
+}
 
 beforeAll(async () => {
+  if (FROM) return;
   server = serve(SITE_BUILD);
   browser = await launch();
   desk = await browser.newContext({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
@@ -147,6 +172,14 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => {
   if (process.env.PROPS_REPORT) await Bun.write(process.env.PROPS_REPORT, JSON.stringify(rows, null, 1));
+  if (SAVE && !FROM) {
+    mkdirSync(SAVE, { recursive: true });
+    for (const top of TOP) {
+      const mine = new Set(family(top));
+      const saved: Saved = { rows: rows.filter((r) => mine.has(r.tag)), probed: [...probed].filter((t) => mine.has(t)), opened: [...opened].filter((t) => t === top) };
+      writeFileSync(join(SAVE, `${top}.json`), JSON.stringify(saved));
+    }
+  }
   await browser?.close();
   server?.stop(true);
 });
@@ -384,7 +417,7 @@ const NOT_SUBMITTED: Record<string, string> = {
 const named = (r: Row) => `${r.tag} ${r.attr}`;
 
 describe('every attribute of every element', () => {
-  for (const top of TOP) {
+  if (!FROM) for (const top of TOP) {
     test(top, async () => {
       const mine = await run(top);
       expect(mine.filter((r) => r.note.includes('threw')).map((r) => `${named(r)}:${r.note}`), 'a value threw').toEqual([]);
@@ -399,7 +432,7 @@ describe('every attribute of every element', () => {
     });
   }
 
-  test('`mobile="false"` keeps an element out of the phone patterns', async () => {
+  if (!FROM) test('`mobile="false"` keeps an element out of the phone patterns', async () => {
     // What else the element needs for the phone pattern to be something one can see.
     const WITH: Record<string, Record<string, string>> = { 'pm-drawer': { 'mobile-variant': 'fullscreen' } };
     // Where the pattern shows when that is not inside the element: a context menu opens a menu that stands beside it.
@@ -443,14 +476,13 @@ describe('every attribute of every element', () => {
     expect(same, 'looks the same on a phone with `mobile="false"` as without').toEqual([]);
   });
 
-  test('what an element opens on a desktop is as wide as its content, not as wide as the screen', async () => {
+  if (!FROM) test('what an element opens on a desktop is as wide as its content, not as wide as the screen', async () => {
     // A popup is in the top layer, where a percentage is of the screen: `inline-size: 100%` meant for "as wide as
     // the field" made the tree select's panel span the page. Every element is opened, also by pressing its own
     // trigger, and what it put in the top layer is measured.
     const tops = CATALOG.filter((e) => !e.childOf && (!ONLY || ONLY.includes(e.tag)));
     const page = await desk.newPage();
     const wide: string[] = [];
-    const opened: string[] = [];
     for (const entry of tops) {
       await page.goto(`http://localhost:${server.port}/components/${entry.tag.slice(3)}/preview`);
       await elementDefined(page, entry.tag);
@@ -480,17 +512,20 @@ describe('every attribute of every element', () => {
         }
         return [...new Set(out)];
       }, entry.tag);
-      if (found.length) opened.push(entry.tag);
+      if (found.length) opened.add(entry.tag);
       wide.push(...found.filter((line) => !line.startsWith('opened ') && !FULL_WIDTH.some(([tag]) => line.startsWith(`${tag} `))));
     }
     await page.close();
-    if (process.env.PROPS_REPORT) await Bun.write(`${process.env.PROPS_REPORT}.opened.json`, JSON.stringify(opened));
+    if (process.env.PROPS_REPORT) await Bun.write(`${process.env.PROPS_REPORT}.opened.json`, JSON.stringify([...opened]));
     expect(wide).toEqual([]);
-    // The check is worth something only while it opens things: the pickers, menus and dialogs of the catalog.
-    for (const tag of ONLY ? [] : MUST_OPEN) expect(opened, `${tag} was not opened`).toContain(tag);
   });
 
-  test('a form control is submitted under its name', async () => {
+  // The check is worth something only while it opens things: the pickers, menus and dialogs of the catalog.
+  if (!ONLY) test('the width check opened every kind of popup', () => {
+    for (const tag of MUST_OPEN) expect([...opened], `${tag} was not opened`).toContain(tag);
+  });
+
+  if (!FROM) test('a form control is submitted under its name', async () => {
     const controls = MANIFEST.components.filter((c) => c.formAssociated && c.attributes.some((a) => a.name === 'name') && !NOT_SUBMITTED[c.tag] && (!ONLY || ONLY.includes(CATALOG.find((e) => e.tag === c.tag)?.childOf ?? c.tag)));
     const page = await desk.newPage();
     const missing: string[] = [];
@@ -520,12 +555,15 @@ describe('every attribute of every element', () => {
     expect(missing).toEqual([]);
   });
 
-  test.skipIf(!!ONLY)('every element of the manifest was reached', () => {
+  if (FROM) test('every element saved its results', () => expect(unsaved, `no ${FROM}/<tag>.json: run those elements with PROPS_SAVE`).toEqual([]));
+
+  // Over every element: not when some run alone (PROPS_ONLY), and from their saved results with PROPS_FROM.
+  if (!ONLY) test('every element of the manifest was reached', () => {
     // A component whose demo has no instance of one of its elements is not tested at all: add one to the demo.
     expect(MANIFEST.components.filter((c) => c.attributes.length && !probed.has(c.tag)).map((c) => c.tag)).toEqual([]);
   });
 
-  test.skipIf(!!ONLY)('the lists of exceptions are still true', () => {
+  if (!ONLY) test('the lists of exceptions are still true', () => {
     const stale: string[] = [];
     const none = (tag: string, attr: string) => rows.some((r) => r.tag === tag && r.attr === attr && r.effect === 'none');
     for (const key of unseen.keys()) {
