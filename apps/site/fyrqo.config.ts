@@ -57,7 +57,9 @@ export default defineConfig({
   // export, shared theme controllers, a dialog shown while closing), the docs menu bringing its current row back after
   // a search (B1) and the generator's link written only after a change. Measured: 995.01 KB before, then 997.04 to
   // 997.91 KB in five builds with the fixes (+2.9 at most).
-  budgets: { clientJs: 999, css: 24 },
+  // 999 → 1001 (2026-12-12): Dependabot's dev tools (lucide-static 1.90.0 redraws two icons) measured 999.09 and
+  // 999.19 KB in CI's builds of #54, and builds of one tree differ by up to 0.9 KB (above), so 999 left no margin.
+  budgets: { clientJs: 1001, css: 24 },
   app: {
     lang: 'en',
     head: [
