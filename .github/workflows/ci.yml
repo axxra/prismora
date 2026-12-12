@@ -24,6 +24,10 @@ jobs:
     name: Build, types, unit tests, packages
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      # The playwright-core that bun.lock installs. The engines job runs in Playwright's image of exactly that version,
+      # so a pull request that moves the package moves the image with it.
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -34,6 +38,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
+      - name: The installed playwright-core (the engines job takes its image by it)
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
       - run: bun run build
       - name: Generated files are committed
         run: git diff --exit-code -- . ':!bun.lock' || { echo "Run 'bun run build' and commit the generated files."; exit 1; }
@@ -87,16 +94,16 @@ jobs:
     needs: check
     # Playwright's own image: Firefox, WebKit and the system libraries they need are in it. Installing those libraries
     # on the runner downloads ~70 Ubuntu packages per job, and the mirror took anywhere from 12 s to over 15 minutes.
-    # The tag is the version of playwright-core in bun.lock (checked below: browsers are built for one version).
+    # The tag is the version of playwright-core in bun.lock, as the check job read it (browsers are built for one
+    # version of the package; a tag written here stayed behind when Dependabot moved the package, and every job failed).
     container:
-      image: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
+      image: mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-noble
     env:
       # Firefox will not start as root with a home directory owned by another user (the runner's, mounted here).
       HOME: /root
     strategy:
       fail-fast: false
       matrix:
-        playwright: ['1.65.2']
         # Firefox and WebKit (the engine of Safari): the suites where engines differ.
         browser: [firefox, webkit]
         suite: [basics, components, workflows, style-controls, surfaces, ai, utils, app, mobile, rtl, templates, site]
@@ -109,10 +116,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
-      - name: The image's browsers are for the playwright-core in bun.lock
-        run: |
-          locked=$(node -p "require('playwright-core/package.json').version")
-          [ "$locked" = "${{ matrix.playwright }}" ] || { echo "::error::playwright-core is $locked: set matrix.playwright (the image tag) in ci.yml to it"; exit 1; }
       - run: bun run build
       - name: Build the reference apps and the site
         run: bun run build:apps

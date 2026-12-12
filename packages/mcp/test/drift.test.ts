@@ -82,8 +82,23 @@ describe('continuous integration', () => {
       return name && scripts[name] ? [c, scripts[name]!, ...expand(scripts[name]!)] : [c];
     }));
     const local = expand(scripts.check!);
-    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch/.test(s)); // git fetch: a pull request's own check, against its base
+    // git fetch: a pull request's own check, against its base. echo "version=: it hands the installed playwright-core to the engines job.
+    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch|^echo "version=/.test(s));
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
+  });
+
+  test("the Firefox and WebKit jobs run in Playwright's image of the installed playwright-core, whatever version that is", () => {
+    // Browsers are built for one version of the package. A tag written in a workflow stays behind when Dependabot
+    // moves the package (every Firefox and WebKit job of that pull request then fails), so no tag is written: the
+    // check job reads the installed version and the engines job takes its image by it.
+    const hint = 'Edit .github/workflows/ci.yml: the "check" job has the output `playwright` (the installed playwright-core, read by its step with id "playwright"), and the "engines" job needs "check" and takes its image by that output.';
+    expect(job('check'), hint).toContain('playwright: ${{ steps.playwright.outputs.version }}');
+    expect(/\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/.test(job('check')), hint).toBe(true);
+    expect(/^ {4}needs: check$/m.test(job('engines')), hint).toBe(true);
+    const mentions = Bun.spawnSync(['git', 'grep', '-n', 'mcr\\.microsoft\\.com/playwright', '--', '.', ':!CHANGELOG.md', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean);
+    expect(mentions.some((line) => line.startsWith('.github/workflows/ci.yml:')), hint).toBe(true);
+    expect(mentions.filter((line) => !line.includes('mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-')),
+      "Playwright's image is named with a version of its own here. In a workflow, take the tag from the check job of ci.yml (`v${{ needs.check.outputs.playwright }}-noble`); in prose, leave the version out.").toEqual([]);
   });
 
   test('one Bun version: "packageManager" in package.json, read by both workflows', () => {
