@@ -109,6 +109,10 @@ jobs:
         suite: [basics, components, workflows, style-controls, surfaces, ai, utils, app, mobile, rtl, templates, site]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The checkout belongs to the runner's user and the container runs as root, so git refuses the repository
+      # ("dubious ownership") and `bun run build`'s registry step, which lists files with git, cannot run.
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       # Bun from npm: setup-bun unpacks a zip, and the image has no unzip. The version is "packageManager" in package.json.
       - name: Install Bun
         run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"

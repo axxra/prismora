@@ -2,6 +2,9 @@
  * Every component page on the static docs build (apps/site/build): the live demo is visible, page errors fail
  * the test, playground controls start in sync with the demo markup, and every control can be changed without
  * breaking the demo.
+ *
+ * `SITE_COMPONENTS_ONLY=pm-tabs,pm-nav` runs the tests of those components alone (the preflight runs the ones whose
+ * code changed so).
  */
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
@@ -15,6 +18,9 @@ setDefaultTimeout(30_000);
 // Elements whose demo is closed or off-screen until opened by a trigger that the same demo also renders.
 const OPENED_BY_TRIGGER = new Set(['pm-dialog', 'pm-drawer', 'pm-toaster', 'pm-command', 'pm-context-menu', 'pm-tooltip', 'pm-popover', 'pm-menu',
   'pm-back-to-top', 'pm-tour']); // fixed to the page corner: its host has no box of its own
+
+const ONLY = process.env.SITE_COMPONENTS_ONLY?.split(',');
+const chosen = (tag: string) => !ONLY || ONLY.includes(tag);
 
 let browser: Browser;
 let server: ReturnType<typeof serve>;
@@ -48,7 +54,7 @@ function demoAttrs(demo: string, tag: string) {
 }
 
 describe('every component page', () => {
-  for (const entry of CATALOG.filter((e) => !e.childOf)) {
+  for (const entry of CATALOG.filter((e) => !e.childOf && chosen(e.tag))) {
     const tag = entry.tag;
     test(tag, async () => {
       const open = async () => {
@@ -113,7 +119,7 @@ describe('every component page', () => {
  * one (a toolbar, an app bar) scrolls or wraps inside its own box. Both directions, and after the window was wide.
  */
 describe('preview pages at 320 px (GPT audit B16)', () => {
-  for (const tag of ['pm-toolbar', 'pm-app-bar']) {
+  for (const tag of ['pm-toolbar', 'pm-app-bar'].filter(chosen)) {
     test(`${tag}: the preview fits the phone, left to right and right to left, before and after a wide window`, async () => {
       const ctx = await browser.newContext({ viewport: { width: 320, height: 570 }, hasTouch: true, reducedMotion: 'reduce' });
       const phone = await ctx.newPage();
