@@ -84,6 +84,22 @@
     &[size="sm"] { --_h: var(--pm-control-height-sm); }
     &[size="lg"] { --_h: var(--pm-control-height-lg); }
   }
+  /* Tabs keep their tabs and panels as children: until the element is defined the labels ran together as one line of
+     text ("ProfileBillingTeam") with the panels inline after them. The tabs stand in a row as the defined tab list
+     draws them (its gap, each tab's height, padding and type, the line under the row: the row is the same height, so
+     the panel below does not move when the element starts), and every panel is a block under the row, all of them
+     shown: a page without script still has all its content. */
+  :where(pm-tabs):not(:defined) {
+    display: flex; flex-wrap: wrap; align-items: flex-end;
+    column-gap: var(--pm-space-1); row-gap: var(--pm-space-4);
+  }
+  :where(pm-tabs):not(:defined) > :where(pm-tab) {
+    flex: none; display: inline-flex; align-items: center; gap: var(--pm-space-2);
+    box-sizing: content-box; min-block-size: var(--pm-control-height-md); padding: 0 var(--pm-space-3);
+    border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border);
+    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); white-space: nowrap;
+  }
+  :where(pm-tabs):not(:defined) > :where(pm-tab-panel) { display: block; flex: 0 0 100%; min-inline-size: 0; }
   /* A select's and a combobox's options are its children: until it is defined they would show as a list. */
   :where(pm-select, pm-combobox):not(:defined) > * { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }

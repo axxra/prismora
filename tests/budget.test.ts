@@ -37,7 +37,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // .pm-action-bar fixed to the bottom edge with the page ending above it, data-lane, .pm-step-header) and its print
   // rules (the shell prints its content only, data-print="hide", cards are not split), all in layout.css. Measured:
   // 13.22 KB on 0.8.0, 13.65 with them.
-  ['packages/elements/css/dist/foundation.css', 13.7], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1 (Unreleased): pm-tabs before it is defined, its tabs in a row and every panel shown (reset.css). Measured:
+  // 13.65 KB before, 13.76 with it.
+  ['packages/elements/css/dist/foundation.css', 13.8], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -114,7 +116,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // 45.36 with them.
   // +0.1 (Unreleased): a pm-command item's description, a muted line or two under its label. Measured: 45.38 KB
   // before, 45.46 with it.
-  ['packages/elements/css/dist/prismora.css', 45.5],
+  // +0.1 (Unreleased): pm-tabs before it is defined, as foundation.css above. Measured: 45.46 KB before, 45.56 with it.
+  ['packages/elements/css/dist/prismora.css', 45.6],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options

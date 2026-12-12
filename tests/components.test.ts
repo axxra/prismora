@@ -1045,6 +1045,62 @@ describe('components', () => {
     expect(out).toEqual({ menu: 'none', dialog: 'none', defined: false });
   });
 
+  test('tabs before they are defined: the tabs stand in a row as the defined list draws them, and every panel is shown below', async () => {
+    // Server-rendered tabs whose script has not run: the labels ran together as one line ("ProfileBillingTeam") and
+    // the panels followed inline. A document without the element definitions stands for that page.
+    const out = await page.evaluate(async () => {
+      const markup = '<pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab>Team</pm-tab><pm-tab-panel>First panel</pm-tab-panel><pm-tab-panel>Second panel</pm-tab-panel><pm-tab-panel>Third panel</pm-tab-panel></pm-tabs>';
+      type Box = { x: number; y: number; w: number; h: number };
+      const box = (el: Element, from: Element): Box => {
+        const r = el.getBoundingClientRect(), o = from.getBoundingClientRect();
+        return { x: Math.round(r.left - o.left), y: Math.round(r.top - o.top), w: Math.round(r.width), h: Math.round(r.height) };
+      };
+      const read = (tabs: Element, view: Window) => ({
+        tabs: [...tabs.querySelectorAll('pm-tab')].map((t) => box(t, tabs)),
+        panels: [...tabs.querySelectorAll('pm-tab-panel')].map((p) => ({ ...box(p, tabs), shown: view.getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().height > 0 })),
+      });
+      // Before: the page's stylesheets, no script.
+      const frame = document.createElement('iframe');
+      frame.style.inlineSize = '640px';
+      frame.style.blockSize = '400px';
+      document.body.append(frame);
+      const inner = frame.contentDocument!;
+      for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) inner.head.append(sheet.cloneNode(true));
+      inner.body.innerHTML = markup;
+      inner.body.style.margin = '0';
+      await Promise.all([...inner.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.sheet ? null : new Promise((done) => { link.onload = link.onerror = done; })));
+      await inner.fonts.ready;
+      const early = inner.querySelector('pm-tabs')!;
+      const before = { ...read(early, frame.contentWindow!), defined: early.matches(':defined') };
+      frame.remove();
+      // After: the same markup in this page, where the element is defined (the first panel only is shown).
+      const host = document.createElement('div');
+      host.style.inlineSize = '640px';
+      host.innerHTML = markup;
+      document.body.append(host);
+      const tabs = host.querySelector('pm-tabs') as HTMLElement & { updateComplete: Promise<unknown> };
+      await tabs.updateComplete;
+      await new Promise(requestAnimationFrame);
+      const after = read(tabs, window);
+      host.remove();
+      return { before, after };
+    });
+    const { before, after } = out;
+    expect(before.defined).toBe(false);
+    // One row: the same top, each tab after the last with a gap, as many pixels apart as the defined tabs.
+    expect(new Set(before.tabs.map((t) => t.y)).size).toBe(1);
+    for (const [i, t] of before.tabs.entries()) {
+      expect(Math.abs(t.x - after.tabs[i]!.x), `tab ${i} x`).toBeLessThanOrEqual(1);
+      expect(Math.abs(t.w - after.tabs[i]!.w), `tab ${i} width`).toBeLessThanOrEqual(1);
+    }
+    // Every panel shown, each a block of the full width under the row of tabs; the first where the defined one is.
+    expect(before.panels.every((p) => p.shown && p.w === after.panels[0]!.w)).toBe(true);
+    expect(before.panels[0]!.y).toBeGreaterThanOrEqual(Math.max(...before.tabs.map((t) => t.y + t.h)));
+    expect(Math.abs(before.panels[0]!.y - after.panels[0]!.y)).toBeLessThanOrEqual(1);
+    expect(before.panels[1]!.y).toBeGreaterThan(before.panels[0]!.y);
+    expect(before.panels[2]!.y).toBeGreaterThan(before.panels[1]!.y);
+  });
+
   test('a property set before the element is defined is applied when it is defined', async () => {
     // What a framework does when the elements load in a later chunk: it renders the tags and sets properties first.
     const out = await page.evaluate(async () => {

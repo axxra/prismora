@@ -22,6 +22,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `pm-command` follows a chosen item's `href` as a click on a link (`<a href>`), not with `location.assign()`, so a
   client router (Fyrqo, Next, SvelteKit…) takes it without a full page load. Cancelling `pm-select` still keeps the
   page.
+- `pm-tabs` before it is defined (server-rendered, its script not run yet): the tabs stand in a row as the defined
+  tab list draws them, so the panel below does not move when it starts, and every panel is shown as a block under
+  them, so a page without script keeps all its content. Before, the labels ran together as one line of text
+  ("ProfileBillingTeam") with the panels inline after them.
 
 ## 0.9.0 (2026-12-12)
 
