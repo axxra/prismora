@@ -311,6 +311,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   decimals from `min` (or 0): `step="0.1"` from 0.2 gives 0.3, not 0.30000000000000004; a value off the steps goes to
   the next one in that direction; `min` and `max` hold; an empty field starts from `min`. `1e-7` steps and negative
   values work too (GPT audit, B8).
+- `<pm-date-picker>`: a value from any source, typed, set from code, in the `value` attribute or restored, is checked
+  as a typed one is: a date that does not exist (`2026-02-30`), one outside `min`/`max` or refused by
+  `isDateDisabled`, and a range whose end is before its start or missing make the field invalid with a message, and
+  it shows what it holds. Before, a value set from code was sent as valid. An open range is not supported: both
+  ends are required (GPT audit, B9).
 
 ## 0.8.0 (2026-12-11)
 

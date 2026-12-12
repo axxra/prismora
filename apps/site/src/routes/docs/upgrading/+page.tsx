@@ -95,7 +95,10 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
   gets that record's default.</li>
 <li>A control moved within its form keeps what was entered in it.</li>
 <li><code>&lt;pm-number-input&gt;</code>{' '}steps as a native number field: from{' '}<code>min</code>, in exact decimals, a
-  value off the steps first goes to the next one.</li></ul>
+  value off the steps first goes to the next one.</li>
+<li><code>&lt;pm-date-picker&gt;</code>{' '}refuses a value set from code that a reader could not type: a date that does
+  not exist, outside{' '}<code>min</code>/<code>max</code>, refused by{' '}<code>isDateDisabled</code>, or a range with
+  its end before its start or missing. Such a form no longer submits until it is corrected.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>

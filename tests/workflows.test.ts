@@ -1767,4 +1767,55 @@ describe('pm-number-input steps as a native number field does (B8)', () => {
   });
 });
 
+describe('pm-date-picker: a value from anywhere is checked as a typed one is (B9)', () => {
+  const check = (attrs: string) => page.evaluate(async (a) => {
+    const stage = document.getElementById('stage')!;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `<form><pm-date-picker name="d" label="Date" ${a}></pm-date-picker></form>`;
+    stage.replaceChildren(tpl.content);
+    const el = stage.querySelector<HTMLElement & { checkValidity(): boolean; validationMessage: string; updateComplete: Promise<unknown> }>('pm-date-picker')!;
+    await el.updateComplete;
+    return { valid: el.checkValidity(), message: el.validationMessage, shown: el.shadowRoot!.querySelector('input')!.value };
+  }, attrs);
+
+  test('an impossible date is refused, required or not, and shown as it came', async () => {
+    // Before: an empty field that passed `required` and sent 2026-02-31.
+    expect(await check('required value="2026-02-31"')).toMatchObject({ valid: false, shown: '2026-02-31' });
+    expect(await check('value="2026-02-31"')).toMatchObject({ valid: false });
+    expect(await check('value="31/02/2026"')).toMatchObject({ valid: false });
+    expect(await check('required value="2026-02-28"')).toMatchObject({ valid: true });
+    expect(await check('required value=""')).toMatchObject({ valid: false });
+    expect(await check('value=""')).toMatchObject({ valid: true });
+    // Leap days.
+    expect(await check('value="2028-02-29"')).toMatchObject({ valid: true });
+    expect(await check('value="2026-02-29"')).toMatchObject({ valid: false });
+  });
+
+  test('a range: both ends, in order, inside min and max; an open end is not a range', async () => {
+    expect(await check('range value="2026-01-02/2026-01-10"')).toMatchObject({ valid: true });
+    // Before: both of these passed.
+    expect(await check('range value="2026-01-10/2026-01-02"')).toMatchObject({ valid: false });
+    expect(await check('range value="2026-01-10/"')).toMatchObject({ valid: false });
+    expect(await check('range value="/2026-01-10"')).toMatchObject({ valid: false });
+    expect(await check('range value="2026-01-02/2026-02-30"')).toMatchObject({ valid: false });
+    expect(await check('range required value=""')).toMatchObject({ valid: false });
+    expect(await check('range min="2026-01-05" value="2026-01-02/2026-01-10"')).toMatchObject({ valid: false });
+    expect(await check('range max="2026-01-08" value="2026-01-02/2026-01-10"')).toMatchObject({ valid: false });
+    expect(await check('range min="2026-01-02" max="2026-01-10" value="2026-01-02/2026-01-10"')).toMatchObject({ valid: true });
+    expect(await check('min="2026-01-05" value="2026-01-02"')).toMatchObject({ valid: false });
+    expect(await check('max="2026-01-05" value="2026-01-06"')).toMatchObject({ valid: false });
+  });
+
+  test('a value set from script after the first draw is checked too', async () => {
+    await mount('<form><pm-date-picker id="dp" name="d" label="Date" required value="2026-03-01"></pm-date-picker></form>');
+    const after = await page.evaluate(async () => {
+      const el = document.getElementById('dp') as HTMLElement & { value: string; checkValidity(): boolean; updateComplete: Promise<unknown> };
+      el.value = '2026-13-01';
+      await el.updateComplete;
+      return el.checkValidity();
+    });
+    expect(after).toBe(false);
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });
