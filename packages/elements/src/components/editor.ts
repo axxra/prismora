@@ -158,7 +158,11 @@ export class PmEditor extends SafeHTMLElement {
     this.#box.append(this.#bar, this.#linkRow, this.#area);
     field.append(this.#label, this.#box, this.#hint, this.#error);
     this.replaceChildren(field);
-    this.#area.innerHTML = sanitizeRichText(this.#initial);
+    // A value written before the element was defined is still a property of its own here; the base class hands it to
+    // the setter in a microtask. WebKit runs that microtask inside the parser that cleans the content, so the setter's
+    // text was written over with the empty start. Start from that value instead (the setter then writes the same).
+    const early = Object.getOwnPropertyDescriptor(this, 'value');
+    this.#area.innerHTML = sanitizeRichText(early ? `${early.value ?? ''}` : this.#initial);
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* not supported: browser default */ }
 
     this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset.tool!]!); });
