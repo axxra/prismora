@@ -63,7 +63,8 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     anchor: () => this.renderRoot.querySelector<HTMLElement>('input'),
   });
   #id = nextId('rs');
-  #default = '';
+  /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
+  #default?: string;
   constructor() { super(); this.value = ''; this.min = 0; this.max = 100; this.step = 1; this.minGap = 0; this.showValue = false; this.disabled = false; this.hideLabel = false; }
 
   get low() { return this.#pair()[0]; }
@@ -74,8 +75,8 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     const hi = Number.isFinite(b) ? b! : this.max;
     return [Math.max(this.min, Math.min(lo, hi)), Math.min(this.max, Math.max(lo, hi))];
   }
-  override connectedCallback() { super.connectedCallback(); this.#default = this.getAttribute('value') ?? ''; }
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  override connectedCallback() { super.connectedCallback(); this.#default ??= this.getAttribute('value') ?? ''; }
+  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = v; }
 
   protected override updated() {

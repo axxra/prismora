@@ -69,7 +69,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     this.#resize.observe(this.#canvas);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
-  formResetCallback() { this.clear(false); this.field.reset(); }
+  formResetCallback() { this.clear(false); this.resetDone(); }
 
   /** Remove everything that was drawn. */
   clear(notify = true) {

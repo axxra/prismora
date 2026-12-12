@@ -60,13 +60,19 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
   // +0.1 (2026-12-11, audit): 37016 to 37143 bytes. `selected` reads a missing set as an empty one, a replaced request is given up when its replacement is asked for, and settle() in the base class.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 36.3 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  // +0.4 (2026-12-12, GPT audit B4, B5, B11, B12): 37143 to 37515 bytes. The form-control reset and first connect, the
+  // selected rows kept across server pages, positional keys dropped on new rows, and the pm-export event and its note.
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 36.7 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   // +0.1 (2026-12-11, audit): 21524 to 21660 bytes. The form-control base: a fieldset that is off told apart from `disabled`, and the form value settled before pm-input and pm-change.
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.2 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
+  // +0.2 (2026-12-12, GPT audit B4, B5, B9): 21660 to 21874 bytes. The form-control reset and first connect, and the value
+  // checked whatever its source (impossible dates, bounds, disabled dates, ranges) with its messages.
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.4 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
   { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 15.4 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // +0.2 (2026-12-11, audit): 19319 to 19654 bytes. Chosen values kept as a list (value-list.ts), the form-control base as for the date picker, and the React wrapper as for react-button.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19.2 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +0.1 (2026-12-12, GPT audit B4, B5, B7): 19657 to 19671 bytes. The form-control reset, and `values` that join to the
+  // same text updating the control.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19.3 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {

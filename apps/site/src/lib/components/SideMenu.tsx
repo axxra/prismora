@@ -22,18 +22,34 @@ export function deepestRow(menu: ParentNode): HTMLElement | null {
 }
 
 /**
- * Brings the deepest marked row of a menu that scrolls on its own into the menu's view: the menu only, never the
- * page. A row that already shows whole is left where it is (so is the menu); one above or below comes just inside the
- * nearer edge, with the rows it is nested under when they fit with it. With `mark`, only a row marked so
- * (`aria-current="location"`: an area of the page) is brought in.
+ * The box a menu scrolls in: the menu itself beside the page, the drawer's body when it is in the drawer (across its
+ * shadow root). Never the page: a menu inside a box that does not scroll has nothing to bring in.
+ */
+function scrollerOf(nav: HTMLElement): HTMLElement | null {
+  const scrolls = (el: Element) => el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
+  if (scrolls(nav)) return nav;
+  const drawer = nav.closest('pm-drawer');
+  if (!drawer) return null;
+  const up = (el: Element): Element | null => { const root = el.getRootNode(); return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null); };
+  for (let el = up(nav); el && el !== drawer; el = up(el)) if (el instanceof HTMLElement && scrolls(el)) return el;
+  return null;
+}
+
+/**
+ * Brings the deepest marked row of a menu that scrolls on its own into the menu's view: the menu only (or the drawer
+ * body it is in), never the page. A row that already shows whole is left where it is (so is the menu); one above or
+ * below comes just inside the nearer edge, with the rows it is nested under when they fit with it. With `mark`, only
+ * a row marked so (`aria-current="location"`: an area of the page) is brought in.
  */
 export function revealRow(nav: HTMLElement, mark?: string): void {
   const row = deepestRow(nav);
-  if (!row || nav.scrollHeight <= nav.clientHeight || (mark && row.getAttribute('aria-current') !== mark)) return;
-  const style = getComputedStyle(nav);
-  const box = nav.getBoundingClientRect();
-  const top = box.top + nav.clientTop + (Number.parseFloat(style.scrollPaddingTop) || 0);
-  const bottom = box.top + nav.clientTop + nav.clientHeight - (Number.parseFloat(style.scrollPaddingBottom) || 0);
+  if (!row || (mark && row.getAttribute('aria-current') !== mark)) return;
+  const scroller = scrollerOf(nav);
+  if (!scroller) return;
+  const style = getComputedStyle(scroller);
+  const box = scroller.getBoundingClientRect();
+  const top = box.top + scroller.clientTop + (Number.parseFloat(style.scrollPaddingTop) || 0);
+  const bottom = box.top + scroller.clientTop + scroller.clientHeight - (Number.parseFloat(style.scrollPaddingBottom) || 0);
   const at = row.getBoundingClientRect();
   if (at.top >= top && at.bottom <= bottom) return;
   let first = at.top;
@@ -42,8 +58,8 @@ export function revealRow(nav: HTMLElement, mark?: string): void {
     if (above === undefined || at.bottom - above > bottom - top) break;
     first = above;
   }
-  if (first < top) nav.scrollTop -= Math.ceil(top - first);
-  else nav.scrollTop += Math.ceil(at.bottom - bottom);
+  if (first < top) scroller.scrollTop -= Math.ceil(top - first);
+  else scroller.scrollTop += Math.ceil(at.bottom - bottom);
 }
 
 export function SideMenu(props: {

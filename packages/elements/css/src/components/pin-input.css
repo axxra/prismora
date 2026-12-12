@@ -1,10 +1,13 @@
 /* PIN / one-time code — one box per character */
 @layer pm.components {
-  :where(.pm-pin) { display: flex; gap: var(--pm-space-2); max-inline-size: 100%; }
-  /* Cells shrink on narrow screens (never below a comfortable 2rem touch target) instead of overflowing. */
+  /* The gap does not grow past 2.5% of the screen: with large text on a phone, eight cells and a separator fit. */
+  :where(.pm-pin) { display: flex; gap: min(var(--pm-space-2), 2.5vw); max-inline-size: 100%; }
+  /* Cells shrink on narrow screens instead of overflowing: not below a comfortable 2rem touch target while that fits,
+     and with large text on a phone (where 2rem is twice as wide) down to a digit and its borders, so the whole code
+     stays on screen. */
   :where(.pm-pin-cell) {
     flex: 0 1 var(--pm-control-height-lg);
-    min-inline-size: 2rem;
+    min-inline-size: min(2rem, calc(1ch + 2 * var(--pm-border-width, 1px)));
     block-size: calc(var(--pm-control-height-lg) * 1.15);
     padding: 0;
     text-align: center;

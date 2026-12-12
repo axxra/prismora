@@ -45,19 +45,30 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
    * value can hold a comma.
    */
   get values(): string[] { return this.#chosen.read(this.value); }
-  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  // Another list can have the same text (['a,b'] and ['a', 'b'] are both "a,b"): it is drawn and sent all the same.
+  set values(v: string[]) { this.value = this.#chosen.write(v); this.requestUpdate(); }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.#read();
-    this.#observer = new MutationObserver(() => { this.#read(); this.requestUpdate(); });
+    this.#observer = new MutationObserver((records) => { this.#read(records.some(optionGone)); this.requestUpdate(); });
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'description', 'disabled'] });
   }
   override disconnectedCallback(): void { super.disconnectedCallback(); this.#observer?.disconnect(); }
-  #read() {
+  /**
+   * The options, from the `pm-choice` children. `reconcile`: an option was taken away, and a
+   * choice of one that is no longer offered goes with it, so what is checked, what is sent and what `required` counts
+   * stay one list. Only then: options that are still arriving (the parser, a framework's first render) take nothing.
+   */
+  #read(reconcile = false) {
     this.#items = [...this.querySelectorAll('pm-choice')].map((r) => ({
       value: r.getAttribute('value') ?? '', label: r.textContent?.trim() ?? '', description: r.getAttribute('description') ?? '', disabled: r.hasAttribute('disabled'),
     }));
+    if (!reconcile) return;
+    const offered = new Set(this.#items.map((i) => i.value));
+    const chosen = this.values;
+    const kept = chosen.filter((v) => offered.has(v));
+    if (kept.length !== chosen.length) this.values = kept;
   }
 
   protected override get control() { return this.renderRoot?.querySelector<HTMLInputElement>('input') ?? null; }
@@ -100,6 +111,12 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
     );
   }
 }
+
+/**
+ * A change that takes an option away: a `pm-choice` removed (or a node holding one). A choice given another value is
+ * not one taken away: it can be given its value back.
+ */
+const optionGone = (r: MutationRecord) => [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'pm-choice' || !!n.querySelector('pm-choice')));
 
 /**
  * Option declaration for `pm-checkbox-group` (renders nothing itself).

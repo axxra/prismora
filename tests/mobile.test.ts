@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
+import { CATALOG } from '../packages/elements/src/catalog';
 import { type Browser, type Page, devices } from 'playwright-core';
 import { eventually, launch, rendering, serve, settle, tap } from './serve';
 
@@ -275,3 +276,67 @@ describe('responsive web (mobile off)', () => {
   });
   test('no console errors', () => { expect(errors).toEqual([]); });
 });
+
+/**
+ * Enlarged text on a narrow phone: 320 px wide, the root font doubled (32 px, a reader's large text), on a page with
+ * nothing else. A control that does not fit must wrap, shrink or scroll inside itself, never push the page sideways:
+ * the page then scrolls under the reader's finger and what is beside the control goes off screen. Measured as the
+ * audit did: how much wider the document is than its viewport, in both directions.
+ */
+describe('enlarged text at 320 px (GPT audit B17, enlarged-text overflow)', () => {
+  let narrow: Page;
+  const failures: string[] = [];
+  beforeAll(async () => {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 570 }, hasTouch: true, reducedMotion: 'reduce' });
+    narrow = await ctx.newPage();
+    narrow.on('pageerror', (e) => failures.push(e.message));
+    await narrow.goto(`http://localhost:${server.port}/tests/fixtures/width.html`);
+    await narrow.waitForFunction(() => !!customElements.get('pm-pin-input'));
+  });
+  afterAll(async () => { await narrow?.context().close(); });
+
+  /** Put the first `tag` of its catalog demo alone on the page, at a 32 px root, in `dir`; how far the page overflows. */
+  const overflow = (tag: string, dir: 'ltr' | 'rtl', html?: string) => narrow.evaluate(async ([tag, dir, markup]) => {
+    document.documentElement.style.fontSize = '32px';
+    document.documentElement.dir = dir;
+    scrollTo(0, 0);
+    const tpl = document.createElement('template');
+    tpl.innerHTML = markup;
+    const el = tpl.content.querySelector(tag);
+    const stage = document.getElementById('stage')!;
+    stage.replaceChildren(...(el ? [el] : []));
+    for (const node of [el, ...(el?.querySelectorAll('*') ?? [])]) await (node as unknown as { updateComplete?: Promise<unknown> } | null)?.updateComplete;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  }, [tag, dir, html ?? CATALOG.find((e) => e.tag === tag)?.demo ?? ''] as const);
+
+  // The audit's list: the fresh standalone demos that pushed the page sideways at 32 px, in all three engines.
+  for (const tag of ['pm-calendar', 'pm-cascader', 'pm-combobox', 'pm-pin-input', 'pm-rating', 'pm-select', 'pm-transfer', 'pm-tree-select', 'pm-app-bar', 'pm-button-group', 'pm-chart']) {
+    test(`${tag}: its demo fits, left to right and right to left`, async () => {
+      expect({ ltr: await overflow(tag, 'ltr'), rtl: await overflow(tag, 'rtl') }).toEqual({ ltr: 0, rtl: 0 });
+    });
+  }
+
+  test('pm-pin-input: typing a six-digit code does not scroll the page, grouped or not, 4 to 8 digits', async () => {
+    for (const markup of ['<pm-pin-input name="code" label="Code"></pm-pin-input>', '<pm-pin-input name="code" label="Code" separator="3"></pm-pin-input>',
+      '<pm-pin-input name="code" label="Code" length="4"></pm-pin-input>', '<pm-pin-input name="code" label="Code" length="8" separator="4"></pm-pin-input>']) {
+      for (const dir of ['ltr', 'rtl'] as const) {
+        expect(await overflow('pm-pin-input', dir, markup), `${markup} ${dir}`).toBe(0);
+        const length = Number(/length="(\d)"/.exec(markup)?.[1] ?? 6);
+        const code = '01234567'.slice(0, length);
+        await narrow.locator('#stage pm-pin-input input').first().click();
+        await narrow.keyboard.type(code);
+        const after = await narrow.evaluate(() => ({
+          scroll: Math.round(Math.abs(scrollX)),
+          sent: new FormData(document.querySelector<HTMLFormElement>('#stage')!).get('code'),
+          // Every cell shows inside the viewport: the reader sees the whole code to check it.
+          outside: [...document.querySelector('#stage pm-pin-input')!.shadowRoot!.querySelectorAll('input')].filter((i) => { const r = i.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length,
+        }));
+        expect(after, `${markup} ${dir}`).toEqual({ scroll: 0, sent: code, outside: 0 });
+      }
+    }
+  });
+
+  test('no page errors', () => { expect(failures).toEqual([]); });
+});
+

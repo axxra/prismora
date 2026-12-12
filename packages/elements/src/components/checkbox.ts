@@ -25,7 +25,8 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
   declare checked: boolean;
   declare indeterminate: boolean;
   protected kind: 'checkbox' | 'switch' = 'checkbox';
-  #defaultChecked = false;
+  /** Read when the box is first connected: `checked` is reflected, so later the attribute is its state, not its default. */
+  #defaultChecked?: boolean;
 
   constructor() {
     super();
@@ -36,12 +37,13 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#defaultChecked = this.hasAttribute('checked');
+    this.#defaultChecked ??= this.hasAttribute('checked');
     if (!this.getAttribute('value')) this.value = 'on';
   }
 
   override formResetCallback() {
-    this.checked = this.#defaultChecked;
+    this.checked = this.#defaultChecked ?? false;
+    this.settle();
   }
 
   protected override syncFormValue() {

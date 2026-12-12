@@ -11776,9 +11776,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "string | undefined"
               },
-              "default": "''"
+              "description": "The value when first connected (a move in the page is not a new default)."
             },
             {
               "kind": "field",
@@ -12027,6 +12027,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -12972,7 +12987,7 @@
                   "text": "TemplateResult"
                 }
               },
-              "description": "The data as a table for screen readers, laid out the way each type reads."
+              "description": "The data as a table for screen readers, laid out the way each type reads (in a visually hidden box, see render)."
             },
             {
               "kind": "method",
@@ -15067,7 +15082,14 @@
             {
               "kind": "method",
               "name": "#read",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reconcile",
+                  "default": "false"
+                }
+              ],
+              "description": "The options, from the `pm-choice` children. `reconcile`: an option was taken away, and a\nchoice of one that is no longer offered goes with it, so what is checked, what is sent and what `required` counts\nstay one list. Only then: options that are still arriving (the parser, a framework's first render) take nothing."
             },
             {
               "kind": "field",
@@ -15339,12 +15361,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -15352,12 +15374,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -15449,6 +15472,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -16184,13 +16208,14 @@
               "name": "#defaultChecked",
               "privacy": "private",
               "type": {
-                "text": "boolean"
+                "text": "boolean | undefined"
               },
-              "default": "false"
+              "description": "Read when the box is first connected: `checked` is reflected, so later the attribute is its state, not its default."
             },
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -16401,12 +16426,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -16414,12 +16439,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17357,12 +17383,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17370,12 +17396,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17480,6 +17507,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19499,6 +19527,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19736,12 +19765,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19749,12 +19778,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -20896,6 +20926,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21265,12 +21296,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21278,12 +21309,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -25415,7 +25447,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
+          "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nSelection and export with `manual` (server pages): the table remembers the selected rows of each page it shows, so a\nselection made over several pages is exported whole. It cannot export a selected key whose row it was never given\n(a selection set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out. A row\nwithout its `row-key` field is known by its position, which another page or new data gives to another row: such a\nselection is dropped when `rows` is replaced. Give rows a key field to select across pages.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
           "name": "PmDataTable",
           "slots": [
             {
@@ -25485,9 +25517,9 @@
               "name": "rowKey",
               "privacy": "public",
               "type": {
-                "text": "string"
+                "text": "keyof R & string"
               },
-              "description": "Field that identifies a row (default \"id\", else its position).",
+              "description": "Field that identifies a row (default \"id\"). A row without it is known by its position, and a selection made that\nway is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name.",
               "default": "'id'",
               "attribute": "row-key"
             },
@@ -25851,6 +25883,30 @@
               "name": "#index",
               "privacy": "private",
               "default": "new WeakMap<object, number>()"
+            },
+            {
+              "kind": "field",
+              "name": "#byPosition",
+              "privacy": "private",
+              "default": "new Set<string>()",
+              "description": "Keys of the rows that have no `rowKey` field, which are their positions: another page's rows have the same ones."
+            },
+            {
+              "kind": "field",
+              "name": "#kept",
+              "privacy": "private",
+              "default": "new Map<string, R>()",
+              "description": "The selected rows of pages shown before (with `manual`), by key: the selection and its export hold them."
+            },
+            {
+              "kind": "field",
+              "name": "#exportNote",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "What the last export left out, said in the toolbar until the selection changes."
             },
             {
               "kind": "field",
@@ -26329,6 +26385,23 @@
             },
             {
               "kind": "method",
+              "name": "#keep",
+              "privacy": "private",
+              "description": "Remember the selected rows of the page shown (with `manual`), and forget the rows no longer selected."
+            },
+            {
+              "kind": "method",
+              "name": "#selectedRows",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "R[]"
+                }
+              },
+              "description": "The selected rows the table has: of its rows in their order, or with `manual` in the order they were selected,\nthe page shown first, then those remembered from the pages before."
+            },
+            {
+              "kind": "method",
               "name": "#onSelect",
               "privacy": "private",
               "parameters": [
@@ -26743,6 +26816,25 @@
             },
             {
               "kind": "method",
+              "name": "#exported",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "R[]"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "selectedOnly",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The rows an export holds: the filtered ones, or the selected ones the table has (see `pm-export`)."
+            },
+            {
+              "kind": "method",
               "name": "toCsv",
               "return": {
                 "type": {
@@ -26758,7 +26850,7 @@
                   }
                 }
               ],
-              "description": "CSV of the visible columns for all filtered rows (or only selected ones). Formula-like text is neutralised."
+              "description": "CSV of the visible columns for all filtered rows (or only selected ones). Formula-like text is neutralised. With\n`manual` the table has the page it shows, and the selected rows of the pages it showed before: a selected key\nwhose row it never had is not in the file (`pm-export` lists them)."
             },
             {
               "kind": "method",
@@ -26776,7 +26868,7 @@
                   }
                 }
               ],
-              "description": "Download `toCsv()` as a file."
+              "description": "Download `toCsv()` as a file, after a cancelable `pm-export` that says what the file holds and what it leaves out."
             },
             {
               "kind": "field",
@@ -27265,8 +27357,12 @@
               "name": "pm-filter"
             },
             {
-              "description": "The selected rows changed.",
+              "description": "The selected rows changed. `detail.keys` is the whole selection; `detail.rows` the selected rows the table has (with `manual`, from every page it has shown).",
               "name": "pm-selection-change"
+            },
+            {
+              "description": "A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key.",
+              "name": "pm-export"
             },
             {
               "description": "The page or the page size changed.",
@@ -27345,9 +27441,9 @@
             {
               "name": "row-key",
               "type": {
-                "text": "string"
+                "text": "keyof R & string"
               },
-              "description": "Field that identifies a row (default \"id\", else its position).",
+              "description": "Field that identifies a row (default \"id\"). A row without it is known by its position, and a selection made that\nway is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name.",
               "default": "'id'",
               "fieldName": "rowKey"
             },
@@ -27748,7 +27844,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.\n\nThe popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.",
+          "description": "Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.\n\nThe popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.\n\nThe value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not\nexist (`2026-02-31`), a range with one end only (`2026-01-10/`, open ranges are not supported) or with its end\nbefore its start, a date outside `min` / `max` (both ends of a range) or one `isDateDisabled` refuses makes the field\ninvalid, and it shows the text it was given so the reader can see what to correct.",
           "name": "PmDatePicker",
           "members": [
             {
@@ -27999,7 +28095,30 @@
               "kind": "field",
               "name": "#display",
               "privacy": "private",
+              "description": "The value as the reader reads it; a value that is not a date (or a whole range) as it came, to be corrected.",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#ends",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "[string] | [string, string] | undefined"
+                }
+              },
+              "description": "The dates of the value (one, or the two ends of a range), or undefined when it is not that."
+            },
+            {
+              "kind": "method",
+              "name": "#valueProblem",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
+              "description": "What is wrong with the value itself, wherever it came from: the same rules as for a date typed or picked."
             },
             {
               "kind": "method",
@@ -28085,6 +28204,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -28304,12 +28424,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -28317,12 +28437,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -30121,7 +30242,7 @@
             {
               "kind": "method",
               "name": "show",
-              "description": "Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`)."
+              "description": "Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`). On one that is\nclosing it stays open: a close still running its exit transition is called off, and one that has closed but not\nyet said so (its `close` event comes in a later task) opens again."
             },
             {
               "kind": "method",
@@ -31276,7 +31397,7 @@
             {
               "kind": "method",
               "name": "show",
-              "description": "Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`).",
+              "description": "Open it. On a dialog that is open already it makes sure it is modal (see `connectedCallback`). On one that is\nclosing it stays open: a close still running its exit transition is called off, and one that has closed but not\nyet said so (its `close` event comes in a later task) opens again.",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -33593,6 +33714,17 @@
               }
             },
             {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded."
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -34722,6 +34854,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -35951,21 +36098,22 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "''"
-            },
-            {
-              "kind": "field",
               "name": "#touched",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#connected",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds."
             },
             {
               "kind": "field",
@@ -36029,7 +36177,8 @@
             },
             {
               "kind": "method",
-              "name": "formResetCallback"
+              "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded."
             },
             {
               "kind": "method",
@@ -36557,7 +36706,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.",
+          "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.\n\nAn answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was\nnever checked), and so are all of them after a reset or when the form is given another record (its `action`\nchanges, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way.",
           "name": "PmForm",
           "slots": [
             {
@@ -36629,6 +36778,16 @@
             },
             {
               "kind": "field",
+              "name": "#resets",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Resets so far: an answer to a save made before the last one is about a draft that was thrown away."
+            },
+            {
+              "kind": "field",
               "name": "form",
               "type": {
                 "text": "HTMLFormElement | null"
@@ -36694,6 +36853,11 @@
                 }
               ],
               "description": "Take a server error off its field, the way it was put there."
+            },
+            {
+              "kind": "field",
+              "name": "#onReset",
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -40029,12 +40193,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -40042,12 +40206,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -40152,6 +40317,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -46902,7 +47068,7 @@
                   }
                 }
               ],
-              "description": "Step by `n` steps (negative steps down), clamped to min/max."
+              "description": "Step by `n` steps (negative steps down), as a native number field's `stepUp(n)` / `stepDown(n)`: counted from\n`min` (else 0) in exact decimals, kept inside min/max on a step, and a value that is off the steps goes to the\nnext one first. An empty field counts from 0."
             },
             {
               "kind": "method",
@@ -47113,12 +47279,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -47126,12 +47292,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -47236,6 +47403,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -49024,12 +49192,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -49037,12 +49205,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -49147,6 +49316,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -50204,12 +50374,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -50217,12 +50387,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -50327,6 +50498,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52828,12 +53000,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52841,12 +53013,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52938,6 +53111,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -53811,9 +53985,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "string | undefined"
               },
-              "default": "''"
+              "description": "The value when first connected: `value` is reflected, so on a move the attribute is the current one."
             },
             {
               "kind": "field",
@@ -53998,6 +54172,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -54684,9 +54873,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "number"
+                "text": "number | undefined"
               },
-              "default": "0"
+              "description": "The value when first connected: `value` is reflected, so on a move the attribute is the current one."
             },
             {
               "kind": "method",
@@ -54840,6 +55029,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -56350,7 +56554,7 @@
               }
             }
           ],
-          "description": "Lay out one day's timed events: minutes from the first shown hour, and side-by-side columns for overlaps.\nEvents are clipped to the visible hours; events entirely outside them are left out."
+          "description": "Lay out one day's timed events: minutes from the first shown hour, and side-by-side columns for overlaps.\nEvents are clipped to the visible hours; events entirely outside them are left out. Places are clock times (see\n`clockMinutes`): an event in the hour that comes twice when the clocks go back is drawn in that hour's row either\ntime, and one that runs over the hour that is skipped when they go forward is drawn over that row too."
         },
         {
           "kind": "variable",
@@ -56362,7 +56566,7 @@
         },
         {
           "kind": "class",
-          "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.",
+          "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.\n\nDays the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on\nthe 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its\nrow, and a click on it starts at the time the clock goes on to (03:00 for 02:00); an event in the hour that comes\ntwice when they go back is drawn in that hour's row either time, and a click there gives that clock time, which\n`new Date()` reads as the first of the two. Store an event as an instant (with its offset, or `Z`) when that matters.",
           "name": "PmScheduler",
           "cssParts": [
             {
@@ -56699,7 +56903,8 @@
                     "text": "number"
                   }
                 }
-              ]
+              ],
+              "description": "A time on the grid, `minutes` after the first hour shown, as a local date-time: the clock time of the row (wall\nclock, the hour the label says), not the time elapsed since midnight. In the hour skipped when the clocks go\nforward it is the time the clock goes on to (02:30 becomes 03:30); in the hour that comes twice it is that clock\ntime, which `new Date()` reads as the first of the two."
             },
             {
               "kind": "method",
@@ -56953,7 +57158,7 @@
               "name": "pm-event-click"
             },
             {
-              "description": "An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times.",
+              "description": "An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times: the clock time of the row (see \"Days the clocks change\").",
               "name": "pm-slot-click"
             },
             {
@@ -57884,6 +58089,16 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#defaultRead",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The default is read when first connected: `value` is reflected, so on a move the attribute is the current one."
+            },
+            {
               "kind": "method",
               "name": "#row",
               "privacy": "private"
@@ -58102,6 +58317,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -59200,7 +59430,14 @@
             {
               "kind": "method",
               "name": "#read",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reconcile",
+                  "default": "false"
+                }
+              ],
+              "description": "The options, from `options` or the `<option>` children. `reconcile`: the options were replaced (`options` set,\nan option removed, a list loaded), so a value that is no longer offered goes: what the\nselect shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`\nrefuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,\na list loading) are not a replacement, and an empty list is not taken as one."
             },
             {
               "kind": "method",
@@ -59408,12 +59645,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -59421,12 +59658,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -59531,6 +59769,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -61167,6 +61406,21 @@
               }
             },
             {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -62357,12 +62611,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -62370,12 +62624,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -62480,6 +62735,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -66531,9 +66787,9 @@
               "name": "#defaultChecked",
               "privacy": "private",
               "type": {
-                "text": "boolean"
+                "text": "boolean | undefined"
               },
-              "default": "false",
+              "description": "Read when the box is first connected: `checked` is reflected, so later the attribute is its state, not its default.",
               "inheritedFrom": {
                 "name": "PmCheckbox",
                 "module": "src/components/checkbox.ts"
@@ -66542,6 +66798,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -66752,12 +67009,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -66765,12 +67022,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -69625,12 +69883,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -69638,12 +69896,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -69748,6 +70007,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -71675,6 +71935,7 @@
             {
               "kind": "method",
               "name": "formResetCallback",
+              "description": "Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and\nthe validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after\nit sends the default, not the draft that was discarded.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -71919,12 +72180,12 @@
             },
             {
               "kind": "field",
-              "name": "#defaultValue",
+              "name": "#touched",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -71932,12 +72193,13 @@
             },
             {
               "kind": "field",
-              "name": "#touched",
+              "name": "#connected",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -73736,9 +73998,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "string | undefined"
               },
-              "default": "''"
+              "description": "The value when first connected: `value` is reflected, so on a move the attribute is the current one."
             },
             {
               "kind": "field",
@@ -73925,6 +74187,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -75517,9 +75794,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "string | undefined"
               },
-              "default": "''"
+              "description": "The value when first connected (a move in the page is not a new default)."
             },
             {
               "kind": "method",
@@ -75754,6 +76031,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
@@ -76519,9 +76811,9 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string"
+                "text": "string | undefined"
               },
-              "default": "''"
+              "description": "The value when first connected (a move in the page is not a new default)."
             },
             {
               "kind": "field",
@@ -76824,6 +77116,21 @@
               "inheritedFrom": {
                 "name": "PmElement",
                 "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "resetDone",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
               }
             },
             {
