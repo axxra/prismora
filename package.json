@@ -14,7 +14,7 @@
     "test": "bun test packages apps/site/test tools",
     "lint": "biome lint",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/elements --noEmit && tsc -p packages/mcp && tsc -p tsconfig.tests.json && bun run typecheck:wrappers && bun tools/check-templates.ts",
-    "build": "bun run build:brand && bun run build:css && bun run build:patterns && bun run build:elements && bun run manifest && bun run codegen && bun run build:theme && bun run build:cli",
+    "build": "bun run build:brand && bun run build:css && bun run build:patterns && bun run build:elements && bun run manifest && bun run codegen && bun run build:theme && bun run build:cli && bun run registry",
     "build:patterns": "bun tools/build-patterns.ts",
     "build:css": "bun tools/build-css.ts",
     "build:brand": "bun tools/build-brand.ts",
@@ -33,7 +33,8 @@
     "build:theme": "cd packages/elements && bun run build:theme",
     "pack": "bun tools/pack.ts",
     "version:set": "bun tools/version.ts",
-    "preflight": "bun tools/preflight.ts"
+    "preflight": "bun tools/preflight.ts",
+    "registry": "bun tools/registry.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
