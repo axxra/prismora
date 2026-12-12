@@ -2228,14 +2228,15 @@ describe('docs navigation', () => {
   }, 600_000);
 
   test('changelog: a release chosen before the page has started shows alone, where the reader was sent, until the page has started and after', async () => {
-    let start: () => void = () => {};
-    const held = new Promise<void>((done) => { start = done; });
     let loader = '';
     const release = RELEASES.find((r) => r.id.startsWith('v0-3-1'))!;
     const { page, errors, close } = await docs('/docs/changelog', {
       viewport: { width: 1024, height: 768 }, started: false,
-      // The page as a slow connection delivers it: its markup is there and can be clicked, the script that starts its
-      // islands (the last thing in the document) is not yet.
+      // The page as a slow connection delivers it: its markup is there, drawn, and can be clicked; the script that
+      // starts its islands (the last thing in the document) has not run. It is taken out and added when the page
+      // starts, not held back in the document: a document that has not finished loading is not drawn in WebKit until
+      // enough of its text is (text laid out while its web font loads does not count), and a changelog whose newest
+      // release is short (an "Unreleased" one) never was. Nothing can be clicked there, and the click waited for a frame.
       before: async (p) => {
         await p.route('**/docs/changelog', async (route) => {
           const response = await route.fetch();
@@ -2243,9 +2244,8 @@ describe('docs navigation', () => {
           const at = html.lastIndexOf('<script type="module">'), end = html.indexOf('</script>', at);
           if (at < 0) throw new Error('the page has no island loader to hold back');
           loader = html.slice(at + '<script type="module">'.length, end);
-          await route.fulfill({ response, body: `${html.slice(0, at)}<script type="module" src="/held-loader.js"></script>${html.slice(end + '</script>'.length)}` });
+          await route.fulfill({ response, body: `${html.slice(0, at)}${html.slice(end + '</script>'.length)}` });
         });
-        await p.route('**/held-loader.js', async (route) => { await held; await route.fulfill({ contentType: 'text/javascript', body: loader }); });
       },
     });
     try {
@@ -2275,7 +2275,7 @@ describe('docs navigation', () => {
       expect(early.marked, 'before the page has started: the menu marks it').toEqual([release.id]);
       belowHeader(early, 'before the page has started: its heading');
       // The page starts.
-      start();
+      await page.addScriptTag({ type: 'module', content: loader });
       await hydrated(page);
       await shows(page, release.id);
       await frames(page);
@@ -2288,6 +2288,6 @@ describe('docs navigation', () => {
       expect(wrong.slice(0, 3), `${wrong.length} of ${samples.length} frames showed something else`).toEqual([]);
       expect((await seenOn(page)).mismatches).toEqual([]);
       expect(errors).toEqual([]);
-    } finally { start(); await close(); }
+    } finally { await close(); }
   });
 });
