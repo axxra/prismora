@@ -1,7 +1,10 @@
 /* Calendar — month grid (ARIA grid) */
 @layer pm.components {
   :where(.pm-calendar) { display: inline-grid; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm); user-select: none; }
-  :where(.pm-calendar-head) { display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-2); }
+  /* The title and the buttons go on two lines when one is too narrow for them (large text on a phone, a long month
+     name, a wide font), instead of pushing the page sideways. */
+  :where(.pm-calendar-head) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2); }
+  :where(.pm-calendar-head > .nav) { margin-inline-start: auto; }
   :where(.pm-calendar-title) { font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; }
   :where(.pm-calendar-grid) { border-collapse: collapse; font-variant-numeric: tabular-nums; }
   :where(.pm-calendar-grid th) { block-size: 2rem; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-medium); }

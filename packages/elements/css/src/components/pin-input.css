@@ -2,12 +2,12 @@
 @layer pm.components {
   /* The gap does not grow past 2.5% of the screen: with large text on a phone, eight cells and a separator fit. */
   :where(.pm-pin) { display: flex; gap: min(var(--pm-space-2), 2.5vw); max-inline-size: 100%; }
-  /* Cells shrink on narrow screens instead of overflowing: not below a comfortable 2rem touch target while that fits,
-     and with large text on a phone (where 2rem is twice as wide) down to a digit and its borders, so the whole code
-     stays on screen. */
+  /* Cells share the row and shrink as far as it needs instead of overflowing: with large text on a phone eight cells
+     and a separator stay on screen whatever the font. No floor tied to the font (2rem, or 1ch and the borders): a
+     wider font than the one it was measured with pushed the last cell off the screen. */
   :where(.pm-pin-cell) {
     flex: 0 1 var(--pm-control-height-lg);
-    min-inline-size: min(2rem, calc(1ch + 2 * var(--pm-border-width, 1px)));
+    min-inline-size: 0;
     block-size: calc(var(--pm-control-height-lg) * 1.15);
     padding: 0;
     text-align: center;
