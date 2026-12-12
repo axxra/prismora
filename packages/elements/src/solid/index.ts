@@ -1370,7 +1370,7 @@ declare module 'solid-js' {
         'columns'?: string;
         'rows'?: string;
         'label'?: string;
-        'row-key'?: string;
+        'row-key'?: NonNullable<PmDataTable<any>['rowKey']>;
         'stack'?: 'auto' | 'never';
         'selectable'?: boolean;
         'selection'?: 'single' | 'multiple';
@@ -1407,7 +1407,7 @@ declare module 'solid-js' {
         'prop:columns'?: NonNullable<PmDataTable<any>['columns']>;
         'prop:rows'?: NonNullable<PmDataTable<any>['rows']>;
         'prop:label'?: string;
-        'prop:rowKey'?: string;
+        'prop:rowKey'?: NonNullable<PmDataTable<any>['rowKey']>;
         'prop:stack'?: 'auto' | 'never';
         'prop:selectable'?: boolean;
         'prop:selection'?: 'single' | 'multiple';
@@ -1456,6 +1456,8 @@ declare module 'solid-js' {
         'on:pm-filter'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => void;
         'onPm-selection-change'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
         'on:pm-selection-change'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
+        'onPm-export'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => void;
+        'on:pm-export'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => void;
         'onPm-page'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => void;
         'on:pm-page'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => void;
         'onPm-row-click'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-row-click'>>) => void;
@@ -5503,7 +5505,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'columns'?: string;
         'rows'?: string;
         'label'?: string;
-        'row-key'?: string;
+        'row-key'?: NonNullable<PmDataTable<any>['rowKey']>;
         'stack'?: 'auto' | 'never';
         'selectable'?: boolean;
         'selection'?: 'single' | 'multiple';
@@ -5540,7 +5542,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:columns'?: NonNullable<PmDataTable<any>['columns']>;
         'prop:rows'?: NonNullable<PmDataTable<any>['rows']>;
         'prop:label'?: string;
-        'prop:rowKey'?: string;
+        'prop:rowKey'?: NonNullable<PmDataTable<any>['rowKey']>;
         'prop:stack'?: 'auto' | 'never';
         'prop:selectable'?: boolean;
         'prop:selection'?: 'single' | 'multiple';
@@ -5589,6 +5591,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-filter'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => void;
         'onPm-selection-change'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
         'on:pm-selection-change'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-selection-change'>>) => void;
+        'onPm-export'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => void;
+        'on:pm-export'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-export'>>) => void;
         'onPm-page'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => void;
         'on:pm-page'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-page'>>) => void;
         'onPm-row-click'?: (event: CustomEvent<EventDetail<PmDataTable<any>, 'pm-row-click'>>) => void;

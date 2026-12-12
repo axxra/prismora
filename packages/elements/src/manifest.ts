@@ -23,7 +23,10 @@ export interface ApiAttribute {
   type: ApiAttributeType;
   /** Allowed values for `enum`. */
   values?: string[];
-  /** TypeScript type as written in the source, for `json` attributes (e.g. `TableColumn<R>[]`). */
+  /**
+   * TypeScript type as written in the source, for `json` attributes (e.g. `TableColumn<R>[]`), and for a `string` that
+   * is a field name of the row type (`keyof R & string`): the wrappers then take the element's type.
+   */
   tsType?: string;
   default?: string;
   description?: string;

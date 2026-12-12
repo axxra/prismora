@@ -52,7 +52,12 @@ export default defineConfig({
   // which the site did not use before), and the release list moved from two islands' props into the page. Measured
   // on Fyrqo 0.9.0: 991.83 KB before (990.83 on Fyrqo 0.8.0: the router's own fixes are +1.0), 991.45 without the
   // `style` workaround 0.9.0 makes unnecessary, and 995.54 and 995.29 KB in two builds with the fixes (+4.1 at most).
-  budgets: { clientJs: 996, css: 24 },
+  // 996 → 999 (2026-12-12): the fixes of the GPT audit's B findings in the elements the site bundles (form reset and
+  // defaults, option and list reconciling, number steps, date validity, wall-clock scheduling, table selection and
+  // export, shared theme controllers, a dialog shown while closing), the docs menu bringing its current row back after
+  // a search (B1) and the generator's link written only after a change. Measured: 995.01 KB before, then 997.04 to
+  // 997.91 KB in five builds with the fixes (+2.9 at most).
+  budgets: { clientJs: 999, css: 24 },
   app: {
     lang: 'en',
     head: [

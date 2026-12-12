@@ -76,7 +76,8 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
-  #default = '';
+  /** The value when first connected (a move in the page is not a new default). */
+  #default?: string;
   #detach?: () => void;
 
   constructor() {
@@ -84,9 +85,9 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     this.options = []; this.value = ''; this.label = 'Choose'; this.placeholder = 'Select…'; this.required = false; this.disabled = false;
     this.anyLevel = false; this.separator = ' / '; this.hideLabel = false; this._open = false; this._trail = [];
   }
-  override connectedCallback() { super.connectedCallback(); this.#default = this.value; this.addEventListener('focusout', this.#onFocusOut); }
+  override connectedCallback() { super.connectedCallback(); this.#default ??= this.value; this.addEventListener('focusout', this.#onFocusOut); }
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = v; }
 
   /** The chosen option and its parents, top level first. */

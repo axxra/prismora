@@ -4,6 +4,9 @@
   /* ---------- Field wrapper: label, hint, error ---------- */
   :where(.pm-field) {
     display: grid;
+    /* One column as wide as the field, never wider: a long value or label (large text on a phone) is cut short or
+       wraps inside the control instead of making the field, and the page, wider than the screen. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--pm-space-1-5);
     & > :where(label, .pm-label) {
       font-size: var(--pm-font-size-sm);

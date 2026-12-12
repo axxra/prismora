@@ -26,29 +26,42 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
+ * Where a moment is on a day's grid, in minutes of the day's clock: a moment before the day is 0 and one after it is
+ * 24 × 60. The grid is the clock on the wall, not time elapsed since midnight: on the day the clocks go forward 10:00
+ * is nine hours after midnight, and on the day they go back eleven, and both are on the 10:00 row.
+ */
+const clockMinutes = (t: Date, day: Date) => (t < startOfDay(day) ? 0 : t >= addDays(day, 1) ? 1440 : t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60);
+
+/**
  * Lay out one day's timed events: minutes from the first shown hour, and side-by-side columns for overlaps.
- * Events are clipped to the visible hours; events entirely outside them are left out.
+ * Events are clipped to the visible hours; events entirely outside them are left out. Places are clock times (see
+ * `clockMinutes`): an event in the hour that comes twice when the clocks go back is drawn in that hour's row either
+ * time, and one that runs over the hour that is skipped when they go forward is drawn over that row too.
  */
 export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number, endHour: number): Placed[] {
-  const from = startOfDay(day).getTime() + startHour * 3_600_000;
-  const to = startOfDay(day).getTime() + endHour * 3_600_000;
+  const from = startHour * 60;
+  const to = endHour * 60;
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = addDays(day, 1).getTime();
   const items = events
     .filter((e) => !e.allDay)
     .map((event) => ({ event, start: new Date(event.start), end: new Date(event.end) }))
-    .filter((e) => !Number.isNaN(e.start.getTime()) && !Number.isNaN(e.end.getTime()) && e.start.getTime() < to && e.end.getTime() > from)
-    .sort((a, b) => a.start.getTime() - b.start.getTime() || b.end.getTime() - a.end.getTime());
+    .filter((e) => !Number.isNaN(e.start.getTime()) && !Number.isNaN(e.end.getTime()) && e.start.getTime() < dayEnd && e.end.getTime() > dayStart)
+    .map((e) => ({ ...e, from: clockMinutes(e.start, day), to: clockMinutes(e.end, day) }))
+    .filter((e) => e.from < to && e.to > from)
+    .sort((a, b) => a.from - b.from || a.start.getTime() - b.start.getTime() || b.to - a.to);
   const placed: Placed[] = [];
   let cluster: Placed[] = [];
   let clusterEnd = 0;
   const close = () => { const n = Math.max(1, ...cluster.map((p) => p.column + 1)); for (const p of cluster) p.columns = n; cluster = []; };
   for (const it of items) {
-    const s = Math.max(it.start.getTime(), from);
-    const e = Math.max(s + 15 * 60_000, Math.min(it.end.getTime(), to));
+    const s = Math.max(it.from, from);
+    const e = Math.max(s + 15, Math.min(it.to, to));
     if (cluster.length && s >= clusterEnd) close();
     // First column whose last event has ended.
     let column = 0;
-    while (cluster.some((p) => p.column === column && p.top + p.height > (s - from) / 60_000)) column++;
-    const p: Placed = { event: it.event, start: it.start, end: it.end, top: (s - from) / 60_000, height: (e - s) / 60_000, column, columns: 1 };
+    while (cluster.some((p) => p.column === column && p.top + p.height > s - from)) column++;
+    const p: Placed = { event: it.event, start: it.start, end: it.end, top: s - from, height: e - s, column, columns: 1 };
     cluster.push(p); placed.push(p);
     clusterEnd = Math.max(clusterEnd, e);
   }
@@ -69,9 +82,15 @@ export interface PmSchedulerEvents {
  * switches to one day when narrow (a month stays a month, with a count per day). In the month view each day's
  * number opens that day, and a day with more events than fit has a "more" button that does the same. Every event is a button named with its title and times; each day has an "Add"
  * button so new events do not depend on clicking the grid. The element shows events; your code stores them.
+ *
+ * Days the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on
+ * the 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its
+ * row, and a click on it starts at the time the clock goes on to (03:00 for 02:00); an event in the hour that comes
+ * twice when they go back is drawn in that hour's row either time, and a click there gives that clock time, which
+ * `new Date()` reads as the first of the two. Store an event as an instant (with its offset, or `Z`) when that matters.
  * @tag pm-scheduler
  * @fires pm-event-click - An event was activated.
- * @fires pm-slot-click - An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times.
+ * @fires pm-slot-click - An empty time was clicked, or a day's Add button was used. `detail.start` and `detail.end` are local ISO date-times: the clock time of the row (see "Days the clocks change").
  * @fires pm-navigate - The shown period or view changed.
  * @csspart base - The whole calendar.
  * @csspart bar - The row with Today, previous/next and the view switch.
@@ -184,9 +203,15 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   }
   #any(days: Date[]) { return days.some((d) => (this.#mode === 'month' ? this.#onDay(d).length : this.#allDay(d).length || layoutDay(this.events, d, this.startHour, this.endHour).length)); }
   #time(d: Date) { return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit' }).format(d); }
+  /**
+   * A time on the grid, `minutes` after the first hour shown, as a local date-time: the clock time of the row (wall
+   * clock, the hour the label says), not the time elapsed since midnight. In the hour skipped when the clocks go
+   * forward it is the time the clock goes on to (02:30 becomes 03:30); in the hour that comes twice it is that clock
+   * time, which `new Date()` reads as the first of the two.
+   */
   #slot(day: Date, minutes: number) {
-    const start = new Date(startOfDay(day).getTime() + this.startHour * 3_600_000 + minutes * 60_000);
-    const end = new Date(start.getTime() + 3_600_000);
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), this.startHour, minutes);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate(), start.getHours() + 1, start.getMinutes());
     const iso = (d: Date) => `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     this.emit('pm-slot-click', { start: iso(start), end: iso(end) });
   }

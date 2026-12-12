@@ -10,6 +10,8 @@ export const DATA_TABLE_STRINGS = {
   columns: 'Columns',
   resetColumns: 'Reset columns',
   exportCsv: 'Export CSV',
+  /** After an export that leaves out selected rows the table has no row for (with `manual`, pages it never showed). */
+  exportMissing: '{n} selected not exported (not loaded)',
   sortFilter: 'Sort and filter',
   sortAsc: 'Sort ascending',
   sortDesc: 'Sort descending',

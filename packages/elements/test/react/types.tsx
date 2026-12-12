@@ -4,7 +4,7 @@
  * that is not in it does not compile. Each `@ts-expect-error` is a mistake that used to pass: the row was `any`.
  */
 import { createElement, memo, useRef } from 'react';
-import type { PmDataTable, PmTable } from '@prismora/elements';
+import type { PmDataTable, PmTable, Row } from '@prismora/elements';
 import { DataTable, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
 
 type Order = { id: string; total: number };
@@ -105,3 +105,40 @@ export const Untyped = () => (
     <Table columns={[{ key: 'total', label: 'Total', format: (_value, row) => row.total.toFixed(2) }]} />
   </>
 );
+
+/**
+ * The field that identifies a row is a field of the row (GPT audit B11): a misspelt key compiled, the server-rendered
+ * table carried `row-key="orderID"`, and every row was then selected by its position. A dynamic key (read from a
+ * setting, a field of rows typed at run time) stays possible, said in the type: `Row` for the row, or the row type
+ * joined with it (`Order & Row`), takes any field name.
+ */
+type Placed = { orderId: string; total: number };
+const placed: Placed[] = [{ orderId: 'o-1', total: 12 }];
+const keyFromSettings: string = 'orderId';
+export const RowKeys = () => (
+  <>
+    <DataTable rows={placed} rowKey="orderId" />
+    <DataTable<Placed> rows={placed} rowKey="orderId" />
+    {/* @ts-expect-error 'orderID' is not a field of the row */}
+    <DataTable rows={placed} rowKey="orderID" />
+    {/* @ts-expect-error 'orderID' is not a field of the row */}
+    <DataTable<Placed> rows={placed} rowKey="orderID" />
+    {/* @ts-expect-error a string from anywhere is not a field of a known row */}
+    <DataTable<Placed> rows={placed} rowKey={keyFromSettings} />
+    {/* The dynamic escape, written in the type: the row joined with a plain record. */}
+    <DataTable<Placed & Row> rows={placed} rowKey={keyFromSettings} />
+    {/* No row type: any field name, as before. */}
+    <DataTable label="Orders" rowKey={keyFromSettings} />
+  </>
+);
+const placedProps: DataTableProps<Placed> = { rows: placed, rowKey: 'orderId' };
+// @ts-expect-error 'orderID' is not a field of the row
+const misspeltProps: DataTableProps<Placed> = { rows: placed, rowKey: 'orderID' };
+export const rowKeyProps = [placedProps, misspeltProps];
+/** The element itself: its `rowKey` is a field of its row type. */
+export const elementKey = (table: PmDataTable<Placed>, dynamic: PmDataTable<Row>) => {
+  table.rowKey = 'orderId';
+  // @ts-expect-error 'orderID' is not a field of the row
+  table.rowKey = 'orderID';
+  dynamic.rowKey = keyFromSettings;
+};

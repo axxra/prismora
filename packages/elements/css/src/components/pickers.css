@@ -60,7 +60,8 @@
     & :where(.pm-transfer-actions) { display: grid; align-content: center; gap: var(--pm-space-2); }
     @container (width < 30rem) {
       grid-template-columns: minmax(0, 1fr);
-      & :where(.pm-transfer-actions) { grid-auto-flow: column; justify-content: center; }
+      /* A row under the first list, on two lines if four buttons do not fit (large text on a phone). */
+      & :where(.pm-transfer-actions) { display: flex; flex-wrap: wrap; justify-content: center; }
       & :where(.pm-transfer-actions .pm-button) { rotate: 90deg; }
     }
   }

@@ -63,8 +63,9 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
 
   protected internals = this.attachInternals();
   protected controlId = nextId('ctl');
-  #defaultValue = '';
   #touched = false;
+  /** Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds. */
+  #connected = false;
   /** Disabled by the form: a disabled `<fieldset>` around the control. Not the author's `disabled`, and never written to it. */
   #formDisabled = false;
 
@@ -79,8 +80,10 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#defaultValue = this.getAttribute('value') ?? '';
-    if (!this.value) this.value = this.#defaultValue;
+    // The first time only. Read again on a move, an emptied field looked new and was given its default back.
+    if (this.#connected) return;
+    this.#connected = true;
+    if (!this.value) this.value = this.getAttribute('value') ?? '';
   }
 
   protected get control(): NativeControl | null {
@@ -98,9 +101,15 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   validate() { this.#touch(); this.settle(); return this.internals.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
+  /**
+   * Back to the default: the `value` attribute as it is now, as a native field's `defaultValue` is. The form value and
+   * the validity are written before `form.reset()` returns, so a `new FormData(form)` or `requestSubmit()` right after
+   * it sends the default, not the draft that was discarded.
+   */
   formResetCallback() {
-    this.value = this.#defaultValue;
+    this.value = this.getAttribute('value') ?? '';
     this.#touched = false;
+    this.settle();
   }
   formStateRestoreCallback(state: string) { this.value = state; }
   /**

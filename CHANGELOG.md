@@ -287,6 +287,77 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   elements in a later chunk) is kept in WebKit 27.2 as well, the build Playwright 1.66 tests with. Its HTML parser
   runs waiting work in the middle of the element's start-up, and the editor then wrote its empty start over the
   value.
+- `<pm-form>`: a server answer that arrives after the form changed is about what was sent. An error for a field
+  edited since is dropped, and so are all of them after a reset or once the form holds another record (its `action`
+  changed). Before, the answer to the first record's save marked the second record's fields (GPT audit, B3).
+- Form controls: `form.reset()` puts back each control's default before it returns, in what the form sends
+  (`FormData`, a submit right after) and in its validity. All but two of the 26 controls sent the edited value, and
+  a required one that reset to empty still passed, until the next frame: the browser submitted a discarded name and
+  file. For the controls with a text value (input, textarea, number, select, combobox, checkbox and radio groups, the
+  date, time, colour and phone pickers, PIN, slider) the default is the `value` attribute at the time of the reset, as
+  `defaultValue` is for a native field; the others, whose attribute follows their state, keep the one they had when
+  first connected (GPT audit, B4).
+- Form controls: a control moved to another place in its form (a framework reordering fields, a step of a wizard)
+  keeps what the user entered. It went back to its first value each time it was attached again, and a later reset
+  brought that back too (GPT audit, B5).
+- `<pm-select>` and `<pm-checkbox-group>`: a chosen option that is taken away (options replaced or removed, or
+  `options` set to another list) is no longer chosen, sent or counted by `required`. A select with a placeholder becomes empty,
+  one without shows and holds its first option, as a native select does. While options load from a server, a value
+  waits for them as before (GPT audit, B6).
+- `<pm-checkbox-group>`, `<pm-toggle-group>`, `<pm-combobox multiple>` and `<pm-tree-select multiple>`: setting
+  `values` to a list that joins to the same text as the current one (`['a,b']` and `['a', 'b']`) now updates what the
+  control shows and sends. It kept the old list (GPT audit, B7).
+- `<pm-number-input>`: the arrow keys, the buttons and `stepBy()` step as a native number field does, in exact
+  decimals from `min` (or 0): `step="0.1"` from 0.2 gives 0.3, not 0.30000000000000004; a value off the steps goes to
+  the next one in that direction; `min` and `max` hold; an empty field starts from `min`. `1e-7` steps and negative
+  values work too (GPT audit, B8).
+- `<pm-date-picker>`: a value from any source, typed, set from code, in the `value` attribute or restored, is checked
+  as a typed one is: a date that does not exist (`2026-02-30`), one outside `min`/`max` or refused by
+  `isDateDisabled`, and a range whose end is before its start or missing make the field invalid with a message, and
+  it shows what it holds. Before, a value set from code was sent as valid. An open range is not supported: both
+  ends are required (GPT audit, B9).
+- `<pm-scheduler>`: on the days the clocks change, events and the hours of the grid follow the wall clock. An event
+  at 09:00 is drawn at 09:00, where it was drawn an hour off for the rest of the day, and a click on the 10:00 row
+  makes a slot from 10:00 to 11:00. The hour the clocks skip starts when they go on (03:00 for 02:00), and the hour
+  that comes twice is the first one (GPT audit, B10).
+- Theme: two `ThemeController`s of one page that share the saved choice (two theme switches, a switch and a settings
+  panel) follow each other. One kept showing and applying the old mode after the other changed it (GPT audit,
+  B13).
+- Theme: another tab clearing the site's storage (`localStorage.clear()`, which tells other tabs with a `storage`
+  event whose `key` is null) puts the theme back to its default in this tab too, as removing the key did. Before, it
+  was not heard (GPT audit, B14).
+- `<pm-pin-input>` with large text on a phone (the root font doubled, at 320 px): the cells shrink to fit and their
+  gap stops growing, so a code of 4 to 8 digits, grouped or not, stays on screen. The cells ran 144 px past the
+  screen's edge, and typing a code scrolled the page sideways (GPT audit, B17).
+- Large text on a phone (the root font doubled, at 320 px): `<pm-calendar>`, `<pm-cascader>`, `<pm-combobox>`,
+  `<pm-rating>`, `<pm-select>`, `<pm-transfer>`, `<pm-tree-select>`, `<pm-app-bar>`, `<pm-button-group>` and
+  `<pm-chart>` fit the screen; each made the page wider. A field's label and control are no wider than the field
+  (a long value is cut short), calendar days get narrower, rating stars, a button group's buttons and the
+  transfer's buttons go to a second line, an app bar with a border counts it in its width, and a chart's table for
+  screen readers no longer widens the page. Nothing changes at the normal text size (GPT audit, enlarged-text
+  overflow).
+- `<pm-dialog>`: `show()` while the dialog is closing (its exit transition, or the moment before its `close`
+  event) leaves it open. It closed anyway, so a dialog opened again at once, as a list's next row does after Save,
+  stayed shut.
+- `<pm-data-table>`: rows without their `row-key` field are known by their position, and a selection made that
+  way is dropped when `rows` is replaced, since the same position is another row then. It stayed selected and
+  went to whatever row came there. In the React and Svelte wrappers and on the element's type, `rowKey` is a
+  field of the row type (`keyof Row & string`); `Row` (or `YourRow & Row`) takes any name. **Migration:** a table
+  with a row type whose `rowKey` names a field the type does not have no longer type-checks
+  ([upgrade guide](https://www.prismora.design/docs/upgrading#v0-9-row-key)) (GPT audit, B11).
+- `<pm-data-table manual>`: a selection made over several pages is exported whole. The table remembers the selected
+  rows of every page it has shown, so `pm-selection-change`'s `rows`, `toCsv({ selectedOnly: true })` and the
+  toolbar's Export hold them, where they held the current page's only and dropped the others without a word. A
+  selected key whose row the table never had (a selection set from code) cannot be exported: the new cancelable
+  `pm-export` event lists those keys in `detail.missing` with the rows it will export, so an app can export from its
+  server instead, and the toolbar says how many the file leaves out (string `exportMissing`) (GPT audit, B12).
+- The docs site: the current page's row comes back into the docs menu's view when a search that hid it is cleared,
+  beside the page and in the drawer. It stayed below the menu's fold. Only then: typing leaves the menu where it is,
+  and the page and the focus (in the search field) stay (GPT audit, B1).
+- The site, a component's preview page on a 320 px phone: the toolbar and app bar previews no longer make the page
+  wider than the screen (52 and 19 px); the demo's box takes the width there is (GPT audit, B16).
+- The site's theme generator leaves the address as it is until the theme changes. It wrote the default theme's link
+  a moment after the page opened.
 
 ## 0.8.0 (2026-12-11)
 

@@ -108,7 +108,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // workspace switcher and search button (0.18), the drawer's sizes and its whole-screen phone layout (0.07), and the
   // page button's new name beside the deprecated one, a menu's tick after its text, a list row's own tone and the code
   // block's one column (0.08 together). Measured: 44.28 KB on 0.8.0, 45.31 with them.
-  ['packages/elements/css/dist/prismora.css', 45.3],
+  // +0.1 (2026-12-12, the GPT audit's B findings, B17 and the enlarged-text overflow): a field's one column no wider
+  // than the field, pin cells and their gap that shrink to fit, rating stars and a button group's buttons and the
+  // transfer's buttons that wrap, and calendar days narrower than tall on a narrow screen. Measured: 45.31 KB before,
+  // 45.36 with them.
+  ['packages/elements/css/dist/prismora.css', 45.4],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -143,7 +147,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // Measured: 35.92 KB on 0.7.1, 36.98 with them.
   // +1.0 (0.9.0, 2026-12-11): the same layout, scheduler, app shell, drawer, pagination, menu and list rules as
   // prismora.css above. Measured: 36.98 KB on 0.8.0, 38.02 with them.
-  ['packages/elements/css/dist/core.css', 38.0],
+  // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
+  // KB before, 38.07 with them.
+  ['packages/elements/css/dist/core.css', 38.1],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -207,7 +213,15 @@ const BUDGETS: [file: string, kb: number][] = [
   // value before pm-input and pm-change; chosen values kept as a list (value-list.ts); pm-wizard and Enter; ids
   // looked up in the element's own tree (id-ref.ts); a moved dialog made modal again; pm-tabs passing a disabled tab
   // when one is closed; pm-zoom's new limits; pm-menu's disabled links; two theme switches following the page.
-  ['packages/elements/dist/prismora.standalone.js', 242.4],
+  // +2.0 (2026-12-12, the GPT audit's B findings; measured 242.42 KB before and 244.37 with them): form controls that
+  // publish their reset value and validity before reset() returns and keep an edit when moved (B4, B5); a select and
+  // a checkbox group dropping a choice whose option is gone (B6); lists that join to the same text (B7); pm-number-input
+  // stepping as a native field in exact decimals (B8, number-step.ts); pm-date-picker checking a value from any source
+  // (B9); pm-scheduler placing events by the wall clock (B10); pm-data-table's selection across pages and data, and
+  // its pm-export event (B11, B12); pm-form dropping a late answer about another draft (B3); theme controllers that
+  // share the saved choice (B13, B14); a dialog shown while closing that stays open; the chart's hidden table in a
+  // box, a calendar, button group and app bar that fit a narrow screen; and the styles of the same fixes above.
+  ['packages/elements/dist/prismora.standalone.js', 244.4],
 ];
 
 describe('size budgets (gzip KB)', () => {

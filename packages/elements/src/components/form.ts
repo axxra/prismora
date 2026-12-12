@@ -9,7 +9,11 @@ export interface FormSubmitDetail {
   data: FormData;
   /** Field values by name; a name used more than once becomes an array. */
   values: Record<string, FormDataEntryValue | FormDataEntryValue[]>;
-  /** Keep the form busy until the promise settles. Resolve or reject with `{ errors: { field: 'message' } }` to show server errors. */
+  /**
+   * Keep the form busy until the promise settles. Resolve or reject with `{ errors: { field: 'message' } }` to show
+   * server errors: each goes on its field only while the field still holds what was sent (not after an edit, a reset,
+   * or another record in the form).
+   */
   waitUntil(promise: Promise<unknown>): void;
 }
 
@@ -31,6 +35,10 @@ export interface PmFormEvents {
  *
  * The `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is
  * the one that is checked and saved from then on, and a save of the old one that is still running is dropped.
+ *
+ * An answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was
+ * never checked), and so are all of them after a reset or when the form is given another record (its `action`
+ * changes, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way.
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
  * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
@@ -58,6 +66,8 @@ export class PmForm extends SafeHTMLElement {
   #touched?: MutationObserver;
   /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
   #swap?: MutationObserver;
+  /** Resets so far: an answer to a save made before the last one is about a draft that was thrown away. */
+  #resets = 0;
 
   /**
    * The native `<form>` inside, as it is now. An app can replace it (another record, a framework's `key`): the new
@@ -87,7 +97,7 @@ export class PmForm extends SafeHTMLElement {
   connectedCallback() {
     if (!this.style.display) this.style.display = 'block';
     this.addEventListener('submit', this.#onSubmit, true);
-    this.addEventListener('reset', this.#clear);
+    this.addEventListener('reset', this.#onReset);
     for (const type of EDITS) this.addEventListener(type, this.#onEdit);
     // Children can arrive after the element (the parser, a framework's render): look now and at every change.
     this.#adopt();
@@ -97,7 +107,7 @@ export class PmForm extends SafeHTMLElement {
   disconnectedCallback() {
     this.#swap?.disconnect();
     this.removeEventListener('submit', this.#onSubmit, true);
-    this.removeEventListener('reset', this.#clear);
+    this.removeEventListener('reset', this.#onReset);
     for (const type of EDITS) this.removeEventListener(type, this.#onEdit);
   }
 
@@ -121,6 +131,7 @@ export class PmForm extends SafeHTMLElement {
     this.#server.get(el)?.undo();
     this.#server.delete(el);
   }
+  #onReset = () => { this.#resets++; this.#clear(); };
   /** Reset, the next submit, another form: the summary and every server error go, from the fields too. */
   #clear = () => {
     this.querySelector('.pm-form-summary')?.remove();
@@ -235,13 +246,21 @@ export class PmForm extends SafeHTMLElement {
     if (!pending) return;
     this.#setBusy(true);
     const save = (this.#save = {});
+    // The record and the reset it was sent from: an answer that arrives after either changed is about another one.
+    const action = form.getAttribute('action');
+    const resets = this.#resets;
     const done = (result: unknown) => {
       // The form was replaced while this ran: the save and its errors were that form's.
       if (this.#save !== save) return;
       this.#save = null;
       this.#setBusy(false);
       const errors = (result as { errors?: Record<string, string> } | undefined)?.errors;
-      if (errors && typeof errors === 'object') this.setErrors(errors);
+      if (!errors || typeof errors !== 'object' || this.#resets !== resets || form.getAttribute('action') !== action) return;
+      // Only on a field that still holds what was sent: one edited meanwhile holds a value the server never saw.
+      const now = entries(form, null);
+      const sent = (name: string) => same(data.getAll(name), now.getAll(name)) || !this.#fields().some((f) => f.getAttribute('name') === name);
+      const current = Object.fromEntries(Object.entries(errors).filter(([name]) => sent(name)));
+      if (Object.keys(current).length) this.setErrors(current);
     };
     pending.then(done, done);
   };
@@ -251,6 +270,11 @@ export class PmForm extends SafeHTMLElement {
 function entries(form: HTMLFormElement, submitter: HTMLElement | null): FormData {
   // The browser refuses a submitter that is not a submit button of this form: then the form alone.
   try { return new FormData(form, submitter); } catch { return new FormData(form); }
+}
+/** Whether two lists of form entries hold the same values (a file by its name, size and date). */
+function same(a: FormDataEntryValue[], b: FormDataEntryValue[]): boolean {
+  const key = (v: FormDataEntryValue) => (typeof v === 'string' ? `s:${v}` : `f:${v.name}:${v.size}:${v.lastModified}`);
+  return a.length === b.length && a.every((v, i) => { const w = b[i]; return w !== undefined && key(v) === key(w); });
 }
 /** How a submit button is held while a save runs: a Prismora button shows its spinner, a native one is disabled. */
 const holdKey = (b: Field): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');

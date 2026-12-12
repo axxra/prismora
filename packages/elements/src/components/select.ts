@@ -112,7 +112,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#read();
-    this.#observer = new MutationObserver(() => { this.#read(); this.requestUpdate(); });
+    this.#observer = new MutationObserver((records) => { this.#read(records.some(optionGone)); this.requestUpdate(); });
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
     this.#compact = matchMedia(COMPACT_QUERY);
     this.#compact.addEventListener('change', this.#checkSheet);
@@ -149,7 +149,14 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       @blur=${this.onBlur}><span>${text}</span></button>${this.#picker.render()}`;
   }
 
-  #read() {
+  /**
+   * The options, from `options` or the `<option>` children. `reconcile`: the options were replaced (`options` set,
+   * an option removed, a list loaded), so a value that is no longer offered goes: what the
+   * select shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`
+   * refuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,
+   * a list loading) are not a replacement, and an empty list is not taken as one.
+   */
+  #read(reconcile = false) {
     const opts = [...this.querySelectorAll('option')];
     const norm = (o: string | SelectOption, group?: string) => (typeof o === 'string' ? { value: o, label: o, group } : { ...o, label: o.label ?? o.value, group });
     this.#options = this.options?.length
@@ -159,13 +166,16 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       const selected = opts.find((o) => o.selected && o.hasAttribute('selected'))?.value ?? this.#options[0]?.value;
       if (selected !== undefined) this.value = selected;
     }
+    if (reconcile && this.value && this.#options.length && !this.#remote.loading && !this.#options.some((o) => o.value === this.value)) {
+      this.value = this.placeholder ? '' : (this.#options.find((o) => !o.disabled)?.value ?? '');
+    }
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     if ((changed.has('src') || changed.has('loader')) && (this.src || this.loader)) this.#remote.request(null, true);
     if (changed.has('options')) {
       if (typeof this.options === 'string') { try { this.options = JSON.parse(this.options); } catch { this.options = []; } }
-      this.#read();
+      this.#read(true);
     }
   }
 
@@ -176,6 +186,15 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       if (last && last[0] === o.group) last[1].push(o); else out.push([o.group, [o]]);
     }
     return out;
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    // The options are drawn by `selected` attributes, and an `<option>` reused for another value (a list replaced or
+    // loaded) can keep the browser's earlier choice in Firefox: the select then shows one value and holds another.
+    const select = this.renderRoot.querySelector('select');
+    const value = this.value ?? '';
+    if (select && select.value !== value && [...select.options].some((o) => o.value === value)) select.value = value;
   }
 
   override render() {
@@ -207,6 +226,9 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     </select>`);
   }
 }
+
+/** A change that takes an option away: an `<option>` or `<optgroup>` removed (or a node holding one). */
+const optionGone = (r: MutationRecord) => [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'option' || n.localName === 'optgroup' || !!n.querySelector('option')));
 
 defineElement('pm-select', PmSelect);
 

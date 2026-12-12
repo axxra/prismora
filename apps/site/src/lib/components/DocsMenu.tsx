@@ -6,6 +6,7 @@ import { docsView } from '#lib/docs-view.ts'
 import { page } from '#lib/app-state.ts'
 import { DOC_NAV } from '#lib/docs.ts'
 import { SideMenu, revealRow } from '#lib/components/SideMenu.tsx'
+import { sheetOpen } from '#lib/components/PanelSheet.tsx'
 import { icon } from '@prismora/icons'
 import { arrowRight, chevronRight } from '#lib/site-icons.ts'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -45,12 +46,19 @@ export function DocsMenu() {
   // Beside the page, the menu scrolls on its own: bring the deepest row that is marked (the page, on the changelog
   // the release shown, under 80rem the area being read) into its view. The menu only, never the page; and not at
   // all when the row already shows, so a link that was in view stays where the pointer is.
-  const reveal = (mark?: string) => {
-    if (!chrome.sidebar) return;
+  const reveal = (mark?: string, inDrawer = false) => {
+    if (!chrome.sidebar && !(inDrawer && sheetOpen('doc-menu-sheet'))) return;
     // Once the lists nested under the changelog have been drawn for this state.
     void tick().then(() => { const nav = document.getElementById('doc-menu'); if (nav) revealRow(nav, mark); });
   };
   watch(() => { void path.value; void release.value?.id; void fit.toc; reveal(); });
+  // The search hid the current page's row (its own words, or a link followed to a page it hides): when the row shows
+  // again, it is brought into view, beside the page or in the open drawer. Only then: while the reader types, the
+  // menu stays where it is, and the page and the focus (in the search) are not touched.
+  const currentHidden = computed(() => DOC_NAV.every((g) => g.items.every((it) => it.href !== path.value || !matches(g, it))))
+  let hidden = false
+  // The rows' `hidden` attributes are written after this runs: the row is measured in the next frame, once it shows.
+  watch(() => { const now = currentHidden.value; if (hidden && !now) requestAnimationFrame(() => reveal(undefined, true)); hidden = now; });
   // The area being read changes as the page is scrolled: its row is followed where the menu lists areas. On a
   // page without them the menu is left where the reader scrolled it.
   watch(() => { void docsView.active; reveal('location'); });

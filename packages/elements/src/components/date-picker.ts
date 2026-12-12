@@ -21,6 +21,11 @@ export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': ne
  *
  * The popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.
  * Value is always "YYYY-MM-DD" (or "start/end" with `range`), submitted with forms.
+ *
+ * The value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not
+ * exist (`2026-02-31`), a range with one end only (`2026-01-10/`, open ranges are not supported) or with its end
+ * before its start, a date outside `min` / `max` (both ends of a range) or one `isDateDisabled` refuses makes the field
+ * invalid, and it shows the text it was given so the reader can see what to correct.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-date-picker
  * @fires pm-open - The popup opened.
@@ -117,11 +122,31 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     const d = parseISODate(iso);
     return d ? new Intl.DateTimeFormat(this.#locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
   }
+  /** The value as the reader reads it; a value that is not a date (or a whole range) as it came, to be corrected. */
   get #display() {
     if (!this.value) return '';
-    if (!this.range) return this.#fmt(this.value);
-    const [a, b] = this.value.split('/');
-    return b ? `${this.#fmt(a)} – ${this.#fmt(b)}` : this.#fmt(a);
+    const ends = this.#ends();
+    if (!ends) return this.value;
+    return ends[1] ? `${this.#fmt(ends[0])} – ${this.#fmt(ends[1])}` : this.#fmt(ends[0]);
+  }
+  /** The dates of the value (one, or the two ends of a range), or undefined when it is not that. */
+  #ends(): [string] | [string, string] | undefined {
+    const parts = this.value.split('/');
+    if (!parts.every((p) => parseISODate(p))) return undefined;
+    const [a, b] = parts;
+    if (this.range) return parts.length === 2 && a && b ? [a, b] : undefined;
+    return parts.length === 1 && a ? [a] : undefined;
+  }
+  /** What is wrong with the value itself, wherever it came from: the same rules as for a date typed or picked. */
+  #valueProblem(): string {
+    if (!this.value) return '';
+    const ends = this.#ends();
+    if (!ends) return this.range && /^\d{4}-\d{2}-\d{2}\/?$/.test(this.value) && parseISODate(this.value.replace(/\/$/, '')) ? 'Choose the end date.' : this.range ? 'Enter a valid date range.' : 'Enter a valid date.';
+    const [a, b = a] = ends;
+    if (b < a) return 'The end date is before the start date.';
+    if ((this.min && a < this.min) || (this.max && b > this.max)) return `Choose a date between ${this.#fmt(this.min) || '…'} and ${this.#fmt(this.max) || '…'}.`;
+    if (this.isDateDisabled?.(a) || (b !== a && this.isDateDisabled?.(b))) return 'This date cannot be chosen.';
+    return '';
   }
 
   /** Parse "2026-12-02" or the locale's numeric order (e.g. 12/2/2026, 2.12.2026). */
@@ -142,12 +167,10 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   protected override syncValidity() {
     const c = this.control;
     if (!c) return;
-    const [a, b] = this.value.split('/');
     let msg = '';
     if (this.error) msg = this.error;
     else if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = 'Enter a valid date.';
-    else if (this.required && !this.value) msg = '';
-    else if (a && ((this.min && a < this.min) || (this.max && (b || a) > this.max))) msg = `Choose a date between ${this.#fmt(this.min) || '…'} and ${this.#fmt(this.max) || '…'}.`;
+    else msg = this.#valueProblem();
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, 'Please choose a date.', c);
     else this.internals.setValidity({});

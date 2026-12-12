@@ -35,6 +35,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
   'pm-sort': { key: string; direction: SortDirection | undefined; sorts: SortState[] };
   'pm-filter': { filter: string; filters: Record<string, string> };
   'pm-selection-change': { keys: string[]; rows: R[] };
+  'pm-export': { selectedOnly: boolean; keys: string[]; rows: R[]; missing: string[] };
   'pm-page': { page: number; pageSize: number };
   'pm-row-click': { row: R; key: string };
   'pm-expand': { row: R | undefined; key: string; expanded: boolean };
@@ -75,6 +76,12 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * and paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and
  * loading and error (with Retry) states show. `reload()` fetches the current page again.
  *
+ * Selection and export with `manual` (server pages): the table remembers the selected rows of each page it shows, so a
+ * selection made over several pages is exported whole. It cannot export a selected key whose row it was never given
+ * (a selection set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out. A row
+ * without its `row-key` field is known by its position, which another page or new data gives to another row: such a
+ * selection is dropped when `rows` is replaced. Give rows a key field to select across pages.
+ *
  * Columns and rows can be properties or JSON attributes (`columns='[{"key":"name","label":"Name","sortable":true}]'`).
  * For a light table without these features use `<pm-table>`.
  * @tag pm-data-table
@@ -82,7 +89,8 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * @slot toolbar - Extra content in the toolbar (filters, bulk actions).
  * @fires pm-sort - The sort order changed. `detail.sorts` is the whole sort order.
  * @fires pm-filter - Search or column filters changed.
- * @fires pm-selection-change - The selected rows changed.
+ * @fires pm-selection-change - The selected rows changed. `detail.keys` is the whole selection; `detail.rows` the selected rows the table has (with `manual`, from every page it has shown).
+ * @fires pm-export - A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key.
  * @fires pm-page - The page or the page size changed.
  * @fires pm-row-click - A row was clicked (with `row-clickable`).
  * @fires pm-expand - A row's detail was opened or closed.
@@ -118,8 +126,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare rows: R[];
   /** Accessible name (caption). */
   declare label?: string;
-  /** Field that identifies a row (default "id", else its position). */
-  declare rowKey: string;
+  /**
+   * Field that identifies a row (default "id"). A row without it is known by its position, and a selection made that
+   * way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name.
+   */
+  declare rowKey: keyof R & string;
   /** Show row checkboxes (see `selection` for single or multiple). */
   declare selectable: boolean;
   /** `multiple` (default, checkboxes) or `single` (radio buttons). */
@@ -198,6 +209,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare debounce: number;
 
   #index = new WeakMap<object, number>();
+  /** Keys of the rows that have no `rowKey` field, which are their positions: another page's rows have the same ones. */
+  #byPosition = new Set<string>();
+  /** The selected rows of pages shown before (with `manual`), by key: the selection and its export hold them. */
+  #kept = new Map<string, R>();
+  /** What the last export left out, said in the toolbar until the selection changes. */
+  #exportNote = '';
   #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number }>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
@@ -383,7 +400,15 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!Array.isArray(this.columns)) this.columns = parseArray(this.columns);
     if (!Array.isArray(this.rows)) this.rows = parseArray(this.rows);
     if (!Array.isArray(this.pinnedRows)) this.pinnedRows = parseArray(this.pinnedRows);
-    if (changed.has('rows')) { this.#index = new WeakMap(); this.rows.forEach((r, i) => this.#index.set(r, i)); }
+    if (changed.has('rows')) {
+      this.#index = new WeakMap(); this.rows.forEach((r, i) => this.#index.set(r, i));
+      // A selection by position was of the rows that were here: the same position is another row now.
+      const stale = [...this.selected].filter((k) => this.#byPosition.has(k));
+      this.#byPosition = new Set(this.rows.flatMap((r, i) => (r[this.rowKey] == null ? [String(i)] : [])));
+      for (const k of stale) this.#kept.delete(k);
+      if (stale.length) this.#setSelected(new Set([...this.selected].filter((k) => !stale.includes(k))));
+      else if (this.manual) this.#keep();
+    }
     if ((changed.has('filter') && changed.get('filter') !== undefined) || changed.has('filters') || changed.has('groupBy')) {
       if (this.hasUpdated) this.page = 1;
     }
@@ -424,7 +449,23 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #setSelected(next: Set<string>) {
     this.selected = next;
-    this.emit('pm-selection-change', { keys: [...next], rows: this.rows.filter((r) => next.has(this.#key(r))) });
+    this.#exportNote = '';
+    if (this.manual) this.#keep();
+    this.emit('pm-selection-change', { keys: [...next], rows: this.#selectedRows() });
+  }
+  /** Remember the selected rows of the page shown (with `manual`), and forget the rows no longer selected. */
+  #keep() {
+    for (const k of this.#kept.keys()) if (!this.selected.has(k)) this.#kept.delete(k);
+    for (const r of this.rows) { const k = this.#key(r); if (this.selected.has(k) && !this.#byPosition.has(k)) this.#kept.set(k, r); }
+  }
+  /**
+   * The selected rows the table has: of its rows in their order, or with `manual` in the order they were selected,
+   * the page shown first, then those remembered from the pages before.
+   */
+  #selectedRows(): R[] {
+    if (!this.manual) return this.rows.filter((r) => this.selected.has(this.#key(r)));
+    const here = new Map(this.rows.map((r) => [this.#key(r), r]));
+    return [...this.selected].flatMap((k) => { const r = here.get(k) ?? this.#kept.get(k); return r ? [r] : []; });
   }
   #onSelect(k: string, i: number, keys: string[], e: MouseEvent | KeyboardEvent) {
     if (this.selection === 'single') { this.#setSelected(new Set([k])); this.#anchor = i; return; }
@@ -710,15 +751,33 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /* ---------------- Export ---------------- */
 
-  /** CSV of the visible columns for all filtered rows (or only selected ones). Formula-like text is neutralised. */
-  toCsv(opts: { selectedOnly?: boolean } = {}): string {
-    const rows = this.processedRows;
-    return toCsv(this.visibleColumns, opts.selectedOnly ? rows.filter((r) => this.selected.has(this.#key(r))) : rows);
+  /** The rows an export holds: the filtered ones, or the selected ones the table has (see `pm-export`). */
+  #exported(selectedOnly: boolean): R[] {
+    if (!selectedOnly) return this.processedRows;
+    if (this.manual) return this.#selectedRows();
+    return this.processedRows.filter((r) => this.selected.has(this.#key(r)));
   }
 
-  /** Download `toCsv()` as a file. */
+  /**
+   * CSV of the visible columns for all filtered rows (or only selected ones). Formula-like text is neutralised. With
+   * `manual` the table has the page it shows, and the selected rows of the pages it showed before: a selected key
+   * whose row it never had is not in the file (`pm-export` lists them).
+   */
+  toCsv(opts: { selectedOnly?: boolean } = {}): string {
+    return toCsv(this.visibleColumns, this.#exported(!!opts.selectedOnly));
+  }
+
+  /** Download `toCsv()` as a file, after a cancelable `pm-export` that says what the file holds and what it leaves out. */
   exportCsv(filename = `${(this.label ?? 'table').replace(/[^\w.-]+/g, '-').toLowerCase()}.csv`, opts: { selectedOnly?: boolean } = {}) {
-    const url = URL.createObjectURL(new Blob(['\uFEFF', this.toCsv(opts)], { type: 'text/csv;charset=utf-8' }));
+    const selectedOnly = !!opts.selectedOnly;
+    const rows = this.#exported(selectedOnly);
+    const have = new Set(rows.map((r) => this.#key(r)));
+    const missing = selectedOnly ? [...this.selected].filter((k) => !have.has(k)) : [];
+    if (!this.emit('pm-export', { selectedOnly, keys: selectedOnly ? [...this.selected] : [], rows, missing })) return;
+    // Not silently: the toolbar says how many selected rows the file leaves out.
+    this.#exportNote = missing.length ? this.#t('exportMissing', { n: missing.length }) : '';
+    this.requestUpdate();
+    const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(this.visibleColumns, rows)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
@@ -1113,6 +1172,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           ${this.selected.size ? html`<span class="count" aria-live="polite">${this.#t('selected', { n: this.selected.size })}</span>
             ${this.selection !== 'single' && allOn && !this.manual && matching > this.selected.size ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
             <button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.clearSelection()}>${this.#t('clearSelection')}</button>` : nothing}
+          ${this.#exportNote ? html`<span class="count" role="status" data-export-note>${this.#exportNote}</span>` : nothing}
           ${tools ? html`<button type="button" class="pm-dt-btn pm-dt-tools" aria-expanded=${this.#toolsOpen ? 'true' : 'false'} aria-controls="pm-dt-head"
             title=${this.#t('sortFilter')} @click=${() => { this.#toolsOpen = !this.#toolsOpen; this.requestUpdate(); }}>${ICON.filter}<span class="pm-dt-btn-label">${this.#t('sortFilter')}</span>${active ? html`<span class="pm-dt-count">${active}</span>` : nothing}</button>` : nothing}
           ${this.columnPicker ? html`<button type="button" class="pm-dt-btn" popovertarget="col-picker" title=${this.#t('columns')}>${ICON.columns}<span class="pm-dt-btn-label">${this.#t('columns')}</span></button>` : nothing}

@@ -130,9 +130,21 @@ export default function GeneratorPage() {
     });
 
     let persistTimer: ReturnType<typeof setTimeout> | undefined;
+    // The theme as the page opened with it: saved and linked already (or the default, which needs neither). Writing
+    // it again changed the address a moment after load with nothing changed, so a link read before then and one
+    // read after a change could be told apart only by timing.
+    let opened: string | undefined;
     watch(() => {
       const value = snap.value;
       if (!ready.value) return;
+      const text = JSON.stringify(value);
+      if (opened === undefined) {
+        opened = text;
+        // A theme opened from a link is the one to come back to, as one made here is.
+        if (location.hash.includes('t=')) localStorage.setItem(STORE_KEY, text);
+      }
+      if (text === opened) return;
+      opened = '';
       clearTimeout(persistTimer);
       persistTimer = setTimeout(async () => {
         localStorage.setItem(STORE_KEY, JSON.stringify(value));

@@ -95,6 +95,9 @@ function resolveType(text = 'string', file = BASE, where = text): Resolved {
     if (/^'.*'$/.test(p)) values.add(p.slice(1, -1));
     else if (p === 'boolean') kind = 'boolean';
     else if (p === 'number') kind = 'number';
+    // A field name of a type parameter (`keyof R & string`, the row key of a generic table): text in HTML, and in the
+    // wrappers the element's own type, so a name that is not a field of the app's row type does not compile.
+    else if (/^keyof\s+[A-Z]\w*(\s*&\s*string)?$/.test(p)) return { type: 'string', tsType: parts.join(' | ') };
     // Arrays, records, object literals and generic types are set as properties (or JSON in the attribute).
     else if (/\[\]$|^\{|^\(|^[A-Z]\w*<.*>$/.test(p) || BUILT_IN.test(p)) return { type: 'json', tsType: parts.join(' | ') };
     else if (/^[A-Z]\w*$/.test(p)) {

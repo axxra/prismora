@@ -4,6 +4,10 @@
     box-sizing: border-box; min-block-size: 100dvh; display: grid; place-items: center;
     padding: var(--pm-space-6) var(--pm-space-4); background-color: var(--pm-sf-page); background-image: var(--pm-sf-page-image); background-attachment: fixed; color: var(--pm-color-fg);
   }
+  /* The demo's wrapper is a grid item: its automatic minimum is its content's width, so a wide demo (a toolbar, an app
+     bar) made the track, and the page, wider than a 320 px phone. At 0 it takes the space there is and the demo
+     scrolls or wraps inside it. */
+  :is(:scope, :scope *):is(.component-preview) > :where(.site-demo-content) { min-inline-size: 0; }
   /* Full screen: a bar along the top, the demo in the space left, the props beside it on a wide screen. */
   :is(:scope, :scope *):is(.alone) { --fs-top: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1) + 2 * var(--pm-space-3)); padding-block-start: var(--fs-top); }
   :is(:scope, :scope *):is(.with-panel) { padding-inline-end: calc(var(--fs-panel) + var(--pm-space-4)); }

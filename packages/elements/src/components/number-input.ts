@@ -6,6 +6,7 @@ import { defineElement } from '../base';
 import inputCss from '../styles/input';
 import numberCss from '../styles/number-input';
 import { PmFormControl } from './form-control';
+import { stepValue } from '../number-step';
 
 /**
  * Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively.
@@ -35,16 +36,16 @@ export class PmNumberInput extends PmFormControl {
   get valueAsNumber(): number { return this.value === '' ? Number.NaN : Number(this.value); }
   set valueAsNumber(n: number) { this.value = Number.isFinite(n) ? String(n) : ''; }
 
-  /** Step by `n` steps (negative steps down), clamped to min/max. */
+  /**
+   * Step by `n` steps (negative steps down), as a native number field's `stepUp(n)` / `stepDown(n)`: counted from
+   * `min` (else 0) in exact decimals, kept inside min/max on a step, and a value that is off the steps goes to the
+   * next one first. An empty field counts from 0.
+   */
   stepBy(n: number) {
     if (this.off || this.readonly) return;
-    const cur = Number.isFinite(this.valueAsNumber) ? this.valueAsNumber : (this.min ?? 0);
-    const decimals = (String(this.step).split('.')[1] ?? '').length;
-    let next = +(cur + n * this.step).toFixed(decimals);
-    if (this.min !== undefined) next = Math.max(this.min, next);
-    if (this.max !== undefined) next = Math.min(this.max, next);
-    if (String(next) === this.value) return;
-    this.value = String(next);
+    const next = stepValue(this.value, n, { step: this.step, min: this.min, max: this.max });
+    if (next === undefined || next === this.value) return;
+    this.value = next;
     this.emit('pm-input', { value: this.value });
     this.emit('pm-change', { value: this.value });
   }

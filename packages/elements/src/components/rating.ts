@@ -50,11 +50,12 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
   });
-  #default = 0;
+  /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
+  #default?: number;
   constructor() { super(); this.value = 0; this.max = 5; this.label = 'Rating'; this.readonly = false; this.disabled = false; this.clearable = false; this.required = false; this._hover = 0; }
 
-  override connectedCallback() { super.connectedCallback(); this.#default = Number(this.getAttribute('value') ?? 0); }
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  override connectedCallback() { super.connectedCallback(); this.#default ??= Number(this.getAttribute('value') ?? 0); }
+  formResetCallback() { this.value = this.#default ?? 0; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = Number(v); }
   protected override updated() { this.internals.setFormValue(this.value ? String(this.value) : null); }
 

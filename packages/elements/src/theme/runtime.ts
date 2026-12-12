@@ -3,6 +3,7 @@ import type { Density, RadiusPreset } from '../tokens/index';
 import type { MotionLevel, ThemeConfig } from './config';
 import { STYLE_CONTROLS, cleanTune } from './controls';
 import type { Surface } from './surfaces';
+import { shared } from '../shared';
 
 export type ModePreference = 'system' | 'light' | 'dark';
 
@@ -117,6 +118,14 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
 
 type Listener = (state: ThemeState) => void;
 
+/**
+ * The controllers of this page, which all save under one key: a choice made with one is every one's, as it is for
+ * the controllers of another tab (they hear of it through the `storage` event, which the browser does not send to the
+ * page that wrote). Otherwise a second controller kept what it read when it was made, and its next change saved that
+ * over a choice made with the first. Once per page (`shared`), so two copies of the package on a page agree too.
+ */
+const controllers = () => shared('theme-controllers', () => new Set<Listener>());
+
 /** Where a change made without a pointer came from: the focused control, else the middle of the screen. */
 function focusPoint(): { x: number; y: number } {
   const el = document.activeElement;
@@ -166,6 +175,10 @@ function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x
 /**
  * Mode/theme controller: persists to localStorage, syncs across tabs, and animates
  * the switch with a circular View Transition reveal when motion is allowed.
+ *
+ * The saved choices are one set per page: every controller of the page (one per root, a preview's own) shows a change
+ * made with any of them, and one made in another tab, until it is disposed. Clearing the storage in another tab
+ * puts each root back to what its page was written with.
  */
 export class ThemeController {
   #state: ThemeState;
@@ -182,23 +195,34 @@ export class ThemeController {
     if (!('mobile' in this.#authored)) this.#authored.mobile = root.getAttribute('mobile');
     this.#apply();
     addEventListener('storage', this.#onStorage);
+    controllers().add(this.#follow);
   }
 
-  /** Another tab saved a choice: this one follows. */
+  /**
+   * Another tab saved a choice, removed it, or cleared the storage (an event without a key): this one follows, back
+   * to the page's own defaults when nothing is saved any more, and tells its subscribers once.
+   */
   #onStorage = (e: StorageEvent) => {
-    if (e.key !== STORAGE_KEY) return;
+    if (e.key === null ? e.storageArea !== localStorage : e.key !== STORAGE_KEY) return;
     this.#state = ThemeController.read();
+    this.#apply();
+    this.#emit();
+  };
+  /** Another controller of this page saved a choice: this one shows it too. */
+  #follow: Listener = (state) => {
+    this.#state = state.tune ? { ...state, tune: { ...state.tune } } : { ...state };
     this.#apply();
     this.#emit();
   };
 
   /**
-   * Stop this controller: it no longer follows other tabs and its subscribers hear nothing more. For a controller
+   * Stop this controller: it no longer follows other tabs or the other controllers of the page, and its subscribers hear nothing more. For a controller
    * made for a root that goes away (a preview, a dialog): until then the window keeps it, and its root, and writes
    * every change another tab saves to it. What it wrote on the root stays.
    */
   dispose(): void {
     removeEventListener('storage', this.#onStorage);
+    controllers().delete(this.#follow);
     this.#listeners.clear();
   }
 
@@ -245,6 +269,7 @@ export class ThemeController {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
       this.#apply();
       this.#emit();
+      for (const follow of controllers()) if (follow !== this.#follow) follow(this.state);
     };
     type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };

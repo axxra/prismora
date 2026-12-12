@@ -34,7 +34,7 @@ export interface PmAppBarEvents {
  */
 export class PmAppBar extends PmElement<PmAppBarEvents> {
   static override componentName = 'app-bar';
-  static override styles = [...PmElement.styles, appBarCss, css`:host { display: block; position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky, 100); }
+  static override styles = [...PmElement.styles, appBarCss, css`:host { display: block; box-sizing: border-box; position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky, 100); }
     :host([data-static]) { position: static; }
     .pm-app-bar { position: static; }
     ::slotted([slot="search"]) { flex: 1; min-inline-size: 0; }

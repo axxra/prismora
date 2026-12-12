@@ -74,7 +74,8 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly,
     missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
   });
-  #default = '';
+  /** The value when first connected (a move in the page is not a new default). */
+  #default?: string;
 
   constructor() {
     super();
@@ -82,8 +83,8 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     this.sourceLabel = 'Available'; this.targetLabel = 'Selected';
     this._ticked = { source: [], target: [] }; this._active = { source: 0, target: 0 }; this._query = { source: '', target: '' };
   }
-  override connectedCallback() { super.connectedCallback(); this.#default = this.value; }
-  formResetCallback() { this.value = this.#default; this._ticked = { source: [], target: [] }; this.field.reset(); }
+  override connectedCallback() { super.connectedCallback(); this.#default ??= this.value; }
+  formResetCallback() { this.value = this.#default ?? ''; this._ticked = { source: [], target: [] }; this.resetDone(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
   protected override updated() {
     const data = new FormData();

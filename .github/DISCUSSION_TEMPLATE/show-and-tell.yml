@@ -3,7 +3,7 @@ body:
     id: what
     attributes:
       label: What did you build?
-      description: A link, a screenshot, the theme link from the generator: anything others can learn from.
+      description: "A link, a screenshot, the theme link from the generator: anything others can learn from."
     validations:
       required: true
   - type: textarea

@@ -46,7 +46,7 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
  */
 export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
-  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; } .nav { display: flex; gap: 2px; }
+  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: 2px; }
     .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
     .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
