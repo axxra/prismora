@@ -37,5 +37,14 @@ const appleKeys = `;if(/Mac|iPhone|iPad/.test(navigator.platform))document.docum
 /** The no-flash script: the saved mode and theme (and the site's own: a stopped backdrop, the direction) apply before first paint. */
 export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;
 
+/**
+ * The changelog, before it has started: a release (or an area of one) chosen in the server's markup is the one the
+ * docs menu and the picker name, at once and not when the page's code has arrived. The page's stylesheet shows that
+ * release alone (ChangelogPage.css); this marks it, by the same rule as the page (`ownerOf` in
+ * #lib/changelog-view.ts: the #hash is a release's id, or starts with it and a dash). It stops once the page has
+ * started (`data-live` on the picker) and where there is no picker (another page, later in the visit).
+ */
+export const EARLY_RELEASE = `(()=>{if(window.pmEarlyRelease)return;window.pmEarlyRelease=1;var m=()=>{var p=document.getElementById('release-pick');if(!p||p.closest('[data-live]'))return;var h=location.hash.slice(1),o;try{h=decodeURIComponent(h)}catch(e){}for(var x of p.options)if(!o&&(h===x.value||h.startsWith(x.value+'-')))o=x.value;o=o||p.options[0].value;p.value=o;for(var a of document.querySelectorAll('#doc-menu [aria-label="Releases"]>*>a'))a.getAttribute('href')==='#'+o?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')};addEventListener('popstate',m);addEventListener('hashchange',m);addEventListener('DOMContentLoaded',m)})()`;
+
 /** The bodies of the scripts above, for their hashes. */
-export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS];
+export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS, EARLY_RELEASE];

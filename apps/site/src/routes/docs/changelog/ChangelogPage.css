@@ -9,3 +9,12 @@
   }
   :is(:scope, :scope *):is(.release) li { margin-block: var(--pm-space-2); }
 }
+
+/*
+ * Before the page has started (it then marks the picker `data-live` and keeps one release shown itself): a link to a
+ * release or to one of its areas, followed in the server's markup, has the browser reveal that release (it is hidden
+ * until found) beside the newest, which the server left showing. The release that holds the link's target shows
+ * alone from the first frame, at the place the page will keep it once it has started. As `hidden="until-found"`
+ * hides: the box stays, its content is not drawn.
+ */
+.pick.s-changelog-page:not([data-live]):has(~ .release :target) ~ .release:not(:has(:target)) { content-visibility: hidden; }

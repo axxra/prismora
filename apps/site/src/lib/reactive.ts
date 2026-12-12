@@ -5,7 +5,13 @@
  * - `deep(obj)`: the same for an object that is never replaced (module state shared by islands);
  * - `bindable` and `lens`: a value a parent component can hand down to be written, as a two-way binding;
  * - `watch(fn)`: an effect in the browser, once the island is on the page (`fn` may return its cleanup);
- * - `attach(fn)`: behaviour for an element once it is on the page, as a `ref` (`fn` may return its cleanup).
+ * - `attach(fn)`: behaviour for an element once it is on the page, as a `ref` (`fn` may return its cleanup);
+ * - `started()`: whether the island is on the page yet, for markup that depends on what only the browser knows.
+ *
+ * Lists: `each(list, fn)` draws a list that is drawn once, or all again when it changes. A list whose rows must stay
+ * the same elements while what marks them changes (a menu: the current page, an open group) is Fyrqo's
+ * `<For each={list}>{(item) => …}</For>`, with everything that changes read in an attribute or a child of the row,
+ * never in the body of the function (which runs once per row).
  */
 import { effect, onMount as mount, onCleanup, signal } from 'fyrqo'
 
@@ -182,6 +188,23 @@ export function attach<E extends Element>(...fns: ((el: E) => void | (() => void
       }),
     )
   }
+}
+
+/**
+ * Whether the island is on the page: false while it is first drawn (on the server, and in the browser while it takes
+ * over the markup the server sent), true from then on. The server draws for a wide screen, no saved choice and an
+ * address without a #hash; markup that differs by any of them asks this first (`on() && !chrome.toc`), so the first
+ * render in the browser is the server's and the island is not thrown away and drawn again (`fyrqo:mismatch`). What
+ * the browser knows is applied right after, before the next paint. Attributes may read it at once: an attribute that
+ * differs is written, not a mismatch.
+ */
+export function started(): () => boolean {
+  const on = signal(false)
+  mount(() => {
+    on.value = true
+    return undefined
+  })
+  return () => on.value
 }
 
 /** The next microtask, after effects caused by the writes before it have run. */

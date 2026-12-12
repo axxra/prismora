@@ -247,6 +247,42 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   choice. **Migration**: a project that copied the sign-in template before this release has the old step in its own
   `behavior.ts`: copy the template again (`prismora add sign-in --write --force`), or make the single sign-on branch
   redirect to your identity provider and never show the signed-in state (reported by Socket's scan of 0.8.0).
+- The docs site runs on Fyrqo 0.9.0. A page no longer starts a second time after a visit to a page its host had
+  added a script to: the docs menu listed every page twice, and one click was handled more than once (the island
+  loader runs once now). Forward returns to where the reader was on a page, as Back did, and a page loaded again
+  opens where it was left (GPT audit, D1).
+- The docs site: a host no longer rewrites text that is shaped like an email address. Cloudflare's email
+  obfuscation turned `@prismora/elements@0.8.0` in the CDN and versioning docs, the placeholder of the input's demo
+  and the sample people of the templates (19 pages) into links that a script of its own decodes, and put that
+  script before the site's. With Fyrqo 0.8.0 the pages then started a second time on the next navigation, and the
+  docs menu listed every page twice. Every page now has its body between `<!--email_off-->` and
+  `<!--/email_off-->`, which Cloudflare leaves alone (GPT audit, D1).
+- The docs site: the docs menu is built once. A click on a docs link replaced its 21 rows up to three times (63
+  elements added and 63 removed), and choosing a release drew every group again; narrower than 80rem, or with a
+  release in the address, the menu was thrown away and drawn from nothing when it started. The rows are now the same
+  elements for the whole visit: a navigation changes what they are marked with, the menu keeps its scroll position
+  when the chosen row was in view, and the link that was followed keeps the focus while its page loads. The component
+  menu, On this page and the component and template pages start from the server's markup at every width as well.
+- The docs site, changelog: each way of choosing a release goes to one place. The picker leaves the page where it
+  is, with the release under it; a link (the docs menu, On this page, the pager) goes to the release's or the
+  area's heading, under the header; Back and Forward return to where the reader was in that entry, from another
+  page too. Before, every choice scrolled the page heading to the top of the window in a later frame, under the
+  header, and Back near the end of a release returned to its top (GPT audit, D2).
+- The docs site, changelog: the release that shows is in view in the docs menu. The menu scrolled only for the
+  page's own row ("Changelog"), so the oldest releases were marked below its bottom edge. It now brings the deepest
+  marked row into its own view (the area being read, the release, the page), from either edge, without moving the
+  page, and leaves a row that already shows where it is (GPT audit, D3).
+- The docs site, on a phone: a release or an area chosen in the docs menu closes the menu. It opened behind the
+  drawer, which stayed open until it was dismissed. The drawer closes first, then the page goes to the place and
+  puts the focus there; the choice is one step of history. A section chosen in the On this page sheet is one step
+  too, where it left the sheet's own entry under it (GPT audit, D4).
+- The docs site: a page chosen in the version menu of the header is the page that stays. The open menu has a
+  history entry (Back closes it) which it steps back over when an item closes it; when the chosen page arrived in
+  that moment, the step walked back out of it ("About versions", then "Changelog", and the browser was on About
+  versions again). The choice is followed once the menu's entry has been left (GPT audit, D5).
+- The docs site, changelog: a release chosen before the page has started shows alone, at its heading, with the docs
+  menu and the picker naming it. On a slow connection the browser revealed it beside the newest release, the menu
+  still marked the newest, and the page jumped once its code arrived (GPT audit, D6).
 
 ## 0.8.0 (2026-12-11)
 

@@ -1,7 +1,7 @@
 import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
 import { PRISMORA_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
-import { NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
+import { EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
 import { structuredData } from '#lib/seo-page.ts';
 import { metaFor } from '#lib/seo.ts';
 
@@ -24,12 +24,23 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   if (preview) html = html.replace(/<html([^>]*)>/, (_m, attrs: string) => `<html${attrs}${PREVIEW_SURFACE}>`);
   // The showcase themes first: Prismora's stylesheet after them, so a chosen surface (glass, say) overrides the surface
   // tokens a showcase theme carries, as the site's order always was.
-  const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>`;
+  // The changelog alone: the release its address names is marked before the page has started (see EARLY_RELEASE).
+  const early = ctx.url.pathname.replace(/\/$/, '') === '/docs/changelog' ? `<script>${EARLY_RELEASE}</script>` : '';
+  const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>${early}`;
   // Right after the charset and viewport Fyrqo writes first, before the page's own styles.
   html = html.replace(/(<meta name="viewport"[^>]*>)/, `$1${head}`);
   // Structured data for search engines, in the head (`</` inside JSON would end the script early).
   const meta = response.status === 200 ? metaFor(ctx.url.pathname) : undefined;
   if (meta) html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(structuredData(meta)).replace(/</g, '\\u003c')}</script></head>`);
+  // A host may rewrite what looks like an email address in a page it serves. Cloudflare's email obfuscation does, on
+  // by default: "@prismora/elements@0.8.0" in the CDN and versioning docs, the sample people of the templates and
+  // the placeholder of the input's demo each became a link that a script of Cloudflare's decodes, and that script is
+  // put before Fyrqo's own. Nothing here is an address to hide, so the whole body is opted out, where the pages are
+  // built and not page by page: Cloudflare leaves alone what is between these two comments.
+  // https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/
+  html = html.replace(/<body([^>]*)>/, (_m, attrs: string) => `<body${attrs}><!--email_off-->`);
+  const end = html.lastIndexOf('</body>');
+  if (end >= 0) html = `${html.slice(0, end)}<!--/email_off-->${html.slice(end)}`;
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   return new Response(html, { status: response.status, headers });

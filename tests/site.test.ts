@@ -2,6 +2,7 @@
  * Site + theme generator end-to-end on the static build (apps/site/build).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
@@ -9,7 +10,7 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { hydrated, launch, serve, tap } from './serve';
+import { SITE_BUILD, hydrated, launch, serve, settle, sitePages, tap } from './serve';
 
 declare global {
   interface Window {
@@ -35,12 +36,22 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
-async function open(path: string, phone = false) {
+/** How `open` shows a page: a phone, or a window of another size; `before` runs on the page before it loads anything. */
+interface OpenOptions {
+  phone?: boolean;
+  viewport?: { width: number; height: number };
+  reducedMotion?: 'reduce' | 'no-preference';
+  before?: (page: Page) => Promise<unknown>;
+  /** false: the page is handed back as soon as the server has answered, before its scripts have started. */
+  started?: boolean;
+}
+async function open(path: string, how: boolean | OpenOptions = false) {
+  const { phone = false, viewport, reducedMotion, before, started = true } = typeof how === 'boolean' ? { phone: how } : how;
   // No service worker: these pages are left and reloaded mid-load, and Firefox has the worker report every request
   // that was let go as a failed load. The worker is not what these tests look at.
   const ctx = await browser.newContext(phone
-    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }
-    : { viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
+    ? { viewport: viewport ?? { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', ...(reducedMotion ? { reducedMotion } : {}) }
+    : { viewport: viewport ?? { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block', ...(reducedMotion ? { reducedMotion } : {}) });
   // A document being thrown away (the page left, a gallery frame with it) can have its pending work rejected with no
   // reason: Firefox reports that as an uncaught `undefined`. Measured: every one came after the frame's pagehide. Only
   // those are let go here; a rejection while the document is still in use reaches the report as before.
@@ -75,6 +86,11 @@ async function open(path: string, phone = false) {
       : m.text();
     errors.push(`${text || '(empty console error)'} [on ${on}] ${at.url ? `${at.url}:${at.lineNumber}` : ''}`.trim());
   });
+  await before?.(page);
+  if (!started) {
+    await page.goto(base + path, { waitUntil: 'commit' });
+    return { page, errors, close: () => ctx.close() };
+  }
   await page.goto(base + path);
   await hydrated(page);
   await page.waitForTimeout(700);
@@ -1474,5 +1490,663 @@ describe('load', () => {
       await ctx.close();
     }
     expect(wide).toEqual([]);
+  });
+});
+
+/** What the docs navigation tests count on a page, kept on `window` from before its first script. */
+interface DocsWatch { starts: number; ends: number; mismatches: string[]; scrolls: number[] }
+const watchDocs = () => {
+  const seen: DocsWatch = { starts: 0, ends: 0, mismatches: [], scrolls: [] };
+  Reflect.set(window, '__docs', seen);
+  document.addEventListener('fyrqo:navigate-start', () => { seen.starts++; });
+  document.addEventListener('fyrqo:navigate-end', () => { seen.ends++; });
+  // An island whose first render in the browser is not what the server sent is thrown away and drawn again.
+  document.addEventListener('fyrqo:mismatch', (e) => { seen.mismatches.push((e.target as HTMLElement).dataset.e ?? '?'); });
+  // Every place the document was scrolled to (one entry per place, not per event).
+  addEventListener('scroll', () => { const y = Math.round(scrollY); if (seen.scrolls.at(-1) !== y) seen.scrolls.push(y); }, { passive: true });
+};
+const seenOn = (page: Page) => page.evaluate(() => Reflect.get(window, '__docs') as DocsWatch);
+/** The releases of the built changelog, newest first, each with the ids of its areas. */
+const RELEASES = existsSync(join(SITE_BUILD, 'docs/changelog.html'))
+  ? readFileSync(join(SITE_BUILD, 'docs/changelog.html'), 'utf8').split('<section class="release').slice(1).map((part) => ({
+    id: /aria-labelledby="([^"]+)"/.exec(part)?.[1] ?? '',
+    areas: [...(part.split('</section>')[0] ?? '').matchAll(/<h3 id="([^"]+)"/g)].map((m) => m[1] ?? ''),
+  }))
+  : [];
+describe('docs navigation', () => {
+  /** A docs page in a window of a given size, with `watchDocs` running in it. */
+  const docs = (path: string, how: OpenOptions = {}) => open(path, { ...how, before: async (page) => { await page.addInitScript(watchDocs); await how.before?.(page); } });
+  /** The next two frames have been drawn: what a script put off to the next frame has run. */
+  const frames = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  /**
+   * The client navigation number `n` of this page has ended, and so has its cross-fade. While a view transition runs
+   * its picture of the page lies over the page: a click then finds its link covered, and Playwright scrolls the link
+   * (here, the docs menu) to try again from another place, which is not the site moving its menu.
+   */
+  const navigated = async (page: Page, n: number) => {
+    await page.waitForFunction((count) => (Reflect.get(window, '__docs') as DocsWatch).ends >= count, n);
+    // The cross-fade starts with the frame after the navigation has ended.
+    await frames(page);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement?.startsWith('::view-transition')));
+  };
+  /** The open version menu has its history entry (Fyrqo gives it one when the browser tells of the opening, a moment after it). */
+  const versionsOpen = async (page: Page) => {
+    await page.locator('.site-header .version-btn').click();
+    await page.waitForFunction(() => document.getElementById('site-versions')?.matches(':popover-open') && !!(history.state as { fyrqoLayer?: number } | null)?.fyrqoLayer);
+  };
+  /** The docs menu as a reader meets it: the rows of each group that show, the page it marks, and how far it is scrolled. */
+  const menu = (page: Page) => page.evaluate(() => {
+    const nav = document.getElementById('doc-menu')!;
+    return {
+      groups: [...nav.querySelectorAll(':scope > .pm-nav-group')].map((g) => [...g.querySelectorAll<HTMLElement>(':scope > [role="list"] > .pm-nav-item > a')].filter((a) => a.checkVisibility()).map((a) => a.getAttribute('href') ?? '')),
+      current: [...nav.querySelectorAll('[aria-current="page"]')].map((a) => a.getAttribute('href')),
+      scrollTop: Math.round(nav.scrollTop),
+      scrolls: nav.scrollHeight > nav.clientHeight + 1,
+    };
+  });
+  /** Whether a row of the docs menu is whole inside the menu's own window. */
+  const rowInView = (page: Page, selector: string) => page.evaluate((sel) => {
+    const nav = document.getElementById('doc-menu')!;
+    const row = nav.querySelector(sel);
+    if (!row) return null;
+    const box = nav.getBoundingClientRect(), r = row.getBoundingClientRect();
+    return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+  }, selector);
+  /** The changelog as a reader meets it. */
+  const reading = (page: Page) => page.evaluate(() => {
+    const top = (id: string) => { const el = id ? document.getElementById(id) : null; return el ? Math.round(el.getBoundingClientRect().top) : null; };
+    const hash = decodeURIComponent(location.hash.slice(1));
+    // A release that is put away is `hidden="until-found"`: in the page for find-in-page, and not drawn.
+    const shown = [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby') ?? '');
+    return {
+      hash, shown,
+      header: Math.round(document.querySelector('.site-header')!.getBoundingClientRect().bottom),
+      y: Math.round(scrollY),
+      h1: Math.round(document.querySelector('main h1')!.getBoundingClientRect().top),
+      heading: top(shown[0] ?? ''),
+      target: top(hash),
+      marked: [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => (a.getAttribute('href') ?? '').slice(1)),
+      picked: (document.getElementById('release-pick') as HTMLSelectElement | null)?.value,
+    };
+  });
+  /** One release shows, the one asked for, and the sidebar and the picker name it. */
+  const shows = (page: Page, id: string) => page.waitForFunction((want) => {
+    const shown = [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby'));
+    const marked = [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => a.getAttribute('href'));
+    return shown.length === 1 && shown[0] === want && marked.length === 1 && marked[0] === `#${want}`;
+  }, id).catch(async (e: unknown) => { throw new Error(`the changelog never showed ${id} alone: ${JSON.stringify(await reading(page))}`, { cause: e }); });
+  /** A heading the reader was sent to is under the header's bottom edge, near the top of the window. */
+  const belowHeader = (at: { header: number; target: number | null }, what: string) => {
+    expect(at.target, what).not.toBeNull();
+    expect(at.target!, `${what}: below the header`).toBeGreaterThanOrEqual(at.header);
+    expect(at.target!, `${what}: near the top of the window`).toBeLessThanOrEqual(at.header + 64);
+  };
+  const forgetScrolls = (page: Page) => page.evaluate(() => { (Reflect.get(window, '__docs') as DocsWatch).scrolls.length = 0; });
+  const [newest, second] = RELEASES;
+  const oldest = RELEASES.at(-1);
+  /** A release in the middle with several areas, and the oldest that has areas. */
+  const middle = RELEASES.slice(2, -1).find((r) => r.areas.length >= 3);
+  const early = RELEASES.findLast((r) => r.areas.length >= 2 && r !== middle);
+
+  test('the built changelog lists its releases', () => {
+    expect(RELEASES.length).toBeGreaterThan(5);
+    expect(newest?.id && second?.id && oldest?.id && middle?.id && early?.id).toBeTruthy();
+    expect(second!.areas.length).toBeGreaterThan(1);
+  });
+
+  test('docs menu: its rows are built once; a navigation changes what they are marked with, not the rows', async () => {
+    // A window short enough for the menu to scroll.
+    const { page, errors, close } = await docs('/docs', { viewport: { width: 1440, height: 640 } });
+    try {
+      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 7, 8, 4]);
+      await page.evaluate(() => {
+        const nav = document.getElementById('doc-menu')!;
+        const count = { added: 0, removed: 0 };
+        Reflect.set(window, '__rows', count);
+        Reflect.set(window, '__firstRows', [...nav.querySelectorAll('.pm-nav-item')]);
+        const rows = (n: Node) => n instanceof Element ? (n.matches('.pm-nav-item') ? 1 : 0) + n.querySelectorAll('.pm-nav-item').length : 0;
+        new MutationObserver((list) => { for (const m of list) { for (const n of m.addedNodes) count.added += rows(n); for (const n of m.removedNodes) count.removed += rows(n); } }).observe(nav, { childList: true, subtree: true });
+        // The rows of "Foundations" at the top of the menu's window: each of them shows before it is chosen.
+        nav.scrollTop = 96;
+      });
+      const start = await menu(page);
+      expect(start.scrolls, 'the menu scrolls in this window').toBe(true);
+      expect(start.scrollTop).toBe(96);
+      let n = 0;
+      for (const to of ['/docs/color', '/docs/typography', '/docs/surfaces', '/docs/motion', '/docs/tokens']) {
+        expect(await rowInView(page, `a[href="${to}"]`), `${to} shows before it is chosen`).toBe(true);
+        await page.locator(`#doc-menu a[href="${to}"]`).click();
+        await navigated(page, ++n);
+        const now = await menu(page);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(now.current, `after ${to}: one current page`).toEqual([to]);
+        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 7, 8, 4]);
+        expect(now.scrollTop, `after ${to}: the menu stays where it was`).toBe(96);
+      }
+      const rows = await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        const now = [...document.querySelectorAll('#doc-menu .pm-nav-item')];
+        return { ...(Reflect.get(window, '__rows') as { added: number; removed: number }), same: now.length === first.length && now.every((row, i) => row === first[i]), count: now.length };
+      });
+      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 21 });
+      const seen = await seenOn(page);
+      expect(seen.starts, 'one navigation per click').toBe(5);
+      expect(seen.mismatches).toEqual([]);
+
+      // While the next page loads, the link that was followed is still the link in the page, with the focus on it.
+      await page.route('**/docs/icons', async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue(); });
+      const link = page.locator('#doc-menu a[href="/docs/icons"]');
+      await link.evaluate((a) => Reflect.set(window, '__followed', a));
+      await link.click();
+      await page.waitForFunction(() => document.querySelector('#doc-menu [aria-current="page"]')?.getAttribute('href') === '/docs/icons');
+      expect(await page.evaluate(() => { const a = Reflect.get(window, '__followed') as Element; return a.isConnected && document.activeElement === a; }), 'the followed link keeps the focus while its page loads').toBe(true);
+      await navigated(page, ++n);
+
+      // Opening the changelog adds its releases under its row, and leaving takes them away: the rows of the pages stay.
+      await page.locator('#doc-menu a[href="/docs/changelog"]').click();
+      await navigated(page, ++n);
+      await page.waitForFunction((count) => document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item').length === count, RELEASES.length);
+      expect((await menu(page)).current).toEqual(['/docs/changelog']);
+      const releaseRows = await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        Reflect.set(window, '__releaseRows', [...document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item')]);
+        return first.every((row) => row.isConnected);
+      });
+      expect(releaseRows, 'the rows of the pages are the ones the menu started with').toBe(true);
+      // A release chosen in the menu: every row is the row it was.
+      await page.locator(`#doc-menu a[href="#${middle!.id}"]`).click();
+      await shows(page, middle!.id);
+      expect(await page.evaluate(() => {
+        const first = Reflect.get(window, '__firstRows') as Element[];
+        const releases = Reflect.get(window, '__releaseRows') as Element[];
+        const now = [...document.querySelectorAll('#doc-menu [aria-label="Releases"] > .pm-nav-item')];
+        return first.every((row) => row.isConnected) && now.length === releases.length && now.every((row, i) => row === releases[i]);
+      }), 'choosing a release keeps every row').toBe(true);
+      await page.locator('#doc-menu a[href="/docs/upgrading"]').click();
+      await navigated(page, ++n);
+      expect(await page.evaluate(() => (Reflect.get(window, '__firstRows') as Element[]).every((row) => row.isConnected) && !document.querySelector('#doc-menu [aria-label="Releases"]'))).toBe(true);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('docs and component menus, On this page: the first render in the browser is the server\'s at every width, whenever their code arrives', async () => {
+    const paths = ['/docs', '/docs/changelog', `/docs/changelog#${middle!.id}`, `/docs/changelog#${middle!.areas[1]}`, '/components/button', '/examples/dashboard'];
+    const failed: string[] = [];
+    for (const width of [1500, 1100, 390]) for (const late of [false, true]) for (const path of paths) {
+      const { page, errors, close } = await docs(path, {
+        viewport: { width, height: 900 },
+        // On a real network the menus' code can arrive after the header has measured the window.
+        before: async (p) => { if (late) await p.route(/\/(DocsMenu|DocsToc|PageToc|ComponentNav|SideMenu)-[a-z0-9]+\.js$/, async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.continue(); }); },
+      });
+      try {
+        const seen = await seenOn(page);
+        if (seen.mismatches.length) failed.push(`${width}px ${path}${late ? ' (menus last)' : ''}: ${seen.mismatches.join(', ')} drawn again`);
+        if (errors.length) failed.push(`${width}px ${path}: ${errors.join('; ')}`);
+        if (path === '/docs/changelog') {
+          // The width is applied once the menu has started: under 80rem the areas of the release shown are in the menu.
+          const areas = await page.evaluate(() => [...document.querySelectorAll('#doc-menu [aria-label="On this page"] a')].map((a) => (a.getAttribute('href') ?? '').slice(1)));
+          expect(areas, `${width}px: the areas of the newest release in the menu`).toEqual(width < 1280 ? newest!.areas : []);
+        }
+      } finally { await close(); }
+    }
+    expect(failed).toEqual([]);
+  }, 600_000);
+
+  test('every page keeps a host from rewriting text shaped like an address: its body is between <!--email_off--> and <!--/email_off-->', async () => {
+    // Cloudflare's email obfuscation replaces what looks like an address ("@prismora/elements@0.8.0", "ada@example.com")
+    // with a link a script decodes, and puts that script before Fyrqo's. It leaves alone what is between the two comments.
+    const shaped = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
+    const pages = [...sitePages(), '/404'];
+    const outside: string[] = [];
+    let withAddress = 0;
+    for (const route of pages) {
+      const file = [join(SITE_BUILD, `${route === '/' ? 'index' : route.slice(1)}.html`), join(SITE_BUILD, route.slice(1), 'index.html')].find((f) => existsSync(f));
+      if (!file) throw new Error(`${route}: no file in the build`);
+      const html = readFileSync(file, 'utf8');
+      const body = html.indexOf('<body');
+      const open_ = html.indexOf('<!--email_off-->'), close_ = html.lastIndexOf('<!--/email_off-->');
+      if (html.split('<!--email_off-->').length !== 2 || html.split('<!--/email_off-->').length !== 2) { outside.push(`${route}: not one pair of comments`); continue; }
+      // The pair holds everything in the body: it opens right after <body> and closes right before </body>.
+      if (!/^<body[^>]*><!--email_off-->/.test(html.slice(body)) || !html.endsWith('<!--/email_off--></body></html>')) outside.push(`${route}: the pair is not around the whole body`);
+      let any = false;
+      for (const m of html.slice(body).matchAll(shaped)) {
+        any = true;
+        const at = body + m.index;
+        if (at < open_ || at > close_) outside.push(`${route}: "${m[0]}" is outside the pair`);
+      }
+      if (any) withAddress++;
+    }
+    expect(outside).toEqual([]);
+    // The check has something to check: the CDN and versioning pages, the input's demo, the templates' sample people.
+    expect(withAddress).toBeGreaterThanOrEqual(19);
+
+    // Client navigation keeps the pair where it is: first and last in the body the server sent.
+    const { page, errors, close } = await docs('/docs/versioning');
+    try {
+      const pair = () => page.evaluate(() => {
+        const comments = [...document.body.childNodes].filter((n) => n.nodeType === Node.COMMENT_NODE).map((n) => n.nodeValue);
+        const served = [...document.body.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute('data-fyrqo-keep')));
+        return { comments, first: document.body.firstChild?.nodeValue, lastServed: served.at(-1)?.nodeValue };
+      });
+      expect(await pair()).toEqual({ comments: ['email_off', '/email_off'], first: 'email_off', lastServed: '/email_off' });
+      let n = 0;
+      for (const [selector, to] of [['#doc-menu a[href="/docs/cdn"]', '/docs/cdn'], ['#site-nav [data-top] a[href="/components"]', '/components'], ['.site-foot a[href="/docs/versioning#docs"]', '/docs/versioning'], ['a.brand', '/']] as const) {
+        await page.locator(selector).first().click();
+        await navigated(page, ++n);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(await pair(), `after ${to}`).toEqual({ comments: ['email_off', '/email_off'], first: 'email_off', lastServed: '/email_off' });
+      }
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  // Fyrqo 0.8.0 ran its island loader again after a page whose host had put a script before it (Cloudflare's email
+  // decoder, on the pages with text shaped like an address): every island already on the page then had two owners,
+  // and the menu's rows were drawn twice. Fyrqo 0.9.0 runs the loader once (fyrqo/fyrqo#100); the pages are opted
+  // out of the rewriting as well (the test above), so no such script is added in the first place.
+  test('docs menu: a script the host puts before Fyrqo\'s leaves one menu, one current page and one navigation per click', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', {
+      viewport: { width: 1480, height: 780 },
+      before: async (p) => {
+        // The Versioning page as Cloudflare serves it: its decoder script right before the island loader.
+        await p.route('**/docs/versioning', async (route) => {
+          const response = await route.fetch();
+          const html = await response.text();
+          const loader = html.lastIndexOf('<script type="module">');
+          if (loader < 0) throw new Error('the page has no island loader to put a script before');
+          await route.fulfill({ response, body: `${html.slice(0, loader)}<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>${html.slice(loader)}` });
+        });
+        await p.route('**/cdn-cgi/scripts/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* email-decode.min.js */' }));
+      },
+    });
+    try {
+      // A few releases first, as in the report.
+      for (const release of [RELEASES[6]!, RELEASES[3]!, oldest!]) { await page.selectOption('#release-pick', release.id); await shows(page, release.id); }
+      let n = 0;
+      const follow = async (to: string) => {
+        const before = await menu(page);
+        const visible = await rowInView(page, `a[href="${to}"]`);
+        await page.locator(`#doc-menu a[href="${to}"]`).click();
+        await navigated(page, ++n);
+        await frames(page);
+        const now = await menu(page);
+        expect(new URL(page.url()).pathname).toBe(to);
+        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.current, `${to}: one current page link`).toEqual([to]);
+        expect((await seenOn(page)).starts, `${to}: one navigation per click`).toBe(n);
+        // The islands that came with the page (the menu stays from page to page) were started once each too.
+        const toc = await page.evaluate(() => [...document.querySelectorAll('.site-doc-toc a')].map((a) => a.getAttribute('href')));
+        expect(toc.length, `${to}: On this page`).toBeGreaterThan(1);
+        expect(new Set(toc).size, `${to}: On this page lists each section once`).toBe(toc.length);
+        expect(await page.locator('main article h1').count(), `${to}: one page heading`).toBe(1);
+        if (visible) expect(now.scrollTop, `${to}: its row showed, so the menu stays where it was`).toBe(before.scrollTop);
+      };
+      await follow('/docs/versioning');
+      await follow('/docs/accessibility');
+      await follow('/docs/mobile');
+      // Back to the page with the host's script, and on again: still one of everything.
+      await follow('/docs/versioning');
+      await follow('/docs/accessibility');
+      expect(await page.evaluate(() => document.querySelectorAll('.site-header').length)).toBe(1);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('changelog: each way of choosing a release sends the reader to one place, under the header; Back and Forward return to where they were', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
+    try {
+      // The picker: the reader is at the picker and stays there, with the chosen release under it.
+      const start = await reading(page);
+      expect(start).toMatchObject({ y: 0, shown: [newest!.id], marked: [newest!.id], picked: newest!.id });
+      await forgetScrolls(page);
+      await page.selectOption('#release-pick', oldest!.id);
+      await shows(page, oldest!.id);
+      await frames(page);
+      let now = await reading(page);
+      expect(now).toMatchObject({ hash: oldest!.id, picked: oldest!.id, y: 0 });
+      expect(now.h1, 'the picker: the page heading stays out from under the header').toBeGreaterThanOrEqual(now.header);
+      expect(now.heading!, 'the picker: the release shows in the window').toBeLessThan(800);
+      expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
+
+      // The pager at the end of a long release: the next release opens at its heading.
+      await page.selectOption('#release-pick', newest!.id);
+      await shows(page, newest!.id);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await frames(page);
+      const end = (await reading(page)).y;
+      expect(end, 'the newest release is longer than the window').toBeGreaterThan(800);
+      await forgetScrolls(page);
+      await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
+      await shows(page, second!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(second!.id);
+      belowHeader(now, 'the pager: the heading of the older release');
+      expect((await seenOn(page)).scrolls, 'the pager: one place').toHaveLength(1);
+
+      // Back near the end of the release that was left: its reading position, not its top.
+      await forgetScrolls(page);
+      await page.goBack();
+      await shows(page, newest!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(newest!.id);
+      expect(Math.abs(now.y - end), `Back: the reading position (${end}) of the release that was left, not ${now.y}`).toBeLessThanOrEqual(2);
+      expect((await seenOn(page)).scrolls.length, 'Back: one place').toBeLessThanOrEqual(1);
+      // Forward: the older release where it was left, at its heading.
+      await page.goForward();
+      await shows(page, second!.id);
+      await frames(page);
+      belowHeader(await reading(page), 'Forward: the heading of the older release');
+
+      // A link to an area in On this page: the area, once, under the header.
+      await forgetScrolls(page);
+      await page.locator(`.site-doc-toc a[href="#${second!.areas.at(-1)}"]`).click();
+      await page.waitForFunction((id) => location.hash === `#${id}`, second!.areas.at(-1)!);
+      await frames(page);
+      now = await reading(page);
+      expect(now.shown).toEqual([second!.id]);
+      belowHeader(now, 'On this page: the area');
+      expect((await seenOn(page)).scrolls.length, 'On this page: one place').toBeLessThanOrEqual(1);
+
+      // Another page and Back: the release and the place the reader left.
+      await page.evaluate(() => scrollBy(0, -120));
+      await frames(page);
+      const left = (await reading(page)).y;
+      await page.locator('#doc-menu a[href="/docs/upgrading"]').click();
+      await navigated(page, 1);
+      await page.goBack();
+      await navigated(page, 2);
+      await shows(page, second!.id);
+      await frames(page);
+      now = await reading(page);
+      expect(now.hash).toBe(second!.areas.at(-1)!);
+      expect(Math.abs(now.y - left), `Back from another page: the reading position (${left}), not ${now.y}`).toBeLessThanOrEqual(2);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+
+    // A link to an area of an older release, opened from elsewhere: that release, at the area.
+    const deep = await docs(`/docs/changelog#${middle!.areas[1]}`, { viewport: { width: 1440, height: 800 } });
+    try {
+      await shows(deep.page, middle!.id);
+      await frames(deep.page);
+      const now = await reading(deep.page);
+      belowHeader(now, 'a link to an area');
+      expect(now.picked).toBe(middle!.id);
+      expect(deep.errors).toEqual([]);
+    } finally { await deep.close(); }
+  });
+
+  test('changelog: the release that shows is in view in the docs menu (the oldest, an area on a tablet, after Back) and the page does not move for it', async () => {
+    const { page, errors, close } = await docs('/docs/changelog', { viewport: { width: 1440, height: 800 } });
+    try {
+      expect((await menu(page)).scrolls, 'the menu scrolls in this window').toBe(true);
+      await forgetScrolls(page);
+      await page.selectOption('#release-pick', oldest!.id);
+      await shows(page, oldest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the oldest release, chosen in the picker').toBe(true);
+      expect((await seenOn(page)).scrolls, 'the page does not move').toEqual([]);
+      await page.selectOption('#release-pick', newest!.id);
+      await shows(page, newest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the newest release, chosen in the picker').toBe(true);
+      await page.goBack();
+      await shows(page, oldest!.id);
+      await frames(page);
+      expect(await rowInView(page, 'a[aria-current="true"]'), 'the oldest release, after Back').toBe(true);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+
+    // A tablet has the menu beside the page and no On this page column: the areas of the release are in the menu.
+    const tablet = await docs(`/docs/changelog#${early!.areas.at(-1)}`, { viewport: { width: 1024, height: 700 } });
+    try {
+      await shows(tablet.page, early!.id);
+      await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, early!.areas.at(-1)!);
+      await frames(tablet.page);
+      expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of an early release, from its address').toBe(true);
+      const before = (await reading(tablet.page)).y;
+      // Another area of another release, chosen from the address: its row comes into view, the page goes to the area and nowhere else.
+      await forgetScrolls(tablet.page);
+      await tablet.page.evaluate((id) => { location.hash = id; }, middle!.areas.at(-1)!);
+      await shows(tablet.page, middle!.id);
+      await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, middle!.areas.at(-1)!);
+      await frames(tablet.page);
+      expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of a release in the middle').toBe(true);
+      expect(await rowInView(tablet.page, 'a[aria-current="true"]'), 'its release').toBe(true);
+      belowHeader(await reading(tablet.page), 'the area');
+      expect((await seenOn(tablet.page)).scrolls.length, `one place (from ${before})`).toBeLessThanOrEqual(1);
+      expect(tablet.errors).toEqual([]);
+    } finally { await tablet.close(); }
+  });
+
+  test('phone: a release or an area chosen in the docs menu closes the menu and shows it', async () => {
+    for (const mobile of ['web', 'native'] as const) {
+      const { page, errors, close } = await docs('/docs/changelog', { phone: true, viewport: { width: 390, height: 780 }, before: (p) => p.addInitScript((m) => localStorage.setItem('pm-theme', JSON.stringify({ mode: 'system', theme: null, mobile: m })), mobile) });
+      try {
+        const sheet = () => page.evaluate(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open === true);
+        const openMenu = async () => {
+          await tap(page.getByRole('button', { name: 'Docs menu' }));
+          await page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open === true, undefined, { timeout: SETTLE });
+          await settle(page);
+        };
+        const closed = () => page.waitForFunction(() => (document.getElementById('doc-menu-sheet') as HTMLElement & { open?: boolean }).open !== true && !document.querySelector('dialog[open]'), undefined, { timeout: SETTLE }).catch(() => undefined);
+        /** What is drawn at the middle of a heading is the heading: nothing lies over it. */
+        const uncovered = (id: string) => page.evaluate((x) => { const r = document.getElementById(x)!.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit?.closest('main') && !hit.closest('pm-drawer'); }, id);
+        const entries = await page.evaluate(() => history.length);
+        const release = RELEASES.find((r) => r.id.startsWith('v0-2-0'))!;
+
+        await openMenu();
+        await tap(page.locator(`#doc-menu-sheet a[href="#${release.id}"]`));
+        await closed();
+        expect(await sheet(), `${mobile}: the menu closes after a release is chosen`).toBe(false);
+        await shows(page, release.id);
+        await settle(page);
+        let now = await reading(page);
+        expect(now.hash).toBe(release.id);
+        belowHeader(now, `${mobile}: the release`);
+        expect(await uncovered(release.id), `${mobile}: the release is not behind the menu`).toBe(true);
+        expect(await page.evaluate(() => document.activeElement?.id), `${mobile}: the focus is on the release`).toBe(release.id);
+        expect(await page.evaluate(() => history.length), `${mobile}: one history entry for the choice`).toBe(entries + 1);
+
+        // An area of that release: under 80rem the menu lists them under the release.
+        const area = release.areas.at(-1)!;
+        await openMenu();
+        await tap(page.locator(`#doc-menu-sheet a[href="#${area}"]`));
+        await closed();
+        expect(await sheet(), `${mobile}: the menu closes after an area is chosen`).toBe(false);
+        await page.waitForFunction((id) => location.hash === `#${id}`, area);
+        await settle(page);
+        now = await reading(page);
+        expect(now.shown).toEqual([release.id]);
+        belowHeader(now, `${mobile}: the area`);
+        expect(await uncovered(area), `${mobile}: the area is not behind the menu`).toBe(true);
+        expect(await page.evaluate(() => document.activeElement?.id), `${mobile}: the focus is on the area`).toBe(area);
+        expect(await page.evaluate(() => history.length), `${mobile}: one history entry for each choice`).toBe(entries + 2);
+
+        // Back walks through the choices, one step each.
+        await page.goBack();
+        await page.waitForFunction((id) => location.hash === `#${id}`, release.id);
+        await shows(page, release.id);
+        await page.goBack();
+        await page.waitForFunction(() => location.hash === '');
+        await shows(page, newest!.id);
+        expect(await sheet()).toBe(false);
+        expect(errors, mobile).toEqual([]);
+      } finally { await close(); }
+    }
+
+    // On this page, in its sheet: a section chosen there closes the sheet and is one step of history as well (it was
+    // two: the sheet's own entry stayed under the section's, and the first Back from the section changed nothing).
+    const { page, errors, close } = await docs('/docs/theming', { phone: true, viewport: { width: 390, height: 780 } });
+    try {
+      const entries = await page.evaluate(() => history.length);
+      const open_ = () => page.evaluate(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open === true);
+      await tap(page.getByRole('button', { name: 'On this page' }));
+      await page.waitForFunction(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open === true, undefined, { timeout: SETTLE });
+      await settle(page);
+      const section = await page.locator('#doc-toc-sheet a[href^="#"]').nth(2).getAttribute('href');
+      await tap(page.locator(`#doc-toc-sheet a[href="${section}"]`));
+      await page.waitForFunction((hash) => location.hash === hash, section);
+      await page.waitForFunction(() => (document.getElementById('doc-toc-sheet') as HTMLElement & { open?: boolean }).open !== true, undefined, { timeout: SETTLE });
+      expect(await open_()).toBe(false);
+      expect(await page.evaluate(() => `#${document.activeElement?.id}`), 'the focus is on the section').toBe(section!);
+      expect(await page.evaluate(() => history.length), 'one history entry for the section').toBe(entries + 1);
+      await page.goBack();
+      await page.waitForFunction(() => location.hash === '');
+      expect(await open_()).toBe(false);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  }, 240_000);
+
+  test('the version menu: the page chosen in it is the page that stays, whether it was fetched before, comes late or as the menu closes; Back alone closes the menu', async () => {
+    /**
+     * Every traversal the page has asked for has arrived: history steps are taken in order, so one more of our own,
+     * over an entry of our own, comes back after them.
+     */
+    const historySettled = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
+      history.pushState(history.state, '');
+      addEventListener('popstate', function arrived() { removeEventListener('popstate', arrived); done(); });
+      history.back();
+    }));
+    const choose = async (page: Page, name: string, how: 'fetched' | 'late' | 'closing') => {
+      await versionsOpen(page);
+      const item = page.locator('#site-versions').getByRole('menuitem', { name, exact: true });
+      const path = new URL((await item.getAttribute('href'))!, base).pathname;
+      await page.evaluate(([gate, path_]) => { Reflect.set(window, '__gate', gate ? path_ : ''); Reflect.set(window, '__stepped', false); }, [how === 'closing', path] as const);
+      if (how === 'late') await page.route(`**${path}`, async (route) => { await new Promise((done) => setTimeout(done, 350)); await route.continue(); }, { times: 1 });
+      if (how === 'fetched') {
+        // The pointer rests on the item: Fyrqo fetches its page before the click (unless it did moments ago).
+        await item.hover();
+        await page.waitForLoadState('networkidle');
+      }
+      const ends = (await seenOn(page)).ends;
+      await item.click();
+      await navigated(page, ends + 1);
+      await historySettled(page);
+      return path;
+    };
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) for (const how of ['fetched', 'late', 'closing'] as const) {
+      const where = `${reducedMotion === 'reduce' ? 'no view transitions' : 'view transitions'}, ${how}`;
+      const { page, errors, close } = await docs(`/docs/changelog#${middle!.id}`, {
+        viewport: { width: 1440, height: 900 }, reducedMotion,
+        // "closing": the page that was asked for answers at the moment the closed menu's own history step starts.
+        before: (p) => p.addInitScript(() => {
+          const back = history.back.bind(history);
+          history.back = () => { back(); Reflect.set(window, '__stepped', true); (Reflect.get(window, '__release') as (() => void) | undefined)?.(); };
+          const send = window.fetch.bind(window);
+          Reflect.set(window, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+            const gate = Reflect.get(window, '__gate') as string | undefined;
+            if (!gate || url.pathname !== gate) return send(input, init);
+            const answer = await send(input, init);
+            const body = await answer.text();
+            if (!Reflect.get(window, '__stepped')) await new Promise<void>((release) => Reflect.set(window, '__release', release));
+            return new Response(body, { status: answer.status, headers: answer.headers });
+          });
+        }),
+      });
+      try {
+        await shows(page, middle!.id);
+        const starts = () => seenOn(page).then((s) => s.starts);
+        for (let round = 1; round <= 2; round++) {
+          const before = await starts();
+          expect(await choose(page, 'About versions', how), where).toBe('/docs/versioning');
+          expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}, round ${round}: About versions stays`).toBe('/docs/versioning#docs');
+          expect(await page.locator('main article h1').innerText(), `${where}, round ${round}: its page is the one drawn`).toContain('Versioning');
+          expect(await starts(), `${where}, round ${round}: one navigation for the choice`).toBe(before + 1);
+          expect(await choose(page, 'Changelog', how), where).toBe('/docs/changelog');
+          expect(new URL(page.url()).pathname, `${where}, round ${round}: Changelog stays`).toBe('/docs/changelog');
+          expect(await page.locator('main article h1').innerText(), `${where}, round ${round}: its page is the one drawn`).toBe('Changelog');
+          expect(await starts(), `${where}, round ${round}: one navigation for each choice`).toBe(before + 2);
+          expect(await page.evaluate(() => !document.querySelector(':popover-open')), `${where}: the menu is closed`).toBe(true);
+        }
+        // Each choice is one step of history: Back walks them in turn.
+        for (const [path, hash] of [['/docs/versioning', '#docs'], ['/docs/changelog', ''], ['/docs/versioning', '#docs'], ['/docs/changelog', `#${middle!.id}`]] as const) {
+          const ends = (await seenOn(page)).ends;
+          await page.goBack();
+          await navigated(page, ends + 1);
+          expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}: Back`).toBe(path + hash);
+        }
+        // Back with the menu open closes the menu, and the page stays.
+        await shows(page, middle!.id);
+        const before = await starts();
+        await versionsOpen(page);
+        await page.goBack();
+        await page.waitForFunction(() => !document.querySelector(':popover-open'));
+        await historySettled(page);
+        expect(new URL(page.url()).pathname + new URL(page.url()).hash, `${where}: Back with the menu open`).toBe(`/docs/changelog#${middle!.id}`);
+        expect(await starts(), `${where}: Back with the menu open is not a navigation`).toBe(before);
+        expect(errors, where).toEqual([]);
+      } finally { await close(); }
+    }
+  }, 600_000);
+
+  test('changelog: a release chosen before the page has started shows alone, where the reader was sent, until the page has started and after', async () => {
+    let start: () => void = () => {};
+    const held = new Promise<void>((done) => { start = done; });
+    let loader = '';
+    const release = RELEASES.find((r) => r.id.startsWith('v0-3-1'))!;
+    const { page, errors, close } = await docs('/docs/changelog', {
+      viewport: { width: 1024, height: 768 }, started: false,
+      // The page as a slow connection delivers it: its markup is there and can be clicked, the script that starts its
+      // islands (the last thing in the document) is not yet.
+      before: async (p) => {
+        await p.route('**/docs/changelog', async (route) => {
+          const response = await route.fetch();
+          const html = await response.text();
+          const at = html.lastIndexOf('<script type="module">'), end = html.indexOf('</script>', at);
+          if (at < 0) throw new Error('the page has no island loader to hold back');
+          loader = html.slice(at + '<script type="module">'.length, end);
+          await route.fulfill({ response, body: `${html.slice(0, at)}<script type="module" src="/held-loader.js"></script>${html.slice(end + '</script>'.length)}` });
+        });
+        await p.route('**/held-loader.js', async (route) => { await held; await route.fulfill({ contentType: 'text/javascript', body: loader }); });
+      },
+    });
+    try {
+      const link = page.locator(`#doc-menu a[href="#${release.id}"]`);
+      await link.waitFor();
+      await page.waitForFunction(() => !!document.querySelector('.site-footer'));
+      expect(await page.evaluate(() => !!customElements.get('fyrqo-island')), 'nothing has started').toBe(false);
+      // Every frame from the click on: what shows, what the menu marks and where the reader is.
+      await page.evaluate((want) => {
+        const samples: { shown: string[]; marked: string[]; top: number | null }[] = [];
+        Reflect.set(window, '__samples', samples);
+        const sample = () => {
+          if (location.hash === `#${want}`) samples.push({
+            shown: [...document.querySelectorAll('section.release')].filter((s) => s.querySelector('h2')?.checkVisibility()).map((s) => s.getAttribute('aria-labelledby') ?? ''),
+            marked: [...document.querySelectorAll('#doc-menu a[aria-current="true"]')].map((a) => (a.getAttribute('href') ?? '').slice(1)),
+            top: Math.round(document.getElementById(want)!.getBoundingClientRect().top),
+          });
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }, release.id);
+      await link.click();
+      await page.waitForFunction((id) => location.hash === `#${id}`, release.id);
+      await frames(page);
+      const early = await reading(page);
+      expect(early.shown, 'before the page has started: the chosen release alone').toEqual([release.id]);
+      expect(early.marked, 'before the page has started: the menu marks it').toEqual([release.id]);
+      belowHeader(early, 'before the page has started: its heading');
+      // The page starts.
+      start();
+      await hydrated(page);
+      await shows(page, release.id);
+      await frames(page);
+      const late = await reading(page);
+      expect(late).toMatchObject({ hash: release.id, shown: [release.id], marked: [release.id], picked: release.id });
+      belowHeader(late, 'once the page has started: its heading');
+      const samples = await page.evaluate(() => Reflect.get(window, '__samples') as { shown: string[]; marked: string[]; top: number | null }[]);
+      expect(samples.length).toBeGreaterThan(3);
+      const wrong = samples.filter((s) => s.shown.length !== 1 || s.shown[0] !== release.id || s.marked.length !== 1 || s.marked[0] !== release.id || s.top === null || s.top < early.header || s.top > early.header + 64);
+      expect(wrong.slice(0, 3), `${wrong.length} of ${samples.length} frames showed something else`).toEqual([]);
+      expect((await seenOn(page)).mismatches).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { start(); await close(); }
   });
 });

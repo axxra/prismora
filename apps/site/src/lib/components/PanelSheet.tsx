@@ -1,8 +1,9 @@
 import type { JSX } from 'fyrqo'
 import './PanelSheet.css'
 import type { Snippet } from '#lib/snippet.ts'
+import { openHash, overlayLeft } from '#lib/app-state.ts'
 
-type Drawer = HTMLElement & { show(): void; hide(): Promise<void> | void };
+type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void> | void };
   /**
    * Opens the sheet `id` (a `<pm-drawer>`), once its element is registered. A panel that is inline on wide screens
    * (`sheet={{ below }}`) has its content moved into the sheet first; closing the sheet puts it back.
@@ -27,6 +28,23 @@ type Drawer = HTMLElement & { show(): void; hide(): Promise<void> | void };
   /** Closes the sheet `id`. */
   export function closeSheet(id: string): void {
     void (document.getElementById(id) as Partial<Drawer> | null)?.hide?.();
+  }
+  /** Whether the sheet `id` is open. */
+  export const sheetOpen = (id: string): boolean => (document.getElementById(id) as Partial<Drawer> | null)?.open === true;
+  /**
+   * Goes to a place on this page that was chosen inside the open sheet `sheet`, in this order: the sheet closes (it
+   * is modal: the place would open behind it), its history entry is left (see `overlayLeft`: the choice then adds one
+   * entry, and Back from it is the page as it was), the address gets the #hash and the page scrolls there, and the
+   * focus goes to the place, which the closed sheet had returned to its button.
+   */
+  export async function chooseInSheet(sheet: string, id: string): Promise<void> {
+    await (document.getElementById(sheet) as Partial<Drawer> | null)?.hide?.();
+    await overlayLeft();
+    openHash(id);
+    const place = document.getElementById(id);
+    if (!place) return;
+    if (!place.hasAttribute('tabindex') && !place.matches('a, button, input, select, textarea')) place.setAttribute('tabindex', '-1');
+    place.focus({ preventScroll: true });
   }
 
 export function PanelSheet(props: {

@@ -12,7 +12,7 @@
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "fyrqo": "^0.8.0"
+    "fyrqo": "^0.9.0"
   },
   "devDependencies": {
     "@prismora/cli": "workspace:*",

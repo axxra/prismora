@@ -9,6 +9,7 @@ import { DocsMenu } from '#lib/components/DocsMenu.tsx'
 import { DocsToc } from '#lib/components/DocsToc.tsx'
 import { Pager } from '#lib/components/Pager.tsx'
 import { setServerUrl } from '#lib/app-state.ts'
+import { setServerReleases } from '#lib/changelog-view.ts'
 
 // The site's folder: builds run from it (the bundled server code is elsewhere).
 const ROOT = process.cwd()
@@ -40,17 +41,22 @@ export const loader = ({ url }: RequestContext) => {
 export default function DocsLayout(props: LayoutProps<ReturnType<typeof loader>>) {
   // Before anything inside renders: the root layout's own call comes after its children are built, too late for the sidebars.
   setServerUrl(props.url)
+  setServerReleases(props.data.releases)
   return (
     <>
       <PrismField band intensity={0.5} pulses={false} />
-      <div class="pm-container site-doc-shell">
+      {/*
+        The changelog's releases, once, for the docs menu and On this page (`releases()` in #lib/changelog-view.ts),
+        and not in their props: the menu then has the same props on every docs page and stays the island it is.
+      */}
+      <div class="pm-container site-doc-shell" data-releases={props.data.releases.length ? JSON.stringify(props.data.releases) : undefined}>
         {/* At load, not when seen: on a phone the menu is hidden until this island puts its button in. */}
-        <DocsMenu releases={props.data.releases} client:load />
+        <DocsMenu client:load />
         <div class="site-doc-main">
           <article class="site-prose">{props.children}</article>
           <Pager label="Docs pages" prev={props.data.prev} next={props.data.next} />
         </div>
-        <DocsToc headings={props.data.headings} releases={props.data.releases} client:load />
+        <DocsToc headings={props.data.headings} client:load />
       </div>
     </>
   )
