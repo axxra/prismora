@@ -527,7 +527,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-icon name="settings" size="xl"></pm-icon>
 <pm-icon name="search" size="xl"></pm-icon>
 <pm-icon name="heart" size="xl" style="color: var(--pm-color-danger-text)"></pm-icon>
-<pm-icon name="sparkles" size="xl" style="color: var(--pm-color-accent-text)"></pm-icon>` },
+<pm-icon name="sparkles" size="xl" style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))"></pm-icon>` },
   { tag: 'pm-tag', category: 'Display', playground: ['variant', 'tone', 'size', 'icon-start', 'removable', 'selectable'],
     choices: { 'icon-start': ['tag', 'star', 'check', 'flag'] },
     demo: `<pm-tag icon-start="tag">Design</pm-tag>
@@ -641,7 +641,7 @@ export default defineTheme({
   surface: 'glass',
   radius: 'rounded',
 });</pm-code-block>
-<pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: var(--pm-color-accent-text)">import</span> { defineTheme } <span style="color: var(--pm-color-accent-text)">from</span> <span style="color: var(--pm-color-success-text)">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
+<pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
