@@ -441,8 +441,8 @@ export const CATALOG: CatalogEntry[] = [
   <pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>
   <pm-command-item value="invite" group="Actions" keywords="share team">Invite people</pm-command-item>
   <pm-command-item value="theme" group="Actions" keywords="dark light">Toggle theme</pm-command-item>
-  <pm-command-item value="settings" group="Pages">Settings</pm-command-item>
-  <pm-command-item value="billing" group="Pages">Billing</pm-command-item>
+  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on">Settings</pm-command-item>
+  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method">Billing</pm-command-item>
 </pm-command>` },
   { tag: 'pm-command-item', category: 'Actions', childOf: 'pm-command', demo: `<pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>` },
   { tag: 'pm-toolbar', category: 'Actions', playground: ['orientation'],
@@ -527,7 +527,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-icon name="settings" size="xl"></pm-icon>
 <pm-icon name="search" size="xl"></pm-icon>
 <pm-icon name="heart" size="xl" style="color: var(--pm-color-danger-text)"></pm-icon>
-<pm-icon name="sparkles" size="xl" style="color: var(--pm-color-accent-text)"></pm-icon>` },
+<pm-icon name="sparkles" size="xl" style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))"></pm-icon>` },
   { tag: 'pm-tag', category: 'Display', playground: ['variant', 'tone', 'size', 'icon-start', 'removable', 'selectable'],
     choices: { 'icon-start': ['tag', 'star', 'check', 'flag'] },
     demo: `<pm-tag icon-start="tag">Design</pm-tag>
@@ -640,7 +640,8 @@ export default defineTheme({
   seed: '#7c5cff',
   surface: 'glass',
   radius: 'rounded',
-});</pm-code-block>` },
+});</pm-code-block>
+<pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],

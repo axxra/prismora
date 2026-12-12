@@ -89,7 +89,7 @@ export interface PmEditorEvents {
  * @fires pm-change - The content changed and the editor lost focus.
  * @example <pm-editor label="Description" name="description" placeholder="Describe the change…"></pm-editor>
  */
-export class PmEditor extends SafeHTMLElement {
+export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

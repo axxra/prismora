@@ -45,7 +45,7 @@ const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', ico
  * @slot - `aside.pm-app-side`, `.pm-app-main` and optionally `aside.pm-app-detail`.
  * @example <pm-app mobile><aside class="pm-app-side" aria-label="Workspace"><pm-nav label="Main"><pm-nav-item href="/" label="Home" icon="home" current></pm-nav-item></pm-nav></aside><div class="pm-app-main"><pm-app-bar nav-toggle></pm-app-bar><main class="pm-app-content"><h1>Home</h1></main></div></pm-app>
  */
-export class PmApp extends SafeHTMLElement {
+export class PmApp extends SafeHTMLElement<PmAppEvents> {
   static observedAttributes = ['layout', 'collapsible', 'collapsed', 'persist', 'mobile', 'mobile-nav', 'tablet-nav', 'max-tabs', 'detail-open'];
   /**
    * Type only: the events this element fires and their detail.

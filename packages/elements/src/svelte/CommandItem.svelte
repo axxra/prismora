@@ -6,6 +6,7 @@
   interface Props {
     value?: string;
     group?: string;
+    description?: string;
     keywords?: string;
     shortcut?: string;
     href?: string;

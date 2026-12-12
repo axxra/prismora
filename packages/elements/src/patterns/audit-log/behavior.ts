@@ -22,7 +22,7 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const value = (name: string) => (ref(name) as HTMLElement & { value?: string }).value ?? '';
   const set = (name: string, v: string) => { (ref(name) as HTMLElement & { value: string }).value = v; };
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<AuditEntry>>('table');
   const region = ref('region');
   const bar = ref<PmFilterBar>('filters');
   const app = root.querySelector<PmApp>('pm-app');
@@ -84,7 +84,7 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
     }, null, 2);
     app?.showDetail();
   };
-  table.addEventListener('pm-row-click', (e) => show((e as CustomEvent<{ row: AuditEntry }>).detail.row), on);
+  table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {

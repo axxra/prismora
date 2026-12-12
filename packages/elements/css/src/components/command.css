@@ -29,6 +29,24 @@
   }
   :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: 22rem; padding: var(--pm-space-2); }
   :where(.pm-command) :where(.pm-option) { min-block-size: 2.5rem; gap: var(--pm-space-3); }
+  /* An item with a description: the label over a muted line or two (a page's description in a docs search). */
+  :where(.pm-command-text) {
+    flex: 1;
+    min-inline-size: 0;
+    display: grid;
+    gap: var(--pm-space-0-5);
+    padding-block: var(--pm-space-2);
+  }
+  :where(.pm-command-description) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--pm-color-fg-muted);
+    font-size: var(--pm-font-size-xs);
+    line-height: var(--pm-line-height-snug);
+  }
   :where(.pm-command-foot) {
     display: flex;
     gap: var(--pm-space-4);

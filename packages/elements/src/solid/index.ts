@@ -1114,6 +1114,7 @@ declare module 'solid-js' {
         'items-path'?: string;
         'value-key'?: string;
         'label-key'?: string;
+        'description-key'?: string;
         'group-key'?: string;
         'href-key'?: string;
         'results-group'?: string;
@@ -1134,6 +1135,7 @@ declare module 'solid-js' {
         'prop:itemsPath'?: string;
         'prop:valueKey'?: string;
         'prop:labelKey'?: string;
+        'prop:descriptionKey'?: string;
         'prop:groupKey'?: string;
         'prop:hrefKey'?: string;
         'prop:resultsGroup'?: string;
@@ -1162,12 +1164,14 @@ declare module 'solid-js' {
       'pm-command-item': HTMLAttributes<PmCommandItem> & {
         'value'?: string;
         'group'?: string;
+        'description'?: string;
         'keywords'?: string;
         'shortcut'?: string;
         'href'?: string;
         'disabled'?: boolean;
         'prop:value'?: string;
         'prop:group'?: string;
+        'prop:description'?: string;
         'prop:keywords'?: string;
         'prop:shortcut'?: string;
         'prop:href'?: string;
@@ -5249,6 +5253,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'items-path'?: string;
         'value-key'?: string;
         'label-key'?: string;
+        'description-key'?: string;
         'group-key'?: string;
         'href-key'?: string;
         'results-group'?: string;
@@ -5269,6 +5274,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:itemsPath'?: string;
         'prop:valueKey'?: string;
         'prop:labelKey'?: string;
+        'prop:descriptionKey'?: string;
         'prop:groupKey'?: string;
         'prop:hrefKey'?: string;
         'prop:resultsGroup'?: string;
@@ -5297,12 +5303,14 @@ declare module '@solidjs/web/jsx-runtime' {
       'pm-command-item': HTMLAttributes<PmCommandItem> & {
         'value'?: string;
         'group'?: string;
+        'description'?: string;
         'keywords'?: string;
         'shortcut'?: string;
         'href'?: string;
         'disabled'?: boolean;
         'prop:value'?: string;
         'prop:group'?: string;
+        'prop:description'?: string;
         'prop:keywords'?: string;
         'prop:shortcut'?: string;
         'prop:href'?: string;

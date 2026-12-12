@@ -16,7 +16,31 @@ export type Elevation = '0' | '1' | '2' | '3' | '4' | '5';
  * *declared* on the server; `define()` registers them in the browser.
  */
 const NativeElement = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
-export class SafeHTMLElement extends NativeElement {
+
+/**
+ * `addEventListener` / `removeEventListener` of an element `T` that fires the events of map `E`: a listener for one
+ * of them gets a `CustomEvent` with its detail (`el.addEventListener('pm-change', (e) => e.detail.value)`), and the
+ * DOM's own overloads (`'click'`, any other name) work as before.
+ */
+export interface EventListeners<T, E> {
+  add<K extends keyof E & string>(type: K, listener: (this: T, ev: CustomEvent<E[K]>) => unknown, options?: boolean | AddEventListenerOptions): void;
+  add<K extends keyof HTMLElementEventMap>(type: K, listener: (this: T, ev: HTMLElementEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  add(type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions): void;
+  remove<K extends keyof E & string>(type: K, listener: (this: T, ev: CustomEvent<E[K]>) => unknown, options?: boolean | EventListenerOptions): void;
+  remove<K extends keyof HTMLElementEventMap>(type: K, listener: (this: T, ev: HTMLElementEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  remove(type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | EventListenerOptions): void;
+}
+
+/**
+ * A light-DOM element that fires the events of map `E` (`class PmMenu extends SafeHTMLElement<PmMenuEvents>`): its
+ * listeners are typed by the map. Type only: the class is the same for every `E`.
+ */
+export interface SafeHTMLElement<E extends object = Record<never, never>> {
+  addEventListener: EventListeners<this, E>['add'];
+  removeEventListener: EventListeners<this, E>['remove'];
+}
+// biome-ignore lint/correctness/noUnusedVariables: E types the listeners, in the interface of the same name above.
+export class SafeHTMLElement<E extends object = Record<never, never>> extends NativeElement {
   constructor() {
     super();
     // A framework may have set properties before the element was defined (elements loaded in a later chunk, or
@@ -101,6 +125,12 @@ function initialOf(ctor: typeof PmElement): Record<string, unknown> {
 
 /** A list or record a component starts with is its own: two elements never share one. */
 const fresh = (value: unknown): unknown => (Array.isArray(value) ? [...value] : value && Object.getPrototypeOf(value) === Object.prototype ? { ...(value as object) } : value);
+
+/** Listeners typed by the element's event map: `el.addEventListener('pm-change', (e) => e.detail.value)`. */
+export interface PmElement<E extends object = Record<never, never>> {
+  addEventListener: EventListeners<this, E>['add'];
+  removeEventListener: EventListeners<this, E>['remove'];
+}
 
 /**
  * Base class for every Prismora element.

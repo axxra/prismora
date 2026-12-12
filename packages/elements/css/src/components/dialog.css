@@ -32,7 +32,7 @@
     /* Regions: header, body, footer in a column. The body takes the height that is left and scrolls, so the header
        and the actions stay in view. It reaches the side edges (the scrollbar sits at the edge) and into the gaps
        above and below it, so a focus ring of what is inside is not cut. Without a body the dialog itself scrolls. */
-    &:where([open]) { display: flex; flex-direction: column; }
+    &:where([open], .pm-drawer:popover-open) { display: flex; flex-direction: column; }
     & > :where(.pm-dialog-body) {
       flex: 1 1 auto;
       min-block-size: 0;
@@ -66,7 +66,7 @@
     transition: background-color var(--pm-duration-moderate), backdrop-filter var(--pm-duration-moderate), display var(--pm-duration-moderate), overlay var(--pm-duration-moderate);
     transition-behavior: allow-discrete;
   }
-  :is(.pm-dialog[open], .pm-drawer[open]):where(:not([data-closing]))::backdrop {
+  :is(.pm-dialog[open], .pm-drawer:is([open], :popover-open)):where(:not([data-closing]))::backdrop {
     background: var(--pm-dialog-backdrop, var(--pm-color-overlay));
     backdrop-filter: var(--pm-dialog-backdrop-filter, blur(var(--pm-blur-sm)));
     @starting-style { background: transparent; backdrop-filter: blur(0); }

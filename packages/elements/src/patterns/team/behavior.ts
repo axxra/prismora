@@ -21,7 +21,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<Member>>('table');
   const invites = ref('invites');
   let people: Member[] = data.members.map((m) => ({ ...m }));
   let open: Invitation[] = data.invitations.map((i) => ({ ...i }));
@@ -48,7 +48,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
   const memberDialog = ref<PmDialog>('member-dialog');
   let current: Member | undefined;
   table.addEventListener('pm-row-click', (e) => {
-    current = people.find((m) => m.id === (e as CustomEvent<{ row: Member }>).detail.row.id);
+    current = people.find((m) => m.id === e.detail.row.id);
     if (!current) return;
     const owner = current.role === 'Owner';
     ref('member-name').textContent = current.name;

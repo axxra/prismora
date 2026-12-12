@@ -1045,6 +1045,62 @@ describe('components', () => {
     expect(out).toEqual({ menu: 'none', dialog: 'none', defined: false });
   });
 
+  test('tabs before they are defined: the tabs stand in a row as the defined list draws them, and every panel is shown below', async () => {
+    // Server-rendered tabs whose script has not run: the labels ran together as one line ("ProfileBillingTeam") and
+    // the panels followed inline. A document without the element definitions stands for that page.
+    const out = await page.evaluate(async () => {
+      const markup = '<pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab>Team</pm-tab><pm-tab-panel>First panel</pm-tab-panel><pm-tab-panel>Second panel</pm-tab-panel><pm-tab-panel>Third panel</pm-tab-panel></pm-tabs>';
+      type Box = { x: number; y: number; w: number; h: number };
+      const box = (el: Element, from: Element): Box => {
+        const r = el.getBoundingClientRect(), o = from.getBoundingClientRect();
+        return { x: Math.round(r.left - o.left), y: Math.round(r.top - o.top), w: Math.round(r.width), h: Math.round(r.height) };
+      };
+      const read = (tabs: Element, view: Window) => ({
+        tabs: [...tabs.querySelectorAll('pm-tab')].map((t) => box(t, tabs)),
+        panels: [...tabs.querySelectorAll('pm-tab-panel')].map((p) => ({ ...box(p, tabs), shown: view.getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().height > 0 })),
+      });
+      // Before: the page's stylesheets, no script.
+      const frame = document.createElement('iframe');
+      frame.style.inlineSize = '640px';
+      frame.style.blockSize = '400px';
+      document.body.append(frame);
+      const inner = frame.contentDocument!;
+      for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) inner.head.append(sheet.cloneNode(true));
+      inner.body.innerHTML = markup;
+      inner.body.style.margin = '0';
+      await Promise.all([...inner.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((link) => link.sheet ? null : new Promise((done) => { link.onload = link.onerror = done; })));
+      await inner.fonts.ready;
+      const early = inner.querySelector('pm-tabs')!;
+      const before = { ...read(early, frame.contentWindow!), defined: early.matches(':defined') };
+      frame.remove();
+      // After: the same markup in this page, where the element is defined (the first panel only is shown).
+      const host = document.createElement('div');
+      host.style.inlineSize = '640px';
+      host.innerHTML = markup;
+      document.body.append(host);
+      const tabs = host.querySelector('pm-tabs') as HTMLElement & { updateComplete: Promise<unknown> };
+      await tabs.updateComplete;
+      await new Promise(requestAnimationFrame);
+      const after = read(tabs, window);
+      host.remove();
+      return { before, after };
+    });
+    const { before, after } = out;
+    expect(before.defined).toBe(false);
+    // One row: the same top, each tab after the last with a gap, as many pixels apart as the defined tabs.
+    expect(new Set(before.tabs.map((t) => t.y)).size).toBe(1);
+    for (const [i, t] of before.tabs.entries()) {
+      expect(Math.abs(t.x - after.tabs[i]!.x), `tab ${i} x`).toBeLessThanOrEqual(1);
+      expect(Math.abs(t.w - after.tabs[i]!.w), `tab ${i} width`).toBeLessThanOrEqual(1);
+    }
+    // Every panel shown, each a block of the full width under the row of tabs; the first where the defined one is.
+    expect(before.panels.every((p) => p.shown && p.w === after.panels[0]!.w)).toBe(true);
+    expect(before.panels[0]!.y).toBeGreaterThanOrEqual(Math.max(...before.tabs.map((t) => t.y + t.h)));
+    expect(Math.abs(before.panels[0]!.y - after.panels[0]!.y)).toBeLessThanOrEqual(1);
+    expect(before.panels[1]!.y).toBeGreaterThan(before.panels[0]!.y);
+    expect(before.panels[2]!.y).toBeGreaterThan(before.panels[1]!.y);
+  });
+
   test('a property set before the element is defined is applied when it is defined', async () => {
     // What a framework does when the elements load in a later chunk: it renders the tags and sets properties first.
     const out = await page.evaluate(async () => {
@@ -1247,6 +1303,40 @@ describe('components', () => {
     expect(r.bottom).toBe(r.vh);
   });
 
+  test('drawer: a plain-HTML popover drawer opened by popovertarget slides onto the screen from every side', async () => {
+    // The drawer of a page without script: `<nav popover class="pm-drawer">` and a button with `popovertarget`. The open
+    // rule matched only `[open]` (a <dialog>), so it stayed off the screen and transparent.
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = ['end', 'start', 'bottom', 'top'].map((side) => `<button id="pd-btn-${side}" popovertarget="pd-${side}">Menu</button><nav id="pd-${side}" popover class="pm-drawer" data-side="${side}"><a href="#a">A link</a></nav>`).join('');
+      document.body.append(host);
+      const out: Record<string, { opacity: string; inside: boolean; flex: string; backdrop: string }> = {};
+      try {
+        for (const side of ['end', 'start', 'bottom', 'top']) {
+          const el = document.getElementById(`pd-${side}`)!;
+          document.getElementById(`pd-btn-${side}`)!.click();
+          await new Promise(requestAnimationFrame);
+          for (const a of el.getAnimations({ subtree: true })) a.finish();
+          const box = el.getBoundingClientRect();
+          const at = { end: [box.right, innerWidth], start: [box.left, 0], bottom: [box.bottom, innerHeight], top: [box.top, 0] }[side]!;
+          out[side] = {
+            opacity: getComputedStyle(el).opacity,
+            // On the screen and against its own edge.
+            inside: box.width > 0 && box.height > 0 && box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 && Math.abs(at[0]! - at[1]!) <= 1,
+            flex: getComputedStyle(el).display,
+            backdrop: getComputedStyle(el, '::backdrop').backgroundColor,
+          };
+          el.hidePopover();
+        }
+      } finally { host.remove(); }
+      return out;
+    });
+    for (const side of ['end', 'start', 'bottom', 'top']) {
+      expect(r[side], side).toMatchObject({ opacity: '1', inside: true, flex: 'flex' });
+      expect(r[side]!.backdrop, `${side}: the page behind is dimmed`).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    }
+  });
+
   test('the page layout class is not a pagination button; plain pagination markup still draws page buttons', async () => {
     const r = await page.evaluate(() => {
       const host = document.createElement('div');
@@ -1437,6 +1527,71 @@ describe('components', () => {
     await eventually(async () => expect(await prop('cmd', 'open')).toBe(false));
     // Focus returns when the closing animation ends (a little later in Firefox and Safari).
     await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
+  });
+
+  test('command palette: an item\'s description is a muted line under its label, at most two lines, and the search finds it', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-desc" shortcut=""><pm-command-item value="theming" description="${'One seed colour refracted into light and dark modes, '.repeat(6)}">Theming</pm-command-item><pm-command-item value="icons">Icons</pm-command-item></pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; updateComplete: Promise<unknown> };
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const option = root.querySelector<HTMLElement>('[role="option"]')!;
+        const label = option.querySelector<HTMLElement>('.pm-option-label')!;
+        const description = option.querySelector<HTMLElement>('.pm-command-description')!;
+        const lines = description.getBoundingClientRect().height / parseFloat(getComputedStyle(description).lineHeight);
+        const drawn = {
+          below: description.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1,
+          lines: Math.round(lines),
+          muted: getComputedStyle(description).color !== getComputedStyle(label).color,
+          smaller: parseFloat(getComputedStyle(description).fontSize) < parseFloat(getComputedStyle(label).fontSize),
+          plain: root.querySelectorAll('.pm-command-description').length,
+        };
+        const input = root.querySelector('input')!;
+        input.value = 'dark modes';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        return { drawn, found: [...root.querySelectorAll('.pm-option-label')].map((n) => n.textContent!.trim()) };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ drawn: { below: true, lines: 2, muted: true, smaller: true, plain: 1 }, found: ['Theming'] });
+  });
+
+  test('command palette: a chosen link is followed as a link click, which a client router can take; a cancelled pm-select follows nothing', async () => {
+    // Before, `location.assign(href)`: a full page load that no client router (Fyrqo, Next, SvelteKit…) could stop.
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<pm-command id="cmd-link" shortcut=""><pm-command-item value="docs" href="#cmd-followed">Docs</pm-command-item><pm-command-item value="kept" href="#cmd-kept">Kept</pm-command-item></pm-command>';
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; updateComplete: Promise<unknown> };
+      const clicks: string[] = [];
+      // What a router does: it listens for clicks on links in the document and takes them.
+      const router = (e: MouseEvent) => {
+        const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.hasAttribute('href'));
+        if (!link) return;
+        clicks.push(link.getAttribute('href')!);
+        e.preventDefault();
+      };
+      document.addEventListener('click', router);
+      const hash = location.hash;
+      const choose = async (label: string) => {
+        el.show();
+        await el.updateComplete;
+        [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent!.trim() === label)!.click();
+        await el.updateComplete;
+      };
+      try {
+        await choose('Docs');
+        const followed = { clicks: [...clicks], hash: location.hash === hash };
+        el.addEventListener('pm-select', (e) => e.preventDefault(), { once: true });
+        await choose('Kept');
+        return { followed, cancelled: { clicks: clicks.slice(followed.clicks.length), hash: location.hash === hash }, left: document.querySelectorAll('body > a[hidden]').length };
+      } finally { document.removeEventListener('click', router); host.remove(); }
+    });
+    expect(out).toEqual({ followed: { clicks: ['#cmd-followed'], hash: true }, cancelled: { clicks: [], hash: true }, left: 0 });
   });
 
   test('calendar: title drills into month and year views; picking returns to days', async () => {
@@ -2091,6 +2246,58 @@ describe('components', () => {
     await eventually(async () => expect(await got('pm-copy')).toBeTruthy());
     expect(await clipboardText(page)).toContain('export { a, b };');
     expect(await got('pm-copy')).toBeTruthy();
+  });
+
+  test('code block: a <pre> highlighted elsewhere is shown as it is, with the bar, Wrap, max-lines and Copy of its text', async () => {
+    // What a docs site's build writes (Shiki: colours on spans, light and dark as custom properties). Before, the
+    // block showed only its text, highlighted again by its own highlighter, and the site's colours were lost.
+    const read = () => page.evaluate(() => {
+      const el = document.getElementById('cb-pre')!;
+      const root = el.shadowRoot!;
+      const pre = el.querySelector('pre')!;
+      const slot = root.querySelector('slot');
+      return {
+        own: !!root.querySelector('[part="pre"]'),
+        slotted: slot ? slot.assignedElements().map((n) => n.localName) : [],
+        drawn: pre.getBoundingClientRect().height > 0,
+        colour: getComputedStyle(pre.querySelector('.kw')!).color,
+        label: root.querySelector('.pm-code-label')!.textContent,
+        value: (el as HTMLElement & { value: string }).value,
+        focusable: pre.tabIndex === 0,
+        wrap: getComputedStyle(pre).whiteSpace,
+        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflow === 'hidden',
+      };
+    });
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-pre-box';
+      box.innerHTML = '<pm-code-block id="cb-pre" label="app.ts" max-lines="2"><pre class="shiki" style="--shiki-dark: #eee"><code><span class="line"><span class="kw" style="color: rgb(200, 30, 90)">const</span> a = 1;</span>\n<span class="line">const b = 2;</span>\n<span class="line">const c = 3;</span></code></pre></pm-code-block>';
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    try {
+      expect(await read()).toEqual({
+        own: false, slotted: ['pre'], drawn: true, colour: 'rgb(200, 30, 90)', label: 'app.ts',
+        value: 'const a = 1;\nconst b = 2;\nconst c = 3;', focusable: true, wrap: 'pre', collapsed: true,
+      });
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('[part="wrap"]') as HTMLElement).click());
+      await eventually(async () => expect((await read()).wrap).toBe('pre-wrap'));
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('.pm-code-more') as HTMLElement).click());
+      await eventually(async () => expect((await read()).collapsed).toBe(false));
+      await page.evaluate(() => (document.getElementById('cb-pre')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+      await eventually(async () => expect(await clipboardText(page)).toBe('const a = 1;\nconst b = 2;\nconst c = 3;'));
+      // Text, as before: highlighted by the block itself, in its own <pre>.
+      await page.evaluate(async () => {
+        const el = document.getElementById('cb-pre') as HTMLElement & { updateComplete: Promise<unknown> };
+        el.textContent = 'const d = 4;';
+        await new Promise(requestAnimationFrame);
+        await el.updateComplete;
+      });
+      expect(await page.evaluate(() => {
+        const root = document.getElementById('cb-pre')!.shadowRoot!;
+        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector('slot')];
+      })).toEqual([true, false]);
+    } finally { await page.evaluate(() => document.getElementById('cb-pre-box')?.remove()); }
   });
 
   test('qr code: draws a 29-module symbol with a quiet zone, names it, and explains an empty value', async () => {

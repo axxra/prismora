@@ -18153,11 +18153,11 @@
         },
         {
           "kind": "class",
-          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.",
+          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only.",
           "name": "PmCodeBlock",
           "slots": [
             {
-              "description": "The code, as text (used when `code` is not set).",
+              "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is.",
               "name": ""
             }
           ],
@@ -18279,6 +18279,17 @@
               },
               "default": "''",
               "attribute": "_text"
+            },
+            {
+              "kind": "field",
+              "name": "_pre",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
+              "default": "false",
+              "attribute": "_pre"
             },
             {
               "kind": "field",
@@ -18621,6 +18632,15 @@
               },
               "default": "''",
               "fieldName": "_text"
+            },
+            {
+              "name": "_pre",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
+              "default": "false",
+              "fieldName": "_pre"
             },
             {
               "name": "tone",
@@ -22202,11 +22222,11 @@
               }
             }
           ],
-          "description": "Fuzzy score: substring beats subsequence; 0 = no match."
+          "description": "Fuzzy score: substring beats subsequence; 0 = no match. The description matches as a whole word run only (scored\nlast): a long text holds the letters of almost any query in order."
         },
         {
           "kind": "class",
-          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
           "name": "PmCommand",
           "members": [
             {
@@ -22341,6 +22361,16 @@
               },
               "description": "Item field for the label (default `label`, then `name`, then `title`).",
               "attribute": "label-key"
+            },
+            {
+              "kind": "field",
+              "name": "descriptionKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the second line under the label (default `description`).",
+              "attribute": "description-key"
             },
             {
               "kind": "field",
@@ -22539,6 +22569,20 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "href",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)\nlistens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the\npage. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow\nroot where a router would see only the host), hidden, and removed at once."
             },
             {
               "kind": "method",
@@ -22861,6 +22905,14 @@
               "fieldName": "labelKey"
             },
             {
+              "name": "description-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the second line under the label (default `description`).",
+              "fieldName": "descriptionKey"
+            },
+            {
               "name": "group-key",
               "type": {
                 "text": "string | undefined"
@@ -23025,6 +23077,13 @@
               },
               "description": "Group heading.",
               "name": "group"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A second line under the label, muted (at most two lines). The search matches it too.",
+              "name": "description"
             },
             {
               "type": {

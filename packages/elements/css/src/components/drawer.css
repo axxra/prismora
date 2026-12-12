@@ -61,7 +61,9 @@
     padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px));
     padding-block-end: max(var(--pm-space-6), var(--pm-safe-bottom, 0px));
   }
-  :is(.pm-drawer[open]):where(:not([data-closing])) {
+  /* Open as a <dialog> (`open`) or as a native popover (`<nav popover class="pm-drawer">` shown by `popovertarget`, the
+     drawer of a page without script). */
+  :is(.pm-drawer[open], .pm-drawer:popover-open):where(:not([data-closing])) {
     @media (prefers-reduced-motion: no-preference) {
       translate: 0 0;
       @starting-style { translate: var(--_from, 100% 0); }

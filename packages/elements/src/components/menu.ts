@@ -24,7 +24,7 @@ export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: bool
  * @example <button popovertarget="m" aria-haspopup="menu">Actions</button>
  * <pm-menu id="m"><button role="menuitem">Rename</button><button role="menuitem" data-tone="danger">Delete</button></pm-menu>
  */
-export class PmMenu extends SafeHTMLElement {
+export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

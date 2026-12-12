@@ -38,7 +38,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = Field>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<Entry>>('table');
   const grid = ref<HTMLElement>('grid');
   const region = ref<HTMLElement>('region');
   const tree = ref<PmTree>('tree');
@@ -151,7 +151,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
   const open = (id: string) => { if (folderOf(id)) go(id); else { const f = files.find((x) => x.id === id); if (f) download(f); } };
-  table.addEventListener('pm-row-click', (e) => open((e as CustomEvent<{ row: Entry }>).detail.row.id), on);
+  table.addEventListener('pm-row-click', (e) => open(e.detail.row.id), on);
 
   /* ---- Dialogs ---- */
   const uploadDialog = ref<PmDialog>('upload-dialog');

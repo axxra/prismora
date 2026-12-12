@@ -31,7 +31,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<ApiKey>>('table');
   const region = ref('region');
   let keys: ApiKey[] = [...data.keys];
   let open: ApiKey | undefined;
@@ -83,7 +83,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   /* ---- Details and revoking ---- */
   const keyDialog = ref<PmDialog>('key-dialog');
   table.addEventListener('pm-row-click', (e) => {
-    const k = (e as CustomEvent<{ row: ApiKey }>).detail.row;
+    const k = e.detail.row;
     open = k;
     keyDialog.setAttribute('heading', k.name);
     ref('key-prefix').textContent = `${k.prefix}…`;

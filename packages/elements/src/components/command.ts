@@ -13,6 +13,8 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 export interface CommandItem {
   value: string;
   label: string;
+  /** A second line under the label, muted (a page's description in a docs search). The search matches it too. */
+  description?: string;
   group?: string;
   /** Extra words that match the search (synonyms). */
   keywords?: string[];
@@ -26,7 +28,10 @@ export interface CommandItem {
 /** Server search for the palette: `async (query, { signal }) => items` (raw items are mapped with `mapItem` / `*-key`). */
 export type CommandLoader = Loader<string, unknown>;
 
-/** Fuzzy score: substring beats subsequence; 0 = no match. */
+/**
+ * Fuzzy score: substring beats subsequence; 0 = no match. The description matches as a whole word run only (scored
+ * last): a long text holds the letters of almost any query in order.
+ */
 export function commandScore(item: CommandItem, query: string): number {
   const q = query.trim().toLowerCase();
   if (!q) return 1;
@@ -36,7 +41,8 @@ export function commandScore(item: CommandItem, query: string): number {
   if (i > 0) return hay[i - 1] === ' ' ? 3 : 2;
   let k = 0;
   for (const ch of hay) if (ch === q[k]) k++;
-  return k === q.length ? 1 : 0;
+  if (k === q.length) return 1;
+  return item.description?.toLowerCase().includes(q) ? 1 : 0;
 }
 
 export interface PmCommandEvents {
@@ -54,10 +60,12 @@ export interface PmCommandEvents {
  * or an invoker: `<pm-button commandfor="cmd" command="--open">`.
  *
  * Server search: set `src` (`src="/api/search?q={query}"`, with `items-path`, `value-key`, `label-key`,
- * `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).
+ * `description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).
  * Local commands still match instantly; server results follow under their own group (`results-group`), debounced,
  * with loading and error (Retry) states.
  * @tag pm-command
+ * An item with `href` is followed as a click on a link (`<a href>`), so a client router that handles link clicks
+ * takes it without a full page load.
  * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
@@ -71,7 +79,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, items: { attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, itemsPath: { attribute: 'items-path' }, valueKey: { attribute: 'value-key' },
-    labelKey: { attribute: 'label-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
+    labelKey: { attribute: 'label-key' }, descriptionKey: { attribute: 'description-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
     debounce: { type: Number }, minChars: { type: Number, attribute: 'min-chars' },
     _query: { state: true }, _active: { state: true }, _remote: { state: true },
   };
@@ -94,6 +102,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare valueKey?: string;
   /** Item field for the label (default `label`, then `name`, then `title`). */
   declare labelKey?: string;
+  /** Item field for the second line under the label (default `description`). */
+  declare descriptionKey?: string;
   /** Item field for the group heading (default: `results-group`). */
   declare groupKey?: string;
   /** Item field for a link to open (default `href`, then `url`). */
@@ -151,8 +161,10 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item == null || typeof item !== 'object') return { value: String(item), label: String(item), group: this.resultsGroup };
     const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
     const href = field(item, [this.hrefKey, 'href', 'url']);
+    const description = field(item, [this.descriptionKey, 'description']);
     return {
       value, label: String(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value),
+      ...(description != null && description !== '' ? { description: String(description) } : {}),
       group: String(field(item, [this.groupKey, 'group']) ?? this.resultsGroup),
       ...(href ? { href: String(href) } : {}),
     };
@@ -170,6 +182,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (!els.length) return;
     this.items = els.map((e) => ({
       value: e.getAttribute('value') ?? e.textContent!.trim(), label: e.textContent!.trim(), group: e.getAttribute('group') ?? undefined,
+      description: e.getAttribute('description') || undefined,
       keywords: e.getAttribute('keywords')?.split(/[\s,]+/).filter(Boolean), shortcut: e.getAttribute('shortcut') ?? undefined,
       href: e.getAttribute('href') ?? undefined, disabled: e.hasAttribute('disabled'),
     }));
@@ -237,7 +250,21 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item.disabled) return;
     const ok = this.emit('pm-select', { value: item.value, item }, { cancelable: true });
     this.hide();
-    if (ok && item.href) location.assign(item.href);
+    if (ok && item.href) this.#follow(item.href);
+  }
+
+  /**
+   * Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)
+   * listens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the
+   * page. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow
+   * root where a router would see only the host), hidden, and removed at once.
+   */
+  #follow(href: string) {
+    const link = document.createElement('a');
+    link.href = href;
+    link.hidden = true;
+    document.body.append(link);
+    try { link.click(); } finally { link.remove(); }
   }
 
   #onKey(e: KeyboardEvent) {
@@ -272,7 +299,9 @@ export class PmCommand extends PmElement<PmCommandEvents> {
           ${items.map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === this._active ? 'true' : 'false'}
             aria-disabled=${it.disabled ? 'true' : nothing} ?data-active=${i === this._active}
             @pointermove=${() => { if (this._active !== i && !it.disabled) this._active = i; }} @click=${() => this.#choose(it)}>
-            <span class="pm-option-label">${it.label}</span>${it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true">${it.shortcut}</kbd>` : nothing}</div>`; })}
+            ${it.description
+              ? html`<span class="pm-command-text"><span class="pm-option-label">${it.label}</span><span class="pm-command-description">${it.description}</span></span>`
+              : html`<span class="pm-option-label">${it.label}</span>`}${it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true">${it.shortcut}</kbd>` : nothing}</div>`; })}
         </div>`)}
       </div>
       ${this.#search.pending
@@ -290,6 +319,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
  * @tag pm-command-item
  * @attr {string} value - Value reported in pm-select (defaults to the text).
  * @attr {string} group - Group heading.
+ * @attr {string} description - A second line under the label, muted (at most two lines). The search matches it too.
  * @attr {string} keywords - Extra search words, space or comma separated.
  * @attr {string} shortcut - Shortcut hint shown on the right, e.g. "Ctrl N".
  * @attr {string} href - Navigate here when chosen.
@@ -299,7 +329,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
 export class PmCommandItem extends SafeHTMLElement {}
 
 defineElement('pm-command', PmCommand);
-const COMMAND_ITEM_ATTRS = { value: String, group: String, keywords: String, shortcut: String, href: String, disabled: Boolean } as const;
+const COMMAND_ITEM_ATTRS = { value: String, group: String, description: String, keywords: String, shortcut: String, href: String, disabled: Boolean } as const;
 export interface PmCommandItem extends AttributeProps<typeof COMMAND_ITEM_ATTRS> {}
 attributeProperties(PmCommandItem, COMMAND_ITEM_ATTRS);
 defineElement('pm-command-item', PmCommandItem);

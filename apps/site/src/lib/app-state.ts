@@ -97,11 +97,18 @@ export function pushEntry(url: string): void {
   syncUrl()
 }
 
-/** The last client navigation that started, if any did in this document. */
-let started: 'pop' | 'link' | undefined
+/**
+ * The last client navigation that started, if any did in this document, and for Back or Forward where the reader was
+ * in the entry it goes to. That place is read as the navigation starts (the router has just moved to the entry): the
+ * router then puts the reader there in the server's markup, which can be shorter than the page the place was kept in
+ * (the changelog shows its newest release until it has started), and as that scrolling rests it keeps the place the
+ * browser could give in the entry, over the one the entry had.
+ */
+let started: { by: 'pop' | 'link'; place: number | undefined } | undefined
 if (browser) {
   document.addEventListener('fyrqo:navigate-start', (e) => {
-    started = e instanceof CustomEvent && (e.detail as { type?: string } | null)?.type === 'pop' ? 'pop' : 'link'
+    const pop = e instanceof CustomEvent && (e.detail as { type?: string } | null)?.type === 'pop'
+    started = pop ? { by: 'pop', place: savedPlace(history.state) } : { by: 'link', place: undefined }
   })
 }
 
@@ -109,7 +116,14 @@ if (browser) {
  * How the page on screen was reached, for an island as it starts: `load` (the document was loaded, or loaded again),
  * `pop` (Back or Forward from another page) or `link` (any other client navigation).
  */
-export const arrivedBy = (): 'load' | 'pop' | 'link' => started ?? 'load'
+export const arrivedBy = (): 'load' | 'pop' | 'link' => started?.by ?? 'load'
+
+/**
+ * Where the reader was in the history entry the page on screen was reached by, for an island as it starts: after Back
+ * or Forward, as the entry said when the navigation started (not `history.state` by then, see `started`); after a
+ * load, as the entry says; after a link, nowhere (a new entry).
+ */
+export const arrivedAt = (): number | undefined => (started ? started.place : savedPlace(history.state))
 
 /**
  * A click on a link to a place on this page (`#id`, same path and query): the place's id. Undefined for any other

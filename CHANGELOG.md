@@ -3,6 +3,38 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Elements
+- `pm-command` items take a description: a muted line or two under the label (a page's description in a docs
+  search), matched by the search too. `description` on `pm-command-item`, `description` on a `CommandItem`, and
+  `description-key` for server results (default `description`).
+- Typed listeners: `el.addEventListener('pm-change', (e) => e.detail.value)` compiles in an app, with `e` a
+  `CustomEvent` of the element's own detail type, on every element that declares its events (`PmSegmentedEvents`,
+  `PmMenuEvents`…), light-DOM ones included. Before, `e` was an `Event` and an app had to cast it. The DOM's own events
+  and any other name work as before ([frameworks](https://www.prismora.design/docs/frameworks#typed-events)).
+- `pm-code-block` takes code highlighted elsewhere (at build time or on the server, by Shiki or any highlighter) as its
+  `<pre>` child: that `<pre>` is shown as it is, never highlighted again, with the bar (label, Wrap, Copy) and
+  `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
+
+### Fixes
+- A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a
+  `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the
+  backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule
+  only matched `[open]`.
+- `pm-command` follows a chosen item's `href` as a click on a link (`<a href>`), not with `location.assign()`, so a
+  client router (Fyrqo, Next, SvelteKit…) takes it without a full page load. Cancelling `pm-select` still keeps the
+  page.
+- `pm-tabs` before it is defined (server-rendered, its script not run yet): the tabs stand in a row as the defined
+  tab list draws them, so the panel below does not move when it starts, and every panel is shown as a block under
+  them, so a page without script keeps all its content. Before, the labels ran together as one line of text
+  ("ProfileBillingTeam") with the panels inline after them.
+- The docs site, changelog: Back from another page returns to where the reader was in a release that is longer than
+  the newest one. The router put the reader there before the page had started, in the server's markup, which shows
+  the newest release; a place further down than that page is long could not be reached, the entry kept the place
+  that could, and the page then restored that one (Firefox: 1548 px instead of 3321). The page now goes back to the
+  place the entry had when Back was pressed.
+
 ## 0.9.0 (2026-12-12)
 
 ### App shell

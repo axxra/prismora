@@ -19,7 +19,7 @@ export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target
  * @example <pm-context-menu menu="file-menu"><div>Right-click me</div></pm-context-menu>
  * <pm-menu id="file-menu"><button role="menuitem">Rename</button><button role="menuitem">Delete</button></pm-menu>
  */
-export class PmContextMenu extends SafeHTMLElement {
+export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

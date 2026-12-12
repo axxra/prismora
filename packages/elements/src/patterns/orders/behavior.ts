@@ -25,7 +25,7 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const value = (name: string) => (ref(name) as HTMLElement & { value?: string }).value ?? '';
-  const table = ref<PmDataTable>('table');
+  const table = ref<PmDataTable<Order>>('table');
   const region = ref('region');
   const app = root.querySelector<PmApp>('pm-app');
   let orders: Order[] = [...data.orders];
@@ -100,7 +100,7 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     root.querySelector<HTMLElement>('[data-action="refund"]')!.hidden = order.status !== 'Paid' && order.status !== 'Shipped';
     app?.showDetail();
   };
-  table.addEventListener('pm-row-click', (e) => show((e as CustomEvent<{ row: Order }>).detail.row), on);
+  table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
 
   /* ---- Create dialog ---- */
   const dialog = ref<PmDialog>('new-order');

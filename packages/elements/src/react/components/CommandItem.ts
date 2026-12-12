@@ -11,6 +11,8 @@ export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>
   value?: string;
   /** Group heading. */
   group?: string;
+  /** A second line under the label, muted (at most two lines). The search matches it too. */
+  description?: string;
   /** Extra search words, space or comma separated. */
   keywords?: string;
   /** Shortcut hint shown on the right, e.g. "Ctrl N". */
