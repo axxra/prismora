@@ -48,7 +48,10 @@ function watch(page: Page, id: string, width: number) {
   // Going to the next page while a script of the last one still loads is reported by Firefox and Safari; it is not a fault.
   // Safari says the same of the service worker's own file ("Fetch API cannot load …/sw.js due to access control
   // checks") when the page is left while it registers: about one run in ten on a slow machine.
-  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  const left = BROWSER === 'chromium' ? /favicon|Failed to load resource/ : /favicon|Failed to load resource|dynamically imported module|Importing a module script failed|ServiceWorker intercepted|sw\.js due to access control checks|downloadable font: download failed.*status=2152398850|Skipped ViewTransition due to document being hidden/; // 2152398850: NS_BINDING_ABORTED, the font load was cut off by leaving the page (a missing font has another status)
+  // "Skipped ViewTransition due to document being hidden": Firefox 162 (Playwright 1.66) crosses from one document to
+  // the next with a view transition where the page asks for one (`@view-transition`), and says so when the page being
+  // left is hidden by then, as it is when the test goes straight to the next address.
   // Where: a test that starts on one template may go through every other one, and Firefox gives some errors no
   // script location, so the page's address is the clue.
   page.on('console', (m) => {

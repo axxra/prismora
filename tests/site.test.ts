@@ -73,7 +73,10 @@ async function open(path: string, how: boolean | OpenOptions = false) {
   // A script or stylesheet download that leaving the page cut short (Firefox's and WebKit's wordings) is not an error
   // of the page; any other load failure still is.
   // Firefox's wording for a font download cut short the same way (NS_BINDING_ABORTED).
-  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850/;
+  // Firefox 162 (Playwright 1.66) crosses from one document to the next with the view transition site.css asks for
+  // (`@view-transition`), and reports "Skipped ViewTransition due to document being hidden" when the page being left
+  // is hidden by then: a test that goes straight to another address, not something a reader's page does wrong.
+  const cutShort = /^((TypeError: )?error loading dynamically imported module|(TypeError: )?Importing a module script failed|(Error: )?Unable to preload CSS for)|downloadable font: download failed .*status=2152398850|Skipped ViewTransition due to document being hidden/;
   // Each error names the page it happened on and where it came from, so a rare one explains itself in the report.
   const where = () => new URL(page.url()).pathname;
   page.on('pageerror', (e) => { if (!cutShort.test(e.message)) errors.push(`${e.message || `${e.name}: (no message)`} [on ${where()}] ${(e.stack ?? '').split('\n').slice(0, 3).join(' ← ')}`.trim()); });
