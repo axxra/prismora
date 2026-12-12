@@ -10,7 +10,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Page } from 'playwright-core';
-import { launch, serve, tap } from './serve';
+import { eventually, launch, serve, tap, updated } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -42,7 +42,8 @@ async function open(size: Size, native: boolean, query = ''): Promise<Page> {
   const q = [native ? 'native' : '', query].filter(Boolean).join('&');
   await page.goto(`http://localhost:${server.port}/tests/fixtures/app.html${q ? `?${q}` : ''}`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
-  await page.waitForTimeout(250);
+  // The shell has read the width and told its navigation, and each element has drawn what it was told.
+  await updated(page);
   return page;
 }
 
@@ -110,11 +111,13 @@ describe('desktop', () => {
     const page = await open('desktop', false);
     expect((await shell(page)).toggle).toBe(true);
     await page.locator('#bar [part="nav-toggle"]').click();
-    await page.waitForTimeout(200);
-    let s = await shell(page);
-    expect(s).toMatchObject({ nav: 'icons', presentation: 'icons', overflow: false });
-    expect(s.side![2]).toBe(64);
-    expect(await labels(page)).toEqual([]);
+    let s = await eventually(async () => {
+      const s = await shell(page);
+      expect(s).toMatchObject({ nav: 'icons', presentation: 'icons', overflow: false });
+      expect(s.side![2]).toBe(64);
+      expect(await labels(page)).toEqual([]);
+      return s;
+    });
     expect(s.events.some(([n, d]) => n === 'pm-collapse' && (d as { collapsed: boolean }).collapsed)).toBe(true);
     expect(await page.locator('#bar [part="nav-toggle"]').getAttribute('aria-expanded')).toBe('false');
     // The upgrade card is hidden with the labels; the account button stays.
@@ -124,8 +127,7 @@ describe('desktop', () => {
     s = await shell(page);
     expect(s.nav).toBe('icons');
     await page.locator('#bar [part="nav-toggle"]').click();
-    await page.waitForTimeout(200);
-    expect((await shell(page)).nav).toBe('sidebar');
+    await eventually(async () => expect((await shell(page)).nav).toBe('sidebar'));
   });
   test('layout="top" puts the navigation in a row above the page', async () => {
     const page = await open('desktop', false, 'layout=top');
@@ -139,14 +141,14 @@ describe('desktop', () => {
   test('the detail pane is a third column and keeps focus where it was', async () => {
     const page = await open('desktop', false);
     await page.locator('#open-detail').click();
-    await page.waitForTimeout(200);
-    const s = await shell(page);
-    expect(s.detail).toEqual([1280 - 384, 0, 384, 720]);
-    expect(s.main[2]).toBe(1280 - 256 - 384);
+    await eventually(async () => {
+      const s = await shell(page);
+      expect(s.detail).toEqual([1280 - 384, 0, 384, 720]);
+      expect(s.main[2]).toBe(1280 - 256 - 384);
+    });
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('open-detail');
     await page.locator('#close-detail').click();
-    await page.waitForTimeout(150);
-    expect((await shell(page)).detail).toBeNull();
+    await eventually(async () => expect((await shell(page)).detail).toBeNull());
   });
   test('a nav added after the shell gets its presentation', async () => {
     const page = await open('desktop', false, 'layout=rail');
@@ -171,33 +173,38 @@ describe('tablet', () => {
     expect(s.side![2]).toBe(64);
     expect(s.main[0]).toBe(64);
     await tap(page.locator('#bar [part="nav-toggle"]'));
-    await page.waitForTimeout(250);
-    s = await shell(page);
-    expect(s.presentation).toBe('list');
-    expect(s.side).toEqual([0, 0, 320, 720]);
-    expect(s.main[0]).toBe(64);
-    expect((await labels(page)).length).toBe(7);
+    await eventually(async () => {
+      s = await shell(page);
+      expect(s.presentation).toBe('list');
+      expect(s.side).toEqual([0, 0, 320, 720]);
+      expect(s.main[0]).toBe(64);
+      expect((await labels(page)).length).toBe(7);
+    });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
-    s = await shell(page);
-    expect(s.presentation).toBe('icons');
-    expect(s.side![2]).toBe(64);
+    await eventually(async () => {
+      s = await shell(page);
+      expect(s.presentation).toBe('icons');
+      expect(s.side![2]).toBe(64);
+    });
     expect(s.events.filter(([n]) => n === 'pm-nav-toggle').map(([, d]) => (d as { open: boolean }).open)).toEqual([true, false]);
   });
   test('web: the detail pane is a drawer from the end edge; Esc closes it and focus returns', async () => {
     const page = await open('tablet', false);
     await page.locator('#open-detail').focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
-    const s = await shell(page);
-    expect(s.detail![0]! + s.detail![2]!).toBe(820);
-    expect(s.detail![3]).toBe(720);
-    expect(s.main[2]).toBe(820 - 64);
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');
+    await eventually(async () => {
+      const s = await shell(page);
+      expect(s.detail).not.toBeNull();
+      expect(s.detail![0]! + s.detail![2]!).toBe(820);
+      expect(s.detail![3]).toBe(720);
+      expect(s.main[2]).toBe(820 - 64);
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');
+    });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-    expect((await shell(page)).detail).toBeNull();
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('open-detail');
+    await eventually(async () => {
+      expect((await shell(page)).detail).toBeNull();
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('open-detail');
+    });
   });
   test('native: a labelled rail, a back button, and the detail pane beside the page', async () => {
     const page = await open('tablet', true);
@@ -209,10 +216,12 @@ describe('tablet', () => {
     expect(await page.evaluate(() => Math.min(...[...document.querySelectorAll('#nav pm-nav-item')].filter((i) => !i.parentElement!.closest('pm-nav-item'))
       .map((i) => i.shadowRoot!.querySelector('.pm-nav-link')!.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
     await tap(page.locator('#open-detail'));
-    await page.waitForTimeout(250);
-    s = await shell(page);
-    expect(s.detail![0]! + s.detail![2]!).toBe(820);
-    expect(s.main[0]! + s.main[2]!).toBe(s.detail![0]!);
+    await eventually(async () => {
+      s = await shell(page);
+      expect(s.detail).not.toBeNull();
+      expect(s.detail![0]! + s.detail![2]!).toBe(820);
+      expect(s.main[0]! + s.main[2]!).toBe(s.detail![0]!);
+    });
   });
   test('tablet-nav="sidebar" and "drawer" choose other navigation', async () => {
     expect((await shell(await open('tablet', false, 'tablet-nav=sidebar'))).nav).toBe('sidebar');
@@ -228,14 +237,14 @@ describe('phone', () => {
     expect(s).toMatchObject({ size: 'phone', native: false, nav: 'drawer', side: null, toggle: true, back: false, crumbs: true, title: null, overflow: false });
     expect(s.main.slice(0, 3)).toEqual([0, 0, 390]);
     await tap(page.locator('#bar [part="nav-toggle"]'));
-    await page.waitForTimeout(250);
-    s = await shell(page);
-    expect(s.side).toEqual([0, 0, 320, 720]);
-    expect(s.presentation).toBe('list');
-    expect(await page.locator('#bar [part="nav-toggle"]').getAttribute('aria-expanded')).toBe('true');
+    await eventually(async () => {
+      s = await shell(page);
+      expect(s.side).toEqual([0, 0, 320, 720]);
+      expect(s.presentation).toBe('list');
+      expect(await page.locator('#bar [part="nav-toggle"]').getAttribute('aria-expanded')).toBe('true');
+    });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
-    expect((await shell(page)).side).toBeNull();
+    await eventually(async () => expect((await shell(page)).side).toBeNull());
     // The action bar is part of the page, not pinned.
     expect(await page.evaluate(() => getComputedStyle(document.getElementById('actions')!).position)).toBe('static');
   });
@@ -251,16 +260,17 @@ describe('phone', () => {
     const more = page.locator('#nav [part="more"]');
     expect((await more.textContent())!.trim()).toBe('More');
     await tap(more);
-    await page.waitForTimeout(300);
-    const sheet = await page.evaluate(() => {
-      const el = document.getElementById('nav')!.shadowRoot!.querySelector<HTMLElement>('[popover][data-sheet]')!;
-      const r = el.getBoundingClientRect();
-      return { open: el.matches(':popover-open'), bottom: Math.round(r.bottom), width: Math.round(r.width), links: [...el.querySelectorAll('a, button')].map((a) => a.textContent!.replace(/\s+/g, ' ').trim()) };
+    await eventually(async () => {
+      const sheet = await page.evaluate(() => {
+        const el = document.getElementById('nav')!.shadowRoot!.querySelector<HTMLElement>('[popover][data-sheet]')!;
+        const r = el.getBoundingClientRect();
+        return { open: el.matches(':popover-open'), bottom: Math.round(r.bottom), width: Math.round(r.width), links: [...el.querySelectorAll('a, button')].map((a) => a.textContent!.replace(/\s+/g, ' ').trim()) };
+      });
+      expect(sheet.open).toBe(true);
+      expect(sheet.bottom).toBe(720);
+      expect(sheet.width).toBe(390);
+      expect(sheet.links.map((l) => l.split(' ')[0])).toEqual(['Inbox', 'Team', 'Settings']);
     });
-    expect(sheet.open).toBe(true);
-    expect(sheet.bottom).toBe(720);
-    expect(sheet.width).toBe(390);
-    expect(sheet.links.map((l) => l.split(' ')[0])).toEqual(['Inbox', 'Team', 'Settings']);
     await page.keyboard.press('Escape');
   });
   test('native: max-tabs changes how many tabs fit', async () => {
@@ -273,12 +283,13 @@ describe('phone', () => {
     expect(s).toMatchObject({ back: true, crumbs: false, title: '' });
     expect(await page.locator('#bar [part="back"]').getAttribute('href')).toBe('#orders');
     await page.evaluate(() => scrollTo(0, 500));
-    await page.waitForTimeout(300);
-    s = await shell(page);
-    expect(s.title).toBe('Order 1042');
+    // The bar is told by an observer that the page's own title has left the screen.
+    await eventually(async () => {
+      s = await shell(page);
+      expect(s.title).toBe('Order 1042');
+    });
     await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(300);
-    expect((await shell(page)).title).toBe('');
+    await eventually(async () => expect((await shell(page)).title).toBe(''));
     // The search field has its own row under the buttons.
     expect(await page.evaluate(() => { const q = document.getElementById('q')!.getBoundingClientRect(); const b = document.getElementById('bell')!.getBoundingClientRect(); return q.top >= b.bottom - 1 && q.width > 300; })).toBe(true);
     await tap(page.locator('#bar [part="back"]'));
@@ -293,10 +304,13 @@ describe('phone', () => {
     });
     expect(await pinned()).toEqual({ gap: 0, width: 390, equal: true });
     await page.evaluate(() => scrollTo(0, 400));
-    await page.waitForTimeout(200);
+    // The page is where it was sent and has been drawn there: the bar is read in its place on that frame.
+    await page.waitForFunction(() => scrollY === 400);
+    await updated(page);
     expect((await pinned()).gap).toBe(0);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => Math.abs(scrollY + innerHeight - document.documentElement.scrollHeight) <= 1);
+    await updated(page);
     expect(await page.evaluate(() => {
       const last = document.querySelector('#filler p:last-child')!.getBoundingClientRect();
       return last.bottom <= document.getElementById('actions')!.getBoundingClientRect().top + 1;
@@ -305,13 +319,16 @@ describe('phone', () => {
   test('native: the detail pane fills the screen; Esc closes it and focus returns', async () => {
     const page = await open('phone', true);
     await tap(page.locator('#open-detail'));
-    await page.waitForTimeout(250);
-    expect((await shell(page)).detail).toEqual([0, 0, 390, 720]);
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');
+    await eventually(async () => {
+      expect((await shell(page)).detail).toEqual([0, 0, 390, 720]);
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('detail');
+    });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-    const s = await shell(page);
-    expect(s.detail).toBeNull();
+    const s = await eventually(async () => {
+      const s = await shell(page);
+      expect(s.detail).toBeNull();
+      return s;
+    });
     expect(s.events.filter(([n]) => n === 'pm-detail-toggle').map(([, d]) => (d as { open: boolean }).open)).toEqual([true, false]);
   });
   test('native: mobile-nav="drawer" keeps the drawer, "none" removes the navigation', async () => {
@@ -321,11 +338,9 @@ describe('phone', () => {
   test('turning the phone gives the layout of the new width', async () => {
     const page = await open('phone', true);
     await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForTimeout(300);
-    expect(await shell(page)).toMatchObject({ size: 'tablet', nav: 'rail', presentation: 'rail', overflow: false });
+    await eventually(async () => expect(await shell(page)).toMatchObject({ size: 'tablet', nav: 'rail', presentation: 'rail', overflow: false }));
     await page.setViewportSize({ width: 390, height: 720 });
-    await page.waitForTimeout(300);
-    expect(await shell(page)).toMatchObject({ size: 'phone', nav: 'bar' });
+    await eventually(async () => expect(await shell(page)).toMatchObject({ size: 'phone', nav: 'bar' }));
   });
 });
 
@@ -444,12 +459,15 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
           return r.violations.map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target))}`);
         });
         expect(await run()).toEqual([]);
-        await page.evaluate(() => { const app = document.getElementById('app') as HTMLElement & { toggleNav(): void; navToggle: string | null }; if (app.navToggle === 'drawer') app.toggleNav(); });
-        await page.waitForTimeout(250);
+        // Each check is of the page with that part open: the wait is for the part, as the page passes without it too.
+        const drawer = await page.evaluate(() => { const app = document.getElementById('app') as HTMLElement & { toggleNav(): void; navToggle: string | null }; if (app.navToggle !== 'drawer') return false; app.toggleNav(); return true; });
+        if (drawer) await page.waitForFunction(() => (document.getElementById('app') as HTMLElement & { navOpen: boolean }).navOpen);
+        await updated(page);
         expect(await run()).toEqual([]);
         await page.keyboard.press('Escape');
         await page.evaluate(() => (document.getElementById('app') as HTMLElement & { showDetail(): void }).showDetail());
-        await page.waitForTimeout(250);
+        await page.waitForFunction(() => { const pane = document.querySelector('#app .pm-app-detail')?.getBoundingClientRect(); return !!pane && pane.width > 0 && pane.height > 0; });
+        await updated(page);
         expect(await run()).toEqual([]);
       });
     }
