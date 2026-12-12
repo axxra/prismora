@@ -244,31 +244,31 @@ export class PmChart extends PmElement<PmChartEvents> {
     return html`<ul class="pm-chart-legend" part="legend">${items.map((l) => html`<li><span class="pm-chart-swatch" style="--_c:${l.color}" ?data-line=${l.line}></span>${l.name}${l.value ? html` <strong>${l.value}</strong>` : nothing}</li>`)}</ul>`;
   }
 
-  /** The data as a table for screen readers, laid out the way each type reads. */
+  /** The data as a table for screen readers, laid out the way each type reads (in a visually hidden box, see render). */
   #table(): TemplateResult {
     const type = this.#type; const data = this.#data; const n = this.#count;
     const cell = (s: Series, v: number | undefined) => (v === undefined || v === null ? '' : this.#fmt(v, false, s));
     const caption = html`<caption>${this.label ?? 'Chart data'}</caption>`;
     if (type === 'heatmap') {
-      return html`<table class="pm-visually-hidden">${caption}<thead><tr><td></td>${Array.from({ length: n }, (_, i) => html`<th scope="col">${this.#labelAt(i)}</th>`)}</tr></thead>
+      return html`<table>${caption}<thead><tr><td></td>${Array.from({ length: n }, (_, i) => html`<th scope="col">${this.#labelAt(i)}</th>`)}</tr></thead>
         <tbody>${data.map((s) => html`<tr><th scope="row">${s.name}</th>${Array.from({ length: n }, (_, i) => html`<td>${cell(s, s.values[i])}</td>`)}</tr>`)}</tbody></table>`;
     }
     if (type === 'scatter') {
       const { points, categorical } = scatterPoints(data, (j) => this.#labelAt(j));
       const sized = points.some((ps) => ps.some((p) => p.size !== undefined));
       const [xn, yn, zn] = categorical ? ['Category', 'Value'] : this.labels;
-      return html`<table class="pm-visually-hidden">${caption}<thead><tr><th scope="col">Series</th><th scope="col">Point</th><th scope="col">${xn ?? 'x'}</th><th scope="col">${yn ?? 'y'}</th>${sized ? html`<th scope="col">${zn ?? 'size'}</th>` : nothing}</tr></thead>
+      return html`<table>${caption}<thead><tr><th scope="col">Series</th><th scope="col">Point</th><th scope="col">${xn ?? 'x'}</th><th scope="col">${yn ?? 'y'}</th>${sized ? html`<th scope="col">${zn ?? 'size'}</th>` : nothing}</tr></thead>
         <tbody>${points.flatMap((ps, si) => ps.map((p, k) => html`<tr><td>${data[si]!.name}</td><th scope="row">${categorical ? this.#labelAt(p.x) : p.label ?? String(k + 1)}</th><td>${categorical ? this.#labelAt(p.x) : this.#num(p.x)}</td><td>${cell(data[si]!, p.y)}</td>${sized ? html`<td>${p.size === undefined ? '' : this.#num(p.size)}</td>` : nothing}</tr>`))}</tbody></table>`;
     }
     if (type === 'gauge') {
       const s = data[0]!; const [lo, hi] = gaugeRange(this.#context());
-      return html`<table class="pm-visually-hidden">${caption}<thead><tr><td></td><th scope="col">Value</th><th scope="col">Minimum</th><th scope="col">Maximum</th></tr></thead>
+      return html`<table>${caption}<thead><tr><td></td><th scope="col">Value</th><th scope="col">Minimum</th><th scope="col">Maximum</th></tr></thead>
         <tbody><tr><th scope="row">${this.labels.length ? this.#labelAt(0) : s.name}</th><td>${cell(s, s.values[0])}</td><td>${this.#fmt(lo, false, s)}</td><td>${this.#fmt(hi, false, s)}</td></tr></tbody></table>`;
     }
     const one = type === 'donut' || type === 'funnel';
     const shown = one ? data.slice(0, 1) : data;
     const rows = type === 'funnel' ? funnelRows(Array.from({ length: n }, (_, i) => data[0]!.values[i])) : [];
-    return html`<table class="pm-visually-hidden">${caption}
+    return html`<table>${caption}
       <thead><tr><th scope="col">${type === 'donut' ? 'Segment' : type === 'funnel' ? 'Stage' : 'Category'}</th>${shown.map((s) => html`<th scope="col">${s.name}</th>`)}${type === 'funnel' ? html`<th scope="col">Of first</th>` : nothing}</tr></thead>
       <tbody>${Array.from({ length: n }, (_, i) => html`<tr><th scope="row">${this.#labelAt(i)}</th>${shown.map((s) => html`<td>${cell(s, s.values[i])}</td>`)}${type === 'funnel' ? html`<td>${share(rows[i]!.ofFirst)}</td>` : nothing}</tr>`)}</tbody>
     </table>`;
@@ -292,6 +292,8 @@ export class PmChart extends PmElement<PmChartEvents> {
     const spoken = reading ? `${reading.title}: ${reading.rows.map((r) => `${r.name ? `${r.name} ` : ''}${r.value}`).join(', ')}` : '';
     const drawn = this._w ? DRAW[this.#type]({ ...this.#context(this._w, H), active }) : undefined;
     const W = Math.max(this._w, 120);
+    // The data table sits in a hidden box: a table is never narrower than its cells, so hidden itself it can still
+    // widen the page (large text on a phone).
     return html`<figure class="pm-chart" part="base" style="margin:0">
       <div class="pm-chart-plot" part="plot" tabindex="0" role="group" aria-roledescription="chart"
         aria-label=${`${this.label ?? 'Chart'}. Use the arrow keys to read values.`}
@@ -301,7 +303,7 @@ export class PmChart extends PmElement<PmChartEvents> {
       </div>
       ${this.#legend()}
       <span class="pm-visually-hidden" aria-live="polite">${spoken}</span>
-      ${this.#table()}
+      <div class="pm-visually-hidden">${this.#table()}</div>
     </figure>`;
   }
 }

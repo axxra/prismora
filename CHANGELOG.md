@@ -326,6 +326,16 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Theme: another tab clearing the site's storage (`localStorage.clear()`, which tells other tabs with a `storage`
   event whose `key` is null) puts the theme back to its default in this tab too, as removing the key did. Before, it
   was not heard (GPT audit, B14).
+- `<pm-pin-input>` with large text on a phone (the root font doubled, at 320 px): the cells shrink to fit and their
+  gap stops growing, so a code of 4 to 8 digits, grouped or not, stays on screen. The cells ran 144 px past the
+  screen's edge, and typing a code scrolled the page sideways (GPT audit, B17).
+- Large text on a phone (the root font doubled, at 320 px): `<pm-calendar>`, `<pm-cascader>`, `<pm-combobox>`,
+  `<pm-rating>`, `<pm-select>`, `<pm-transfer>`, `<pm-tree-select>`, `<pm-app-bar>`, `<pm-button-group>` and
+  `<pm-chart>` fit the screen; each made the page wider. A field's label and control are no wider than the field
+  (a long value is cut short), calendar days get narrower, rating stars, a button group's buttons and the
+  transfer's buttons go to a second line, an app bar with a border counts it in its width, and a chart's table for
+  screen readers no longer widens the page. Nothing changes at the normal text size (GPT audit, enlarged-text
+  overflow).
 
 ## 0.8.0 (2026-12-11)
 

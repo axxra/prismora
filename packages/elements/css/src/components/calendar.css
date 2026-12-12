@@ -10,7 +10,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    inline-size: 2.25rem;
+    /* Seven to a row fit the screen: with large text on a phone a day is narrower than tall. */
+    inline-size: min(2.25rem, calc((100vw - 2rem) / 7));
     block-size: 2.25rem;
     padding: 0;
     border: 0;
@@ -35,7 +36,7 @@
 }
 /* Month / year picker views */
 @layer pm.components {
-  :where(.pm-calendar-picker) { display: grid; gap: var(--pm-space-1); inline-size: calc(7 * 2.25rem); }
+  :where(.pm-calendar-picker) { display: grid; gap: var(--pm-space-1); inline-size: min(calc(7 * 2.25rem), 100vw - 2rem); }
   :where(.pm-calendar-picker > [role="row"]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--pm-space-1); }
   :where(.pm-calendar-cell) {
     position: relative;
