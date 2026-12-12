@@ -211,7 +211,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     if (opts.length) this.options = opts;
   }
 
-  override formResetCallback() { super.formResetCallback(); this._query = ''; this._typing = false; }
+  override formResetCallback() { this._query = ''; this._typing = false; super.formResetCallback(); }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);

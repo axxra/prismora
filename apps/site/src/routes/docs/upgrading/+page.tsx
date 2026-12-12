@@ -88,7 +88,12 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
   also takes the chart's{' '}<code>value-prefix</code>{' '}and{' '}<code>value-suffix</code>.</li>
 <li><code>prismora add</code>{' '}of an application template also writes the app shell's behaviour and data into{' '}
   <code>prismora/app-shell/</code>{' '}(the workspace switcher and the command palette). Files that are already there
-  are kept.</li></ul>
+  are kept.</li>
+<li><code>form.reset()</code>{' '}resets every Prismora control at once, in what the form sends and in its validity.
+  A control with a text value goes back to its{' '}<code>value</code>{' '}attribute as it is at the reset, as a native
+  field goes back to its{' '}<code>defaultValue</code>, so a framework that writes the attribute for a new record
+  gets that record's default.</li>
+<li>A control moved within its form keeps what was entered in it.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>

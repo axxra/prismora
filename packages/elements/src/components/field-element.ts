@@ -46,6 +46,12 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
     return super.emit(name, detail, opts);
   }
 
+  /**
+   * After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a
+   * `new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.
+   */
+  protected resetDone(): void { this.field.reset(); this.settle(); this.field.sync(); }
+
   /** The form this control belongs to. */
   get form(): HTMLFormElement | null { return this.internals.form; }
   /** Validity of the current value (`valueMissing` when required and empty, `customError` with `error`). */

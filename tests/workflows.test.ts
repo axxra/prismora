@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, t
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core';
 import { MANIFEST } from '../packages/elements/src/manifest';
-import { launch, serve } from './serve';
+import { BROWSER, launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -1395,6 +1395,202 @@ describe('a server answer that comes late (B3)', () => {
     // Before: order 2 was told "GOLD is sold out" on SILVER.
     expect(await shown('plan')).toEqual({ value: 'SILVER', error: null, valid: true, summary: 0, summaryFocused: false });
     expect(await shown('email')).toMatchObject({ value: 'same@example.test', error: null, valid: true });
+  });
+});
+
+/** The form entries under `f` (a file by its name) and whether the form is valid, once every element has drawn. */
+const formState = () => page.evaluate(async () => {
+  for (const el of document.querySelectorAll('#stage *')) await (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete;
+  await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+  const form = document.querySelector<HTMLFormElement>('#stage form')!;
+  return { entries: new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`)), valid: form.checkValidity() };
+});
+/** The cascader's second city, for a value to move to (as in F2). */
+const secondCity = () => page.evaluate(async () => { const el = document.querySelector<HTMLElement & { options: unknown; updateComplete: Promise<unknown> }>('pm-cascader')!; el.options = [{ value: 'us', label: 'United States', children: [{ value: 'pdx', label: 'Portland' }, { value: 'sea', label: 'Seattle' }] }]; await el.updateComplete; });
+
+describe('reset, and at once what the form sends (B4)', () => {
+  /**
+   * Firefox logs "The invalid form control with name=‘…’ is not focusable." when a submit stops at pm-file-upload or
+   * pm-signature, though it moves focus to the control's drop zone or canvas. The hosts take no focus themselves, as
+   * on origin/main; it is not what these tests are about, so only that line, for those names, is taken out. The line
+   * can come after the page has answered, so it is waited for (a second at most, in case Firefox stops writing it).
+   */
+  const firefoxUnfocusable = async (name: string) => {
+    if (BROWSER !== 'firefox') return;
+    const line = `The invalid form control with name=‘${name}’ is not focusable.`;
+    if (!errors.some((e) => e.includes(line))) await page.waitForEvent('console', { predicate: (m) => m.text().includes(line), timeout: 1_000 }).catch(() => undefined);
+    const kept = errors.filter((e) => !e.includes(line));
+    errors.splice(0, errors.length, ...kept);
+  };
+  for (const [tag, edit] of Object.entries(EDIT)) {
+    test(`${tag}: form.reset() then FormData and requestSubmit() on the same stack hold the default`, async () => {
+      await mount(`<form>${FORM_CONTROLS[tag]!.replace(' name="f"', ' name="f" required')}</form>`);
+      if (tag === 'pm-cascader') await secondCity();
+      const before = await formState();
+      await edit(page.locator(`#stage ${tag}`));
+      expect(await formState()).not.toEqual(before);
+      const now = await page.evaluate(() => {
+        const form = document.querySelector<HTMLFormElement>('#stage form')!;
+        const read = () => new FormData(form).getAll('f').map((v) => (typeof v === 'string' ? v : `file:${v.name}`));
+        const sent: { submitted: string[] | null } = { submitted: null };
+        form.addEventListener('submit', (e) => { e.preventDefault(); sent.submitted = read(); }, { once: true });
+        form.reset();
+        const out = { entries: read(), valid: form.checkValidity() };
+        form.requestSubmit();
+        return { ...out, ...sent };
+      });
+      // Before: the edited value, sent by a handler that resets and saves in one go.
+      expect(now).toEqual({ ...before, submitted: before.valid ? before.entries : null });
+      if (tag === 'pm-file-upload' || tag === 'pm-signature') await firefoxUnfocusable('f');
+    });
+  }
+
+  test('an order: customer, coupon, notes, quantity, a disabled field and a group with two entries', async () => {
+    await mount(`<form><pm-input name="customer" label="Customer" value="Ada"></pm-input><pm-checkbox name="coupon">Coupon</pm-checkbox>
+      <pm-textarea name="notes" label="Notes" value="Leave at the door"></pm-textarea><pm-number-input name="qty" label="Quantity" value="1" min="1"></pm-number-input>
+      <pm-input name="ref" label="Reference" value="R-1" disabled></pm-input>
+      <pm-checkbox-group name="tags" label="Tags" value="a,b"><pm-choice value="a">A</pm-choice><pm-choice value="b">B</pm-choice><pm-choice value="c">C</pm-choice></pm-checkbox-group></form>`);
+    const all = () => page.evaluate(() => [...new FormData(document.querySelector<HTMLFormElement>('#stage form')!)].map(([k, v]) => `${k}=${String(v)}`));
+    const start = await all();
+    expect(start).toEqual(['customer=Ada', 'notes=Leave at the door', 'qty=1', 'tags=a', 'tags=b']);
+    await page.locator('#stage [name="customer"] input').fill('Bea');
+    await page.locator('#stage [name="coupon"] input').click();
+    await page.locator('#stage [name="notes"] textarea').fill('Ring twice');
+    await page.locator('#stage [name="qty"] input').fill('7');
+    await page.locator('#stage [name="tags"] input').nth(2).click();
+    await page.locator('#stage [name="tags"] input').first().click();
+    await page.evaluate(() => (document.querySelector('#stage [name="ref"]') as HTMLElement & { value: string }).value = 'R-2');
+    expect(await all()).toEqual(['customer=Bea', 'coupon=on', 'notes=Ring twice', 'qty=7', 'tags=b', 'tags=c']);
+    const after = await page.evaluate(() => { const form = document.querySelector<HTMLFormElement>('#stage form')!; form.reset(); return [...new FormData(form)].map(([k, v]) => `${k}=${String(v)}`); });
+    // Before: customer=Bea, coupon=on, notes=Ring twice, qty=7 and tags b and c, until the next frame.
+    expect(after).toEqual(start);
+  });
+  /**
+   * The request the browser sends for the form, captured before it leaves (multipart: the file parts by their name),
+   * or null when it sends none. For none, another form is sent after `run` to another frame: a submit the browser
+   * had planned would have gone out before it (a second submit into the same frame would cancel the first in Firefox).
+   */
+  const submitted = async (run: () => Promise<unknown>, expectOne: boolean) => {
+    const bodies: string[] = [];
+    const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+    await page.route('**/receipt**', async (route) => {
+      if (!route.request().url().endsWith('?end')) bodies.push(route.request().postDataBuffer()?.toString('latin1') ?? '');
+      arrive();
+      await route.fulfill({ status: 204 });
+    });
+    try {
+      await run();
+      if (!expectOne) {
+        await page.evaluate(() => {
+          const frame = Object.assign(document.createElement('iframe'), { name: 'sink-end', hidden: true });
+          const after = Object.assign(document.createElement('form'), { method: 'post', action: '/receipt?end', target: 'sink-end' });
+          document.getElementById('stage')!.append(frame, after);
+          after.requestSubmit();
+        });
+      }
+      await arrived;
+      expect(bodies.length).toBeLessThanOrEqual(1);
+      return bodies[0] ?? null;
+    } finally { await page.unroute('**/receipt**'); }
+  };
+  /** The fields of a multipart body: `name=value`, and `name=file:<filename>` for a file part. */
+  const parts = (body: string) => [...body.matchAll(/name="([^"]+)"(?:; filename="([^"]*)")?\r\n(?:[^\r\n]+\r\n)*\r\n([^\r]*)\r\n/g)]
+    .map(([, name, file, value]) => (file !== undefined ? `${name}=file:${file}` : `${name}=${value}`));
+
+  test('a real multipart submit after reset: the native field, pm-input and pm-file-upload send their defaults', async () => {
+    await mount(`<form id="order" method="post" action="/receipt" enctype="multipart/form-data" target="sink">
+      <input name="native" value="Ada"><pm-input name="customer" label="Customer" value="Ada"></pm-input><pm-file-upload name="file" label="Attachment"></pm-file-upload>
+    </form><iframe name="sink" hidden></iframe>`);
+    await page.locator('#stage input[name="native"]').fill('Bea');
+    await page.locator('#stage pm-input input').fill('Bea');
+    await page.locator('#stage pm-file-upload input[type="file"]').setInputFiles({ name: 'draft.txt', mimeType: 'text/plain', buffer: Buffer.from('draft') });
+    expect(await page.evaluate(() => [...new FormData(document.querySelector<HTMLFormElement>('#order')!)].map(([k, v]) => `${k}=${typeof v === 'string' ? v : `file:${v.name}`}`)))
+      .toEqual(['native=Bea', 'customer=Bea', 'file=file:draft.txt']);
+    const body = await submitted(() => page.evaluate(() => {
+      const form = document.querySelector<HTMLFormElement>('#order')!;
+      form.reset();
+      form.requestSubmit();
+    }), true);
+    // Before: native=Ada, customer=Bea and the file draft.txt went to the server.
+    expect(body).not.toBeNull();
+    // An empty file input sends a part with no file name; no part at all is the same "no file" to a server.
+    expect(parts(body ?? '').filter((p) => p !== 'file=file:')).toEqual(['native=Ada', 'customer=Ada']);
+  });
+
+  test('required and empty: after reset the form is invalid and the browser sends nothing', async () => {
+    await mount(`<form id="order" method="post" action="/receipt" enctype="multipart/form-data" target="sink">
+      <pm-input name="customer" label="Customer" required></pm-input><pm-file-upload name="file" label="Attachment" required></pm-file-upload>
+    </form><iframe name="sink" hidden></iframe>`);
+    await page.locator('#stage pm-input input').fill('Bea');
+    await page.locator('#stage pm-file-upload input[type="file"]').setInputFiles({ name: 'draft.txt', mimeType: 'text/plain', buffer: Buffer.from('draft') });
+    await page.waitForFunction(() => document.querySelector<HTMLFormElement>('#order')!.checkValidity());
+    let valid: boolean | undefined;
+    const body = await submitted(async () => {
+      valid = await page.evaluate(() => {
+        const form = document.querySelector<HTMLFormElement>('#order')!;
+        form.reset();
+        const ok = form.checkValidity();
+        form.requestSubmit();
+        return ok;
+      });
+    }, false);
+    // Before: valid, and Bea with draft.txt were sent.
+    expect(valid).toBe(false);
+    expect(body).toBeNull();
+    await firefoxUnfocusable('file');
+  });
+});
+
+describe('a control moved in the form (B5)', () => {
+  /** Move the control to the other container of the form. */
+  const move = (to: string) => page.evaluate(async (where) => {
+    const el = document.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>('#stage [name="f"]')!;
+    document.getElementById(where)!.append(el);
+    await el.updateComplete;
+  }, to);
+
+  for (const [tag, edit] of Object.entries(EDIT)) {
+    test(`${tag}: an edit survives the move there and back, and reset brings the default`, async () => {
+      await mount(`<form><div id="one">${FORM_CONTROLS[tag]}</div><div id="two"></div></form>`);
+      if (tag === 'pm-cascader') await secondCity();
+      const before = await formState();
+      await edit(page.locator(`#stage ${tag}`));
+      const edited = await formState();
+      expect(edited).not.toEqual(before);
+      await move('two');
+      expect(await formState()).toEqual(edited);
+      await move('one');
+      expect(await formState()).toEqual(edited);
+      await page.evaluate(() => document.querySelector<HTMLFormElement>('#stage form')!.reset());
+      expect(await formState()).toEqual(before);
+    });
+  }
+
+  test('pm-input and pm-checkbox: emptied, typed, edited while out of the page, then reset after moving back', async () => {
+    await mount(`<form><div id="one"><pm-input id="email" name="email" type="email" label="Email" value="seed@example.test"></pm-input><pm-checkbox id="news" name="news">News</pm-checkbox></div><div id="two"></div></form>`);
+    const read = () => page.evaluate(async () => {
+      const email = document.getElementById('email') as HTMLElement & { value: string; updateComplete: Promise<unknown> };
+      const news = document.getElementById('news') as HTMLElement & { checked: boolean; updateComplete: Promise<unknown> };
+      await email.updateComplete; await news.updateComplete;
+      const data = new FormData(document.querySelector<HTMLFormElement>('#stage form')!);
+      return { email: email.value, sent: data.get('email'), news: news.checked, newsSent: data.get('news') };
+    });
+    const moveBoth = (to: string) => page.evaluate((where) => { for (const id of ['email', 'news']) document.getElementById(where)!.append(document.getElementById(id)!); }, to);
+    await page.locator('#email input').fill('');
+    await page.locator('#news input').click();
+    await moveBoth('two');
+    // Before: the emptied address came back as seed@example.test.
+    expect(await read()).toEqual({ email: '', sent: '', news: true, newsSent: 'on' });
+    await page.locator('#email input').fill('typed@example.test');
+    await moveBoth('one');
+    expect(await read()).toMatchObject({ email: 'typed@example.test', sent: 'typed@example.test' });
+    // Out of the page for a moment (a panel being rebuilt), and changed there.
+    await page.evaluate(() => { const el = document.getElementById('email') as HTMLElement & { value: string }; el.remove(); el.value = 'detached@example.test'; document.getElementById('two')!.append(el); });
+    expect(await read()).toMatchObject({ email: 'detached@example.test', sent: 'detached@example.test' });
+    await moveBoth('one');
+    await page.evaluate(() => document.querySelector<HTMLFormElement>('#stage form')!.reset());
+    // Before: the box stayed checked after reset (its default had become "checked" when it moved) and sent `on`.
+    expect(await read()).toEqual({ email: 'seed@example.test', sent: 'seed@example.test', news: false, newsSent: null });
   });
 });
 

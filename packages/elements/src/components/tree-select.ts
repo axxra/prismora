@@ -75,7 +75,8 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length,
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
-  #default = '';
+  /** The value when first connected (a move in the page is not a new default). */
+  #default?: string;
   #detach?: () => void;
 
   constructor() {
@@ -86,7 +87,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   }
   override connectedCallback() {
     super.connectedCallback();
-    this.#default = this.value;
+    this.#default ??= this.value;
     this.addEventListener('focusout', this.#onFocusOut);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.removeEventListener('focusout', this.#onFocusOut); this.#detach?.(); this.#detach = undefined; }
@@ -109,7 +110,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     super.attributeChangedCallback(name, old, value);
   }
 
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
 
   #onFocusOut = () => { queueMicrotask(() => { if (!this.matches(':focus-within')) this.#close(); }); };

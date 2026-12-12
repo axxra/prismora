@@ -55,7 +55,8 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
-  #default = '';
+  /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
+  #default?: string;
   constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
 
   #pressed = new ValueList();
@@ -68,11 +69,11 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.#default = this.getAttribute('value') ?? '';
+    this.#default ??= this.getAttribute('value') ?? '';
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
   }
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = v; }
 
   #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }

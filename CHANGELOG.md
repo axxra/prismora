@@ -290,6 +290,16 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `<pm-form>`: a server answer that arrives after the form changed is about what was sent. An error for a field
   edited since is dropped, and so are all of them after a reset or once the form holds another record (its `action`
   changed). Before, the answer to the first record's save marked the second record's fields (GPT audit, B3).
+- Form controls: `form.reset()` puts back each control's default before it returns, in what the form sends
+  (`FormData`, a submit right after) and in its validity. All but two of the 26 controls sent the edited value, and
+  a required one that reset to empty still passed, until the next frame: the browser submitted a discarded name and
+  file. For the controls with a text value (input, textarea, number, select, combobox, checkbox and radio groups, the
+  date, time, colour and phone pickers, PIN, slider) the default is the `value` attribute at the time of the reset, as
+  `defaultValue` is for a native field; the others, whose attribute follows their state, keep the one they had when
+  first connected (GPT audit, B4).
+- Form controls: a control moved to another place in its form (a framework reordering fields, a step of a wizard)
+  keeps what the user entered. It went back to its first value each time it was attached again, and a later reset
+  brought that back too (GPT audit, B5).
 
 ## 0.8.0 (2026-12-11)
 

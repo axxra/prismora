@@ -145,7 +145,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
 
   constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._message = ''; this.strings = {}; this._crop = null; }
 
-  formResetCallback() { this.files = []; this.field.reset(); }
+  formResetCallback() { this.files = []; this.resetDone(); }
   override disconnectedCallback() {
     super.disconnectedCallback();
     for (const u of this.#urls.values()) URL.revokeObjectURL(u);

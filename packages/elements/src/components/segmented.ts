@@ -51,11 +51,13 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
   #default?: string;
+  /** The default is read when first connected: `value` is reflected, so on a move the attribute is the current one. */
+  #defaultRead = false;
   constructor() { super(); this.full = false; this.disabled = false; this.required = false; this._over = NO_OVERFLOW; }
 
   override connectedCallback() {
     super.connectedCallback();
-    this.#default = this.getAttribute('value') ?? undefined;
+    if (!this.#defaultRead) { this.#defaultRead = true; this.#default = this.getAttribute('value') ?? undefined; }
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
   }
@@ -67,7 +69,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   /** Bring the chosen option into the middle of the row. */
   #reveal(smooth = true) { revealInRow(this.#row(), this.#segments().find((s) => s.value === this.value), smooth); }
 
-  formResetCallback() { this.value = this.#default; this.field.reset(); }
+  formResetCallback() { this.value = this.#default; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = v; }
 
   #segments() { return [...this.children].filter((e): e is PmSegment => e instanceof PmSegment); }
