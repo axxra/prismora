@@ -97,7 +97,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     if (!this.multiple) return this.value ? [this.value] : [];
     return this.#chosen.read(this.value);
   }
-  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  // Another list can have the same text (['a,b'] and ['a', 'b'] are both "a,b"): it is drawn and sent all the same.
+  set values(v: string[]) { this.value = this.#chosen.write(v); this.requestUpdate(); }
   /** The tags behind `value`: kept as a list, so a value that holds a comma stays one. */
   #chosen = new ValueList();
   declare multiple: boolean;

@@ -1669,4 +1669,42 @@ describe('the options of a choice are replaced (B6)', () => {
   });
 });
 
+describe('`values` that join to the same text (B7)', () => {
+  type Multi = HTMLElement & { values: string[]; updateComplete: Promise<unknown> };
+  const controls: [string, string][] = [
+    ['pm-checkbox-group', `<pm-checkbox-group name="ids" label="IDs"><pm-choice value="a,b">a,b</pm-choice><pm-choice value="a">a</pm-choice><pm-choice value="b">b</pm-choice></pm-checkbox-group>`],
+    ['pm-toggle-group', `<pm-toggle-group name="ids" label="IDs" multiple><pm-toggle value="a,b">a,b</pm-toggle><pm-toggle value="a">a</pm-toggle><pm-toggle value="b">b</pm-toggle></pm-toggle-group>`],
+    ['pm-combobox', `<pm-combobox name="ids" label="IDs" multiple><option value="a,b">a,b</option><option value="a">a</option><option value="b">b</option></pm-combobox>`],
+    ['pm-tree-select', `<pm-tree-select name="ids" label="IDs" multiple options='[{"value":"a,b","label":"a,b"},{"value":"a","label":"a"},{"value":"b","label":"b"}]'></pm-tree-select>`],
+  ];
+  for (const [tag, markup] of controls) {
+    test(`${tag}: ['a,b'] then ['a', 'b'] and back: the form sends the list the getter reports`, async () => {
+      await mount(`<form>${markup}</form>`);
+      const set = (list: string[]) => page.evaluate(async (l) => {
+        const el = document.querySelector<Multi>('#stage [name="ids"]')!;
+        el.values = l;
+        await el.updateComplete;
+        return { values: el.values, sent: new FormData(document.querySelector<HTMLFormElement>('#stage form')!).getAll('ids') };
+      }, list);
+      expect(await set(['a,b'])).toEqual({ values: ['a,b'], sent: ['a,b'] });
+      // Before: the getter said a and b, and the form still sent "a,b".
+      expect(await set(['a', 'b'])).toEqual({ values: ['a', 'b'], sent: ['a', 'b'] });
+      expect(await set(['a,b'])).toEqual({ values: ['a,b'], sent: ['a,b'] });
+    });
+  }
+
+  test('pm-checkbox-group: the boxes checked are the list set', async () => {
+    await mount(`<form>${controls[0]![1]}</form>`);
+    const checked = (list: string[]) => page.evaluate(async (l) => {
+      const el = document.querySelector<Multi>('#stage pm-checkbox-group')!;
+      el.values = l;
+      await el.updateComplete;
+      return [...el.shadowRoot!.querySelectorAll<HTMLInputElement>('input')].map((i) => i.checked);
+    }, list);
+    expect(await checked(['a,b'])).toEqual([true, false, false]);
+    expect(await checked(['a', 'b'])).toEqual([false, true, true]);
+    expect(await checked(['a,b'])).toEqual([true, false, false]);
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });

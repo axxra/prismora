@@ -45,7 +45,8 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
    * value can hold a comma.
    */
   get values(): string[] { return this.#chosen.read(this.value); }
-  set values(v: string[]) { this.value = this.#chosen.write(v); }
+  // Another list can have the same text (['a,b'] and ['a', 'b'] are both "a,b"): it is drawn and sent all the same.
+  set values(v: string[]) { this.value = this.#chosen.write(v); this.requestUpdate(); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -63,12 +64,12 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
     this.#items = [...this.querySelectorAll('pm-choice')].map((r) => ({
       value: r.getAttribute('value') ?? '', label: r.textContent?.trim() ?? '', description: r.getAttribute('description') ?? '', disabled: r.hasAttribute('disabled'),
     }));
-  }
     if (!reconcile) return;
     const offered = new Set(this.#items.map((i) => i.value));
     const chosen = this.values;
     const kept = chosen.filter((v) => offered.has(v));
     if (kept.length !== chosen.length) this.values = kept;
+  }
 
   protected override get control() { return this.renderRoot?.querySelector<HTMLInputElement>('input') ?? null; }
 

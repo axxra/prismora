@@ -304,6 +304,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `options` set to another list) is no longer chosen, sent or counted by `required`. A select with a placeholder becomes empty,
   one without shows and holds its first option, as a native select does. While options load from a server, a value
   waits for them as before (GPT audit, B6).
+- `<pm-checkbox-group>`, `<pm-toggle-group>`, `<pm-combobox multiple>` and `<pm-tree-select multiple>`: setting
+  `values` to a list that joins to the same text as the current one (`['a,b']` and `['a', 'b']`) now updates what the
+  control shows and sends. It kept the old list (GPT audit, B7).
 
 ## 0.8.0 (2026-12-11)
 

@@ -65,7 +65,8 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
    * read `values` when a toggle's value can hold a comma.
    */
   get values(): string[] { return this.#pressed.read(this.value); }
-  set values(v: string[]) { this.value = this.#pressed.write(v); }
+  // Another list can have the same text (['a,b'] and ['a', 'b'] are both "a,b"): it is drawn and sent all the same.
+  set values(v: string[]) { this.value = this.#pressed.write(v); this.requestUpdate(); }
 
   override connectedCallback() {
     super.connectedCallback();
