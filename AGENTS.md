@@ -62,10 +62,11 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 |---|---|
 | `bun run build` | brand → CSS → templates → elements → manifest → wrapper codegen → theme browser runtime → CLI bundle. The CSS that ships has no comments or indentation (`tools/css-minify.ts`); the standalone bundle is built with Lit's production build |
 | `bun run typecheck` | all packages, MCP/CLI, the browser tests in `tests/` (`tsconfig.tests.json`), every wrapper (svelte-check included) and the generated template pages. `bun run typecheck:site` checks the site |
-| `bun run test` | unit tests (`packages/*/test`) |
+| `bun run test` | unit tests (`packages/*/test`, the site's, and the checks in `tools/*.test.ts`) |
 | `bun run build:apps` | builds the 10 reference apps in `examples/` and the site |
-| `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`). `BROWSER=firefox` or `BROWSER=webkit` runs a suite in that engine (Playwright's builds: `bunx playwright-core install firefox webkit`). Write tests for all three: open the browser with `launch()` from `tests/serve.ts`, use its `tap()`, `settle()`, `clipboardText()`, `copyText()` and `hydrated()` instead of fixed pauses and synthetic clipboard or touch events, and measure sideways overflow against `documentElement.clientWidth` (Chrome's phone emulation widens `innerWidth` to the content and hides it) |
+| `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`). `BROWSER=firefox` or `BROWSER=webkit` runs a suite in that engine (Playwright's builds: `bunx playwright-core install firefox webkit`). Write tests for all three: open the browser with `launch()` from `tests/serve.ts`, use its `tap()`, `eventually()`, `until()`, `updated()`, `settle()`, `arrived()`, `clipboardText()`, `copyText()` and `hydrated()` instead of fixed pauses and synthetic clipboard or touch events (a fixed `waitForTimeout()` only to show that something does not happen, with a comment: `tools/waits.test.ts` holds the count per file, and it only goes down), and measure sideways overflow against `documentElement.clientWidth` (Chrome's phone emulation widens `innerWidth` to the content and hides it) |
 | `bun run lint` | Biome with a small rule set (`biome.json`): unused code, duplicate keys, unreachable code. No formatting |
+| `bun run preflight` | **before every push**: what CI's `check` job runs, as one command (install, build, generated files unchanged, both type-checks, lint, feature docs against `origin/main`, unit tests, pack). Every step runs, each one's output is in `.preflight/<step>.log`, and the last line is `PREFLIGHT OK`, `PREFLIGHT FAILED: <steps>` or `PREFLIGHT INCOMPLETE: <steps>` (a step that could not run here). `--browser` adds `build:apps` and every Chrome suite of CI, one at a time; `--engines` the Firefox and WebKit suites (`--engines=webkit` for one); suite names after the flags choose suites (`--browser mobile components`); `--slow` keeps each browser suite to one processor thread, about what CI's runner gives it (`taskset`, Linux; `--slow=2` for two); `--codeql` runs GitHub's code scanning itself (`tools/codeql.ts`: the CodeQL CLI and Node.js, five to ten minutes), for a push that touches source. `PREFLIGHT_WRAP="<command>"` is put in front of every step (a memory limit, a lock). The steps are checked against `ci.yml` by `packages/mcp/test/drift.test.ts` |
 | `bun run check` | everything above, in order. Needs several GB of memory: on a small machine run the suites one at a time (`bun test tests/<suite>.test.ts`); CI (`.github/workflows/ci.yml`) runs them all on every push |
 | `bun run dev` | docs site dev server |
 | `bun run pack` | compiled packages in `.publish/`, tarballs for npm (see `docs/RELEASING.md`) |
@@ -279,6 +280,19 @@ Rules that tests enforce:
   definition (`createComponent` in `tools/codegen-wrappers.ts`; `tests/react-wrapper.test.ts` renders before
   definition). When a test app only checks "registered and styled", it does not catch a lost prop: assert what the
   user sees.
+
+## What CI refuses, refused here first
+- `bun run preflight` (see Commands) is CI's `check` job on your machine. Run it before a push; add `--browser` (or the
+  suites you touched) after a change the browser tests cover, and `--codeql` after a change to source.
+- `tools/code-scanning.test.ts` (in `bun run test`) fails on two things the code scanning reports: `text.replace('*', …)`
+  with a single mark as the pattern (only the first one is replaced: write `replaceAll`), and `%` on bytes from
+  `crypto.getRandomValues` unless the divisor divides 256 (mask the bits instead).
+- `tools/waits.test.ts` (in `bun run test`) holds the number of fixed waits in each file of `tests/`. A test reads
+  the page when the page is ready, not a fixed time after an action: CI's machines are slower than yours. Before you
+  call a browser test done, run its suite once with `--slow` and once in WebKit.
+- Playwright's version is written once, in `package.json` (`playwright-core`). CI's Firefox and WebKit jobs run in
+  Playwright's own image of the installed version, which the `check` job reads: never write an image tag in a
+  workflow. After a bump, `bunx playwright-core install firefox webkit` gets the builds for your machine.
 
 ## Resource-safety notes
 - `packages/mcp` registers tools through a loosely typed `tool()` alias. Do not switch back to the SDK's generic

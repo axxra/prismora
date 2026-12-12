@@ -28,18 +28,32 @@ bun run dev            # the site and the theme generator at http://localhost:51
 ## Before you open a pull request
 
 ```sh
-bun run build          # regenerates CSS modules, wrappers, components.json: commit what it changes
-bun run typecheck
-bun run test           # unit tests
-bun test tests/components.test.ts    # the browser suite nearest to your change (see tests/)
+bun run preflight                      # what CI's first job runs: build, generated files, types, lint, unit tests, pack
+bun run preflight --browser components # and the browser suite nearest to your change, in Chrome (see tests/)
 ```
 
-`bun run check` runs everything, including all browser suites, and needs a few gigabytes of memory. Running the one
-or two suites your change touches is enough locally: CI runs all of them on every pull request.
+`bun run preflight` is CI on your machine: a failure it reports is one CI would have reported half an hour later. It
+runs every step even after one fails, keeps each step's output in `.preflight/<step>.log`, and ends with
+`PREFLIGHT OK` or `PREFLIGHT FAILED: <steps>`. Commit what its build step changes (CSS modules, wrappers,
+`components.json`). What each flag adds:
+
+| Flag | Adds |
+|---|---|
+| `--browser` | the reference apps and the site are built, then every Chrome suite of CI runs, one at a time. Names after the flags choose suites: `--browser mobile components` |
+| `--engines` | the Firefox and WebKit suites of CI (`bunx playwright-core install firefox webkit` first); `--engines=webkit` for one engine |
+| `--slow` | each browser suite is kept to one processor thread, about what CI's runner gives it (Linux, `taskset`; `--slow=2` for two). A test that reads the page too early passes on a fast machine and fails there |
+| `--codeql` | GitHub's code scanning itself, with the workflow's own settings (five to ten minutes; needs the [CodeQL CLI](https://github.com/github/codeql-action/releases) and Node.js). For a push that touches source |
+
+`PREFLIGHT_WRAP="<command>"` is put in front of every step, for a memory limit or a lock. The repository has no git
+hooks: run the command yourself before `git push`. `bun run check` still runs everything in one go, including all
+browser suites, and needs a few gigabytes of memory; one or two suites are enough locally, and CI runs all of them
+on every pull request.
 
 A pull request is ready when:
 
-- it has a test that fails without the change (a unit test for logic, a browser test for behaviour);
+- it has a test that fails without the change (a unit test for logic, a browser test for behaviour). A browser test
+  waits for what it is about to read (`eventually()`, `updated()`, `settle()` in `tests/serve.ts`), never a fixed
+  time: `tools/waits.test.ts` counts the fixed waits, and the count only goes down;
 - generated files are committed (the framework wrappers, `packages/elements/src/styles`, `components.json`);
 - [CHANGELOG.md](CHANGELOG.md) has a line under "Unreleased" for anything a user can notice, and a **Migration**
   note when something is renamed or removed;
