@@ -98,7 +98,8 @@ group.value;    // 'Portland, OR,Salem' (the short form, for values without a co
   value off the steps first goes to the next one.</li>
 <li><code>&lt;pm-date-picker&gt;</code>{' '}refuses a value set from code that a reader could not type: a date that does
   not exist, outside{' '}<code>min</code>/<code>max</code>, refused by{' '}<code>isDateDisabled</code>, or a range with
-  its end before its start or missing. Such a form no longer submits until it is corrected.</li></ul>
+  its end before its start or missing. Such a form no longer submits until it is corrected.</li>
+<li><code>&lt;pm-scheduler&gt;</code>{' '}draws events by the wall clock on the days the clocks change.</li></ul>
 <h2 id="v0-8">0.7 to 0.8</h2>
 <p>Most projects need no change: nothing changes if you load{' '}<code>prismora.css</code>{' '}or{' '}<code>core.css</code>. Check
   these two points if you import stylesheets one by one.</p>

@@ -316,6 +316,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `isDateDisabled`, and a range whose end is before its start or missing make the field invalid with a message, and
   it shows what it holds. Before, a value set from code was sent as valid. An open range is not supported: both
   ends are required (GPT audit, B9).
+- `<pm-scheduler>`: on the days the clocks change, events and the hours of the grid follow the wall clock. An event
+  at 09:00 is drawn at 09:00, where it was drawn an hour off for the rest of the day, and a click on the 10:00 row
+  makes a slot from 10:00 to 11:00. The hour the clocks skip starts when they go on (03:00 for 02:00), and the hour
+  that comes twice is the first one (GPT audit, B10).
 
 ## 0.8.0 (2026-12-11)
 

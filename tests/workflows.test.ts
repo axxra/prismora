@@ -1818,4 +1818,90 @@ describe('pm-date-picker: a value from anywhere is checked as a typed one is (B9
   });
 });
 
+describe('pm-scheduler: wall-clock hours on the days the clocks change (B10)', () => {
+  /** The scheduler in day view in a time zone of its own (not the machine's): where a 10:00 event is drawn, and what a click on the 10:00 row says. */
+  const day = async (timezoneId: string, date: string, events: { title: string; start: string; end: string }[] = [], startHour = 0) => {
+    const zoned = await browser.newContext({ viewport: { width: 1000, height: 800 }, timezoneId });
+    const p = await zoned.newPage();
+    try {
+      await p.goto(url);
+      await p.waitForFunction(() => !!customElements.get('pm-scheduler'));
+      return await p.evaluate(async ({ date, events, startHour }) => {
+        const el = document.createElement('pm-scheduler') as HTMLElement & { events: unknown; updateComplete: Promise<unknown> };
+        el.setAttribute('view', 'day');
+        el.setAttribute('date', date);
+        el.setAttribute('start-hour', String(startHour));
+        el.setAttribute('end-hour', '24');
+        el.events = events;
+        document.getElementById('stage')!.append(el);
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        // An event's place on the grid, in hours from the first one shown, as the element writes it.
+        const placed = [...root.querySelectorAll<HTMLElement>('.pm-scheduler-day .pm-scheduler-event')].map((b) => {
+          const at = (prop: string) => Number(b.style.getPropertyValue(prop).match(/\*\s*([\d.]+)\)/)?.[1]);
+          return { title: b.querySelector('b')!.textContent, from: at('inset-block-start') + startHour, hours: at('block-size') };
+        });
+        const clicks: { start: string; end: string }[] = [];
+        el.addEventListener('pm-slot-click', (e) => clicks.push((e as CustomEvent<{ start: string; end: string }>).detail));
+        const col = root.querySelector<HTMLElement>('.pm-scheduler-day')!;
+        const box = col.getBoundingClientRect();
+        const hourPx = col.offsetHeight / (24 - startHour);
+        for (const hour of [10, 2, 1, 23]) {
+          if (hour < startHour) continue;
+          const y = box.top + (hour - startHour + 0.25) * hourPx;
+          col.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 10, clientY: y }));
+        }
+        return { placed, clicks };
+      }, { date, events, startHour });
+    } finally { await zoned.close(); }
+  };
+  const ten = (date: string) => [{ title: 'Ten', start: `${date}T10:00`, end: `${date}T11:00` }];
+
+  for (const date of ['2026-03-07', '2026-03-08', '2026-11-01', '2026-11-02']) {
+    test(`America/New_York, ${date}: a 10:00 event is on the 10:00 row, and a click there says 10:00`, async () => {
+      const seen = await day('America/New_York', date, ten(date));
+      // Before: on 8 March the event was drawn at 9 and the click said 11; on 1 November the other way round.
+      expect(seen.placed).toEqual([{ title: 'Ten', from: 10, hours: 1 }]);
+      expect(seen.clicks[0]).toEqual({ start: `${date}T10:00`, end: `${date}T11:00` });
+    });
+  }
+
+  test('America/New_York: the hour that does not exist and the hour that comes twice', async () => {
+    // 8 March: 02:00 to 02:59 are skipped. A click on that row starts when the clock goes on, at 03:00.
+    const spring = await day('America/New_York', '2026-03-08');
+    expect(spring.clicks.slice(1)).toEqual([
+      { start: '2026-03-08T03:00', end: '2026-03-08T04:00' },
+      // An hour after 01:00 is 03:00 by the clock that day.
+      { start: '2026-03-08T01:00', end: '2026-03-08T03:00' },
+      { start: '2026-03-08T23:00', end: '2026-03-09T00:00' },
+    ]);
+    // 1 November: 01:00 to 01:59 come twice. The row is the clock's 1 AM (the first of the two is what `new Date()` reads).
+    const autumn = await day('America/New_York', '2026-11-01', [
+      { title: 'First', start: '2026-11-01T05:15:00Z', end: '2026-11-01T05:45:00Z' },
+      { title: 'Second', start: '2026-11-01T06:15:00Z', end: '2026-11-01T06:45:00Z' },
+    ]);
+    expect(autumn.placed).toEqual([{ title: 'First', from: 1.25, hours: 0.5 }, { title: 'Second', from: 1.25, hours: 0.5 }]);
+    expect(autumn.clicks.slice(1)).toEqual([
+      { start: '2026-11-01T02:00', end: '2026-11-01T03:00' },
+      { start: '2026-11-01T01:00', end: '2026-11-01T02:00' },
+      { start: '2026-11-01T23:00', end: '2026-11-02T00:00' },
+    ]);
+  });
+
+  test('an event over several days and the change of clock is drawn by its clock times on each day', async () => {
+    const events = [{ title: 'Night', start: '2026-03-07T22:00', end: '2026-03-08T04:00' }, { title: 'Long', start: '2026-03-08T20:00', end: '2026-03-09T06:00' }];
+    expect((await day('America/New_York', '2026-03-08', events)).placed).toEqual([{ title: 'Night', from: 0, hours: 4 }, { title: 'Long', from: 20, hours: 4 }]);
+    expect((await day('America/New_York', '2026-03-07', events)).placed).toEqual([{ title: 'Night', from: 22, hours: 2 }]);
+  });
+
+  test('a zone without a change of clock, and a grid that starts at 7', async () => {
+    const tokyo = await day('Asia/Tokyo', '2026-03-08', ten('2026-03-08'), 7);
+    expect(tokyo.placed).toEqual([{ title: 'Ten', from: 10, hours: 1 }]);
+    expect(tokyo.clicks).toEqual([{ start: '2026-03-08T10:00', end: '2026-03-08T11:00' }, { start: '2026-03-08T23:00', end: '2026-03-09T00:00' }]);
+    const ny = await day('America/New_York', '2026-03-08', ten('2026-03-08'), 7);
+    expect(ny.placed).toEqual([{ title: 'Ten', from: 10, hours: 1 }]);
+    expect(ny.clicks[0]).toEqual({ start: '2026-03-08T10:00', end: '2026-03-08T11:00' });
+  });
+});
+
 test('no console or page errors', () => { expect(errors).toEqual([]); });
