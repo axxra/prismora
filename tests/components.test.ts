@@ -1247,6 +1247,40 @@ describe('components', () => {
     expect(r.bottom).toBe(r.vh);
   });
 
+  test('drawer: a plain-HTML popover drawer opened by popovertarget slides onto the screen from every side', async () => {
+    // The drawer of a page without script: `<nav popover class="pm-drawer">` and a button with `popovertarget`. The open
+    // rule matched only `[open]` (a <dialog>), so it stayed off the screen and transparent.
+    const r = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = ['end', 'start', 'bottom', 'top'].map((side) => `<button id="pd-btn-${side}" popovertarget="pd-${side}">Menu</button><nav id="pd-${side}" popover class="pm-drawer" data-side="${side}"><a href="#a">A link</a></nav>`).join('');
+      document.body.append(host);
+      const out: Record<string, { opacity: string; inside: boolean; flex: string; backdrop: string }> = {};
+      try {
+        for (const side of ['end', 'start', 'bottom', 'top']) {
+          const el = document.getElementById(`pd-${side}`)!;
+          document.getElementById(`pd-btn-${side}`)!.click();
+          await new Promise(requestAnimationFrame);
+          for (const a of el.getAnimations({ subtree: true })) a.finish();
+          const box = el.getBoundingClientRect();
+          const at = { end: [box.right, innerWidth], start: [box.left, 0], bottom: [box.bottom, innerHeight], top: [box.top, 0] }[side]!;
+          out[side] = {
+            opacity: getComputedStyle(el).opacity,
+            // On the screen and against its own edge.
+            inside: box.width > 0 && box.height > 0 && box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 && Math.abs(at[0]! - at[1]!) <= 1,
+            flex: getComputedStyle(el).display,
+            backdrop: getComputedStyle(el, '::backdrop').backgroundColor,
+          };
+          el.hidePopover();
+        }
+      } finally { host.remove(); }
+      return out;
+    });
+    for (const side of ['end', 'start', 'bottom', 'top']) {
+      expect(r[side], side).toMatchObject({ opacity: '1', inside: true, flex: 'flex' });
+      expect(r[side]!.backdrop, `${side}: the page behind is dimmed`).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    }
+  });
+
   test('the page layout class is not a pagination button; plain pagination markup still draws page buttons', async () => {
     const r = await page.evaluate(() => {
       const host = document.createElement('div');

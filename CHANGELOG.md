@@ -3,6 +3,14 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixes
+- A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a
+  `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the
+  backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule
+  only matched `[open]`.
+
 ## 0.9.0 (2026-12-12)
 
 ### App shell
