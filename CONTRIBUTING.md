@@ -96,6 +96,8 @@ Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foun
   their reasons.
 - **Counts only fall**: raw lengths, hand-written transitions and sizes are recorded, and a change may lower them,
   never raise them.
+- **A moved rule stays reachable**: a sheet a rule moves out of imports the sheet it moves to until the next major
+  (`test/css/sheet-classes.test.ts`).
 
 A rule with no check is a bug: when you add a rule, add the test that fails without it.
 

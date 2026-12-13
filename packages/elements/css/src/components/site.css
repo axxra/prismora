@@ -460,11 +460,11 @@
 
   /* ---------- Page shell: the page is a column, main takes the rest of the window ----------
      <body class="pm-shell"><header class="pm-site-header">…</header><main>…</main><footer>…</footer></body>
-     The footer sits at the bottom of a short page, main never scrolls sideways (a wide table or code block scrolls
+     or a wrapper, where a layout cannot put a class on body: <div class="pm-shell">…</div>. The footer sits at the bottom of a short page, main never scrolls sideways (a wide table or code block scrolls
      inside itself), and a link to an id lands below a sticky header: set --pm-header-height to its height. */
   :where(.pm-shell) { display: flex; flex-direction: column; min-block-size: 100dvh; margin: 0; }
   :where(.pm-shell) > :where(main) { flex: 1 0 auto; min-inline-size: 0; overflow-x: clip; }
-  :where(:root:has(> .pm-shell)) { scroll-padding-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4)); }
+  :where(:root:has(.pm-shell)) { scroll-padding-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4)); }
 
   /* ---------- Page changes: main moves, the header and a side list stay where they are ----------
      <html data-page-transition> names main, the site header and the docs' or app's side list for view transitions

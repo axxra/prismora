@@ -152,7 +152,25 @@ const unclaimed = RECIPE_RULES.flatMap((r) => r.selectors.flatMap((sel) => { con
   .filter((sel) => sheetsOf(sel).length === 0);
 if (unclaimed.length) throw new Error(`recipes.css: no component sheet has every class of ${unclaimed.join(', ')}`);
 for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'components', f));
-for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${recipeSlice(f.replace(/\.css$/, ''))}${read(`components/${f}`)}`);
+/**
+ * Rules that moved from one per-component sheet to another since the last release: the old sheet imports the new one,
+ * so an app that imports the old path keeps the rules until the next major (test/css/sheet-classes.test.ts).
+ */
+const MOVED: Record<string, readonly string[]> = {
+  button: ['search-trigger'],
+  site: ['search-trigger'],
+  extras: ['code'],
+  helpers: ['sticky'],
+  transition: ['transition-region'],
+};
+for (const [from, to] of Object.entries(MOVED)) {
+  for (const n of [from, ...to]) if (!componentFiles.includes(`${n}.css`)) throw new Error(`build-css MOVED: no components/${n}.css`);
+}
+const importsOf = (n: string) => (MOVED[n] ?? []).map((m) => `@import "./${m}.css";\n`).join('');
+for (const f of componentFiles) {
+  const n = f.replace(/\.css$/, '');
+  writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${importsOf(n)}${recipeSlice(n)}${read(`components/${f}`)}`);
+}
 
 const layers = read('layers.css');
 const tone = stripComments(toneCss());

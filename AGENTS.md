@@ -180,6 +180,10 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   `tests/consumer` type-checks every entry with the strictest ones (`exactOptionalPropertyTypes`,
   `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …) in `bun run typecheck`; `tools/consumer-types.test.ts`
   keeps its list of entries complete.
+- **A moved rule stays where it was.** An app may import one per-component sheet (`css/components/<name>.css`). When a
+  rule moves to another sheet, the old sheet imports the new one (`MOVED` in `tools/build-css.ts`) until the next
+  major. Check: `test/css/sheet-classes.test.ts` (every class each sheet styled at the last release, recorded by
+  `tools/sheet-classes.ts`, is still styled at least as fully by the same path).
 
 ## Style controls (nothing about a surface is fixed)
 Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in

@@ -72,7 +72,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   stagger animations, parallax) are in `layout.css`, which `prismora.css` and `core.css` include, rather than in the
   utilities every element carries. `utilities.css` keeps the stack, cluster, divider and text helpers.
 - `.pm-search-trigger` has its own sheet (`css/components/search-trigger.css`), and the transitions of regions that
-  open and close (`transition-region.css`) are apart from an overlay's: an element carries only what it draws.
+  open and close (`transition-region.css`) are apart from an overlay's: an element carries only what it draws. A sheet
+  a rule moved out of imports the sheet it moved to (`button.css` and `site.css` import `search-trigger.css`,
+  `extras.css` imports `code.css`, `helpers.css` imports `sticky.css`), so importing the old path keeps styling every
+  class it styled; a test holds every per-component sheet to what it styled at the last release.
 - The types work in an app with the strictest settings (`exactOptionalPropertyTypes`,
   `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …): every optional property also takes `undefined`.
 
@@ -211,7 +214,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - An icon written as the svg itself (`<svg class="pm-icon">`, as `icon()` from `@prismora/icons` writes it) is on the
   icon scale and reads `--pm-icon-stroke`, whatever its `width`, `height` and `stroke-width` attributes say. A `size`
   given to `icon()` holds over the scale (it writes `--pm-icon-size`).
-- `.pm-shell` on `<body>`: the page is a column, `main` takes the rest of the window and never scrolls sideways, and a
+- `.pm-shell` on `<body>`, or on a wrapper where a layout cannot put a class on body: the page is a column, `main` takes the rest of the window and never scrolls sideways, and a
   link to an id lands below a sticky header (`--pm-header-height`).
 - `data-page-transition` on `<html>`: on a page change `main` fades out and the new one rises in, with the motion
   vocabulary's times and easing, while the site header and the docs' or app's side list stay where they are. Nothing
