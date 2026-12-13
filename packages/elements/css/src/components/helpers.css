@@ -1,16 +1,6 @@
 /* Small page helpers: back to top, floating action button, countdown, animated number, scroll area, marquee,
    disclosure, choice cards and the form error summary. */
 @layer pm.components {
-  /* ---------- Skip link: the first thing in the page, shown only when it has focus, to jump past the header ----------
-     <a class="pm-skip-link" href="#main">Skip to content</a> */
-  :where(.pm-skip-link) {
-    position: fixed; z-index: var(--pm-z-toast, 1000); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
-    display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md)); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
-    font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3, none);
-    &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
-  }
-
   /* ---------- Floating action button: <button class="pm-button pm-fab" data-icon aria-label="New"> ---------- */
   :where(.pm-fab) {
     position: fixed; z-index: 30;
@@ -36,16 +26,6 @@
     &:where([data-contained][data-position="center"]) { margin-inline: auto; translate: none; }
   }
 
-  /* ---------- Sticky: stays in view while its section scrolls. <header class="pm-sticky"> ----------
-     --pm-sticky-offset sets the gap from the top (e.g. below a fixed app bar). Where the browser supports scroll-state
-     queries, a shadow appears only once it is actually stuck. */
-  :where(.pm-sticky) {
-    position: sticky; inset-block-start: var(--pm-sticky-offset, 0); z-index: 10; container-type: scroll-state;
-    background: var(--pm-sticky-bg, var(--pm-sf-opaque));
-    &:where([data-edge="bottom"]) { inset-block: auto var(--pm-sticky-offset, 0); }
-  }
-  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, the shadow says "content is scrolling under this" on every surface */ } }
-  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, as above */ } }
 
   /* ---------- Countdown ---------- */
   :where(.pm-countdown) {

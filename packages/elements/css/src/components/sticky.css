@@ -1,0 +1,15 @@
+/* Sticky header: a header or action bar that stays in view while its section scrolls, with a shadow while stuck.
+   Its own sheet: the stuck shadow is a scroll-state container query, which some CSS bundlers (Bun's, 1.4) cannot parse
+   yet, so an app bundling the other helpers is not stopped by it. */
+@layer pm.components {
+  /* ---------- Sticky: stays in view while its section scrolls. <header class="pm-sticky"> ----------
+     --pm-sticky-offset sets the gap from the top (e.g. below a fixed app bar). Where the browser supports scroll-state
+     queries, a shadow appears only once it is actually stuck. */
+  :where(.pm-sticky) {
+    position: sticky; inset-block-start: var(--pm-sticky-offset, 0); z-index: 10; container-type: scroll-state;
+    background: var(--pm-sticky-bg, var(--pm-sf-opaque));
+    &:where([data-edge="bottom"]) { inset-block: auto var(--pm-sticky-offset, 0); }
+  }
+  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, the shadow says "content is scrolling under this" on every surface */ } }
+  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, as above */ } }
+}

@@ -216,6 +216,16 @@
     }
   }
 
+  /* ---------- Skip link: the first thing in the page, shown only when it has focus, to jump past the header ----------
+     <a class="pm-skip-link" href="#main">Skip to content</a> */
+  :where(.pm-skip-link) {
+    position: fixed; z-index: var(--pm-z-toast, 1000); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
+    display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
+    border-radius: var(--pm-radius-control, var(--pm-radius-md)); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
+    font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3, none);
+    &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
+  }
+
   /* ---------- Pager: the previous and the next page of a sequence (docs, a course), as two cards ----------
      <nav class="pm-pager" aria-label="Pages">
        <a class="pm-card" data-size="sm" data-interactive rel="prev" href="/docs/a"><span class="pm-caption">Previous</span><span class="pm-card-title">Routing</span></a>

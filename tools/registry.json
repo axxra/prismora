@@ -23,8 +23,8 @@
     "prismora": "."
   },
   "areas": {
-    "elements core": {"about":"the base classes, shared helpers and entry points of @prismora/elements, its manifest and catalog","modules":4,"files":68},
-    "css": {"about":"the layered stylesheets (css/src) other than one element's own","modules":2,"files":20},
+    "elements core": {"about":"the base classes, shared helpers and entry points of @prismora/elements, its manifest and catalog","modules":4,"files":69},
+    "css": {"about":"the layered stylesheets (css/src) other than one element's own","modules":2,"files":21},
     "theme": {"about":"theme engine, tokens, colour and motion","modules":4,"files":19},
     "wrappers": {"about":"the generated React, Vue, Svelte, Solid and Angular wrappers and their configurations","modules":7,"files":398},
     "templates": {"about":"the page templates (patterns)","modules":60,"files":185},
@@ -1199,6 +1199,7 @@
     "packages/elements/css/src/components/stat.css": {"module":"pm-stat"},
     "packages/elements/css/src/components/status.css": {"module":"pm-status"},
     "packages/elements/css/src/components/steps.css": {"module":"pm-steps"},
+    "packages/elements/css/src/components/sticky.css": {"module":"packages/elements/css/src/components"},
     "packages/elements/css/src/components/surface.css": {"module":"packages/elements/css/src/components"},
     "packages/elements/css/src/components/switch.css": {"module":"pm-switch"},
     "packages/elements/css/src/components/table.css": {"module":"pm-table"},
@@ -1801,6 +1802,7 @@
     "packages/elements/src/styles/stat.ts": {"module":"pm-stat"},
     "packages/elements/src/styles/status.ts": {"module":"pm-status"},
     "packages/elements/src/styles/steps.ts": {"module":"pm-steps"},
+    "packages/elements/src/styles/sticky.ts": {"module":"packages/elements/src/styles"},
     "packages/elements/src/styles/surface.ts": {"module":"packages/elements/src/styles"},
     "packages/elements/src/styles/switch.ts": {"module":"pm-switch"},
     "packages/elements/src/styles/table.ts": {"module":"pm-table"},
