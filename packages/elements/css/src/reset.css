@@ -66,6 +66,8 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     min-block-size: calc(var(--_h) - 6px); padding-inline: var(--pm-space-3);
     font-weight: var(--pm-font-weight-medium); white-space: nowrap;
+    /* The well's corner less the space around a segment, as the defined control draws its segments and indicator. */
+    border-radius: max(0px, calc(var(--pm-radius-control) - 3px));
   }
   /* A button's text is its own content: until it is defined it takes the box the defined button draws around it (its
      height and padding, type size and weight, room for its icons), so it does not grow when it starts. */

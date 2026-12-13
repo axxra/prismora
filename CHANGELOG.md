@@ -174,6 +174,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
 
 ### Fixes
+- A dialog's or drawer's footer never gives up height to a long body and stays above what the body scrolls, so its
+  actions are whole on a short screen however far the fields are scrolled.
+- `pm-segmented` before it is defined draws its segments with the inner corner the defined control gives them (the
+  well's corner less the space around them), so nothing changes shape when it starts.
 - A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a
   `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the
   backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule

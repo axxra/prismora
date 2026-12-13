@@ -71,7 +71,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    an empty element, which is the same to a 64th of a pixel only. */
 .site-header pm-theme-switch:not(:defined) { inline-size: auto; block-size: auto; }
 .site-mode-standin > .pm-segment { cursor: default; }
-.site-layout-seg:not(:defined) > pm-segment { border-radius: var(--pm-radius-control, var(--pm-radius-md)); color: var(--pm-color-fg-muted); }
+.site-layout-seg:not(:defined) > pm-segment { color: var(--pm-color-fg-muted); }
 :root:not([data-mode]) .site-mode-standin > [data-choice="system"],
 :root[data-mode="light"] .site-mode-standin > [data-choice="light"],
 :root[data-mode="dark"] .site-mode-standin > [data-choice="dark"],
