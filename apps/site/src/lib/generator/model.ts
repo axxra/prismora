@@ -1,16 +1,16 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
 import { COMPONENTS } from '@prismora/elements/manifest';
-import { DEFAULT_THEME, MOTION_LEVELS, SURFACES, auditTheme, buildThemeCss, type MotionLevel, type ThemeConfig } from '@prismora/elements/theme';
-import { DENSITY_PRESETS, RADIUS_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
+import { DEFAULT_THEME, SURFACES, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
 
 // Every option list comes from the package that owns it; only the order shown is chosen here.
 /** The harmonies with a second hue first, one colour last. */
 export const HARMONIES: Harmony[] = [...ALL_HARMONIES.filter((h) => h !== 'mono'), 'mono'];
 export { SURFACES };
-export const RADII = Object.keys(RADIUS_PRESETS) as RadiusPreset[];
-export const DENSITIES = Object.keys(DENSITY_PRESETS) as Density[];
-/** Most motion first. */
-export const MOTIONS: MotionLevel[] = [...MOTION_LEVELS].reverse();
+/** A theme's corners in a few words: the base radius, and "round controls" where the controls are pills. */
+export function radiusLabel(radius: ThemeConfig['radius']): string {
+  const r = tuningOptions({ radius }).radius;
+  return `${r?.base ?? 8} px corners${(r?.control ?? 1) >= 4 ? ', round controls' : ''}`;
+}
 export const STATUS = Object.keys(STATUS_SEEDS) as StatusRole[];
 export const PIN_ROLES = ROLES;
 
@@ -38,11 +38,11 @@ export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme',
 
 export const PRESETS: { name: string; config: ThemeConfig }[] = [
   { name: 'Prismora', config: DEFAULT_CONFIG },
-  { name: 'Ocean glass', config: { ...DEFAULT_CONFIG, name: 'ocean-glass', seed: '#0ea5e9', secondary: '#6366f1', surface: 'glass', radius: 'soft' } },
-  { name: 'Sunset', config: { ...DEFAULT_CONFIG, name: 'sunset', seed: '#f97316', secondary: '#e11d48', surface: 'gradient', radius: 'pill' } },
-  { name: 'Forest', config: { ...DEFAULT_CONFIG, name: 'forest', seed: '#15803d', harmony: 'analogous', neutralChroma: 0.008, radius: 'sharp', typography: { scale: 1.2, sans: FONT_STACKS[3]!.stack } } },
-  { name: 'Sand neu', config: { ...DEFAULT_CONFIG, name: 'sand', seed: '#b45309', neutralChroma: 0.025, surface: 'neumorphic', radius: 'soft' } },
-  { name: 'Mono ink', config: { ...DEFAULT_CONFIG, name: 'mono-ink', seed: '#27272a', harmony: 'mono', neutralChroma: 0, surface: 'outline', radius: 'none', typography: { scale: 1.25, sans: FONT_STACKS[1]!.stack } } },
+  { name: 'Ocean glass', config: { ...DEFAULT_CONFIG, name: 'ocean-glass', seed: '#0ea5e9', secondary: '#6366f1', surface: 'glass', radius: { base: 12 } } },
+  { name: 'Sunset', config: { ...DEFAULT_CONFIG, name: 'sunset', seed: '#f97316', secondary: '#e11d48', surface: 'gradient', radius: { base: 8, control: 10 } } },
+  { name: 'Forest', config: { ...DEFAULT_CONFIG, name: 'forest', seed: '#15803d', harmony: 'analogous', neutralChroma: 0.008, radius: { base: 4 }, typography: { scale: 1.2, sans: FONT_STACKS[3]!.stack } } },
+  { name: 'Sand neu', config: { ...DEFAULT_CONFIG, name: 'sand', seed: '#b45309', neutralChroma: 0.025, surface: 'neumorphic', radius: { base: 12 } } },
+  { name: 'Mono ink', config: { ...DEFAULT_CONFIG, name: 'mono-ink', seed: '#27272a', harmony: 'mono', neutralChroma: 0, surface: 'outline', radius: { base: 0 }, typography: { scale: 1.25, sans: FONT_STACKS[1]!.stack } } },
   { name: 'Rose editorial', config: { ...DEFAULT_CONFIG, name: 'rose', seed: '#e11d48', harmony: 'split', typography: { scale: 1.333, sans: FONT_STACKS[5]!.stack } } },
   { name: 'Midnight', config: { ...DEFAULT_CONFIG, name: 'midnight', seed: '#8b5cf6', secondary: '#22d3ee', neutralChroma: 0.03, surface: 'glass', themes: { midnight: { scheme: 'dark', seed: '#a78bfa', secondary: '#22d3ee', neutralChroma: 0.035 } } } },
 ];
@@ -92,8 +92,9 @@ export function randomize(cfg: ThemeConfig, locks: Locks): ThemeConfig {
   // A part that is randomized always changes: picking what it already has would leave the theme as it was (and put a
   // copy of it in the history).
   if (!locks.style) {
-    do { next.surface = pick(SURFACES); next.radius = pick(RADII); }
-    while (next.surface === cfg.surface && next.radius === cfg.radius);
+    // Any corners: a base radius from square to very round, controls now and then fully round.
+    do { next.surface = pick(SURFACES); next.radius = { base: Math.round(Math.random() * 20), ...(Math.random() < 0.2 && { control: 10 }) }; }
+    while (next.surface === cfg.surface && JSON.stringify(next.radius) === JSON.stringify(cfg.radius));
   }
   if (!locks.type) {
     do next.typography = { scale: pick([1.125, 1.2, 1.25, 1.333]), sans: pick(FONT_STACKS).stack };

@@ -28,7 +28,7 @@ export function ApiTables(props: { api: ApiComponent; level?: 2 | 3 }) {
     <>{(own.value.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'attributes' : undefined}>Attributes</H>
 <ScrollRegion label={`${props.api.tag} attributes`}><table class="pm-table"><thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
 <tbody>{each(own.value, (a) => (<><tr><td><code>{a.name}</code>{(a.property !== a.name) ? (<><br /><span class="pm-text-xs pm-muted">prop:{' '}{a.property}</span></>) : null}</td>
-<td><code class="pm-text-xs">{fmt(a)}</code></td>
+<td><span class="pm-text-xs"><code>{fmt(a)}</code></span></td>
 <td>{(a.default) ? (<><code>{a.default}</code></>) : (<><span class="pm-muted">—</span></>)}</td>
 <td innerHTML={inlineMd(a.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(ctx.value.length) ? (<><p class="pm-text-sm pm-muted">Also accepts the contextual attributes{' '}{each(ctx.value, (a, i) => (<><code>{a.name}</code>{i < ctx.value.length - 1 ? ', ' : ''}</>))}. They are inherited from ancestors'{' '}<code>data-*</code>{' '}attributes.</p></>) : null}

@@ -5,8 +5,11 @@ import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/elements/theme'
 
-const TITLES: Record<string, string> = { light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic' };
-const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×' };
+const TITLES: Record<string, string> = {
+  light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic',
+  radius: 'Corners', space: 'Space and density', typography: 'Type', icon: 'Icons', motion: 'Motion',
+};
+const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×', rem: ' rem', em: ' em' };
 
 /** Where colour controls read and write: both or neither (no colour controls then). */
 interface ColorAccess {
@@ -58,7 +61,7 @@ export function StyleControls(props: {
       return out;
     });
     const shown = (c: StyleControl) => props.get(c) ?? controlDefault(c, props.surface);
-    const text = (c: StyleControl) => (c.unit === '' ? `${shown(c)}×` : `${shown(c)}${UNIT[c.unit]}`);
+    const text = (c: StyleControl) => (c.unit === '' ? `${+shown(c).toFixed(3)}×` : `${+shown(c).toFixed(4)}${UNIT[c.unit]}`);
   return (
     <>{each(sections.value, (s) => (<><fieldset class="style-controls s-style-controls"><legend>{s.title}</legend>
 {each(s.controls, (c) => (<>

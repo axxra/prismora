@@ -3,7 +3,7 @@ import { computed, onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
-import { decodeTheme, encodeTheme, type ThemeConfig } from '@prismora/elements/theme'
+import { decodeTheme, encodeTheme, tuningOptions, type ThemeConfig } from '@prismora/elements/theme'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts'
 import { ColorField } from '#lib/generator/ColorField.tsx'
@@ -19,7 +19,7 @@ import { press } from '#lib/elements.ts'
 import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts'
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
-    COMPONENT_DEFAULTS, DEFAULT_CONFIG, DENSITIES, FONT_STACKS, HARMONIES, MOTIONS, PIN_ROLES, PRESETS, RADII, STATUS, SURFACES,
+    COMPONENT_DEFAULTS, DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
     type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
   } from '#lib/generator/model.ts'
@@ -38,13 +38,22 @@ export default function GeneratorPage() {
     // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
     
     /** The config's style groups (`shadow`, `border`…) by name, each a record of its controls' values. */
-    const styles = (): Partial<Record<StyleGroup, Record<string, unknown>>> => config.value;
+    const styles = (): Partial<Record<StyleGroup, Record<string, unknown>>> => {
+      // The parameters as numbers, whatever form the config gives them in (a number, an object, an older name).
+      const t = tuningOptions(config.value);
+      return { ...config.value, radius: t.radius, space: t.space, motion: t.motion, typography: t.typography, icon: t.icon };
+    };
     const styleGet = (c: StyleControl) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'number' ? v : undefined; };
     const styleColor = (c: StyleColor) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
     const styleSet = (c: StyleControl | StyleColor, value: number | string | null) => {
-      const group = { ...styles()[c.group] };
+      const all = styles();
+      const group = { ...all[c.group] };
       if (value === null) delete group[c.key]; else group[c.key] = value;
-      styles()[c.group] = Object.keys(group).length ? group : undefined;
+      // Written back as the object form; the older single-value keys go (density is space.density now).
+      const next: Record<string, unknown> = { ...config.value, [c.group]: Object.keys(group).length ? group : undefined };
+      if (c.group === 'space') delete next.density;
+      if (c.group === 'typography') next.typography = { ...config.value.typography, ...group, ...(value === null && { [c.key]: undefined }) };
+      config.value = next as ThemeConfig;
     };
     const snap = computed(() => clean(snapshot(config.value) as ThemeConfig));
     const css = computed(() => previewCss(snap.value));
@@ -302,7 +311,7 @@ export default function GeneratorPage() {
 <pm-button class="hist-btn" variant="soft" tone="neutral" icon-start="history" popovertarget="gen-history" label={past.value.length ? `History: ${past.value.length} earlier themes` : 'History: no earlier themes yet'}><span class="wide-label">History</span>{(past.value.length) ? (<><span class="pm-badge" data-size="sm">{past.value.length}</span></>) : null}</pm-button>{' '}
 <pm-popover class="history" id="gen-history" placement="bottom"><header><strong>Earlier themes</strong></header>
 {(past.value.length) ? (<><div class="pm-popover-body pm-list" role="list" aria-label="Earlier themes">{each(past.value, (h) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-start" aria-hidden="true"><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.seed) }}></span><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed)) }}></span></span>{' '}
-<span class="pm-list-body"><span class="pm-list-heading">{String(h.config.seed)}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'}{' '}·{' '}{h.config.radius ?? 'rounded'}{' '}·{' '}<pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>{' '}
+<span class="pm-list-body"><span class="pm-list-heading">{String(h.config.seed)}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'}{' '}·{' '}{radiusLabel(h.config.radius)}{' '}·{' '}<pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>{' '}
 <span class="pm-list-end"><button class="pm-button hist-restore" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Restore ${h.config.seed}, ${h.config.surface ?? 'flat'}`} title="Restore" onClick={() => restore(h)} innerHTML={icon(undo2)} />{' '}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Save ${h.config.seed}`} title="Save in this browser" onClick={() => saveFromHistory(h)} innerHTML={icon(bookmarkPlus)} /></span></div></>))}</div></>) : (<><p class="pm-text-sm pm-muted">The last{' '}{HISTORY_MAX}{' '}themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p></>)}
 {(past.value.length) ? (<><footer><button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={() => (past.value = [])}>Clear history</button></footer></>) : null}</pm-popover>{' '}
@@ -358,7 +367,7 @@ Apply to{' '}
 <button class="pm-button" data-size="sm" disabled={!newThemeValid.value}>Add</button></form></div></details>
 <details class="pm-accordion-item"><summary>Pinned steps{' '}<span class="pm-badge" data-size="md" data-tone="neutral">{Object.keys(config.value.pins ?? {}).length}</span></summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Force an exact colour for one scale step (Alt-click a swatch in the palette to pin it). The contrast report checks pins.</p>
-{each(Object.entries(config.value.pins ?? {}), ([key, c]) => (<><div class="pm-cluster" data-nowrap><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(c) }}></span><code class="pm-text-sm">{key}</code><span class="pm-text-xs pm-muted">{toHexSafe(c)}</span>{' '}
+{each(Object.entries(config.value.pins ?? {}), ([key, c]) => (<><div class="pm-cluster" data-nowrap><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(c) }}></span><span class="pm-text-sm"><code>{key}</code></span><span class="pm-text-xs pm-muted">{toHexSafe(c)}</span>{' '}
 <span class="pm-spacer"></span>{' '}
 <button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" onClick={() => config.value.pins && delete config.value.pins[key]}>Remove</button></div></>))}
 <div class="two"><div class="pm-field"><label for="pin-role">Role</label><select class="pm-select" id="pin-role" data-size="sm" value={pinRole.value} onChange={(e: Event) => (pinRole.value = (e.currentTarget as HTMLSelectElement).value as typeof pinRole.value)}>{each(PIN_ROLES, (r) => (<><option value={r}>{r}</option></>))}</select></div>
@@ -368,13 +377,7 @@ Apply to{' '}
 <details class="pm-accordion-item" open><summary>Style</summary>
 <div class="sec"><div class="pm-field"><span class="pm-label" aria-hidden="true">Surface</span>
 <Segmented value={config.value.surface ?? ''} onchange={(v: string) => (config.value.surface = v as typeof config.value.surface)} options={SURFACES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-surface" label="Surface" /></div>
-<div class="pm-field"><span class="pm-label" aria-hidden="true">Radius</span>
-<Segmented value={config.value.radius ?? ''} onchange={(v: string) => (config.value.radius = v as typeof config.value.radius)} options={RADII.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-radius" label="Radius" /></div>
-<div class="pm-field"><span class="pm-label" aria-hidden="true">Density</span>
-<Segmented value={config.value.density ?? ''} onchange={(v: string) => (config.value.density = v as typeof config.value.density)} options={DENSITIES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-density" label="Density" /></div>
-<div class="pm-field"><span class="pm-label" aria-hidden="true">Motion</span>
-<Segmented value={config.value.motion ?? ''} onchange={(v: string) => (config.value.motion = v as typeof config.value.motion)} options={MOTIONS.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-motion" label="Motion" /></div>
-<StyleControls id="g" surface={config.value.surface ?? 'flat'} get={styleGet} set={styleSet} getColor={styleColor} setColor={styleSet} /></div></details>
+<StyleControls id="g" surface={config.value.surface ?? 'flat'} groups={['radius', 'space', 'icon', 'motion', 'shadow', 'border', 'glass', 'gradient', 'neumorphic']} get={styleGet} set={styleSet} getColor={styleColor} setColor={styleSet} /></div></details>
 <details class="pm-accordion-item"><summary>Typography</summary>
 <div class="sec"><div class="pm-field"><label for="g-font">Font pairing</label>
 <select class="pm-select" id="g-font" data-size="sm" value={config.value.typography?.font ?? ''} onChange={(e) => { const v = (e.currentTarget as HTMLInputElement).value; const t = { ...config.value.typography }; if (v) { t.font = v; delete t.sans; delete t.display; } else delete t.font; config.value.typography = t; }}><option value="">Custom (system fonts below)</option>
@@ -385,9 +388,7 @@ Apply to{' '}
 <div class="pm-field"><label for="g-display">Display font</label>
 <select class="pm-select" id="g-display" data-size="sm" value={display.value} onChange={(e) => { const f = FONT_STACKS.find((x) => x.id === (e.currentTarget as HTMLInputElement).value); const t = { ...config.value.typography }; if (f) t.display = f.stack; else delete t.display; config.value.typography = t; }}><option value="">same as body</option>
 {each(FONT_STACKS, (f) => (<><option value={f.id}>{f.label}</option></>))}</select></div></>) : null}
-<div class="pm-field"><label for="g-scale">Type scale{' '}<output class="pm-muted">{config.value.typography?.scale ?? 1.2}</output></label>{' '}
-<input class="pm-slider" id="g-scale" type="range" min="1.067" max="1.5" step="0.001" list="g-ratios" value={config.value.typography?.scale ?? 1.2} onInput={(e) => (config.value.typography = { ...config.value.typography, scale: +(+(e.currentTarget as HTMLInputElement).value).toFixed(3) })} style={`--pm-value: ${(((config.value.typography?.scale ?? 1.2) - 1.067) / (1.5 - 1.067)) * 100}%`} />{' '}
-<datalist id="g-ratios"><option value="1.125"></option><option value="1.2"></option><option value="1.25"></option><option value="1.333"></option><option value="1.5"></option></datalist></div></div></details>
+<StyleControls id="gt" surface={config.value.surface ?? 'flat'} groups={['typography']} get={styleGet} set={styleSet} /></div></details>
 <details class="pm-accordion-item"><summary>Component defaults</summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Default props for every instance; explicit attributes still win.</p>
 {each(COMPONENT_DEFAULTS, (d) => (<><div class="pm-field"><label for={`cd-${d.component}-${d.prop}`}>{d.component}{' '}·{' '}{d.prop}</label>
@@ -410,10 +411,10 @@ Apply to{' '}
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
 <div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>{each(view.value === 'split' ? ['light', 'dark'] : [view.value], (mode) => (<><div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
 {() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div></>))}</div>
-<div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">Palette</h2>
+<div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView config={snap.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView config={snap.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
-<section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">Contrast report</h2>
+<section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Contrast report</h2>
 <ContrastReport report={report.value} config={snap.value} onfix={doFix} /></section></div></section></div></div>
 <pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={() => (exportOpen.value = true)} onPm-close={() => (exportOpen.value = false)}>{(exportOpen.value) ? (<><ExportPanel config={snap.value} /></>) : null}</pm-dialog>
 <p class="pm-visually-hidden s-generator-page" aria-live="polite">{status.value}</p></>

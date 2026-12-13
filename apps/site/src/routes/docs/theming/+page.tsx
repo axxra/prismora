@@ -1,4 +1,26 @@
 import { Code } from '#lib/components/Code.tsx'
+import { each } from '#lib/reactive.ts'
+import { DENSITY_PRESETS, RADIUS_ALIASES, RADIUS_ROLES } from '@prismora/elements/tokens'
+import { MOTION_SCALE, STYLE_CONTROLS } from '@prismora/elements/theme'
+
+/** The parameters of the system (the surface's own are on the surfaces page). */
+const PARAMETERS = STYLE_CONTROLS.filter((c) => ['radius', 'space', 'typography', 'icon', 'motion'].includes(c.group))
+/** How each derived token follows the parameters. */
+const FORMULAS: [string, string][] = [
+  ['--pm-radius-surface · -control · -chip', `--pm-radius × its ratio (${Object.entries(RADIUS_ROLES).map(([k, v]) => `${k} ${v}`).join(', ')} by default)`],
+  ['--pm-radius-xs … -2xl', '--pm-radius × 0.25, 0.5, 1, 1.5, 2, 3'],
+  ['A control inside a box (segment, pill tab, toolbar button)', 'the box\'s radius − the gap around it, never below 0'],
+  ['--pm-space-*', 'its rem step × --pm-spacing'],
+  ['--pm-control-height-xs … -xl', '--pm-control-height × 0.6 … 1.4 × --pm-density, at least the touch size'],
+  ['--pm-font-size-<step>', '--pm-type-base × --pm-type-ratio^step rem, a step above the body shrinking on narrow screens'],
+  ['--pm-font-size-title · -h2 · -h3 · -h4 · -label', 'steps 4, 3, 1, 0 and −2; -section is step 5, -hero step 8'],
+  ['--pm-font-weight-heading', '--pm-heading-weight, for every heading'],
+  ['--pm-leading-tight · -snug · -normal · -relaxed', 'heading leading, + 0.15; body leading, + 0.15'],
+  ['--pm-tracking-*', 'heading tracking (×2 for tighter); body tracking + 0.025, 0.06, 0.12em'],
+  ['--pm-icon-sm · -md · -lg · -tile', '--pm-icon-base × 1, 1.25, 1.5, 2.5'],
+  ['--pm-duration-*', 'its base duration × --pm-motion-scale'],
+]
+
 
 export default function ThemingPage() {
   return (
@@ -22,7 +44,13 @@ export default function ThemingPage() {
     ocean: { seed: '#0ea5e9' }, // follows light/dark mode
   },
 
-  surface: 'glass', radius: 'rounded', density: 'comfortable', motion: 'full',
+  surface: 'glass',
+
+  // Parameters: every one a number, every one optional. See "Parameters" below.
+  radius: { base: 12, surface: 2, control: 1, chip: 0.5 }, // or just radius: 12
+  space: { density: 0.9, scale: 1, control: 2.5 },
+  icon: { size: 1, stroke: 2 },
+  motion: { speed: 1 },
 
   // Style options: nothing about a surface is fixed. All optional; see /docs/surfaces#controls.
   shadow: { angle: 0, depth: 1, softness: 1, strength: 1, color: '#1e1b4b' }, // angle: where the light comes from
@@ -31,10 +59,28 @@ export default function ThemingPage() {
   gradient: { angle: 150, strength: 1, sheen: 1, from: '#ede9fe', to: '#cffafe' },
   neumorphic: { highlight: 1, curve: 0, light: '#ffffff' },
 
-  typography: { sans: "'Inter Variable', system-ui", scale: 1.2 },
+  typography: { sans: "'Inter Variable', system-ui", scale: 1.2, base: 1, headingWeight: 600,
+    bodyLeading: 1.5, headingLeading: 1.15, tracking: 0, headingTracking: -0.015, code: 0.9 },
   components: { button: { variant: 'soft' }, tabs: { variant: 'pills' } },
 });`} />
 <p>Every style option is also a custom property (<code>--pm-shadow-depth</code>,{' '}<code>--pm-light-angle</code>,{' '}<code>--pm-border-width</code>…) that you can set on any section, and that the people who use your app can change and save. The{' '}<a href="/docs/surfaces#controls">surfaces guide</a>{' '}lists them all with a live playground.</p>
+<h2 id="parameters">Parameters</h2>
+<p>Corners, space, type, icons and motion are numbers, not a choice from a list. Each is a custom property that is never declared by Prismora: the CSS reads it with its default, so you can set it on{' '}<code>:root</code>, on any section, or from a theme config, and every token derived from it follows at once. The people using your app can change them too (<code>ThemeController.tune()</code>, and the sliders of{' '}<code>pm-theme-settings</code>).</p>
+<table class="pm-table"><thead><tr><th>Option</th><th>Custom property</th><th>Range</th><th>Default</th></tr></thead>
+<tbody>{each(PARAMETERS, (c) => (<><tr><td><code>{c.id}</code></td><td><code>{c.token}</code></td><td>{c.min}–{c.max}{c.unit}</td><td>{c.default}{c.unit}</td></tr></>))}</tbody></table>
+<h3 id="derived-tokens">Derived tokens</h3>
+<p>Nothing is looked up in a table: each token is a calculation over the parameters, so every value in between works.</p>
+<table class="pm-table"><thead><tr><th>Token</th><th>Is</th></tr></thead>
+<tbody>{each(FORMULAS, ([t, f]) => (<><tr><td><code>{t}</code></td><td>{f}</td></tr></>))}</tbody></table>
+<p>Three corner roles cover everything: a <strong>surface</strong> (card, dialog, popover, panel, code block), a <strong>control</strong> (button, input, select, menu item, tab) and a <strong>chip</strong> (tag, kbd, inline code, tooltip). Badges, dots and counts stay round. A control radius ratio of 4 or more makes controls fully round: there is no separate pill setting.</p>
+<Code code={`/* Any section can be tuned on its own */
+.marketing { --pm-radius: 16px; --pm-radius-control-ratio: 10; --pm-density: 1.15; }`} />
+<h3 id="deprecated-names">Deprecated names</h3>
+<p>The older named choices still work and are read as numbers. They are deprecated and will be removed in 1.0: use the numbers instead.</p>
+<table class="pm-table"><thead><tr><th>Name</th><th>Is now</th></tr></thead>
+<tbody>{each(Object.entries(RADIUS_ALIASES), ([k, v]) => (<><tr><td><code>radius: '{k}'</code>,{' '}<code>data-radius="{k}"</code></td><td><code>radius: {JSON.stringify(v).replaceAll('"', '').replaceAll(':', ': ').replaceAll(',', ', ')}</code></td></tr></>))}
+{each(Object.entries(DENSITY_PRESETS), ([k, v]) => (<><tr><td><code>density: '{k}'</code>,{' '}<code>data-density="{k}"</code></td><td><code>space: {'{'} density: {v} {'}'}</code></td></tr></>))}
+{each(Object.entries(MOTION_SCALE), ([k, v]) => (<><tr><td><code>motion: '{k}'</code>{' '}in a theme config</td><td><code>motion: {'{'} speed: {v} {'}'}</code>{' '}(<code>data-motion="{k}"</code>{' '}stays: it is the visitor's own setting)</td></tr></>))}</tbody></table>
 <h2 id="selecting-modes-and-themes">Selecting modes and themes</h2>
 <table class="pm-table"><thead><tr><th>Markup</th><th>Effect</th></tr></thead>
 <tbody><tr><td>(nothing)</td><td>Follows the OS light/dark preference.</td></tr>

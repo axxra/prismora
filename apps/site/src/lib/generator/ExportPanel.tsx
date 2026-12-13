@@ -17,7 +17,7 @@ export function ExportPanel(props: { config: ThemeConfig }) {
     }
   return (
     <><div class="exp s-export-panel"><Segmented value={bindTo(format)} options={EXPORT_FORMATS.map((f) => ({ value: f.id, label: f.label }))} name="exp-format" label="Export format" />
-<div class="pm-cluster"><code class="pm-text-sm">{meta.value.filename}</code>{' '}
+<div class="pm-cluster"><span class="pm-text-sm"><code>{meta.value.filename}</code></span>{' '}
 <span class="pm-text-xs pm-muted">{(output.value.length / 1024).toFixed(1)}{' '}KB</span>{' '}
 <span class="pm-spacer"></span>{' '}
 <button class="pm-button" type="button" data-size="sm" data-variant="soft" data-tone="neutral" onClick={() => download(meta.value.filename, output.value)}>Download</button>{' '}

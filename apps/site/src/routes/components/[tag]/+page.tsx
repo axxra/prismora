@@ -16,7 +16,7 @@ import { PropControls, ResetProps } from '#lib/components/PropControls.tsx'
 import { fitted } from '#lib/chrome.ts'
 import { icon } from '@prismora/icons'
 import { sliders } from '#lib/site-icons.ts'
-import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery } from '#lib/preview.ts'
+import { type Device, type PreviewOptions, controlOptions, playgroundControls, propsToQuery, tuneStyle } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
@@ -133,10 +133,10 @@ export default function TagPage(props: { data: PageData; url: URL }) {
     <><div class="pm-container site-doc-shell s-tag-page"><ComponentNav current={currentTag.value} />
 <article class="site-prose component-doc" data-wide><div class="pm-cluster"><span class="pm-eyebrow">{entry.value.category}</span>
 {(api.value.formAssociated) ? (<><span class="pm-badge" data-tone="info" data-size="md">Form-associated</span></>) : null}</div>
-<h1>{pascalName(api.value.tag)}{' '}<code class="pm-text-lg pm-muted">&lt;{api.value.tag}&gt;</code></h1>
+<h1>{pascalName(api.value.tag)}{' '}<span class="pm-text-lg pm-muted"><code>&lt;{api.value.tag}&gt;</code></span></h1>
 <p class="pm-lead" innerHTML={inlineMd(doc.value.summary)} />
 <PreviewToolbar device={bindTo(device)} options={bindTo(options)} picked={bindTo(modePicked)} defaults={DEFAULTS} fullScreen={fullScreen.value} title={pascalName(api.value.tag)} layoutOnNarrow={false} actions={(narrow) => (<>{(controls.value.length) ? (<><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget={fit.sidebar ? 'pg-props' : undefined} onClick={() => { /* beside the page it is a popover, opened by `popovertarget` */ if (!fit.sidebar) openSheet('pg-props'); }} aria-haspopup={fit.sidebar ? undefined : 'dialog'} id={narrow ? 'pg-props-sheet-btn' : 'pg-props-btn'} aria-label={changedCount.value ? `Props, ${changedCount.value} changed` : 'Props'}><Raw html={icon(sliders)} /><span class="btn-label">Props</span>{(changedCount.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changedCount.value}</span></>) : null}</button></>) : null}</>)} />
-<section class="playground" aria-label="Live playground">{(device.value === 'desktop') ? (<><div class="site-demo-box stage" data-peek-target data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{/* Drawn once per component; a changed prop is set on the drawn elements (setAttrs), never a new demo. */}
+<section class="playground" aria-label="Live playground">{(device.value === 'desktop') ? (<><div class="site-demo-box stage" data-peek-target data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-tune={tuneStyle(options.value) ? '' : undefined} style={tuneStyle(options.value)} data-mode={stageMode.value}>{/* Drawn once per component; a changed prop is set on the drawn elements (setAttrs), never a new demo. */}
 <div class="pm-cluster site-demo-content" ref={attach((el) => setAttrs(el, api.value.tag, changedValues.value))} innerHTML={entry.value.demo} /></div></>) : (<><div class="device-stage" data-peek-target><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/components/${slug.value}/preview`} title={`${pascalName(api.value.tag)} on a ${device.value}`} options={options.value} values={changedValues.value} /></DeviceFrame></div></>)}
 
 {/* The preview keeps the whole width (a data table, a scheduler need it). Props open from the toolbar: a
@@ -150,7 +150,7 @@ The demo runs in a frame of a{' '}{device.value}'s size, so it behaves as it doe
 <Code code={code.value} label={`${FW_LABEL[fw.value]} code`} />
 {each(examples.value, (set) => (<><h2 id={set.id}>{set.title}</h2>
 <p class="pm-muted" innerHTML={inlineMd(set.note)} />
-<div class="pm-grid site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-radius={options.value.radius || undefined} data-density={options.value.density || undefined} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
+<div class="pm-grid site-demo-box ex-grid" data-theme={options.value.theme} data-surface={options.value.surface || undefined} data-tune={tuneStyle(options.value) ? '' : undefined} style={tuneStyle(options.value)} data-mode={stageMode.value}>{each(set.items, (item) => (<><figure class="ex"><div class="ex-demo" innerHTML={item.html} /><figcaption><code>{item.label}</code></figcaption></figure></>))}</div></>))}
 {(doc.value.details) ? (<><h2 id="overview">Overview</h2>
 <div class="desc" innerHTML={blockMd(doc.value.details)} /></>) : null}
 <ApiTables api={api.value} />

@@ -24,7 +24,7 @@ import '@prismora/fonts/fraunces';
 import '@prismora/fonts/jetbrains-mono';`} />
 <h2 class="s-typography-page" id="pairings">Pairings</h2>
 <p class="s-typography-page">A pairing sets four families at once:{' '}<code>--pm-font-sans</code>{' '}(UI),{' '}<code>--pm-font-display</code>{' '}(headings),{' '}<code>--pm-font-serif</code>{' '}and{' '}<code>--pm-font-mono</code>, plus{' '}<code>--pm-font-body</code>{' '}for long-form reading text. Apply it with{' '}<code>data-font</code>{' '}on any element (the whole page, one section or one card), set{' '}<code>typography.font</code>{' '}in your theme, or let people pick one:{' '}<code>ThemeController.set(&#123; font &#125;)</code>{' '}saves it and restores it before first paint. Try{' '}<em>Font</em>{' '}in the display settings (gear icon, top right).</p>
-<div class="pairs s-typography-page">{each(pairings, ([id, p]) => (<><figure class="pm-card pair" data-font={id}><span class="pm-eyebrow">{id}</span>
+<div class="pairs s-typography-page" data-specimen>{each(pairings, ([id, p]) => (<><figure class="pm-card pair" data-font={id}><span class="pm-eyebrow">{id}</span>
 <p class="pm-heading pm-text-2xl">{p.label}: Quick brown fox</p>
 <p class="pm-font-body">{p.description}{' '}The five boxing wizards jump quickly — 0123456789.</p>
 <code class="pm-font-mono">const total = items.reduce(sum, 0);</code></figure></>))}</div>

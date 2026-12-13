@@ -6,9 +6,9 @@ import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
+import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
-import { StyleControls } from '#lib/components/StyleControls.tsx'
+import { TuningPanel } from '#lib/components/TuningPanel.tsx'
 import { icon } from '@prismora/icons'
 import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
 import { VERSION } from '@prismora/elements/version'
@@ -22,8 +22,6 @@ import { Raw } from '#lib/components/Raw.tsx'
   const OPTIONS = [
     { key: 'font', label: 'Font', values: Object.keys(FONT_PAIRINGS), names: Object.fromEntries(Object.entries(FONT_PAIRINGS).map(([k, p]) => [k, p.label])) },
     { key: 'surface', label: 'Surface', values: SURFACES },
-    { key: 'radius', label: 'Corners', values: Object.keys(RADIUS_PRESETS) },
-    { key: 'density', label: 'Density', values: Object.keys(DENSITY_PRESETS) },
     { key: 'textSize', label: 'Text size', values: ['sm', 'md', 'lg', 'xl'], names: { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Extra large' } },
     { key: 'motion', label: 'Motion', values: [...MOTION_LEVELS].reverse() },
     { key: 'transition', label: 'Theme transition', values: THEME_TRANSITIONS, names: { fade: 'Fade', circle: 'Circle from where you click', wipe: 'Wipe across', prism: 'Prism sweep', blur: 'Blur and focus', none: 'None (instant)' } },
@@ -238,7 +236,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
    * choice is the checked one is site.css's, from `data-mode` on `<html>`, as the element reads it when it starts.
    * Handing it the controller redraws nothing: the controller holds the mode the page was drawn with.
    */
-  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
+  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
   if (props.bare) return null
   return (
     <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
@@ -279,8 +277,8 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <select class="pm-select" id={`set-${o.key}`} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, (e.currentTarget as HTMLInputElement).value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
 {each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option></>))}</select></div></>))}
 <details class="pm-details site-fine" open={!!prefs.value.tune}><summary><span class="site-fine-title"><span>Fine-tune</span>{' '}
-<small class="pm-muted">Light, shadows, borders{['flat', 'outline'].includes(surface.value) ? '' : `, ${surface.value}`}</small></span></summary>
-<StyleControls id="tune" surface={surface.value} get={tuned} set={tune} /></details>
+<small class="pm-muted">Colour, corners, space, type, icons, motion, light</small></span></summary>
+<TuningPanel surface={surface.value} tune={prefs.value.tune} get={tuned} set={tune} /></details>
 <div class="pm-field"><label class="pm-label" for="set-dir">Direction</label>
 <select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir((e.currentTarget as HTMLInputElement).value)}><option value="">Left to right</option>
 <option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div></div>

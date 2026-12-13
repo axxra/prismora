@@ -63,7 +63,11 @@ export default defineConfig({
   // rows) +1.3 KB, pm-tabs align +0.2 KB, the frameworks page's router table for the page progress bar +0.6 KB, and
   // pm-code-block variants, their switch and Shiki's two themes the rest, net of the code block's styles moving to a
   // sheet of their own (−0.7 KB).
-  budgets: { clientJs: 1005, css: 24 },
+  // 1005 → 1011 (2026-12-13): 1009.32 and 1009.57 KB measured (+5.5 at most over 1004.12): corners, space, type, icons and motion as
+  // parameters (the style controls that describe them and the tokens derived from them), the tuning panel
+  // in Display settings (sliders for every parameter, colours from any seed, export as CSS and theme config) and
+  // the sliders of pm-theme-settings and of the preview toolbar that replace their lists of presets.
+  budgets: { clientJs: 1011, css: 24 },
   app: {
     lang: 'en',
     head: [

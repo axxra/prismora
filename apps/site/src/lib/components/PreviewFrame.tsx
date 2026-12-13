@@ -1,7 +1,7 @@
 import './PreviewFrame.css'
 import { computed } from 'fyrqo'
 import { bindable, state, watch, refTo } from '#lib/reactive.ts'
-import type { PreviewOptions, PropValues } from '#lib/preview.ts'
+import { applyTune, type PreviewOptions, type PropValues } from '#lib/preview.ts'
 import { useSiteSurface } from '#lib/site-surface.ts'
 import { previewMessage, previewReady, sendOptions, sendProps } from '#lib/preview-protocol.ts'
 
@@ -34,9 +34,8 @@ export function PreviewFrame(props: {
       if (!root) return;
       root.dataset.mode = props.options.mode;
       root.dataset.theme = props.options.theme;
-      for (const k of ['surface', 'radius', 'density'] as const) {
-        if (shown.value[k]) root.setAttribute(`data-${k}`, shown.value[k]); else root.removeAttribute(`data-${k}`);
-      }
+      if (shown.value.surface) root.setAttribute('data-surface', shown.value.surface); else root.removeAttribute('data-surface');
+      applyTune(root, shown.value);
       // Templates opt into native patterns on their own app shell; "web" switches them off everywhere.
       root.setAttribute('mobile', props.options.mobile === 'native' ? '' : 'false');
       for (const el of root.querySelectorAll('[mobile]')) el.setAttribute('mobile', props.options.mobile === 'native' ? '' : 'false');

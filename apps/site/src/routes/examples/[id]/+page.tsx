@@ -90,10 +90,10 @@ Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu d
 <Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
 {(files.value.length > 1) ? (<><Segmented value={shown.value} onchange={(v: string) => (file.value = v as typeof file.value)} options={files.value.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" /></>) : null}
 <Code code={code.value} label={`${p.value.title} template, ${shown.value === 'page' ? FW_LABEL[fw.value] : files.value.find((f) => f.id === shown.value)?.name}`} />
-<div class="pm-grid tips"><div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-text-sm">With the CLI</h3>
+<div class="pm-grid tips"><div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-section-title">With the CLI</h3>
 {(files.value.length > 1) ? (<><Code code={`npx @prismora/cli add ${p.value.id} --write`} label="CLI command" />
 <p class="pm-text-sm pm-muted">Writes the page into your routes folder and both files into{' '}<code>prismora/{p.value.id}/</code>{p.value.app ? <>, and the app shell's into <code>prismora/app-shell/</code> (kept if you have them)</> : null}.</p></>) : (<><Code code={`npx @prismora/cli add ${p.value.id} --framework ${fw.value} -o src/pages/${p.value.id}.${fw.value === 'html' ? 'html' : fw.value === 'react' || fw.value === 'solid' ? 'tsx' : fw.value === 'angular' ? 'component.ts' : fw.value}`} label="CLI command" /></>)}</div>
-<div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-text-sm">With an AI agent (MCP)</h3>
+<div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-section-title">With an AI agent (MCP)</h3>
 <Code code={`scaffold_page({ pattern: "${p.value.id}", framework: "${fw.value}" })`} label="MCP tool call" /></div></div></section>
 <section class="pm-stack" aria-labelledby="used-title" style="--pm-gap: var(--pm-space-3)"><h2 id="used-title">Components in this template</h2>
 <ul class="pm-cluster chips" role="list">{each(used.value, (u) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${u.page.replace(/^pm-/, '')}`}>{pascalName(u.page)}</a></li></>))}</ul></section>

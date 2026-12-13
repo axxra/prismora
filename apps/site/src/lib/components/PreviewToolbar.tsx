@@ -7,11 +7,10 @@ import { PanelSheet, openSheet } from './PanelSheet.tsx'
 import { PreviewDialog, openPreview, plainPress } from './PreviewDialog.tsx'
 import { icon } from '@prismora/icons'
 import { maximize2, monitor, moon, palette, smartphone, sun, tablet } from '#lib/site-icons.ts'
-import { DEVICES, type Device, type PreviewOptions } from '#lib/preview.ts'
+import { DEVICES, PREVIEW_TUNES, type Device, type PreviewOptions } from '#lib/preview.ts'
 import { THEME_NAMES } from '#lib/themes.ts'
 import { useSiteMode } from '#lib/site-mode.ts'
 import { SURFACES } from '@prismora/elements/theme'
-import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export function PreviewToolbar(props: {
@@ -61,12 +60,12 @@ export function PreviewToolbar(props: {
     const CONTROLS = [
       { key: 'theme', label: 'Theme', opts: THEME_NAMES },
       { key: 'surface', label: 'Surface', opts: ['', ...SURFACES] },
-      { key: 'radius', label: 'Corners', opts: ['', ...Object.keys(RADIUS_PRESETS)] },
-      { key: 'density', label: 'Density', opts: ['', ...Object.keys(DENSITY_PRESETS)] },
     ] as const;
+    /** Corners and density are numbers (the theme's parameters): a slider each, '' until moved. */
+    const TUNES = [{ key: 'radius', label: 'Corners' }, { key: 'density', label: 'Density' }] as const;
     /** No surface picked means the one the site is in (Display settings), so a preview matches the page around it. */
     const optionLabel = (v: string, key?: string) => (v ? v[0]!.toUpperCase() + v.slice(1) : key === 'surface' ? 'Same as the site' : 'Theme default');
-    const changed = computed(() => CONTROLS.filter((c) => options.value[c.key] !== props.defaults[c.key]).length);
+    const changed = computed(() => [...CONTROLS, ...TUNES].filter((c) => options.value[c.key] !== props.defaults[c.key]).length);
     function reset() { picked.value = false; options.value = { ...props.defaults, mode: site.current, mobile: options.value.mobile, state: options.value.state }; }
 
     /** Full screen opens over the page; Ctrl/Cmd or the middle button (and the dialog's own link) give a new tab. */
@@ -78,6 +77,8 @@ export function PreviewToolbar(props: {
   const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`${ids}-${c.key}`}>{c.label}</label>
 <select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
+{each(TUNES, (t) => { const c = PREVIEW_TUNES[t.key]; if (!c) return null; const v = options.value[t.key] === '' ? c.default : Number(options.value[t.key]); return (<><div class="pm-field"><div class="tune-head"><label class="pm-label" for={`${ids}-${t.key}`}>{t.label}</label><output class="pm-muted" for={`${ids}-${t.key}`}>{options.value[t.key] === '' ? 'Theme default' : c.unit === 'px' ? `${v} px` : `${v}×`}</output></div>
+<input class="pm-slider" type="range" id={`${ids}-${t.key}`} min={c.min} max={c.max} step={c.step} value={v} style={`--pm-value: ${((v - c.min) / (c.max - c.min)) * 100}%`} onInput={(e) => (options.value[t.key] = (e.currentTarget as HTMLInputElement).value)} /></div></>); })}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={reset} disabled={!changed.value}>Reset</button></div></>)
   const layout = () => (<>{/* Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. */}
 <div class="layout-mode s-preview-toolbar" data-device={device.value} data-narrow={(props.layoutOnNarrow ?? true) ? '' : undefined}><Segmented name="mobile" label="Layout" full value={lens(() => options.value.mobile, (v) => (options.value.mobile = v))} options={[

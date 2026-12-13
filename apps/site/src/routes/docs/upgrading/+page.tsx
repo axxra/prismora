@@ -11,6 +11,22 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-10">0.9 to 0.10</h2>
+<p>No change is needed: everything you wrote keeps working. The named choices of corners, density and motion are
+  deprecated, and will be removed in 1.0.</p>
+<h3 id="v0-10-parameters">Corners, density and motion are numbers</h3>
+<p>Replace a name with the number it stands for (the full list is under{' '}<a href="/docs/theming#deprecated-names">Deprecated names</a>):</p>
+<Code code={`// prismora.theme.ts
+radius: 'soft'          →  radius: 12                  // the base radius in pixels
+radius: 'pill'          →  radius: { base: 8, control: 10 }
+density: 'compact'      →  space: { density: 0.85 }
+motion: 'reduced'       →  motion: { speed: 0.5 }
+
+<!-- markup -->
+data-radius="soft"      →  style="--pm-radius: 12px"
+data-density="compact"  →  style="--pm-density: 0.85"
+--pm-radius-factor: 1.5 →  --pm-radius: 12px`} />
+<p><code>data-motion</code>{' '}on{' '}<code>&lt;html&gt;</code>{' '}stays: it is the visitor's own setting (none, reduced, full). In your own CSS, use the corner roles{' '}<code>--pm-radius-surface</code>,{' '}<code>--pm-radius-control</code>{' '}and{' '}<code>--pm-radius-chip</code>{' '}rather than a step such as{' '}<code>--pm-radius-lg</code>, so your pieces follow the theme's corners with Prismora's.</p>
 <h2 id="v0-9">0.8 to 0.9</h2>
 <p>Most projects need no change. Check the first point if you write pagination as plain HTML, the second if the
   options of a multiple choice can have a comma in their value, the third if your Content-Security-Policy allows

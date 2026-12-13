@@ -1,6 +1,8 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-preview-toolbar) to (:is([class^="s-"], [class*=" s-"]):not(.s-preview-toolbar)) {
   :is(:scope, :scope *):is(.toolbar) { gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.tune-head) { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
   /* One row: the switches are icons and never shrink. */
   :is(:scope, :scope *):is(.toolbar-box) { container-type: inline-size; }
   /* As room runs out, Full screen and then the other buttons show their icon only (their aria-label names them). */

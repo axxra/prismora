@@ -65,7 +65,7 @@ export default function ComponentsPage(props: { data: PageData }) {
     }
   const card = (name: string, title: string, code: string, about: string, demo: string, stage: Stage, element = true) => (<><li class="s-components-page"><article class="pm-card card" data-interactive><div class="pm-card-media"><LiveDemo html={demo} stage={stage} />{(element) ? (<><a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={`/components/${name}/preview?full=1`} onClick={(e) => preview(e, `/components/${name}/preview?full=1`, title)} aria-haspopup="dialog" aria-label={`Full screen preview of ${title}`} title="Full screen preview" innerHTML={icon(maximize2)} /></>) : null}</div>
 <a class="pm-card-title pm-card-link" href={`/components/${name}`}>{title}</a>{' '}
-<code class="pm-text-xs pm-muted">{code}</code>{' '}
+<span class="pm-text-xs pm-muted"><code>{code}</code></span>{' '}
 <span class="pm-text-sm pm-muted pm-line-clamp about" innerHTML={inlineMd(about)} /></article></li></>)
   return (
     <>{/* A card shows the component itself, drawn live when it comes into view (LiveDemo). The card is one link: its
@@ -76,9 +76,9 @@ export default function ComponentsPage(props: { data: PageData }) {
 <h1>{props.data.components.length}{' '}components, one API</h1>
 <p class="pm-muted pm-measure">Every component supports every surface, tone, radius, density and motion level. Each page has a live playground and code for HTML, React, Vue, Svelte and Solid, all generated from{' '}<code>components.json</code>.</p></div>
 <GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={total.value} noun={['component', 'components']} placeholder="Search: button, date, table, upload…" />
-{(foundations.value.length) ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
+{(foundations.value.length) ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
 <ul class="pm-grid grid" role="list">{each(foundations.value, (f) => (<>{card(f.name, f.title, f.code, f.about, props.data.foundations[f.name] ?? '', FOUNDATION_STAGE, false)}</>))}</ul></section></>) : null}
-{each(shown.value, (g) => (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-text-lg">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
+{each(shown.value, (g) => (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
 <ul class="pm-grid grid" role="list">{each(g.items, (e) => (<>{card(e.tag.replace(/^pm-/, ''), e.title, `<${e.tag}>`, e.about, e.demo, e.stage)}</>))}</ul></section></>))}
 {(!total.value && !foundations.value.length) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['component', 'components']} reset={reset}>Try one word, such as “date”, “table” or “menu”. The search in the header (Ctrl K) also finds docs and templates.</GalleryEmpty></>) : null}</div>
 <PreviewDialog /></>

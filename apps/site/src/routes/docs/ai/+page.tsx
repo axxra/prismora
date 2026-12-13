@@ -57,7 +57,8 @@ npx @prismora/cli doctor                      # versions, wiring, contrast audit
 <tbody><tr><td><code>-y</code>,{' '}<code>--yes</code></td><td>No questions: applies the flags given and the defaults. Needed where there is no terminal; without it,{' '}<code>init</code>{' '}prints the plan and exits with code 1.</td></tr>
 <tr><td><code>-f</code>,{' '}<code>--framework &lt;name&gt;</code></td><td>The framework, when you do not want the detected one (see{' '}<a href="/docs/frameworks">Frameworks</a>;{' '}<code>prismora init --help</code>{' '}lists the names).</td></tr>
 <tr><td><code>--seed &lt;colour&gt;</code></td><td>Brand colour, any CSS colour (default{' '}<code>{String(DEFAULT_THEME.seed)}</code>).</td></tr>
-<tr><td><code>--surface</code>{' '}·{' '}<code>--radius</code>{' '}·{' '}<code>--density</code></td><td>{SURFACES.join(', ')}{' '}·{' '}{Object.keys(RADIUS_PRESETS).join(', ')}{' '}·{' '}{Object.keys(DENSITY_PRESETS).join(', ')}</td></tr>
+<tr><td><code>--surface</code></td><td>{SURFACES.join(', ')}</td></tr>
+<tr><td><code>--radius</code>{' '}·{' '}<code>--density</code></td><td>Numbers: the base corner radius in pixels (0–40, default 8) · the density (0.6–1.6, default 1). The older names ({Object.keys(RADIUS_PRESETS).join(', ')} · {Object.keys(DENSITY_PRESETS).join(', ')}) still read, deprecated.</td></tr>
 <tr><td><code>--font</code></td><td>The font pairing: {Object.keys(FONT_PAIRINGS).join(', ')}.</td></tr>
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system, light, dark{' '}·{' '}native or web layout on phones.</td></tr>
 <tr><td><code>--css &lt;file&gt;</code>{' '}·{' '}<code>--dir &lt;folder&gt;</code></td><td>Where the theme CSS goes: a file, or a folder for{' '}<code>prismora.theme.css</code>.</td></tr>

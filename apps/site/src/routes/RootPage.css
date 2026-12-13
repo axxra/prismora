@@ -18,8 +18,6 @@
   :is(:scope, :scope *):is(.hero) { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
   :is(:scope, :scope *):is(.hero-grid) { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--pm-space-10); align-items: center; }
   @media (width < 56rem) { :is(:scope, :scope *):is(.hero-grid) { grid-template-columns: 1fr; } :is(:scope, :scope *):is(.prism-stage) { display: none; } }
-  /* Prismora's display type, half as large again: the one headline of the site. */
-  :is(:scope, :scope *):is(.headline) { font-size: calc(var(--pm-font-size-5xl) * 1.6); line-height: var(--pm-line-height-tight); }
   :is(:scope, :scope *):is(.pm-lead) { max-inline-size: var(--pm-measure-narrow); }
   :is(:scope, :scope *):is(.fw-demo) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: var(--pm-space-4); align-items: start; }
   :is(:scope, :scope *):is(.fw-live) { display: grid; place-items: center; align-self: stretch; }
@@ -37,8 +35,6 @@
   :is(:scope, :scope *):is(.faq) { --pm-grid-min: 24rem; --pm-gap: var(--pm-space-3); align-items: start; }
   /* Each answer is Prismora's disclosure (class="pm-details"). */
   :is(:scope, :scope *):is(.faq p) { margin: 0; }
-  :is(:scope, :scope *):is(.cta) { display: grid; gap: var(--pm-space-4); justify-items: center; text-align: center; padding: var(--pm-space-12) var(--pm-space-6); }
-  :is(:scope, :scope *):is(.cta h2), :is(:scope, :scope *):is(.cta p) { margin: 0; }
   :is(:scope, :scope *):is(.prism-stage) { position: relative; display: grid; place-items: center; }
   :is(:scope, :scope *):is(.surfaces) { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--pm-space-4); }
   :is(:scope, :scope *):is(.metric) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); display: flex; align-items: center; gap: var(--pm-space-2); }

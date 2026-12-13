@@ -145,7 +145,7 @@ import { check } from '@prismora/icons';`} />
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
 <div class="pm-grid faq" data-fit>{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>
-<section class="pm-container home-section s-root-page"><div class="pm-card cta" data-surface="gradient"><PrismField origin="center" intensity={0.7} />
+<section class="pm-container home-section s-root-page"><div class="pm-cta"><PrismField origin="center" intensity={0.7} />
 <h2>Pick a colour. Ship a product.</h2>
 <p class="pm-muted">Generate your theme in the browser, or set up a project in one command.</p>
 <div class="pm-cluster pm-justify-center"><a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>{' '}
