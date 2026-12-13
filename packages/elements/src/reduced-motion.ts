@@ -5,16 +5,17 @@ type Step = { dataset?: DOMStringMap | undefined; assignedSlot?: Step | null; pa
 export type MotionChoice = 'none' | 'reduced' | 'full';
 
 /**
- * The nearest `data-motion` above an element (default: the page), the `motion` attribute of a component or what the
- * theme set further up, or null where none is set. Crosses shadow roots and slots as the tree is drawn.
+ * The motion for an element (default: the page): the nearest `data-motion` above it, the `motion` attribute of a
+ * component or what the theme set further up, crossing shadow roots and slots as the tree is drawn; where none is
+ * set, `reduced` or `full` by the reader's system setting (`full` on a server).
  */
-export function motionChoice(el?: Element | null): MotionChoice | null {
+export function motionChoice(el?: Element | null): MotionChoice {
   // Up the tree as it is drawn: out of a slot into the shadow tree that holds it, and out of a shadow root to its host.
   for (let n: Step | null | undefined = el ?? globalThis.document?.documentElement; n; n = n.assignedSlot ?? n.parentNode ?? n.host) {
     const motion = n.dataset?.['motion'];
     if (motion === 'none' || motion === 'reduced' || motion === 'full') return motion;
   }
-  return null;
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
 }
 
 /**
@@ -22,7 +23,4 @@ export function motionChoice(el?: Element | null): MotionChoice | null {
  * `motion` attribute of a component or what the theme set further up: `none` and `reduced` say yes, `full` says no,
  * even against the system setting. With none set, the reader's "reduce motion" setting. False on a server.
  */
-export function reducedMotion(el?: Element | null): boolean {
-  const choice = motionChoice(el);
-  return choice ? choice !== 'full' : !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+export const reducedMotion = (el?: Element | null): boolean => motionChoice(el) !== 'full';
