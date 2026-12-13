@@ -43,7 +43,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // announcement, shell command, facts, docs layout, pager, table of contents) +0.5; corners, space, type, icons and
   // motion as parameters that every part reads by role +0.5; the motion vocabulary (state, press, enter, indicator,
   // expand) +0.7; the transition choices moved to their own sheet (components/transition.css), so they are not here.
-  // Measured: 13.77 KB before, 15.27 with them.
+  // Measured: 13.77 KB before, 15.29 with them (and the segmented stand-in's inner corner).
   ['packages/elements/css/dist/foundation.css', 15.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
@@ -128,8 +128,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +6.7 (Unreleased): the site and docs patterns +3.1 (with the code block's own sheet, the score rings and the page
   // progress bar), the parameters +0.9, the motion vocabulary in every element's sheet +1.1, the transitions (the
   // choices, each overlay's open and closed states, regions, page changes) +1.5, then points of any column count,
-  // grids that scroll sideways on a narrow screen and a scope's own text settings +0.1. Measured: 45.57 KB before,
-  // 52.26 with them.
+  // grids that scroll sideways on a narrow screen, a scope's own text settings and a footer that stays whole +0.1.
+  // Measured: 45.57 KB before, 52.29 with them.
   ['packages/elements/css/dist/prismora.css', 52.3],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
@@ -168,8 +168,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
-  // +6.0 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.19 with them.
-  ['packages/elements/css/dist/core.css', 44.2],
+  // +6.1 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.21 with them.
+  ['packages/elements/css/dist/core.css', 44.3],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
