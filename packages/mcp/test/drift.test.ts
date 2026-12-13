@@ -426,4 +426,8 @@ describe('one helper for each job', () => {
   test('text is indented by indent.ts', () => {
     expect(filesWith("split\\('\\\\n'\\)\\.map\\(\\(l\\) => \\(l \\? by \\+ l"), 'Import indent from packages/elements/src/indent.ts.').toEqual(['packages/elements/src/indent.ts']);
   });
+
+  test('a card number is checked by isCardNumber of utils/validate', () => {
+    expect(filesWith('n > 9 \\? n - 9'), 'Import isCardNumber from packages/elements/src/utils/validate.ts instead of a Luhn check of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
+  });
 });

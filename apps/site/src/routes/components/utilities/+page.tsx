@@ -17,6 +17,8 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['sortBy', 'groupBy', 'uniqueBy', 'sumBy', 'chunk', 'fuzzyScore', 'fuzzyFilter'] },
     { file: 'download', title: 'Files', note: 'Save rows, or CSV text you made, as CSV (quoted properly, and safe against spreadsheet formulas in user input), JSON or any text.',
       names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
+    { file: 'validate', title: 'Checks', note: 'Whether a card number can be one (its Luhn check digit), so a mistyped digit is caught in the form before it reaches your payment provider.',
+      names: ['isCardNumber'] },
     { file: 'timing', title: 'Timing', note: 'Rate limiters for search fields, autosave, scroll and resize handlers.',
       names: ['debounce', 'throttle', 'sleep'] },
     { file: 'code-variants', title: 'Code variants', note: 'The version of a snippet a reader chose (TSX or JSX, npm or bun), shared by every `<pm-code-block sync="…">` of that key and kept for the next visit. Put `codeVariantScript` in the page\'s `<head>` (as an inline script) and server-rendered blocks show the choice before first paint.',

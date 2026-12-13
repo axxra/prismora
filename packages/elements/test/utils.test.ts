@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
+import { isCardNumber } from '../src/utils/validate';
 import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
 import { persisted } from '../src/utils/storage';
@@ -173,4 +174,13 @@ describe('code variants', () => {
     expect(run(JSON.stringify({ 'a"b': 'x', lang: 'J"]{}*{color:red' }))).toEqual([]);
     expect(codeVariantCss({ 'a"b': 'x', lang: 'J"]{}' })).toBe('');
   });
+});
+
+test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes allowed between them', () => {
+  expect(isCardNumber('4242 4242 4242 4242')).toBe(true);
+  expect(isCardNumber('4242-4242-4242-4242')).toBe(true);
+  expect(isCardNumber('4242424242424241')).toBe(false);
+  expect(isCardNumber('424242424242')).toBe(false);
+  expect(isCardNumber('4242 4242 4242 424a')).toBe(false);
+  expect(isCardNumber('')).toBe(false);
 });

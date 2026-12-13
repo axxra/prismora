@@ -8,6 +8,7 @@
  * In a real app the card fields come from your payment provider, and each action here is a request to it.
  */
 import type { PmDataTable } from '../../components/data-table';
+import { isCardNumber } from '../../utils/validate';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
@@ -17,16 +18,6 @@ import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
-/** The check digit every card number carries (the Luhn check). */
-function validCard(digits: string): boolean {
-  if (!/^\d{13,19}$/.test(digits)) return false;
-  let sum = 0;
-  [...digits].reverse().forEach((d, i) => {
-    const n = Number(d) * (i % 2 ? 2 : 1);
-    sum += n > 9 ? n - 9 : n;
-  });
-  return sum % 10 === 0;
-}
 export function setup(root: HTMLElement, data: BillingData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
@@ -77,7 +68,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
     const now = new Date();
     const expired = !month || month > 12 || year === undefined || 2000 + year < now.getFullYear() || (2000 + year === now.getFullYear() && month < now.getMonth() + 1);
     name.error = name.value.trim() ? '' : 'Enter the name on the card.';
-    number.error = validCard(digits) ? '' : 'This card number is not valid. Check the digits.';
+    number.error = isCardNumber(digits) ? '' : 'This card number is not valid. Check the digits.';
     exp.error = !/^\d\d\/\d\d$/.test(exp.value) ? 'Enter the month and year, like 08/29.' : expired ? 'This card has expired.' : '';
     code.error = /^\d{3}$/.test(code.value) ? '' : 'Enter the 3 digits on the back.';
     const wrong = [name, number, exp, code].find((field) => field.error);

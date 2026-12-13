@@ -8,19 +8,9 @@
  * Replace `pay` (in data.ts) with your payment provider.
  */
 import { type CheckoutData, pay, totals } from './data';
+import { isCardNumber } from '../../utils/validate';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
-
-/** The check digit every card number carries (the Luhn check). */
-function validCard(digits: string): boolean {
-  if (!/^\d{13,19}$/.test(digits)) return false;
-  let sum = 0;
-  [...digits].reverse().forEach((d, i) => {
-    const n = Number(d) * (i % 2 ? 2 : 1);
-    sum += n > 9 ? n - 9 : n;
-  });
-  return sum % 10 === 0;
-}
 
 export function setup(root: HTMLElement, data: CheckoutData): () => void {
   const off = new AbortController();
@@ -71,7 +61,7 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
       const [month, year] = exp.value.split('/').map(Number);
       const now = new Date();
       const expired = !month || month > 12 || year === undefined || 2000 + year < now.getFullYear() || (2000 + year === now.getFullYear() && month < now.getMonth() + 1);
-      number.error = validCard(number.value.replace(/\D/g, '')) ? '' : 'This card number is not valid. Check the digits.';
+      number.error = isCardNumber(number.value.replace(/\D/g, '')) ? '' : 'This card number is not valid. Check the digits.';
       exp.error = !/^\d\d\/\d\d$/.test(exp.value) ? 'Enter the month and year, like 08/29.' : expired ? 'This card has expired.' : '';
       code.error = /^\d{3}$/.test(code.value) ? '' : 'Enter the 3 digits on the back.';
       return [required('card-name', 'Enter the name on the card.'), number, exp, code].find((f) => f.error);
