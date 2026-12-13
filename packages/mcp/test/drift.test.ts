@@ -514,6 +514,10 @@ describe('one helper for each job', () => {
     expect(code("['\"`(]https://(www\\.)?prismora\\.design|github\\.com/axxra/prismora"), 'Import SITE_URL / REPO_URL from @prismora/elements/version.').toEqual(['packages/elements/src/version.ts']);
   });
 
+  test("a demo's attributes are read by demoAttrs of the site (apps/site/src/lib/api.ts), in the site and its tests", () => {
+    expect(filesWith('function demoAttrs'), 'Import demoAttrs from apps/site/src/lib/api.ts.').toEqual(['apps/site/src/lib/api.ts']);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.
