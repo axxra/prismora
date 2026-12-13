@@ -9,7 +9,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The sticky header (`.pm-sticky`) has its own sheet (`css/components/sticky.css`): its scroll-state query stopped
   Bun's CSS bundler (1.4) on all of `helpers.css`. `.pm-skip-link` moved to `site.css` with the other site pieces.
 - `.pm-brand` sizes a logo `<svg>` or `<img>` that has no size of its own (`--pm-brand-mark`, 1.65em), and
-  `.pm-prose` no longer draws its border and padding around the `<pre>` of a code block.
+  `.pm-prose` no longer draws its border and padding around the `<pre>` of a code block, and code is never centred by
+  a centred section around it.
 - `.pm-score`: a figure out of 100 in a ring (an audit score); the plain-HTML `.pm-meter` takes `--pm-value` and
   `data-fill="gradient"`; both fill as they scroll into view with `data-reveal`
   ([utilities](https://www.prismora.design/components/utilities#score)).

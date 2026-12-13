@@ -13,6 +13,8 @@
   :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command):not(:defined) { display: none; }
   /* A code block holds its code as text: until the element is defined it keeps the lines, in the well it will be
      drawn in, instead of running them together. */
+  /* Code reads from the start of the line, in a centred section too (a hero, a pm-site-intro's neighbours). */
+  :where(pm-code-block, .pm-code) { text-align: start; }
   :where(pm-code-block):not(:defined) {
     /* Room above the lines for the bar the defined block draws (label, Wrap, Copy: 2.25rem), and the same line height. */
     display: block; overflow: auto; padding: calc(2.25rem + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
