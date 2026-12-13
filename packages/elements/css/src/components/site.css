@@ -128,8 +128,9 @@
   @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: var(--pm-hero-columns, 1fr 1fr); } }
   :where(.pm-hero-copy) {
     display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
-    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-hero-title-size, clamp(var(--pm-font-size-4xl), 7vw, 4.75rem)); font-weight: var(--pm-font-weight-bold); line-height: 1; letter-spacing: -0.04em; }
-    & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; }
+    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-hero-title-size, clamp(2.75rem, 7vw, 4.75rem)); font-weight: var(--pm-font-weight-bold); line-height: 1; letter-spacing: -0.04em; }
+    /* A step under a section lead: beside a headline this large, the lead supports it rather than competing on a phone. */
+    & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; font-size: var(--pm-font-size-lg); }
   }
   @media (width < 62rem) { :where(.pm-hero[data-layout="split"][data-center]) :where(.pm-hero-copy) { justify-items: center; text-align: center; } }
 
@@ -165,7 +166,8 @@
   :where(.pm-facts) {
     display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-6); margin: 0; padding: 0; list-style: none;
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm);
-    & :where(strong) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
+    /* The figure leads: in the display face, a step above the label, so a row of facts reads as numbers first. */
+    & :where(strong) { margin-inline-end: 0.25em; color: var(--pm-color-fg); font-family: var(--pm-font-display); font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
   }
 
   /* The glow, shared with the brand panel of sign-in pages. */
@@ -330,7 +332,9 @@
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
   :where(.pm-logo) {
     display: inline-flex; align-items: center; gap: var(--pm-space-2); padding-inline: var(--pm-space-5);
-    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); white-space: nowrap;
+    /* Body size with a larger mark: a strip of names stays a quiet supporting row under a hero, not a second headline. */
+    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); white-space: nowrap;
+    & :where(svg, img) { inline-size: 1.5em; block-size: 1.5em; flex: none; }
   }
 
   /* ---------- Feature: an icon tile, a title and a sentence ---------- */
