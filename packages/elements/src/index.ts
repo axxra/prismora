@@ -101,7 +101,7 @@ export { PmSparkline } from './components/sparkline';
 export { confirm, alert, type ConfirmOptions } from './confirm';
 export { PmSteps, PmStep, type PmStepsEvents } from './components/steps';
 export { PmSwitch } from './components/switch';
-export { PmTabs, PmTab, PmTabPanel, type PmTabsEvents } from './components/tabs';
+export { PmTabs, PmTab, PmTabPanel, type PmTabsEvents, type TabsAlign } from './components/tabs';
 export { PmTag, type PmTagEvents } from './components/tag';
 export { PmTextarea } from './components/textarea';
 export { PmTimeline, PmTimelineItem } from './components/timeline';

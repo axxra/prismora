@@ -346,5 +346,31 @@ describe('basics', () => {
     expect(new Set(header).size).toBe(1);
   });
 
+  test('tabs: align puts the tabs at the start, centre or end of their row, or shares the row out, defined or not yet', async () => {
+    const places = async (script: boolean) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const tab = await ctx.newPage();
+      if (!script) await tab.route(/prismora\.standalone\.js$/, (route) => route.abort());
+      await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
+      if (script) await tab.waitForFunction(() => !!customElements.get('pm-tabs') && [...document.querySelectorAll('#aligned pm-tab')].every((t) => t.getAttribute('role') === 'tab'));
+      await rendering(tab);
+      const out = await tab.evaluate(() => [...document.querySelectorAll('#aligned pm-tabs')].map((tabs) => {
+        const row = tabs.getBoundingClientRect();
+        const [a, b] = [...tabs.querySelectorAll(':scope > pm-tab')].map((t) => t.getBoundingClientRect());
+        return { align: tabs.getAttribute('align') ?? 'start', before: Math.round(a!.left - row.left), after: Math.round(row.right - b!.right), widths: Math.round(a!.width + b!.width) };
+      }));
+      await ctx.close();
+      return out;
+    };
+    for (const script of [true, false]) {
+      const [center, end, stretch, start] = await places(script);
+      // Centred: as much room before the tabs as after them (within the pills' own padding).
+      expect({ script, centred: Math.abs(center!.before - center!.after) <= 8 && center!.before > 100 }).toEqual({ script, centred: true });
+      expect({ script, end: end!.after <= 8 && end!.before > 100 }).toEqual({ script, end: true });
+      expect({ script, stretch: stretch!.before <= 8 && stretch!.after <= 8 && stretch!.widths > 600 }).toEqual({ script, stretch: true });
+      expect({ script, start: start!.before <= 8 && start!.after > 100 }).toEqual({ script, start: true });
+    }
+  });
+
   test('no console errors', () => { expect(errors).toEqual([]); });
 });

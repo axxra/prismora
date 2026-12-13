@@ -68723,6 +68723,17 @@
             },
             {
               "kind": "field",
+              "name": "align",
+              "privacy": "public",
+              "type": {
+                "text": "TabsAlign | undefined"
+              },
+              "description": "Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined.",
+              "attribute": "align",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "#mo",
               "privacy": "private",
               "type": {
@@ -69151,6 +69162,14 @@
               },
               "description": "`auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects.",
               "fieldName": "activation"
+            },
+            {
+              "name": "align",
+              "type": {
+                "text": "TabsAlign | undefined"
+              },
+              "description": "Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined.",
+              "fieldName": "align"
             },
             {
               "name": "_over",

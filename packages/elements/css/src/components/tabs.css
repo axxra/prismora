@@ -75,6 +75,8 @@
       &::after { display: none; }
     }
   }
+  /* pm-tabs align="stretch": the row shared out between its tabs (the tablist itself spans the row in tabs.ts). */
+  :where(pm-tabs[align="stretch"] > pm-tab) { flex: 1 1 0; justify-content: center; }
   /* Web-component tabs in pills mode: no underline */
   :where(pm-tabs[variant="pills"] > pm-tab[aria-selected="true"])::after { display: none; }
   :where(.pm-tabpanel):focus-visible { outline-offset: 4px; border-radius: var(--pm-radius-sm); }

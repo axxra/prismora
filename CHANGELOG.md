@@ -6,6 +6,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `pm-tabs` `align="start|center|end|stretch"`: where the tabs stand in their row (start by default; stretch shares
+  the row out between them), also before the element is defined, so a centred row of server-rendered tabs does not
+  move when the element starts. A row too narrow for its tabs still scrolls from its start.
 - `pm-command` items are rows of their own: an icon (`icon`, a registered icon's name, or an `<svg slot="icon">` of the
   item) or an image or avatar (`image`) before the text, a badge (`badge`), muted text such as a section or a path
   (`meta`), the shortcut and an icon at the end (`icon-end`) after it, on `pm-command-item` and on a `CommandItem`

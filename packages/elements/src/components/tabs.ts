@@ -6,6 +6,9 @@ import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
+/** Where the tabs of `pm-tabs` stand in their row. */
+export type TabsAlign = 'start' | 'center' | 'end' | 'stretch';
+
 export interface PmTabsEvents {
   'pm-change': { index: number };
   'pm-close': { index: number; tab: HTMLElement };
@@ -36,6 +39,12 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       .pm-tablist-wrap > .pm-tablist { flex: 1; min-inline-size: 0; scroll-behavior: smooth; }
       /* Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row. */
       .pm-tablist-wrap > .pm-tablist[data-variant="pills"] { flex: 0 1 auto; }
+      /* align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
+         cutting the first ones off. Stretch shares the row out between the tabs (each tab's share is in tabs.css, which the tabs themselves follow). */
+      :host([align="center"]) .pm-tablist-wrap, :host([align="center"]) .pm-tablist { justify-content: safe center; }
+      :host([align="end"]) .pm-tablist-wrap, :host([align="end"]) .pm-tablist { justify-content: safe flex-end; }
+      :host([align="stretch"]) .pm-tablist-wrap > .pm-tablist { flex: 1 1 auto; }
+      :host([orientation="vertical"]) .pm-tabs[data-orientation="vertical"] .pm-tablist { justify-content: flex-start; }
       [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
       .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
@@ -54,7 +63,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     `,
   ];
   static override properties: PropertyDeclarations = {
-    selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {},
+    selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {}, align: { reflect: true },
     _over: { state: true },
   };
   declare selected: number;
@@ -67,6 +76,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   /** Accessible name of the tab list. */
   declare label?: string;
   declare variant?: 'line' | 'pills';
+  /** Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined. */
+  declare align?: TabsAlign;
 
   constructor() {
     super();

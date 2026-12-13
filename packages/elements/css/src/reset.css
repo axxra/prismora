@@ -107,6 +107,10 @@
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); white-space: nowrap;
   }
   :where(pm-tabs):not(:defined) > :where(pm-tab-panel) { display: block; flex: 0 0 100%; min-inline-size: 0; }
+  /* align: the tabs stand where the defined row puts them (the panels below take the whole row either way). */
+  :where(pm-tabs[align="center"]):not(:defined) { justify-content: center; }
+  :where(pm-tabs[align="end"]):not(:defined) { justify-content: flex-end; }
+  :where(pm-tabs[align="stretch"]):not(:defined) > :where(pm-tab) { flex: 1 1 0; justify-content: center; }
   /* A select's and a combobox's options are its children: until it is defined they would show as a list. */
   :where(pm-select, pm-combobox):not(:defined) > * { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }

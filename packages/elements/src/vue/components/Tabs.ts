@@ -14,6 +14,7 @@ export const Tabs = /* @__PURE__ */ defineComponent({
     variant: { type: String as PropType<'line' | 'pills'>, default: undefined },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: undefined },
     activation: { type: String as PropType<'auto' | 'manual'>, default: undefined },
+    align: { type: String as PropType<'start' | 'center' | 'end' | 'stretch'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

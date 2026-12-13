@@ -409,7 +409,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-tooltip for="tip-bold">Bold <kbd>Ctrl B</kbd></pm-tooltip>
 <pm-tooltip for="tip-italic">Italic <kbd>Ctrl I</kbd></pm-tooltip>
 <pm-tooltip for="tip-link">Insert link <kbd>Ctrl K</kbd></pm-tooltip>` },
-  { tag: 'pm-tabs', category: 'Navigation', playground: ['variant', 'tone', 'orientation', 'activation'],
+  { tag: 'pm-tabs', category: 'Navigation', playground: ['variant', 'align', 'tone', 'orientation', 'activation'],
     demo: `<pm-tabs label="Account">
   <pm-tab>Profile</pm-tab>
   <pm-tab count="3" count-label="{count} unpaid invoices">Billing</pm-tab>
