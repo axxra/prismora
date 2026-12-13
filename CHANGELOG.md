@@ -173,6 +173,17 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `<pre>` child: that `<pre>` is shown as it is, never highlighted again, with the bar (label, Wrap, Copy) and
   `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
 
+### Page patterns without sizes of your own
+- Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,
+  about half the width), `"eyebrow"` (the label size, about 7rem), `"lead"` (the large size) and `"block"` (an image,
+  a chart or code: 12rem tall, with a surface's corner), and `data-width="short|half|long"` varies the length of a
+  line.
+- `.pm-measure` takes `data-measure="narrow"` and `"wide"`, as `.pm-prose` does.
+- `.pm-grid[data-min="xs"]`: columns from 9rem, for swatches and small tiles.
+- An icon written as the svg itself (`<svg class="pm-icon">`, as `icon()` from `@prismora/icons` writes it) is on the
+  icon scale and reads `--pm-icon-stroke`, whatever its `width`, `height` and `stroke-width` attributes say. A `size`
+  given to `icon()` holds over the scale (it writes `--pm-icon-size`).
+
 ### Fixes
 - A dialog's or drawer's footer never gives up height to a long body and stays above what the body scrolls, so its
   actions are whole on a short screen however far the fields are scrolled.

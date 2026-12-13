@@ -167,6 +167,59 @@ describe('one look everywhere', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
   });
 
+  test('loading shapes, line lengths, small grids and the svg icon take their sizes from the tokens', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+      <body style="margin: 0"><main style="inline-size: 800px">
+        <span class="pm-skeleton" id="heading" data-shape="heading"></span>
+        <span class="pm-skeleton" id="eyebrow" data-shape="eyebrow"></span>
+        <span class="pm-skeleton" id="lead" data-shape="lead" data-width="long"></span>
+        <span class="pm-skeleton" id="block" data-shape="block"></span>
+        <span class="pm-skeleton" id="short" data-shape="text" data-width="short"></span>
+        <span class="pm-skeleton" id="half" data-shape="text" data-width="half"></span>
+        <p class="pm-measure" id="normal">x</p><p class="pm-measure" id="narrow" data-measure="narrow">x</p><p class="pm-measure" id="wide" data-measure="wide">x</p>
+        <div class="pm-grid" id="tiles" data-min="xs">${'<div>t</div>'.repeat(12)}</div>
+        <svg class="pm-icon" id="svg" viewBox="0 0 24 24" width="1em" height="1em" stroke-width="3" style="font-size: 40px"><path d="M4 4h16"/></svg>
+        <span class="pm-icon" id="span"><svg viewBox="0 0 24 24"><path d="M4 4h16"/></svg></span>
+      </main></body></html>`, { waitUntil: 'load' });
+    const got = await page.evaluate(() => {
+      const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      const css = (id: string) => getComputedStyle(document.getElementById(id)!);
+      const root = getComputedStyle(document.documentElement);
+      const px = (v: string) => { const probe = document.createElement('div'); probe.style.inlineSize = v; document.body.append(probe); const w = probe.getBoundingClientRect().width; probe.remove(); return Math.round(w); };
+      const round = (v: string) => Math.round(Number.parseFloat(v));
+      const rem = Number.parseFloat(root.fontSize);
+      return {
+        heading: { font: round(css('heading').fontSize), title: px(root.getPropertyValue('--pm-font-size-title')), share: Math.round((box('heading').width / 800) * 100) },
+        eyebrow: { font: round(css('eyebrow').fontSize), label: px(root.getPropertyValue('--pm-font-size-label')), width: box('eyebrow').width / rem },
+        lead: { font: round(css('lead').fontSize), lg: px(root.getPropertyValue('--pm-font-size-lg')), share: Math.round((box('lead').width / 800) * 100) },
+        block: { height: box('block').height / rem, radius: round(css('block').borderTopLeftRadius), surface: px(root.getPropertyValue('--pm-radius-surface')) },
+        widths: [box('short').width, box('half').width].map((w) => Math.round((w / 800) * 100)),
+        measure: ['normal', 'narrow', 'wide'].map((id) => css(id).maxInlineSize),
+        tokens: ['normal', 'narrow', 'wide'].map((k) => root.getPropertyValue(`--pm-measure-${k}`).trim()),
+        tiles: new Set([...document.getElementById('tiles')!.children].map((c) => Math.round(c.getBoundingClientRect().top))).size,
+        svg: { size: box('svg').width, stroke: css('svg').strokeWidth },
+        span: box('span').width,
+      };
+    });
+    expect(got.heading.font).toBe(got.heading.title);
+    expect(got.heading.share).toBe(55);
+    expect(got.eyebrow.font).toBe(got.eyebrow.label);
+    expect(got.eyebrow.width).toBe(7);
+    expect(got.lead.font).toBe(got.lead.lg);
+    expect(got.lead.share).toBe(85);
+    expect(got.block).toEqual({ height: 12, radius: got.block.surface, surface: got.block.surface });
+    expect(got.widths).toEqual([35, 50]);
+    // The three measures are the three tokens, each different.
+    expect(new Set(got.measure).size).toBe(3);
+    expect(got.measure.map((m) => m !== 'none')).toEqual([true, true, true]);
+    // 800px of 9rem columns (and their gaps) is five a row: twelve tiles in three rows.
+    expect(got.tiles).toBe(3);
+    // The svg itself is on the icon scale (16px) with the stroke token (2), whatever its attributes say.
+    expect(got.svg).toEqual({ size: 16, stroke: '2px' });
+    expect(got.span).toBe(16);
+  });
+
   test('the corner roles move together with the base radius', async () => {
     const a = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '4px' })).tokens;
     const b = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '12px' })).tokens;

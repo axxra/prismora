@@ -37,6 +37,9 @@ export default function TypographyPage(props: { url: URL }) {
       { id: 'wrapping', title: 'Balanced and pretty wrapping', note: '`pm-balance` evens out heading lines; `pm-pretty` avoids a single word on the last line of a paragraph.',
         code: `<h3 class="pm-heading pm-text-xl pm-balance">A heading that wraps onto two lines of similar length</h3>
   <p class="pm-pretty pm-measure">Body copy set to a comfortable measure, with the last line kept from ending on one short word.</p>` },
+      { id: 'measure', title: 'Line length', note: '`pm-measure` keeps a paragraph or a block to a readable line length; `data-measure="narrow"` or `"wide"` takes the shorter or the longer one, as on `pm-prose`.',
+        code: `<p class="pm-measure" data-measure="narrow">A narrow measure, for a lead under a centred heading or a short note beside a form.</p>
+  <p class="pm-measure" data-measure="wide">A wide measure, for running text in a wide column where the normal line length would leave too much room on the side.</p>` },
       { id: 'numbers', title: 'Numbers', note: 'Tabular figures keep columns of numbers aligned; slashed zero helps in codes and ids.',
         code: `<p class="pm-tabular">1,204.50<br>  318.07<br>9,871.00</p>
   <p class="pm-slashed-zero pm-font-mono">ID 0O08-B0O1</p>` },

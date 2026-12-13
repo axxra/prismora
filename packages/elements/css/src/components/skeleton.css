@@ -18,6 +18,18 @@
   }
   :where(.pm-skeleton[data-shape="circle"]) { border-radius: 50%; aspect-ratio: 1; }
   :where(.pm-skeleton[data-shape="text"]) { block-size: 0.8em; margin-block: 0.25em; }
+  /* The lines of an article or a card, each the height of the text it stands for, so the page keeps its shape when
+     the content arrives: a heading at the title size, an eyebrow at the label size, a lead at the large size. */
+  :where(.pm-skeleton:is([data-shape="heading"], [data-shape="eyebrow"], [data-shape="lead"])) { block-size: 0.8em; margin-block: 0.25em; }
+  :where(.pm-skeleton[data-shape="heading"]) { font-size: var(--pm-font-size-title); inline-size: 55%; margin-block: 0.2em; }
+  :where(.pm-skeleton[data-shape="eyebrow"]) { font-size: var(--pm-font-size-label); inline-size: min(100%, 7rem); }
+  :where(.pm-skeleton[data-shape="lead"]) { font-size: var(--pm-font-size-lg); }
+  /* An image, a chart or a code block: a surface's corner. */
+  :where(.pm-skeleton[data-shape="block"]) { block-size: 12rem; border-radius: var(--pm-radius-surface); }
+  /* Lines of different lengths, as text has. */
+  :where(.pm-skeleton[data-width="short"]) { inline-size: 35%; }
+  :where(.pm-skeleton[data-width="half"]) { inline-size: 50%; }
+  :where(.pm-skeleton[data-width="long"]) { inline-size: 85%; }
   @keyframes pm-skeleton-sweep {
     from { background-position: -50% 0; }
     to { background-position: 150% 0; }

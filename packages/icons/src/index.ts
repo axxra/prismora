@@ -9,7 +9,8 @@
  * - `@prismora/icons/brands`: brand marks (`github`, `stripe`, `visa`…), same shape, also one export each.
  * - `@prismora/icons/all`: lookup by name for CMS content and icon pickers (`iconByName`; ships the whole set).
  * - `@prismora/icons/meta`: categories and search words.
- * Icons inherit `currentColor`, size to `1em`, and read `--pm-icon-stroke` (default 2).
+ * Icons inherit `currentColor` and read `--pm-icon-stroke` (default 2). With the elements' CSS they are on its icon
+ * scale (`--pm-icon-size`, the small step by default); without it they are `1em`.
  */
 import type { IconData } from './types';
 
@@ -17,7 +18,7 @@ export * from './icons';
 export type { IconData };
 
 export interface IconOptions {
-  /** CSS size (default `1em`). */
+  /** CSS size. Default: the icon scale with the elements' CSS, `1em` without it. */
   size?: string | number;
   /** Accessible name. Omit for decorative icons (aria-hidden). */
   label?: string;
@@ -35,7 +36,9 @@ export function icon(data: IconData, opts: IconOptions = {}): string {
   const size = typeof opts.size === 'number' ? `${opts.size}px` : (opts.size ?? '1em');
   const a11y = opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true" focusable="false"';
   const sw = opts.strokeWidth ?? 'var(--pm-icon-stroke, 2)';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${esc(String(data.name))}" style="stroke-width:${esc(String(sw))};flex:none" ${a11y}>${data.body}</svg>`;
+  // A size asked for holds over the icon scale, which a stylesheet would otherwise give the svg over its attributes.
+  const scale = opts.size === undefined ? '' : `--pm-icon-size:${esc(size)};`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${esc(String(data.name))}" style="${scale}stroke-width:${esc(String(sw))};flex:none" ${a11y}>${data.body}</svg>`;
 }
 
 /** Same as `icon()` but returns an SVGElement (browser only). */

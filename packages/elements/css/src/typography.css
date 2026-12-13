@@ -158,6 +158,8 @@
   .pm-pretty { text-wrap: pretty; }
   .pm-nowrap { white-space: nowrap; }
   .pm-measure { max-inline-size: var(--pm-measure-normal); }
+  .pm-measure[data-measure="narrow"] { max-inline-size: var(--pm-measure-narrow); }
+  .pm-measure[data-measure="wide"] { max-inline-size: var(--pm-measure-wide); }
   .pm-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
   .pm-line-clamp {
     display: -webkit-box;
