@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 
 
 export default function BrowserSupportPage() {
@@ -14,7 +15,7 @@ The automated suites (behaviour, accessibility, right-to-left, phone layouts, te
   Chrome on every push, and in Firefox and in WebKit, the engine of Safari, before a release
   (<code>BROWSER=firefox bun test tests/components.test.ts</code>). The WebKit runs are on Linux: they find what
   differs in the engine, but they are not Safari on a Mac or an iPhone, which is checked by hand. If something differs
-  in one browser, that is a bug: please{' '}<a href="https://github.com/axxra/prismora/issues/new/choose">report it</a>.
+  in one browser, that is a bug: please{' '}<a href={`${REPO_URL}/issues/new/choose`}>report it</a>.
 </p>
 <h2 id="required">What those versions are for</h2>
 <p>These features are used everywhere and have no fallback. The newest of them sets the versions above.</p>

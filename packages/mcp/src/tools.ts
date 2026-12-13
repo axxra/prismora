@@ -9,11 +9,12 @@ import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import { UI_TYPES, type UiAction, type UiType, checkUi, uiOf, uiPrompt, uiTool } from '@prismora/elements/ai';
 import { ROLES } from '@prismora/elements/color';
 import { eventProp, kebabCase, pascalCase } from '@prismora/elements/utils/names';
+import { SITE_URL } from '@prismora/elements/version';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/elements/theme';
 
-export const SITE = 'https://www.prismora.design';
+export const SITE = SITE_URL;
 
 export type { ApiAttribute, ApiComponent } from '@prismora/elements/manifest';
 export { COMPONENTS };

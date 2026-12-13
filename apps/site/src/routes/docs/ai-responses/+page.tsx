@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
@@ -351,7 +352,7 @@ defines a protocol of messages between an agent and a client with a component ca
 <a href="https://github.com/vercel-labs/json-render" rel="noopener">json-render</a>{' '}renders a model's JSON through a
   catalogue of your own components. Prismora's format is deliberately small: Markdown with JSON blocks and a fixed
   catalogue, which any chat model can write without an agent framework. It is not compatible with those protocols
-  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md" rel="noopener">roadmap</a>.
+  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`} rel="noopener">roadmap</a>.
 </p></>
   )
 }

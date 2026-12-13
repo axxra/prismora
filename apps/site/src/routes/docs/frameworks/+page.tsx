@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import SUPPORT from '../../../../../../frameworks.json'
@@ -28,7 +29,7 @@ export default function FrameworksPage() {
       ['Vue 3 + Vite', 'vue-vite', '@prismora/elements/vue'], ['Nuxt 4', 'nuxt', '@prismora/elements/vue'],
       ['SvelteKit', 'sveltekit', '@prismora/elements/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/elements/solid'],
       ['Angular', 'angular', 'elements + @prismora/elements/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
-    ], ([name, dir, pkg]) => (<><tr><td>{name}</td><td><a href={`https://github.com/axxra/prismora/tree/main/examples/${dir}`}><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr></>))}</tbody></table>
+    ], ([name, dir, pkg]) => (<><tr><td>{name}</td><td><a href={`${REPO_URL}/tree/main/examples/${dir}`}><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr></>))}</tbody></table>
 <h2 id="what-prismora-init-sets-up">What{' '}<code>prismora init</code>{' '}sets up</h2>
 <p>Each of these is created with the framework's own starter, set up with{' '}<code>prismora init</code>, given a generated page with{' '}<code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in{' '}<code>tools/test-apps.ts</code>.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>What init changes</th></tr></thead>

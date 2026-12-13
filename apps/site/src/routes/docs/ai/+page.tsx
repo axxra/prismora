@@ -1,5 +1,6 @@
 import { Code } from '#lib/components/Code.tsx'
 import { SIZES, VARIANTS } from '@prismora/elements/base'
+import { SITE_URL } from '@prismora/elements/version'
 import { HARMONIES, ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
 import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
@@ -37,7 +38,7 @@ export default function AiPage() {
 <Code code={`npx @prismora/cli init                         # interactive: framework, theme, files to change
 npx @prismora/cli theme generate --seed "#0ea5e9" --surface glass -o theme.css
 npx @prismora/cli theme build prismora.theme.ts -o theme.css
-npx @prismora/cli theme import "https://www.prismora.design/generator#t=1.…" -o theme.css
+npx @prismora/cli theme import "${SITE_URL}/generator#t=1.…" -o theme.css
 npx @prismora/cli add dashboard --write        # a template in your framework, into your pages folder
 npx @prismora/cli doctor                      # versions, wiring, contrast audit of your theme`} />
 <table class="pm-table"><thead><tr><th>Command</th><th>Does</th></tr></thead>

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { clip } from '#lib/md.ts';
+import { SITE_URL } from '@prismora/elements/version';
 
 export interface OgCard {
   /** Small label above the heading ("Component · Forms"). */
@@ -65,7 +66,7 @@ function card(c: OgCard): Node {
           h('span', { fontFamily: 'Mono', fontSize: 25, fontWeight: 600, color: '#e4dcff', padding: '10px 18px', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)' }, clip(c.code, 60))) : false,
       ),
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 0 34px', fontSize: 24, color: '#a7a2c4' },
-        h('span', { fontWeight: 600, color: '#fff' }, 'www.prismora.design'),
+        h('span', { fontWeight: 600, color: '#fff' }, new URL(SITE_URL).host),
         h('span', {}, c.path === '/' ? 'Design system for every framework' : c.path),
       ),
     ),

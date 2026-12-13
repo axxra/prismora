@@ -5,6 +5,7 @@
 
 import { COMPONENTS, type ApiAttributeType } from './manifest';
 import { indent } from './indent';
+import { SITE_URL } from './version';
 import { camelCase, componentName, kebabCase } from './utils/names';
 
 const ATTR_TYPES = new Map<string, ApiAttributeType>();
@@ -320,8 +321,8 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop" aria-label="Share">
   <header><strong>Share this page</strong><p class="pm-muted pm-text-sm">Anyone with the link can view it.</p></header>
-  <div class="pm-popover-body"><pm-input label="Link" value="https://www.prismora.design/s/42" readonly></pm-input></div>
-  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="https://www.prismora.design/s/42" size="sm" show-label></pm-copy-button></footer>
+  <div class="pm-popover-body"><pm-input label="Link" value="${SITE_URL}/s/42" readonly></pm-input></div>
+  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="${SITE_URL}/s/42" size="sm" show-label></pm-copy-button></footer>
 </pm-popover>
 <a id="demo-hc" href="/docs">Hover card: @ada</a>
 <pm-popover id="demo-hc-card" trigger="hover" for="demo-hc" aria-label="Ada Lovelace">
@@ -634,7 +635,7 @@ export const CATALOG: CatalogEntry[] = [
   <p class="pm-muted" style="margin: 0">Owner: <pm-inline-edit label="Owner" placeholder="Unassigned"></pm-inline-edit></p>
 </div>` },
   { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
-    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://www.prismora.design"></pm-share-button>
+    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="${SITE_URL}"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
   { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy', 'hide-wrap'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/elements/theme';
@@ -648,7 +649,7 @@ export default defineTheme({
 <pm-code-block label="Install" sync="package-manager" hide-wrap style="inline-size: min(100%, 34rem)"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="pnpm">pnpm add @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre><button slot="actions" type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs">Run</button></pm-code-block>
 <pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
-    demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
+    demo: `<pm-qr-code value="${SITE_URL}" label="Open ${new URL(SITE_URL).host}">${new URL(SITE_URL).host}</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
   { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled', 'readonly', 'hide-label'],

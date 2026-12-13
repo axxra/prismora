@@ -16,7 +16,7 @@ import { PromptCancelled, Prompter } from './prompt';
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
-import { compareVersions } from '@prismora/elements/version';
+import { SITE_URL, compareVersions } from '@prismora/elements/version';
 import { pascalCase } from '@prismora/elements/utils/names';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
@@ -719,7 +719,7 @@ async function doctor(file?: string) {
   // The packages that moved into it: their last release re-exports the new path, so the app works, but they get no updates.
   const moved = MOVED_PACKAGES.filter((n) => n in d.deps);
   if (moved.length) {
-    checks.push({ level: 'warn', message: `${moved.join(', ')} moved into ${main}: import from ${moved.map((n) => MOVED[n]?.['.']).join(', ')} instead, then remove ${moved.length === 1 ? 'it' : 'them'} (https://www.prismora.design/docs/upgrading)` });
+    checks.push({ level: 'warn', message: `${moved.join(', ')} moved into ${main}: import from ${moved.map((n) => MOVED[n]?.['.']).join(', ')} instead, then remove ${moved.length === 1 ? 'it' : 'them'} (${SITE_URL}/docs/upgrading)` });
   }
 
   // Versions: the packages are released together and share registries (icons, toasts), so one version, one copy.

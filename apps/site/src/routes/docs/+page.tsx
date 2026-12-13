@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function DocsPage() {
@@ -38,7 +39,7 @@ Changes:
   + .mcp.json                          Prismora MCP server for AI agents
 
 ✔ Write 6 files? Yes`} label="Example session" />
-<p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a{' '}<a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a>{' '}showing the result. Then start from a template:</p>
+<p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a{' '}<a href={`${REPO_URL}/tree/main/examples`}>reference app</a>{' '}showing the result. Then start from a template:</p>
 <Code code={`npx @prismora/cli add dashboard --write   # into your routes folder, in your framework's syntax
 npx @prismora/cli list patterns            # every template`} />
 <h3 id="in-ci-scripts-and-ai-agents">In CI, scripts and AI agents</h3>

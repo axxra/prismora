@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import './ExamplesPage.css'
 import { computed } from 'fyrqo'
 import { state, each, bindTo } from '#lib/reactive.ts'
@@ -51,7 +52,7 @@ export default function ExamplesPage(props: { data: PageData }) {
 <article class="pm-card card" data-interactive><div class="pm-card-media"><LiveTemplate id={p.id} title={p.title} /><a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={`/examples/${p.id}/preview`} onClick={(e) => preview(e, `/examples/${p.id}/preview`, p.title)} aria-haspopup="dialog" aria-label={`Full screen preview of ${p.title}`} title="Full screen preview" innerHTML={icon(maximize2)} /></div>
 <span class="name"><a class="pm-card-title pm-card-link" href={`/examples/${p.id}`}>{p.title}</a>{(p.app) ? (<><span class="pm-badge" data-tone="accent" data-size="md">App + tab bar</span></>) : null}</span>{' '}
 <span class="pm-text-sm pm-muted">{p.description}</span></article></li></>))}</ul></section></>) : null}</>) })}
-{(shown.value.length === 0) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['template', 'templates']} reset={reset}>Try one word, such as “table”, “form” or “chat”. Missing something?{' '}<a href="https://github.com/axxra/prismora/discussions/categories/ideas">Suggest a template</a>.</GalleryEmpty></>) : null}
+{(shown.value.length === 0) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['template', 'templates']} reset={reset}>Try one word, such as “table”, “form” or “chat”. Missing something?{' '}<a href={`${REPO_URL}/discussions/categories/ideas`}>Suggest a template</a>.</GalleryEmpty></>) : null}
 <section class="pm-stack help" aria-labelledby="use-title"><h2 id="use-title">Using a template</h2>
 <ol class="pm-stack" style="--pm-gap: var(--pm-space-2)"><li>Set up Prismora once:{' '}<code>npx @prismora/cli init</code>{' '}(or follow{' '}<a href="/docs/frameworks">framework setup</a>).</li>
 <li>Add a template:{' '}<code>npx @prismora/cli add orders --write</code>{' '}writes the page, its{' '}<code>data.ts</code>{' '}and its{' '}<code>behavior.ts</code>{' '}into your project (or copy the three from the template's page).</li>

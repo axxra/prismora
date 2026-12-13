@@ -7,6 +7,24 @@
       "path": "src/base.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "SIZES",
+          "type": {
+            "text": "['xs', 'sm', 'md', 'lg', 'xl']"
+          },
+          "default": "['xs', 'sm', 'md', 'lg', 'xl']",
+          "description": "The sizes every element that has a `size` takes, smallest first."
+        },
+        {
+          "kind": "variable",
+          "name": "VARIANTS",
+          "type": {
+            "text": "['solid', 'soft', 'outline', 'ghost', 'link']"
+          },
+          "default": "['solid', 'soft', 'outline', 'ghost', 'link']",
+          "description": "The looks of a button and of every element drawn like one (`variant`)."
+        },
+        {
           "kind": "class",
           "description": "",
           "name": "SafeHTMLElement",
@@ -323,6 +341,22 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "SIZES",
+          "declaration": {
+            "name": "SIZES",
+            "module": "src/base.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "VARIANTS",
+          "declaration": {
+            "name": "VARIANTS",
+            "module": "src/base.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "SafeHTMLElement",
@@ -3082,8 +3116,9 @@
             },
             {
               "kind": "field",
-              "name": "#key",
+              "name": "#folded",
               "privacy": "private",
+              "description": "The folded sidebar kept under `persist`: 1 folded, 0 open.",
               "readonly": true
             },
             {
@@ -5093,6 +5128,13 @@
               },
               "description": "Announce to screen readers when it appears.",
               "attribute": "live"
+            },
+            {
+              "kind": "field",
+              "name": "#dismissed",
+              "privacy": "private",
+              "description": "The dismissal kept under `storage-key`: 1 once dismissed.",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -27042,6 +27084,12 @@
               "type": {
                 "text": "MutationObserver | undefined | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "#saved",
+              "privacy": "private",
+              "description": "The view kept under `persist`: none saved, or not one, reads as nothing."
             },
             {
               "kind": "method",
@@ -56644,7 +56692,7 @@
               }
             }
           ],
-          "description": "\"3 minutes ago\" / \"in 2 days\" for a date, in the given locale."
+          "description": "\"3 minutes ago\" / \"in 2 days\" for a date, in the given locale: `formatRelative` of\n`@prismora/elements/utils/format` with the locale second. An invalid date gives \"\"."
         },
         {
           "kind": "class",

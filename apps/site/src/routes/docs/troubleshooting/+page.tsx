@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import './TroubleshootingPage.css'
 import { Code } from '#lib/components/Code.tsx'
 
@@ -41,7 +42,7 @@ registerIcons([{ name: 'logo', body: '<path d="M4 12h16"/>' }]);`} />
 <h3 class="s-troubleshooting-page" id="window-is-not-defined-or-localstorage-is-not-defined">"window is not defined" or "localStorage is not defined"</h3>
 <p class="s-troubleshooting-page">Elements register only in the browser, and the wrappers are SSR-safe. Code you write that touches the browser must run there too: create{' '}<code>ThemeController</code>{' '}and call{' '}<code>registerIcons</code>{' '}in{' '}<code>useEffect</code>{' '}(React),{' '}<code>onMounted</code>{' '}or a{' '}<code>.client</code>{' '}plugin (Nuxt),{' '}<code>onMount</code>{' '}(Svelte), or a client{' '}<code>&lt;script&gt;</code>{' '}(Astro).</p>
 <h3 class="s-troubleshooting-page" id="the-page-flashes-light-before-turning-dark">The page flashes light before turning dark</h3>
-<p class="s-troubleshooting-page">The no-flash script is missing or runs too late. It must be an inline script near the top of{' '}<code>&lt;head&gt;</code>, not a module or deferred script (<code>is:inline</code>{' '}in Astro).{' '}<code>npx @prismora/cli init</code>{' '}adds it for every framework; the{' '}<a href="https://github.com/axxra/prismora/tree/main/examples">reference apps</a>{' '}show where it goes.</p>
+<p class="s-troubleshooting-page">The no-flash script is missing or runs too late. It must be an inline script near the top of{' '}<code>&lt;head&gt;</code>, not a module or deferred script (<code>is:inline</code>{' '}in Astro).{' '}<code>npx @prismora/cli init</code>{' '}adds it for every framework; the{' '}<a href={`${REPO_URL}/tree/main/examples`}>reference apps</a>{' '}show where it goes.</p>
 <h2 class="s-troubleshooting-page" id="frameworks">Frameworks</h2>
 <h3 class="s-troubleshooting-page" id="react-events-do-nothing-or-table-data-arrives-as-a-string">React: events do nothing, or table data arrives as a string</h3>
 <p class="s-troubleshooting-page">Use the wrappers' camelCase event props (<code>onPmChange</code>,{' '}<code>onPmInput</code>), not{' '}<code>onChange</code>. The wrappers need React 19, which sets custom element properties (arrays, objects) instead of string attributes; React 18 is not supported.</p>
@@ -82,6 +83,6 @@ email.addEventListener('pm-input', () => console.log(email.value));`} />
 <h2 class="s-troubleshooting-page" id="testing">Testing</h2>
 <p class="s-troubleshooting-page">Test in a real browser engine (Playwright, Vitest browser mode). jsdom has no{' '}<code>ElementInternals</code>, so form association and validation do not work there. In tests, wait for{' '}<code>customElements.whenDefined(tag)</code>{' '}and the element's{' '}<code>updateComplete</code>{' '}before asserting, and reach inner parts through the element's properties rather than its shadow DOM.</p>
 <h2 class="s-troubleshooting-page" id="still-stuck">Still stuck?</h2>
-<p class="s-troubleshooting-page">Compare your setup with the{' '}<a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a>{' '}for your framework, check the{' '}<a href="/docs/frameworks">framework setup</a>, or{' '}<a href="https://github.com/axxra/prismora/issues">open an issue</a>{' '}with the output of{' '}<code>npx @prismora/cli doctor</code>.</p></>
+<p class="s-troubleshooting-page">Compare your setup with the{' '}<a href={`${REPO_URL}/tree/main/examples`}>reference app</a>{' '}for your framework, check the{' '}<a href="/docs/frameworks">framework setup</a>, or{' '}<a href={`${REPO_URL}/issues`}>open an issue</a>{' '}with the output of{' '}<code>npx @prismora/cli doctor</code>.</p></>
   )
 }

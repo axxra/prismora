@@ -13,7 +13,7 @@ import { Segmented } from '#lib/components/Segmented.tsx'
 import { exportConfig, exportCss } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
 import { download, fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
-import { VERSION, versionLine } from '@prismora/elements/version'
+import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
@@ -261,7 +261,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 <div class="site-nav" id="site-nav">{mainNav('top')}{mainNav('bar')}</div>
 <span class="pm-app-bar-space"></span>
 <div class="site-controls"><SiteSearch />
-<a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
+<a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href={REPO_URL} rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
 {/* Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. */}
 <span class="pm-indicator"><button class="pm-button site-icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{/* A choice is saved: always in the page, shown by site.css from the attributes the choices are on <html>. */}<span class="pm-indicator-badge site-changed-dot" data-dot aria-hidden="true"></span></span>
 {/* GitHub and Display settings sit together; the colour mode comes last, at the edge. */}

@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function UpgradingPage() {
@@ -148,7 +149,7 @@ import '@prismora/elements/css/components/filter-bar.css';`} />
   people the message names (an empty list without mentions).</li></ul>
 <h2 id="v0-7">0.6 to 0.7</h2>
 <p>Prismora is one package now:{' '}<code>@prismora/elements</code>{' '}has the elements, the CSS, the theme engine, tokens,
-  colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href="https://github.com/axxra/prismora/blob/main/docs/rfcs/0001-one-package.md">why</a>).
+  colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href={`${REPO_URL}/blob/main/docs/rfcs/0001-one-package.md`}>why</a>).
   Your app keeps working without a change: each old package has one last release, 0.7.0, that re-exports its new path.
   Those get no updates, so move your imports when you can.</p>
 <h3 id="v0-7-imports">Imports</h3>
@@ -269,7 +270,7 @@ import '@prismora/elements/define';   // or import only the elements you use`} /
 <p>
 Run{' '}<code>npx @prismora/cli doctor</code>{' '}first: it finds mixed versions and duplicate copies, the usual causes.
   Then see{' '}<a href="/docs/troubleshooting">troubleshooting</a>, or open an{' '}
-<a href="https://github.com/axxra/prismora/issues/new/choose">issue</a>{' '}with the smallest markup that shows it.
+<a href={`${REPO_URL}/issues/new/choose`}>issue</a>{' '}with the smallest markup that shows it.
 </p></>
   )
 }

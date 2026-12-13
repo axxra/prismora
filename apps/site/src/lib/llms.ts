@@ -7,6 +7,7 @@ import { FONT_PAIRINGS } from '@prismora/elements/tokens';
 import { COMPONENTS, TOP_LEVEL, WRAPPER_NAMES, listOf, pascalName, type ApiComponent } from './api';
 import { DOC_NAV } from './docs';
 import { SITE as SITE_INFO } from './seo';
+import { REPO_URL } from '@prismora/elements/version'
 
 const SITE = SITE_INFO.url;
 
@@ -73,7 +74,7 @@ ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${
 
 ## Optional
 - [Full API for every component](${SITE}/llms-full.txt)
-- [Reference app per framework](https://github.com/axxra/prismora/tree/main/examples)
+- [Reference app per framework](${REPO_URL}/tree/main/examples)
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)
 - AI answers as components: \`<pm-ai-response>\` draws a model's Markdown and typed components (cards, tables, charts, forms); \`uiPrompt()\` from \`@prismora/elements/ai\` is the system prompt for the model. Guide: ${SITE}/docs/ai-responses
 `;

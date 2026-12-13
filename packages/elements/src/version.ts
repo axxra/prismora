@@ -1,6 +1,10 @@
 /** Version of this package (set by tools/version.ts; every @prismora package is released under the same one). */
 export const VERSION = '0.9.0';
 
+/** Prismora's docs site and its repository: the packages, the CLI, the MCP server and the site link to these. */
+export const SITE_URL = 'https://www.prismora.design';
+export const REPO_URL = 'https://github.com/axxra/prismora';
+
 /** A version's parts: the three numbers and the pre-release identifiers (`1.0.0-rc.1` → [1, 0, 0], ['rc', '1']). */
 function parts(version: string): { core: number[]; pre: string[] } {
   // A leading `v` (a tag) and build metadata (`+…`) do not take part in the order.

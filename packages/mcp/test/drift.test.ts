@@ -508,6 +508,12 @@ describe('one helper for each job', () => {
     expect(filesWith('localStorage\\.(get|set|remove)Item').filter((f) => f.startsWith('packages/elements/src/') && !f.includes('/patterns/')), 'Keep the value with persisted from packages/elements/src/utils/storage.ts.').toEqual(['packages/elements/src/theme-options.ts', 'packages/elements/src/theme/runtime.ts', 'packages/elements/src/utils/code-variants.ts']);
   });
 
+  test('the site and the repository are named by SITE_URL and REPO_URL (packages/elements/src/version.ts)', () => {
+    // Code only: a test states the address it expects, and prose (Markdown, comments) may name it.
+    const code = (pattern: string) => filesWith(pattern).filter((f) => /\.tsx?$/.test(f) && !/(^|\/)tests?\/|\.test\.ts$|patterns\/sources\.ts$/.test(f));
+    expect(code("['\"`(]https://(www\\.)?prismora\\.design|github\\.com/axxra/prismora"), 'Import SITE_URL / REPO_URL from @prismora/elements/version.').toEqual(['packages/elements/src/version.ts']);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.

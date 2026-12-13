@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { VERSION } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
@@ -72,7 +73,7 @@ Design a theme in the{' '}<a href="/generator">generator</a>, export it as CSS a
 <p>
 To avoid a flash of the wrong mode on load, put the no-flash script in{' '}<code>&lt;head&gt;</code>:{' '}
 <code>npx @prismora/cli init --framework html</code>{' '}writes a page with it, or copy it from the{' '}
-<a href="https://github.com/axxra/prismora/blob/main/examples/html/index.html">plain HTML example</a>.
+<a href={`${REPO_URL}/blob/main/examples/html/index.html`}>plain HTML example</a>.
 </p>
 <h2 id="sri">Subresource integrity</h2>
 <p>

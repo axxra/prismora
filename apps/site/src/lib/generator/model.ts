@@ -2,6 +2,7 @@ import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, typ
 import { COMPONENTS } from '@prismora/elements/manifest';
 import { DEFAULT_THEME, SURFACES, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
 import { isRecord } from '@prismora/elements/utils/validate';
+import { SITE_URL } from '@prismora/elements/version';
 
 // Every option list comes from the package that owns it; only the order shown is chosen here.
 /** The harmonies with a second hue first, one colour last. */
@@ -174,7 +175,7 @@ export function aiPrompt(cfg: ThemeConfig, url: string): string {
    (or save the config below as prismora.theme.ts and run \`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css\`).
 3. Import order in the app entry: '@prismora/elements/css' first, then './prismora.theme.css'.
 4. Add the no-flash script from @prismora/elements/theme (\`noFlashScript\`) inline in <head>.
-5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See https://www.prismora.design/llms.txt.
+5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See ${SITE_URL}/llms.txt.
 
 prismora.theme.ts:
 \`\`\`ts

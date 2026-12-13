@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Lang } from '@prismora/elements/highlight';
+import { REPO_URL } from '@prismora/elements/version';
 import { slugify } from '#lib/headings.ts';
 import { escapeHtml } from '#lib/md.ts';
 
@@ -18,7 +19,7 @@ export function inline(text: string): string {
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, href: string) => {
       // A link to this site (older entries name it without www) opens here.
       const local = href.replace(/^https:\/\/(www\.)?prismora\.design(?=\/|$)/, '') || '/';
-      const url = /^(https:\/\/|\/|#)/.test(local) ? local : `https://github.com/axxra/prismora/blob/main/${local}`;
+      const url = /^(https:\/\/|\/|#)/.test(local) ? local : `${REPO_URL}/blob/main/${local}`;
       return `<a href="${url}">${label}</a>`;
     });
 }

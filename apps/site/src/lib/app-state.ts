@@ -4,11 +4,12 @@
  * root layout puts the page's address in the render's scope (`setServerUrl`), so islands render for that page.
  */
 import { currentScope, onMount, signal } from 'fyrqo'
+import { SITE_URL } from '@prismora/elements/version'
 import { afterNavigate as onAfter, beforeNavigate as onBefore, navigate, navigation } from 'fyrqo/navigation'
 
 const URL_KEY = Symbol.for('prismora.site.url')
 const browser = typeof document !== 'undefined'
-const current = signal<URL>(browser ? new URL(location.href) : new URL('https://www.prismora.design/'))
+const current = signal<URL>(browser ? new URL(location.href) : new URL(`${SITE_URL}/`))
 
 /** Takes the address bar's address as the page's (after a navigation, Back or Forward, or a change of #hash). */
 export function syncUrl(): void {
