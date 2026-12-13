@@ -49,8 +49,8 @@ export const AREAS: Record<string, { about: string; paths: string[] }> = {
   ci: { about: 'GitHub workflows, templates and settings', paths: ['.github/'] },
   docs: { about: 'documents for people: the changelog, the guides, the decisions', paths: ['docs/', '*.md', 'LICENSE'] },
   repo: {
-    about: 'the workspace: dependencies, compiler and linter settings',
-    paths: ['package.json', 'bun.lock', 'tsconfig.json', 'tsconfig.base.json', 'tsconfig.tests.json', 'biome.json', 'frameworks.json', '.editorconfig', '.gitattributes', '.gitignore'],
+    about: 'the workspace: dependencies, the Node version of CI, compiler and linter settings',
+    paths: ['package.json', 'bun.lock', '.node-version', 'tsconfig.json', 'tsconfig.base.json', 'tsconfig.tests.json', 'biome.json', 'frameworks.json', '.editorconfig', '.gitattributes', '.gitignore'],
   },
 };
 

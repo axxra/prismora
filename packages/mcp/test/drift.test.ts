@@ -131,6 +131,25 @@ describe('continuous integration', () => {
       expect(/bun-version:|BUN_VERSION/.test(text), `Edit .github/workflows/${file}: remove the Bun version written there (package.json has it).`).toBe(false);
     }
   });
+
+  test('one Node version: .node-version, read by every workflow', () => {
+    // Publishing with provenance (release.yml) needs npm 11.5 or later, which comes with Node 24.
+    expect(Number(/^(\d+)/.exec(read('.node-version').trim())?.[1]), 'Write the Node major version (24 or later) in .node-version.').toBeGreaterThanOrEqual(24);
+    for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+      const text = read(`.github/workflows/${file}`);
+      const setups = text.split('actions/setup-node').length - 1;
+      expect(text.split('node-version-file: .node-version').length - 1, `Edit .github/workflows/${file}: every actions/setup-node step takes \`node-version-file: .node-version\`, not a version of its own.`).toBe(setups);
+      expect(/node-version:|NODE_VERSION/.test(text), `Edit .github/workflows/${file}: remove the Node version written there (.node-version has it).`).toBe(false);
+    }
+  });
+
+  test('a release runs the same unit tests as a pull request: `bun run test`, not a part of it', () => {
+    const release = read('.github/workflows/release.yml');
+    const runs = [...release.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!);
+    expect(runs, 'Edit .github/workflows/release.yml: it runs `bun run test` (the script of package.json, which ci.yml runs too).').toContain('bun run test');
+    expect(runs.filter((r) => /^bun test\b/.test(r)), 'Edit .github/workflows/release.yml: run `bun run test`, not `bun test <some folders>`, so a release checks what CI checks.').toEqual([]);
+    for (const step of ['bun run build', 'bun run typecheck', 'bun run pack']) expect(runs, `Edit .github/workflows/release.yml: it runs \`${step}\` before publishing.`).toContain(step);
+  });
 });
 
 describe('components', () => {
