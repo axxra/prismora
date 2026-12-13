@@ -30,32 +30,29 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
 
 - A Figma library generated from the same tokens.
 
-## Proposals from building www.fyrqo.com on the elements
+## Proposals
 
-Moving the Fyrqo site onto Prismora's elements found these. They are proposals, not yet planned for a release; a
-new entry point or a change to what is published is decided in [docs/rfcs](docs/rfcs) first.
+Not yet planned for a release; a new entry point or a change to what is published is decided in
+[docs/rfcs](docs/rfcs) first.
 
-- **The weight of one element on a page.** Measured with `Bun.build`, minified, brotli, Prismora 0.9.0: Lit alone
+- **The cost of the first element on a page.** Measured with `Bun.build`, minified, brotli, Prismora 0.9.0: Lit alone
   is 4.96 KB; one element costs `pm-kbd` 7.61 KB, `pm-badge` 7.75, `pm-alert` 8.88, `pm-copy-button` 8.93,
   `pm-button` 9.50, `pm-theme-switch` 9.71, `pm-code-block` 11.08, `pm-tabs` 11.51, `pm-command` 12.63 and `pm-nav`
   12.92; theme switch and command together 14.65; theme switch, command, code block, tabs, copy button and toast
-  together 21.65. A docs site's whole JavaScript budget is 22 KB, so the 7.5 KB paid on any page with one element
-  (Lit, `PmElement` and the foundation sheet as a JavaScript string) is a third of it. Ways down, to measure: the
-  foundation sheet adopted once from the document's own CSS (`foundation.css` is on the page already) instead of
+  together 21.65. For a content site with a JavaScript budget of about 20 KB, the 7.5 KB paid on any page with one
+  element (Lit, `PmElement` and the foundation sheet as a JavaScript string) is a third of it. Ways down, to measure:
+  the foundation sheet adopted once from the document's own CSS (`foundation.css` is on the page already) instead of
   shipped as a string in every bundle; a tier without Lit (`SafeHTMLElement`, as `pm-app` and `pm-menu` are built)
   for elements that only draw their children, such as `pm-kbd`, `pm-badge` and `pm-alert`; and the budget tests
   measuring one element alone, so the floor is watched like the bundles are.
-- **The names that moved in 0.7, in the installed package.** `@prismora/cli`'s `moved.ts` lists every old import
-  and its new path, but an app that installs only `@prismora/elements` cannot check its own imports against that
-  list in a test: the Fyrqo site had to check "every `@prismora/*` import names an installed dependency" instead.
-  Ship the list with the elements: as a field
-  of `components.json` (already exported, no new entry point) or as a small data entry point
+- **The names that moved in 0.7, shipped in the package.** `@prismora/cli`'s `moved.ts` lists every old import and
+  its new path, but an app that installs only `@prismora/elements` cannot check its own imports against that list in
+  a test; the most it can check is that every `@prismora/*` import names an installed dependency. Ship the list with
+  the elements: as a field of `components.json` (already exported, no new entry point) or as a small data entry point
   (`@prismora/elements/moved`), which needs an RFC.
-- **Contents that follow the reader** (`.pm-toc`). The docs template's behaviour module has the code that marks the
-  section being read (`aria-current="location"` on the link of the last heading above the upper third of the
-  screen, on scroll and resize), and every app copies it. A helper in `@prismora/elements/utils` would hold it once:
-  `followContents(toc, headings?)`, no Lit, a no-op without a document, returning its undo function as the other
-  helpers do; the docs template would then call it.
+- **The docs template on the table-of-contents helper.** `followHeadings(toc)` in `@prismora/elements/utils` marks
+  the section being read; the docs template's behaviour module still has its own copy of that code, and should call
+  the helper instead.
 
 ## 1.0
 
