@@ -1,15 +1,14 @@
 import { html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { elementLocale } from '../locale';
+import { formatRelative as relative } from '../utils/format';
 
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536e6], ['month', 2592e6], ['week', 6048e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4], ['second', 1e3]];
-
-/** "3 minutes ago" / "in 2 days" for a date, in the given locale. */
+/**
+ * "3 minutes ago" / "in 2 days" for a date, in the given locale: `formatRelative` of
+ * `@prismora/elements/utils/format` with the locale second. An invalid date gives "".
+ */
 export function formatRelative(date: Date, locale = 'en', now = Date.now(), numeric: 'auto' | 'always' = 'auto'): string {
-  const diff = date.getTime() - now;
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric });
-  for (const [unit, ms] of UNITS) if (Math.abs(diff) >= ms || unit === 'second') return rtf.format(Math.round(diff / ms), unit);
-  return '';
+  return relative(date, now, locale, numeric);
 }
 
 /**
@@ -55,7 +54,7 @@ export class PmRelativeTime extends PmElement {
     const full = new Intl.DateTimeFormat(loc, { dateStyle: 'full', timeStyle: 'short' }).format(d);
     const text = this.format === 'datetime'
       ? new Intl.DateTimeFormat(loc, { dateStyle: this.dateStyle ?? 'medium', timeStyle: this.timeStyle }).format(d)
-      : formatRelative(d, loc, this._now, this.numeric);
+      : relative(d, this._now, loc, this.numeric);
     return html`<time part="base" datetime=${this.datetime} title=${full}>${text}</time>`;
   }
 }

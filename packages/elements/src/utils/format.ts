@@ -43,13 +43,16 @@ export function formatDate(date: Date | string | number, style: 'short' | 'mediu
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat(loc(locale), time ? { dateStyle: style, timeStyle: 'short' } : { dateStyle: style }).format(d);
 }
-/** A moment as "3 minutes ago", "in 2 days", "yesterday". */
-export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string): string {
+/**
+ * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). An invalid date
+ * gives "". `<pm-relative-time>` writes its text with it.
+ */
+export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string, numeric: 'auto' | 'always' = 'auto'): string {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
   const diff = (d.getTime() - (now instanceof Date ? now.getTime() : now)) / 1000;
   const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
-  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric });
   for (const [unit, size] of steps) if (Math.abs(diff) >= size || unit === 'second') return rtf.format(Math.round(diff / size), unit);
   return '';
 }

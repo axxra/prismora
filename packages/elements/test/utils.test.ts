@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
+import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
 import { persisted } from '../src/utils/storage';
 import { debounce, sleep, throttle } from '../src/utils/timing';
@@ -33,6 +34,13 @@ describe('format', () => {
     expect(formatRelative('2026-12-06T12:00:00Z', now, 'en-US')).toBe('in 2 days');
     expect(formatRelative('2026-12-03T12:00:00Z', now, 'en-US')).toBe('yesterday');
     expect(formatRelative('nope', now)).toBe('');
+    expect(formatRelative('2026-12-03T12:00:00Z', now, 'en-US', 'always')).toBe('1 day ago');
+  });
+  test("the element module's formatRelative (locale second) is the same one, and an invalid date is empty text there too", () => {
+    const now = new Date('2026-12-04T12:00:00Z').getTime();
+    expect(elementRelative(new Date('2026-12-03T12:00:00Z'), 'en-US', now)).toBe(formatRelative('2026-12-03T12:00:00Z', now, 'en-US'));
+    expect(elementRelative(new Date('2026-12-03T12:00:00Z'), 'en-US', now, 'always')).toBe('1 day ago');
+    expect(elementRelative(new Date('nope'), 'en-US', now)).toBe('');
     expect(formatList(['Ada', 'Grace', 'Linus'], 'conjunction', 'en-US')).toBe('Ada, Grace, and Linus');
     expect(formatList(['card', 'bank'], 'disjunction', 'en-US')).toBe('card or bank');
   });

@@ -281,6 +281,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   cells go through the same formula guard as every other CSV (a description starting with `=` is not run as a
   formula). `pm-data-table`'s `exportCsv()` puts its link in the document before clicking it, as browsers that
   ignore a click on a detached link require, and adds `.csv` to a file name without it.
+- `formatRelative` of `@prismora/elements` (the one beside `PmRelativeTime`, locale second) is now
+  `formatRelative` of `@prismora/elements/utils/format` with its arguments in that order, so the two say the same
+  thing: an invalid date gives empty text instead of throwing a `RangeError`. The utils one takes `numeric` as a
+  fourth argument (`'always'` says "1 day ago").
 
 ## 0.9.0 (2026-12-12)
 

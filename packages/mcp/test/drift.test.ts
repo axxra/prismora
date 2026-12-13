@@ -378,4 +378,8 @@ describe('one helper for each job', () => {
     expect(filesWith('createObjectURL'), 'Save a file with downloadFile / downloadCsv / downloadJson of packages/elements/src/utils/download.ts instead of making the link yourself.')
       .toEqual(['packages/elements/src/components/file-upload.ts', 'packages/elements/src/utils/download.ts']);
   });
+
+  test('relative time is written by utils/format', () => {
+    expect(filesWith('RelativeTimeFormat\\('), 'Call formatRelative of packages/elements/src/utils/format.ts instead of a RelativeTimeFormat of your own.').toEqual(['packages/elements/src/utils/format.ts']);
+  });
 });
