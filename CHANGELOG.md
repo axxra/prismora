@@ -129,6 +129,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   A page that loads `foundation.css` and single component sheets adds `components/transition.css`
   for plain-markup overlays and `data-transition`.
 - `toast()` on its own carries the transition sheet, so a toast moves by its transition without `prismora.css`.
+- The part of transitions that waits for what moves and fires the events loads the first time an element opens or
+  closes (at once when one has a `transition` of its own, so a custom animation starts with the opening), not with
+  the element: about 0.45 KB (gzip) less up front for each element that opens and closes, 1.2 KB loaded once on
+  the first opening.
 
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the

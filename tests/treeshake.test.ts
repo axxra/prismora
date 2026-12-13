@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-type Out = Record<string, { code: string; bytes: number; gzip: number }>;
+type Out = Record<string, { code: string; bytes: number; gzip: number; lazy: number }>;
 let out: Out;
 beforeAll(async () => {
   const proc = Bun.spawn(['bun', 'build.ts'], { cwd: join(import.meta.dir, '../playgrounds/treeshake'), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NODE_ENV: 'production' } });
@@ -68,22 +68,22 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.4 (2026-12-12, GPT audit B4, B5, B11, B12): 37143 to 37515 bytes. The form-control reset and first connect, the
   // selected rows kept across server pages, positional keys dropped on new rows, and the pm-export event and its note.
   // +2.2 (Unreleased): its popups' transitions and lifecycle events (src/transition.ts and the transition sheet, shared by every element that opens and closes). Measured: 36.67 KB before, 38.86 after.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 38.9 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 38.4 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   // +0.1 (2026-12-11, audit): 21524 to 21660 bytes. The form-control base: a fieldset that is off told apart from `disabled`, and the form value settled before pm-input and pm-change.
   // +0.2 (2026-12-12, GPT audit B4, B5, B9): 21660 to 21874 bytes. The form-control reset and first connect, and the value
   // checked whatever its source (impossible dates, bounds, disabled dates, ranges) with its messages.
   // +1.0 (Unreleased): its popup's transition and lifecycle events, as the data table. Measured: 21.40 KB before, 22.34 after.
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 22.4 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 22.2 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
   // +0.1 (Unreleased): 15606 to 15827 bytes. A command item's description (attribute, `description-key`, search, the
   // second line and its styles) and a chosen link followed as a click on a link.
   // +2.4 (Unreleased): the command items (icon, image, badge, meta) +1.3, and its transition and lifecycle events with focus given back after the exit. Measured: 15.49 KB before, 17.87 after.
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 17.9 },
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 17.3 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // +0.2 (2026-12-11, audit): 19319 to 19654 bytes. Chosen values kept as a list (value-list.ts), the form-control base as for the date picker, and the React wrapper as for react-button.
   // +0.1 (2026-12-12, GPT audit B4, B5, B7): 19657 to 19671 bytes. The form-control reset, and `values` that join to the
   // same text updating the control.
   // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.4 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 20.8 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -115,7 +115,18 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('toast', 'litElementVersions')).toBe(false);
     // +1.5 (Unreleased): a toast moves by its transition and fires the lifecycle events (src/transition.ts) and carries the transition sheet, which toast() lacked without prismora.css. Measured: 5.61 KB before, 7.15 after.
     // the transition sheet, so it moves without prismora.css. Measured: 5.61 KB before, 7.41 with them.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.2); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6.6); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+  });
+
+  // The budgets above count everything but src/transition-run.ts, the part of transitions that waits for what moves and
+  // fires the events: it loads by import() the first time an element opens or closes (at once when one has a
+  // transition of its own). Lowered with it (Unreleased): command 17.9 → 17.3, data table 38.9 → 38.4, date picker
+  // 22.4 → 22.2, React combobox 21.4 → 20.8, toast 7.2 → 6.6.
+  test('the part of transitions that moves things loads the first time an element opens, not up front', () => {
+    for (const entry of ['elements-command', 'toast', 'elements-date-picker', 'elements-data-table', 'react-combobox']) {
+      expect(out[entry]!.lazy).toBeGreaterThan(0);
+      expect(out[entry]!.lazy / 1024).toBeLessThanOrEqual(1.3);
+    }
   });
 
   test('importing one icon ships one icon', () => {

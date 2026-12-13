@@ -294,6 +294,38 @@ describe('transitions', () => {
     expect(problems).toEqual([]);
   });
 
+  test('before the part that moves things has loaded, an open and a close that overlap keep only the latest', async () => {
+    // Each case on a fresh page: the part loads once per page, on the first opening (src/transition.ts).
+    const problems: string[] = [];
+    for (const [kind, steps] of [['dialog', 'open close'], ['dialog', 'open close open'], ['menu', 'open close'], ['menu', 'open close open']] as const) {
+      const page = await open();
+      await choose(page, kind, null);
+      const r = await page.evaluate(async ({ kind, steps }) => {
+        const d = (window as unknown as { drivers: Record<string, { open(): void; close(): void; host(): HTMLElement | null; shown(): boolean }> }).drivers[kind]!;
+        const events: string[] = [];
+        const types = ['pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end'];
+        const log = (e: Event) => { if (e.target === d.host()) events.push(e.type); };
+        for (const t of types) document.addEventListener(t, log);
+        const last = steps.endsWith('open') ? 'pm-open-end' : 'pm-close-end';
+        const done = new Promise<void>((resolve) => {
+          const t = setTimeout(resolve, 3000);
+          document.addEventListener(last, (e) => { if (e.target === d.host()) { clearTimeout(t); resolve(); } });
+        });
+        // Within one task, a microtask apart (an element that updates in a microtask has shown itself by the next
+        // step): the part that moves things is still on its way.
+        for (const step of steps.split(' ')) { step === 'open' ? d.open() : d.close(); await Promise.resolve(); }
+        await done;
+        for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));
+        return { shown: d.shown(), events: events.join() };
+      }, { kind, steps });
+      const wantOpen = steps.endsWith('open');
+      if (r.shown !== wantOpen) problems.push(`${kind} ${steps}: ${r.shown ? 'open' : 'closed'} (${r.events})`);
+      if (!r.events.endsWith(wantOpen ? 'pm-open-end' : 'pm-close-end')) problems.push(`${kind} ${steps}: events ${r.events}`);
+      await page.context().close();
+    }
+    expect(problems).toEqual([]);
+  });
+
   test('the transition of a toaster is that of every toast it shows, and the one a toast names wins', async () => {
     const page = await open();
     const seen = await page.evaluate(async () => {
