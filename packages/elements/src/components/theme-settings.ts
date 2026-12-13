@@ -61,8 +61,8 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     // Its own accessor below: a controller that holds what is already showing must not draw the settings again.
     controller: { attribute: false, noAccessor: true }, defaultLabels: { attribute: false }, _s: { state: true } };
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
-  declare themes?: string;
-  #controller?: ThemeSettingsController;
+  declare themes?: string | undefined;
+  #controller?: ThemeSettingsController | undefined;
   /** A `ThemeController` to drive instead of the attributes and storage. */
   get controller(): ThemeSettingsController | undefined { return this.#controller; }
   set controller(next: ThemeSettingsController | undefined) {
@@ -71,9 +71,9 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     this.#follow();
   }
   /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
-  declare defaultLabels?: Partial<Record<Key, string>>;
+  declare defaultLabels?: Partial<Record<Key, string>> | undefined;
   declare _s: State;
-  #off?: () => void;
+  #off?: (() => void) | undefined;
 
   constructor() { super(); this._s = {}; }
 
@@ -105,7 +105,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   /** The choices now on the page. */
   #read(): State {
     const root = document.documentElement;
-    const s: State = { mode: root.dataset.mode === 'light' || root.dataset.mode === 'dark' ? root.dataset.mode : 'system' };
+    const s: State = { mode: root.dataset['mode'] === 'light' || root.dataset['mode'] === 'dark' ? root.dataset['mode'] : 'system' };
     for (const [k, attr] of Object.entries(SETTING_ATTRS)) s[k as Key] = root.getAttribute(attr);
     const tune: Record<string, string> = {};
     for (const { token } of THEME_TUNES) { const v = root.style.getPropertyValue(token).trim(); if (v) tune[token] = v; }
@@ -120,7 +120,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     if (this.controller) void this.controller.set({ [key]: key === 'mode' ? (v ?? 'system') : v });
     else {
       const root = document.documentElement;
-      if (key === 'mode') { if (v === 'light' || v === 'dark') root.dataset.mode = v; else delete root.dataset.mode; }
+      if (key === 'mode') { if (v === 'light' || v === 'dark') root.dataset['mode'] = v; else delete root.dataset['mode']; }
       else if (v) root.setAttribute(SETTING_ATTRS[key], v); else root.removeAttribute(SETTING_ATTRS[key]);
       try {
         const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
@@ -139,7 +139,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     if (!t) return;
     const css = value === null ? null : `${Math.min(t.max, Math.max(t.min, value))}${t.unit}`;
     const tune = { ...this._s.tune };
-    if (css === null) delete tune[token]; else tune[token] = css;
+    if (css === null) delete tune[t.token]; else tune[t.token] = css;
     const next = Object.keys(tune).length ? tune : null;
     this._s = { ...this._s, tune: next };
     if (this.controller) void this.controller.set({ tune: next });
@@ -148,7 +148,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       if (css === null) root.style.removeProperty(token); else root.style.setProperty(token, css);
       try {
         const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-        const all = { ...(saved.tune as Record<string, string> | undefined) };
+        const all = { ...(saved['tune'] as Record<string, string> | undefined) };
         if (css === null) delete all[token]; else all[token] = css;
         localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...saved, tune: all }));
       } catch { /* storage blocked: applies for this visit */ }

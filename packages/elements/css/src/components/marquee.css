@@ -52,7 +52,6 @@
     :where(.pm-marquee-view) :where(.pm-marquee-track[data-copy], .pm-marquee-toggle) { display: none; }
   }
   :where(.pm-marquee-view[data-still]) { overflow: auto; mask-image: none; scrollbar-width: thin; }
-  :where(.pm-marquee-view[data-still]:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   :where(.pm-marquee-view[data-still]) :where(.pm-marquee-track[data-copy], .pm-marquee-toggle) { display: none; }
   :where(.pm-marquee-view[data-still]) :where(.pm-marquee-inner) { animation: none; }
   @keyframes pm-marquee-x { to { transform: translateX(calc(var(--_dir) * var(--_shift, 50%))); } }

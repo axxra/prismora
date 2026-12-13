@@ -48,6 +48,30 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The CLI's `--radius` and `--density` and the MCP server's `generate_theme` take numbers; the names still read,
   deprecated.
 
+### One foundation
+- One typed list of parameters (`@prismora/elements/theme`, `PARAMS`): each one's token, group, range, step, unit and
+  default. The theme builder, the theme controller, the tuning panel, the docs table and export all read it.
+  `ThemeController.tune()` takes the parameters' own names only (`'--pm-radius'`, `'--pm-ring-width'`, …): a misspelt
+  one is a type error, and saved values for a name that is not a parameter are left out. `ThemeConfig['components']`
+  is typed per element: each element's name and the attributes it reads from there, with their values
+  (`components: { button: { variant: 'soft' } }`).
+- The focus ring is two parameters, its width (`--pm-ring-width`, 1 to 4 px, 2 by default) and its gap
+  (`--pm-ring-offset`, 0 to 4 px, 2), set in the theme, on a section or by a visitor, and drawn by one rule for every
+  element. A new layer, `pm.recipes`, between the theme and the components, holds what many elements share, written
+  once with the list of what joins it: the ring outside, inside a row or a cell, on a field's edge, close to a small
+  target, or on another part. **Migration:** none, unless your CSS layers name Prismora's: the order is now
+  `pm.reset, pm.base, pm.themes, pm.recipes, pm.components, pm.utilities`.
+- Elements read the parameters and every token worked out from them from the page, and no longer declare them in their
+  own styles: an element's styles are smaller (a button 11.1 KB instead of 11.6 with its runtime). The page's theme
+  (`theme.css`, or `prismora.css`) carries the root's accent tone as well.
+- The page-level helpers (`.pm-grid`, `.pm-container`, `.pm-center`, `.pm-spacer`, gradient text, the reveal and
+  stagger animations, parallax) are in `layout.css`, which `prismora.css` and `core.css` include, rather than in the
+  utilities every element carries. `utilities.css` keeps the stack, cluster, divider and text helpers.
+- `.pm-search-trigger` has its own sheet (`css/components/search-trigger.css`), and the transitions of regions that
+  open and close (`transition-region.css`) are apart from an overlay's: an element carries only what it draws.
+- The types work in an app with the strictest settings (`exactOptionalPropertyTypes`,
+  `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …): every optional property also takes `undefined`.
+
 ### Motion
 
 - Motion has a second parameter, expressiveness (`--pm-motion-spring`, 0 to 1, 0.5 by default; `motion: { spring }`

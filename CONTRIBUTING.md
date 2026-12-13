@@ -84,6 +84,21 @@ A pull request is ready when:
   what was added;
 - new elements follow "Component API contract" and "Tree-shaking architecture" in AGENTS.md.
 
+## The foundation
+
+Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foundation", names them):
+
+- **One parameter spec** (`packages/elements/src/theme/params.ts`): a tunable number is added there, not in CSS.
+- **Recipes instead of copies** (`packages/elements/css/src/recipes.css`): a look shared by many elements, such as the
+  focus ring, is written once; an element joins it by its class.
+- **Common props**: the same attribute name takes the same values on every element.
+- **No raw values except the allowlist**: corners, times and lengths come from tokens; the exceptions are listed with
+  their reasons.
+- **Counts only fall**: raw lengths, hand-written transitions and sizes are recorded, and a change may lower them,
+  never raise them.
+
+A rule with no check is a bug: when you add a rule, add the test that fails without it.
+
 ## What we look for
 
 - **Accessible first.** Keyboard, screen reader names, focus, contrast in every theme and surface, reduced motion,

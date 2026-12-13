@@ -45,7 +45,6 @@
     scroll-padding-inline: var(--pm-space-1);
     padding-block-end: var(--pm-space-2);
     & > * { scroll-snap-align: start; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
 
   /* ---------- Helpers for the layout primitives (stack, cluster, grid, split) ---------- */
@@ -231,4 +230,98 @@
     :where(.pm-app-content) { padding: 0; inline-size: auto; }
     :where(pm-card, .pm-card) { break-inside: avoid; }
   }
+
+  /* ---------- Page-level helpers (moved from utilities.css: no element draws them inside its shadow root) ---------- */
+  .pm-grid {
+    display: grid;
+    gap: var(--pm-gap, var(--pm-space-4));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr));
+  }
+  /* Sideways on a narrow screen: a grid of features, cards or steps (.pm-features, .pm-grid, .pm-site-steps with
+     data-narrow="scroll") becomes one row that scrolls and snaps under 40rem, each item --pm-narrow-item wide (82%) so
+     the next one peeks in, bleeding to the gutter, with no scrollbar drawn. Give it tabindex="0" and an aria-label: the
+     keyboard scrolls it, and a screen reader says what it holds. */
+  :is(.pm-features, .pm-grid, .pm-site-steps):where([data-narrow="scroll"]) {
+    @media (width < 40rem) {
+      grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--pm-narrow-item, 82%);
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: calc(var(--pm-gutter) * -1); padding-inline: var(--pm-gutter); scroll-padding-inline: var(--pm-gutter);
+      &::-webkit-scrollbar { display: none; }
+      & > * { scroll-snap-align: start; min-inline-size: 0; }
+    }
+  }
+  .pm-container { inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
+  .pm-center { display: grid; place-items: center; }
+  .pm-spacer { flex: 1; }
+  .pm-gradient-text {
+    background: linear-gradient(110deg in oklch, var(--pm-color-accent-text), var(--pm-color-secondary-text));
+    background-clip: text;
+    color: transparent;
+    @media (forced-colors: active) { background: none; color: CanvasText; }
+  }
+  /* data-motion="sweep": the colours move slowly through the text (a headline's few words), once every
+     --pm-gradient-sweep-duration (8s); still with reduced motion. */
+  .pm-gradient-text[data-motion="sweep"] {
+    background-image: linear-gradient(100deg in oklch, var(--pm-color-accent-text), var(--pm-color-accent-solid) 30%, var(--pm-color-secondary-text) 60%, var(--pm-color-accent-text));
+    background-size: 200% auto;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-gradient-sweep var(--pm-gradient-sweep-duration, 8s) linear infinite; }
+  }
+  @keyframes pm-gradient-sweep { to { background-position: -200% 0; } }
+
+  /* ---------- Motion presets: data-animate="fade|scale|slide-up|slide-down|blur|pop" ----------
+     Entry animations play on insertion via @starting-style; spatial movement only without reduced motion. */
+  [data-animate] {
+    transition: opacity var(--pm-duration-slow) var(--pm-ease-standard);
+    @starting-style { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--pm-duration-slow) var(--pm-ease-standard),
+        translate calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
+        scale calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
+        filter var(--pm-duration-slow) var(--pm-ease-standard);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="scale"] { @starting-style { scale: 0.95; } }
+    [data-animate="pop"] { @starting-style { scale: 0.8; } }
+    [data-animate="slide-up"] { @starting-style { translate: 0 1rem; } }
+    [data-animate="slide-down"] { @starting-style { translate: 0 -1rem; } }
+    [data-animate="blur"] { @starting-style { filter: blur(8px); } }
+    /* Stagger children: uses sibling-index() where available, else a fixed nth-child ladder. */
+    [data-stagger] > * { transition-delay: calc(var(--pm-stagger-i, 0) * 45ms); }
+    [data-stagger] > :nth-child(2) { --pm-stagger-i: 1; }
+    [data-stagger] > :nth-child(3) { --pm-stagger-i: 2; }
+    [data-stagger] > :nth-child(4) { --pm-stagger-i: 3; }
+    [data-stagger] > :nth-child(5) { --pm-stagger-i: 4; }
+    [data-stagger] > :nth-child(6) { --pm-stagger-i: 5; }
+    [data-stagger] > :nth-child(n + 7) { --pm-stagger-i: 6; }
+    @supports (order: sibling-index()) {
+      [data-stagger] > * { --pm-stagger-i: calc(sibling-index() - 1); }
+    }
+  }
+
+  /* ---------- Scroll-driven reveal (progressive; content is fully visible without support) ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-reveal] {
+        animation: pm-reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      [data-parallax] {
+        animation: pm-parallax linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes pm-reveal {
+    from { opacity: 0; translate: 0 2rem; scale: 0.98; }
+  }
+  @keyframes pm-parallax {
+    from { translate: 0 calc(var(--pm-parallax, 40px) * -1); }
+    to { translate: 0 var(--pm-parallax, 40px); }
+  }
+
+  /* View transitions: the theme switcher uses ::view-transition-new(root); keep its blend normal. */
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
 }

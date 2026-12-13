@@ -23,11 +23,9 @@
     place-items: center;
     cursor: col-resize;
     touch-action: none;
-    outline: none;
     &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 1px; background: var(--pm-color-border); }
     &::after { content: ""; position: relative; inline-size: 4px; block-size: 2rem; border-radius: 2px; background: var(--pm-color-border-strong); }
     &:hover::before, &:focus-visible::before { inline-size: 2px; translate: -0.5px; background: var(--pm-color-accent-solid); }
-    &:focus-visible::after { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &[aria-disabled="true"] { cursor: default; }
   }
   :where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar) {

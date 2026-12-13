@@ -43,8 +43,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // announcement, shell command, facts, docs layout, pager, table of contents) +0.5; corners, space, type, icons and
   // motion as parameters that every part reads by role +0.5; the motion vocabulary (state, press, enter, indicator,
   // expand) +0.7; the transition choices moved to their own sheet (components/transition.css), so they are not here.
-  // Measured: 13.77 KB before, 15.29 with them (and the segmented stand-in's inner corner).
-  ['packages/elements/css/dist/foundation.css', 15.3], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // Then the focus ring as a parameter (its width and gap, one rule) and the page-level helpers moved here from the
+  // utilities every element carries. Measured: 13.77 KB before, 15.34 with them.
+  ['packages/elements/css/dist/foundation.css', 15.4], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -58,8 +59,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
   // +0.8 (Unreleased): the parameters (corner roles, spacing and type scales, icon sizes, heading weight and tracking,
   // code size) +0.5 and the motion parameters and their tokens (duration scale, spring, the vocabulary's transitions)
-  // +0.3. Measured: 6.97 KB before, 7.74 with them.
-  ['packages/elements/css/dist/theme.css', 7.8],
+  // +0.3, and the root's tone, which elements read from the document now that their own sheets no longer declare it
+  // +0.1. Measured: 6.97 KB before, 7.88 with them.
+  ['packages/elements/css/dist/theme.css', 7.9],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -129,8 +131,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // progress bar), the parameters +0.9, the motion vocabulary in every element's sheet +1.1, the transitions (the
   // choices, each overlay's open and closed states, regions, page changes) +1.5, then points of any column count,
   // grids that scroll sideways on a narrow screen, a scope's own text settings and a footer that stays whole +0.1.
-  // Measured: 45.57 KB before, 52.29 with them.
-  ['packages/elements/css/dist/prismora.css', 52.3],
+  // Then the recipes layer (the focus ring's roles written once, with the list of what joins each) in place of the
+  // copies in 49 sheets +0.5. Measured: 45.57 KB before, 52.79 with them.
+  ['packages/elements/css/dist/prismora.css', 52.8],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -168,8 +171,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
-  // +6.1 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.21 with them.
-  ['packages/elements/css/dist/core.css', 44.3],
+  // +6.5 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.72 with them.
+  ['packages/elements/css/dist/core.css', 44.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -250,6 +253,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // vocabulary +2.2, transitions (src/transition.ts, the lifecycle events of every element that opens and closes, the
   // transition sheet carried by each of them, page changes) +4.3. Measured: 244.90 KB before, 255.76 with them.
   ['packages/elements/dist/prismora.standalone.js', 255.8],
+  // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
+  // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
+  // Measured: 4.01 KB before, 3.73 after.
+  ['packages/elements/dist/theme/browser.js', 3.8],
 ];
 
 describe('size budgets (gzip KB)', () => {

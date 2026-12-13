@@ -9,8 +9,7 @@
     min-inline-size: 0;
     color: var(--pm-color-fg);
     font-size: var(--pm-font-size-sm);
-    & :where(.pm-chart-plot) { position: relative; min-inline-size: 0; border-radius: var(--pm-radius-control); touch-action: pan-y; outline: none; }
-    & :where(.pm-chart-plot:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    & :where(.pm-chart-plot) { position: relative; min-inline-size: 0; border-radius: var(--pm-radius-control); touch-action: pan-y; }
     & :where(svg) { display: block; inline-size: 100%; direction: ltr; overflow: visible; }
     & :where(text) { fill: var(--pm-chart-text); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
     & :where(.pm-chart-grid) { stroke: var(--pm-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }

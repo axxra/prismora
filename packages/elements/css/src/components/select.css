@@ -70,7 +70,7 @@
       padding: var(--pm-space-2) var(--pm-space-3);
       border-radius: var(--pm-radius-control);
       cursor: pointer;
-      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; } }
+      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &:checked { font-weight: var(--pm-font-weight-semibold); }
       &::checkmark { color: var(--pm-color-accent-text); }
     }

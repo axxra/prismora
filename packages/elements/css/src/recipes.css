@@ -1,0 +1,67 @@
+/* Recipes: the decisions every element shares, made once. An element joins a recipe by being named in its selector
+   list here; its own sheet keeps only what is its own (layout, anatomy). The layer sits under the components, so an
+   element can still change one thing for itself, and over the base, whose rules are the defaults of the page.
+
+   Focus ring. Every :focus-visible gets the ring (base.css): var(--pm-ring), the ring width and colour, at
+   var(--pm-ring-offset) outside the box. Both are parameters (focus.width, focus.offset). Below is only where an
+   element puts it somewhere else; no element sheet declares an outline for focus. */
+@layer pm.recipes {
+  /* ---------- No ring of its own: the part around it shows the focus, or it shows by its fill ---------- */
+  :where(
+    .pm-combobox > input, .pm-command-search > input, .pm-composer textarea, .pm-editor-area, .pm-be-doc,
+    .pm-be-doc figcaption, .pm-signature canvas, .pm-chart-plot, .pm-range-input, .pm-splitter-bar,
+    .pm-color-area-thumb, .pm-card-link, .pm-dt-resizer, .pm-app-detail, .pm-wizard-title
+  ),
+  :where(.pm-dt-menuitem):focus-visible { outline: none; }
+  /* Where a pointer hovers, a menu's items show the focus by the hover fill. */
+  @media (hover: hover) {
+    :where(
+      .pm-menu) :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], .pm-menu-item
+    ):focus-visible,
+    :where(.pm-mega-group a, .pm-select option):focus-visible { outline: none; }
+  }
+
+  /* ---------- Inside the box: rows, cells, tabs and buttons at the edge of a list, a bar or a scroll area ---------- */
+  :where(
+    .pm-accordion-item > summary, .pm-details > summary, .pm-app-bar-btn, .pm-be-tool, .pm-chat,
+    .pm-code .pm-code-btn, .pm-code pre, .pm-editor-toolbar > button, .pm-image-zoom, .pm-list-main, .pm-nav-link,
+    .pm-notify-hit, .pm-transfer .pm-listbox, .pm-scheduler-scroll, .pm-table-scroll, .pm-tablist [role="tab"],
+    .pm-tab, .pm-time-col [role="option"]
+  ):focus-visible,
+  :where(
+    .pm-data-table .pm-table tbody td):is(:focus-visible, :focus
+  ) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
+
+  /* ---------- On the edge: fields, whose border the ring takes over ---------- */
+  :where(.pm-input, .pm-select, .pm-dt-input, .pm-phone-country > button):focus-visible,
+  :where(.pm-combobox, .pm-editor-box, .pm-be):focus-within,
+  :where(.pm-phone-country):has(.pm-phone-select:focus-visible) { outline: var(--pm-ring); outline-offset: 0; }
+  :where(.pm-input):is(:user-invalid, [aria-invalid="true"]):focus-visible,
+  :where(
+    .pm-select):is(:user-invalid, [aria-invalid="true"]
+  ):focus-visible { outline-color: var(--pm-color-danger-solid); }
+
+  /* ---------- Close: small targets in tight grids and toolbars, half the gap ---------- */
+  :where(
+    .pm-be-handle, .pm-day, .pm-calendar-cell, .pm-code-switch > button, .pm-dt-btn, .pm-kanban-add,
+    .pm-kanban-card, .pm-listbox-retry, .pm-menubar > button, .pm-scheduler-views button, .pm-scheduler-add,
+    .pm-scheduler-event, .pm-scheduler-date, .pm-scheduler-more, .pm-zoom-btn
+  ):focus-visible,
+  :where(.pm-composer):focus-within { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
+
+  /* ---------- On another part: the focus is on something drawn smaller, hidden or inside ---------- */
+  :where(.pm-chart-plot, .pm-wizard-title):focus-visible,
+  :where(.pm-card):has(.pm-card-link:focus-visible),
+  :where(.pm-signature):has(canvas:focus-visible),
+  :where(.pm-check-label[data-card]):has(:focus-visible),
+  :where(.pm-compare):has(.pm-compare-range:focus-visible) :where(.pm-compare-handle),
+  :where(.pm-splitter-bar):focus-visible::after,
+  :where(.pm-range-input):focus-visible::-webkit-slider-thumb { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+  :where(.pm-range-input):focus-visible::-moz-range-thumb { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+
+  /* ---------- A state drawn with the ring: the block a block editor has selected, a card being moved ---------- */
+  :where(.pm-be-doc > [data-selected]) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+  :where(
+    .pm-kanban-card[data-grabbed]
+  ) { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
+}

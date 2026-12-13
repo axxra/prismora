@@ -18,10 +18,9 @@
       background: transparent;
       color: inherit;
       font: inherit;
-      outline: none;
     }
     & > :where(.pm-tag) { --_h: 1.5rem; }
-    &:focus-within { outline: 2px solid var(--pm-color-ring); outline-offset: 0; --_border: var(--pm-color-ring); }
+    &:focus-within { --_border: var(--pm-color-ring); }
     &[data-invalid] { --_border: var(--pm-color-danger-border-strong); }
     &[data-disabled] { opacity: 0.55; cursor: not-allowed; }
   }

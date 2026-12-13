@@ -1,7 +1,7 @@
 import { buildThemeCss } from './build';
 import type { Density, RadiusPreset } from '../tokens/index';
 import type { MotionLevel, ThemeConfig } from './config';
-import { STYLE_CONTROLS, cleanTune } from './controls';
+import { PARAMS, type Tune, type TuneInput, cleanTune } from './params';
 import type { Surface } from './surfaces';
 import { shared } from '../shared';
 
@@ -24,27 +24,27 @@ export interface ThemeState {
   /** Named theme (`data-theme`), or null for the default. */
   theme: string | null;
   /** Saved visual preferences, applied as `data-*` on the root (null = the theme's default). */
-  surface?: Known<Surface> | null;
+  surface?: Known<Surface> | null | undefined;
   /** @deprecated Since 0.10, removed in 1.0: the corners are a parameter, `tune({ '--pm-radius': 12 })`. */
-  radius?: Known<RadiusPreset> | null;
+  radius?: Known<RadiusPreset> | null | undefined;
   /** @deprecated Since 0.10, removed in 1.0: density is a parameter, `tune({ '--pm-density': 0.9 })`. */
-  density?: Known<Density> | null;
+  density?: Known<Density> | null | undefined;
   /** The visitor's motion level (`data-motion`: none, reduced, full); `tune({ '--pm-motion-scale': … })` sets any duration scale. */
-  motion?: Known<MotionLevel> | null;
+  motion?: Known<MotionLevel> | null | undefined;
   /** Font pairing id (`data-font`), e.g. inter, editorial, system. Load its fonts with @prismora/fonts. */
-  font?: string | null;
+  font?: string | null | undefined;
   /** Root text size: sm (93.75%), md, lg (112.5%), xl (125%). Every rem-based token scales with it. */
-  textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null;
+  textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null | undefined;
   /** How colour changes play out (THEME_TRANSITIONS); null = circle from a click, else fade. */
-  transition?: Known<ThemeTransition> | null;
+  transition?: Known<ThemeTransition> | null | undefined;
   /** Phone UI: 'native' sets the `mobile` attribute (bottom sheets, swipe, tab bar); 'web' keeps responsive web. */
-  mobile?: 'native' | 'web' | null;
+  mobile?: 'native' | 'web' | null | undefined;
   /**
-   * Fine-tuning of the style controls (STYLE_CONTROLS): custom property → value, for example
+   * Fine-tuning of the parameters (PARAMS): custom property → value, for example
    * `{ '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg' }`. Written as inline custom properties on the
    * root. Anything that is not a control, or not a number in its range, is dropped. `tune()` changes single ones.
    */
-  tune?: Record<string, string> | null;
+  tune?: Tune | null | undefined;
 }
 
 const STORAGE_KEY = 'pm-theme';
@@ -65,7 +65,7 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\
  * could only guess. `mobile` is there once one was written over (null: the page had none), a control likewise
  * ('': none).
  */
-interface Authored { mobile?: string | null; tune: Record<string, string> }
+interface Authored { mobile?: string | null | undefined; tune: Record<string, string> }
 const AUTHORED = '__pmAuthored';
 const authored = (root: HTMLElement): Authored => {
   const holder: HTMLElement & { [AUTHORED]?: Authored } = root;
@@ -99,7 +99,7 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
   const cssText = scoped ? forHost(buildThemeCss(config, { selector: ':host' })) : buildThemeCss(config);
   const id = 'pm-runtime-theme';
   if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
-    const holder = target as (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet };
+    const holder = target as (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet | undefined };
     if (!holder.__pmSheet) {
       holder.__pmSheet = new CSSStyleSheet();
       target.adoptedStyleSheets = [...target.adoptedStyleSheets, holder.__pmSheet];
@@ -346,20 +346,20 @@ export class ThemeController {
    * Change single style controls and keep the others: `tune({ '--pm-shadow-depth': 1.5 })`. `null` puts a control
    * back to what the theme says. Values are numbers in the control's own unit (degrees, pixels, percent, or times).
    */
-  tune(values: Record<string, number | string | null>) {
+  tune(values: TuneInput) {
     const next: Record<string, unknown> = { ...this.#state.tune };
     for (const [token, value] of Object.entries(values)) {
       if (value === null) delete next[token]; else next[token] = value;
     }
-    return this.set({ tune: next as Record<string, string> });
+    return this.set({ tune: cleanTune(next) });
   }
 
   #apply() {
     const { mode, theme } = this.#state;
-    if (mode === 'system') delete this.#root.dataset.mode;
-    else this.#root.dataset.mode = mode;
-    if (theme) this.#root.dataset.theme = theme;
-    else delete this.#root.dataset.theme;
+    if (mode === 'system') delete this.#root.dataset['mode'];
+    else this.#root.dataset['mode'] = mode;
+    if (theme) this.#root.dataset['theme'] = theme;
+    else delete this.#root.dataset['theme'];
     for (const [k, attr] of Object.entries(PREFS)) {
       const v = this.#state[k as Pref];
       if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
@@ -372,7 +372,7 @@ export class ThemeController {
     const tune = this.#state.tune ?? {};
     const was = this.#authored.tune;
     const style = this.#root.style;
-    for (const { token } of STYLE_CONTROLS) {
+    for (const { token } of PARAMS) {
       const value = tune[token];
       if (value !== undefined) {
         if (!(token in was)) was[token] = style.getPropertyValue(token);

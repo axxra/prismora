@@ -3727,7 +3727,7 @@
         {
           "name": "pm-select",
           "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.",
-          "detail": "{ index: number; label: string; values: (number | undefined)[]; series?: number }"
+          "detail": "{ index: number; label: string; values: (number | undefined)[]; series?: number | undefined }"
         }
       ],
       "slots": [],
@@ -11723,7 +11723,7 @@
         {
           "name": "pm-select",
           "description": "An item was chosen. `detail.checked` is there for checkbox and radio items.",
-          "detail": "{ item: HTMLElement; checked?: boolean }"
+          "detail": "{ item: HTMLElement; checked?: boolean | undefined }"
         }
       ],
       "slots": [
@@ -16150,7 +16150,7 @@
         {
           "name": "pm-load",
           "description": "Options arrived from the server.",
-          "detail": "{ options: (SelectOption & { group?: string })[] }"
+          "detail": "{ options: (SelectOption & { group?: string | undefined })[] }"
         },
         {
           "name": "pm-load-error",

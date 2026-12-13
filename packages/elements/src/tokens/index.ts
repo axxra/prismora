@@ -3,7 +3,7 @@
  * Colour primitives & semantics are generated per theme by @prismora/elements/theme + @prismora/elements/color.
  */
 
-import { controlVar } from '../theme/controls';
+import { controlVar } from '../theme/params';
 import { motionDeclarations } from '../motion/index';
 
 export type TokenGroup = Record<string, string>;
@@ -61,7 +61,7 @@ export const RADIUS_ALIASES = {
   rounded: { base: 8 },
   soft: { base: 12 },
   pill: { base: 8, control: 10 },
-} as const satisfies Record<string, { base: number; control?: number }>;
+} as const satisfies Record<string, { base: number; control?: number | undefined }>;
 /** @deprecated Since 0.10, removed in 1.0: a name of `RADIUS_ALIASES`. Use a number. */
 export type RadiusPreset = keyof typeof RADIUS_ALIASES;
 /**
@@ -175,7 +175,7 @@ export interface FontPairing {
   /** Family name per role (null = system stack for that role). */
   families: Record<FontRole, string | null>;
   /** Role used for body text (editorial pairings read in serif). Default 'sans'. */
-  body?: 'sans' | 'serif';
+  body?: 'sans' | 'serif' | undefined;
 }
 
 /**
@@ -286,10 +286,10 @@ export function primitiveDeclarations(opts: { rootGrowth?: number; fontSans?: st
   d.push('--pm-space-0: 0;', '--pm-space-px: 1px;');
   d.push('--pm-radius-full: 9999px;');
   for (const [k, v] of Object.entries(fontWeight)) d.push(`--pm-font-weight-${k}: ${v};`);
-  d.push(`--pm-font-sans: ${opts.fontSans ?? fontFamily.sans};`);
-  d.push(`--pm-font-display: ${opts.fontDisplay ?? fontFamily.display};`);
-  d.push(`--pm-font-mono: ${opts.fontMono ?? fontFamily.mono};`);
-  d.push(`--pm-font-serif: ${opts.fontSerif ?? fontFamily.serif};`);
+  d.push(`--pm-font-sans: ${opts.fontSans ?? fontFamily['sans']};`);
+  d.push(`--pm-font-display: ${opts.fontDisplay ?? fontFamily['display']};`);
+  d.push(`--pm-font-mono: ${opts.fontMono ?? fontFamily['mono']};`);
+  d.push(`--pm-font-serif: ${opts.fontSerif ?? fontFamily['serif']};`);
   d.push(`--pm-font-body: var(--pm-font-${opts.fontBody ?? 'sans'});`);
   for (const [k, v] of Object.entries(measure)) d.push(`--pm-measure-${k}: ${v};`);
   for (const [k, v] of Object.entries(width)) d.push(`--pm-width-${k}: ${v};`);
@@ -353,6 +353,9 @@ export function tunedDeclarations(): string[] {
   for (const [k, v] of Object.entries(controlSteps))
     d.push(`--pm-control-height-${k}: max(calc(${controlVar('--pm-control-height')} * ${v} * var(--pm-density, 1)), var(${v < 1 ? '--pm-touch-min-sm' : '--pm-touch-min'}, 0px));`);
   for (const [k, v] of Object.entries(ICON_STEPS)) d.push(`--pm-icon-${k}: calc(${controlVar('--pm-icon-base')} * ${v});`);
+  // The focus ring, drawn by one rule (base.css, and the recipes for where it sits elsewhere): its line, and the
+  // offset that puts it inside a box (rows, cells and tabs in a list or a bar, where outside it would be cut off).
+  d.push(`--pm-ring: ${controlVar('--pm-ring-width')} solid var(--pm-color-ring);`, `--pm-ring-inset: calc(-1 * ${controlVar('--pm-ring-width')});`);
   d.push(...motionDeclarations());
   return d;
 }

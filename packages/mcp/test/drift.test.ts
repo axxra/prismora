@@ -327,11 +327,11 @@ describe('docs site', () => {
 
   test('the motion page leaves out exactly the presets the stylesheet does not have', () => {
     // data-animate: `fade` is the rule without a value, the others have one each.
-    const css = read('packages/elements/css/src/utilities.css');
+    const css = read('packages/elements/css/src/layout.css');
     const inCss = new Set(['fade', ...[...css.matchAll(/\[data-animate="([a-z-]+)"\]/g)].map((m) => m[1]!)]);
     const scriptOnly = strings(declaration(read('apps/site/src/routes/docs/motion/+page.tsx'), 'SCRIPT_ONLY'));
-    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/elements/css/src/utilities.css is missing from PRESETS in packages/elements/src/motion/index.ts.').toEqual([]);
-    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
+    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/elements/css/src/layout.css is missing from PRESETS in packages/elements/src/motion/index.ts.').toEqual([]);
+    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/layout.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
   });
 
   test('the generator shows every harmony, and starts from the default theme', () => {

@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import transitionCss from '../styles/transition';
+import transitionRegionCss from '../styles/transition-region';
 import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 
@@ -29,7 +30,7 @@ export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { o
  */
 export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   static override componentName = 'collapsible';
-  static override styles = [...PmElement.styles, transitionCss, collapsibleCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, transitionCss, transitionRegionCss, collapsibleCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, heading: {}, disabled: { type: Boolean, reflect: true },
     previewSize: { attribute: 'preview-size' }, moreLabel: { attribute: 'more-label' }, lessLabel: { attribute: 'less-label' },
@@ -40,7 +41,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
    * How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
    * `slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`.
    */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   /** Closed, but still on screen while its exit runs. */
   #leaving = false;
   #presence = new Presence(this, {
@@ -51,18 +52,18 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   /** Open. Setting it opens or closes it (without `pm-toggle`). */
   declare open: boolean;
   /** Text of the button. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** The button does nothing. */
   declare disabled: boolean;
   /** Height of the part that stays visible while closed, e.g. `6rem`. Turns on the "Show more" layout. */
-  declare previewSize?: string;
+  declare previewSize?: string | undefined;
   /** Button text while closed, with `preview-size` (default "Show more"). */
-  declare moreLabel?: string;
+  declare moreLabel?: string | undefined;
   /** Button text while open, with `preview-size` (default "Show less"). */
-  declare lessLabel?: string;
+  declare lessLabel?: string | undefined;
   declare _fits: boolean;
 
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
 
   constructor() {
     super();

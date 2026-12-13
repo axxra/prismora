@@ -31,7 +31,7 @@
     cursor: pointer;
     transition: var(--pm-transition-state);
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
-    &:focus-visible { outline-offset: -2px; border-radius: var(--pm-radius-control); }
+    &:focus-visible { border-radius: var(--pm-radius-control); }
     /* Selected: colour + a border-drawn underline (survives forced colours). */
     &[aria-selected="true"] {
       color: var(--pm-tone-text);
@@ -85,7 +85,7 @@
   :where(pm-tabs[align="stretch"] > pm-tab) { flex: 1 1 0; justify-content: center; }
   /* Web-component tabs in pills mode: no underline */
   :where(pm-tabs[variant="pills"] > pm-tab[aria-selected="true"])::after { display: none; }
-  :where(.pm-tabpanel):focus-visible { outline-offset: 4px; border-radius: var(--pm-radius-chip); }
+  :where(.pm-tabpanel):focus-visible { border-radius: var(--pm-radius-chip); }
 }
 /* Vertical tabs, closable and disabled tabs */
 @layer pm.components {

@@ -182,7 +182,6 @@
     box-shadow: var(--pm-sf-region-shadow);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
     backdrop-filter: var(--pm-sf-region-backdrop);
-    &:focus { outline: none; }
   }
   :where(pm-app, .pm-app):where(:not([detail-open])) > :where(.pm-app-detail) { display: none; }
   :where(pm-app, .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail) {

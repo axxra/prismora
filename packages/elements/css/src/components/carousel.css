@@ -46,7 +46,6 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: 50%;
     background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); cursor: pointer;
     &:active { box-shadow: var(--pm-sf-press); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
   :where(.pm-carousel-dots) { display: flex; justify-content: center; }
   /* 24×24 hit area (WCAG 2.5.8); the visible pill is drawn by ::before */
@@ -64,14 +63,13 @@
       content: "";
       inline-size: 0.5rem;
       block-size: 0.5rem;
-      border-radius: 99px;
+      border-radius: 999px;
       background: var(--pm-color-border-strong);
       /* Pressed into the page on neumorphic, and the current one raised (none on other surfaces). */
       box-shadow: var(--pm-sf-line-press);
       transition: inline-size var(--pm-duration-move) var(--pm-ease-standard), background-color var(--pm-duration-fast);
     }
     &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); box-shadow: var(--pm-sf-line-raise); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   @media (forced-colors: active) {
     :where(.pm-carousel-dot)::before { background: ButtonText; }

@@ -33,7 +33,7 @@
     &[data-range-end] { border-start-start-radius: 0; border-end-start-radius: 0; }
     &[data-range-start][data-range-end] { border-radius: var(--pm-radius-control); }
     &[aria-disabled="true"] { color: var(--pm-color-fg-muted); text-decoration: line-through; cursor: not-allowed; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; z-index: 1; }
+    &:focus-visible { z-index: 1; }
   }
   @media (forced-colors: active) { :where(.pm-day[aria-selected="true"]) { outline: 2px solid Highlight; } }
 }
@@ -55,7 +55,6 @@
     &[data-today] { outline: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); outline-offset: calc(0px - var(--pm-border-width, 1px)); box-shadow: var(--pm-sf-line-raise); }
     &[aria-selected="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); }
     &[aria-disabled="true"] { color: var(--pm-color-fg-muted); text-decoration: line-through; cursor: not-allowed; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   }
   :where(.pm-day[data-blank]) { visibility: hidden; }
   @media (forced-colors: active) { :where(.pm-calendar-cell[aria-selected="true"]) { outline: 2px solid Highlight; } }

@@ -139,11 +139,11 @@ export const MOTION_LEVELS = Object.keys(MOTION_SCALE) as MotionLevel[];
 
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
-  layer?: boolean;
+  layer?: boolean | undefined;
   /** Include surface definitions and preset attribute selectors (default true). */
-  includeSurfaces?: boolean;
+  includeSurfaces?: boolean | undefined;
   /** Root selector for the default theme (default `:root`). */
-  selector?: string;
+  selector?: string | undefined;
 }
 
 /** Compile a theme config into a standalone CSS string. */
@@ -218,7 +218,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
 /** Theme-level pairing (`typography.font`) as primitive options; explicit sans/display/serif/mono still win. */
 function pairingOptions(id?: string) {
   if (!id || !(id in FONT_PAIRINGS)) return {};
-  const p = FONT_PAIRINGS[id as FontPairingId] as (typeof FONT_PAIRINGS)[FontPairingId] & { body?: 'sans' | 'serif' };
+  const p = FONT_PAIRINGS[id as FontPairingId] as (typeof FONT_PAIRINGS)[FontPairingId] & { body?: 'sans' | 'serif' | undefined };
   const f = p.families;
   return { fontSans: fontStack(f.sans, 'sans'), fontDisplay: fontStack(f.display, 'sans'), fontSerif: fontStack(f.serif, 'serif'), fontMono: fontStack(f.mono, 'mono'), fontBody: p.body ?? 'sans' };
 }
@@ -288,7 +288,7 @@ function forcedColorsCss(): string {
 function componentDefaultDeclarations(config: ThemeConfig): string[] {
   const out: string[] = [];
   for (const [comp, props] of Object.entries(config.components ?? {})) {
-    for (const [prop, value] of Object.entries(props)) out.push(`--pm-default-${comp}-${prop}: ${value};`);
+    for (const [prop, value] of Object.entries(props ?? {})) if (value !== undefined && value !== null) out.push(`--pm-default-${comp}-${prop}: ${value};`);
   }
   return out;
 }

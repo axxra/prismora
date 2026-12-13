@@ -38,7 +38,6 @@
     text-decoration: none;
     cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & + & { margin-inline-start: 0; }
     @media (pointer: coarse) { inline-size: 2.75rem; block-size: 2.75rem; }
     &:dir(rtl) :where(svg) { scale: -1 1; }

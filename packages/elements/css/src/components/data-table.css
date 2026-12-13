@@ -17,7 +17,6 @@
     & :where(td[data-merged]) { display: none; }
     /* A merged cell spans several rows: it keeps the plain surface instead of the first row's hover/stripe colour. */
     & :where(td[rowspan]) { vertical-align: top; --_row: transparent; background-color: var(--pm-sf-opaque); }
-    & :where(tbody td:focus-visible, tbody td:focus) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & :where(tbody td) { scroll-margin-inline: 3rem; }
   }
   :where(.pm-data-table) :where(.pm-table[data-fixed]) :where(td:not(.pm-select-cell, .pm-dt-expand-cell, [colspan]), th) {
@@ -47,7 +46,6 @@
     color: var(--pm-color-fg-muted);
     cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-colmenu) { margin-inline-start: auto; opacity: 0; }
   :where(th:hover, th:focus-within) :where(.pm-dt-colmenu), :where(.pm-dt-colmenu[aria-expanded="true"]) { opacity: 1; }
@@ -66,7 +64,6 @@
     touch-action: none;
     &::after { content: ""; position: absolute; inset-block: 25%; inset-inline-start: 3px; inline-size: 2px; border-radius: 1px; background: transparent; }
     &:hover::after, &:focus-visible::after { background: var(--pm-color-accent-solid); }
-    &:focus-visible { outline: none; }
   }
   /* The last column's handle stays inside the table: half of it out past the edge made every table scroll 4px
      sideways, and with classic scrollbars that grew a scrollbar and a small inner scroll that caught the wheel. */
@@ -138,7 +135,7 @@
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-regular);
     &::placeholder { color: var(--pm-color-fg-muted); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -1px; border-color: var(--pm-color-ring); }
+    &:focus-visible { border-color: var(--pm-color-ring); }
     @media (pointer: coarse) { font-size: max(1rem, var(--pm-font-size-sm)); }
   }
   /* The choices (filters, rows per page, the cell editor) are buttons that open Prismora's list (listbox.css): the
@@ -180,7 +177,6 @@
     & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); }
   }
   :where(.pm-dt-group-label) { color: var(--pm-color-fg-muted); }
   :where(.pm-dt-group-count) { padding: 0 0.45em; border-radius: 999px; background: var(--pm-sf-raise-bg); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-variant-numeric: tabular-nums; }
@@ -234,7 +230,6 @@
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-control-shadow); } }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &[data-variant="link"] { min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   }
   :where(.pm-dt-alert) {
@@ -294,7 +289,7 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
-    &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; }
+    &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &:disabled { opacity: 0.45; cursor: default; }
     &[aria-current="true"] { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
   }

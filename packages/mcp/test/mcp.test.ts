@@ -30,7 +30,7 @@ describe('tools', () => {
 
   test('search_tokens understands purpose words', () => {
     expect(searchTokens('muted text').map((t) => t.name)).toContain('--pm-color-fg-muted');
-    expect(searchTokens('focus ring')[0]?.name).toBe('--pm-color-ring');
+    expect(searchTokens('focus ring').slice(0, 2).map((t) => t.name)).toEqual(expect.arrayContaining(['--pm-ring']));
     expect(searchTokens('spacing').some((t) => t.name === '--pm-space-4')).toBe(true);
   });
 

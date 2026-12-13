@@ -59,7 +59,6 @@
     &:where([aria-current]:not([aria-current="false"]))::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
     &[data-has-current] { color: var(--pm-color-fg); }
     &:is([aria-disabled="true"], :disabled) { opacity: 0.5; cursor: not-allowed; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-nav-icon) { display: inline-grid; place-items: center; flex: none; font-size: 1.1em; }
   :where(.pm-nav-icon[hidden]) { display: none; }
@@ -162,7 +161,7 @@
     @media (hover: hover) {
       @media (hover: hover) { &:hover:not([aria-current], [aria-disabled="true"], :disabled) :where(.pm-nav-icon) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     }
-    &:focus-visible { outline-offset: -1px; border-radius: max(var(--pm-radius-control), calc(var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
+    &:focus-visible { border-radius: max(var(--pm-radius-control), calc(var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & :where(.pm-nav-icon) {
       position: relative;
       inline-size: 3.5rem;

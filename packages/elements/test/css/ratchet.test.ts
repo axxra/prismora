@@ -1,0 +1,88 @@
+/**
+ * The foundation's rules for component CSS, each as a check (AGENTS.md, "Foundation"). Counts that stand for work
+ * still to do may only fall: a lower count means lowering the number here, a higher one fails.
+ */
+import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import recorded from './raw-lengths.json' with { type: 'json' };
+
+const dir = join(import.meta.dir, '../../css/src/components');
+/** Transitions still written out by hand rather than named in the motion vocabulary. Only lower it. */
+const HAND_TRANSITIONS = 56;
+const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+const files = readdirSync(dir).filter((f) => f.endsWith('.css')).sort().map((f) => {
+  const raw = readFileSync(join(dir, f), 'utf8');
+  return { f, raw, css: strip(raw) };
+});
+const lines = files.flatMap(({ f, raw, css }) => css.split('\n').map((line, i) => ({ where: `${f}:${i + 1}`, line, raw: raw.split('\n')[i] ?? '' })));
+const decls = (property: string) => lines.flatMap(({ where, line, raw }) =>
+  [...line.matchAll(new RegExp(`(?:^|[;{\\s])${property}:\\s*([^;{}]+)`, 'g'))].map((m) => ({ where, value: (m[1] ?? '').trim(), raw })));
+
+describe('component CSS follows the foundation', () => {
+  test('the focus ring is declared only in recipes.css', () => {
+    // An outline for focus, or one in the ring's colour, in a component sheet is a copy of the recipe.
+    // A selection outline that gives way to the ring (`:not(:focus-visible)`) is not a ring.
+    const copies = lines.filter(({ line }) => {
+      const own = line.replace(/:not\(:focus(?:-visible|-within)?\)/g, '');
+      return /outline/.test(own) && (/:focus/.test(own) || /--pm-(?:color-)?ring/.test(own));
+    }).map((l) => l.where);
+    expect(copies).toEqual([]);
+  });
+
+  // A corner is a role (surface, control, chip, full) or one of these, each for its reason.
+  const CORNERS: Record<string, string> = {
+    '0': 'no corner (a seam between joined parts, a full-bleed part)',
+    '50%': 'a circle (an avatar, a dot, a radio)',
+    inherit: 'the corner of the box it fills',
+    '999px': 'a round end that stays round at any corner setting (a thumb, a track, a dot)',
+    '1px': 'the corner of a mark a few pixels wide (a bar, a caret)',
+    '2px': 'the corner of a small mark (a swatch, a highlight, a grip)',
+  };
+  test('a corner is a role token, or an allowed value with its reason', () => {
+    // Every scale step it names is a role, and every value outside var() is an allowed corner. A part's own
+    // property (`var(--pm-zoom-radius, var(--pm-radius-surface))`) is fine when it falls back to one.
+    const ok = (value: string) => {
+      const steps = [...value.matchAll(/--pm-radius-([a-z0-9-]+)/g)].map((m) => m[1]);
+      if (steps.some((r) => !['surface', 'control', 'chip', 'full'].includes(r ?? ''))) return false;
+      if (/^(?:max|min|calc|clamp)\(/.test(value) || /var\(--_/.test(value)) return true;
+      let bare = value;
+      while (/var\([^()]*\)/.test(bare)) bare = bare.replace(/var\(([^(),]*)(?:,\s*([^()]*))?\)/g, (_m, _n, fb) => fb ?? ' ');
+      return bare.split(/[\s/]+/).filter(Boolean).every((v) => v in CORNERS);
+    };
+    const wrong = decls('border-radius').filter(({ value, raw }) => !ok(value) && !/\/\* radius: /.test(raw))
+      .map(({ where, value }) => `${where}: ${value}`);
+    expect(wrong).toEqual([]);
+  });
+
+  test('a transition takes its times from the duration tokens', () => {
+    // A number of seconds is allowed only as a fallback inside var() or as 0 (a discrete change at once).
+    const bare = (v: string) => v.replace(/var\([^()]*(?:\([^()]*\))*[^()]*\)/g, ' ');
+    const raw = [...decls('transition'), ...decls('transition-duration'), ...decls('transition-delay')]
+      .filter(({ value }) => /(?:^|[\s,(])(?!0m?s\b)[0-9]*\.?[0-9]+m?s\b/.test(bare(value))).map(({ where, value }) => `${where}: ${value}`);
+    expect(raw).toEqual([]);
+  });
+
+  test('a loop names its period (a cycle, not a motion), anything else animates from the vocabulary', () => {
+    // A scroll-driven one (`linear both` on a view or scroll timeline) has no time at all.
+    const scrolled = new Set(files.filter(({ css }) => /animation-timeline:/.test(css)).map(({ f }) => f));
+    const own = decls('animation').filter(({ where, value }) => !/infinite|^none$|var\(--pm-|var\(--_t-/.test(value)
+      && !(/ linear both$/.test(value) && scrolled.has(where.slice(0, where.indexOf(':'))))).map(({ where, value }) => `${where}: ${value}`);
+    expect(own).toEqual([]);
+  });
+
+  test('transitions written out by hand (property by property, with duration and easing tokens) may only become fewer', () => {
+    const vocabulary = /^(?:none|var\(--pm-transition-|var\(--_t-)/;
+    const own = decls('transition').filter(({ value }) => !vocabulary.test(value));
+    expect(own.length).toBeLessThanOrEqual(HAND_TRANSITIONS);
+  });
+
+  test('raw lengths may only become fewer, file by file', () => {
+    const counts: Record<string, number> = recorded;
+    const now = Object.fromEntries(files.map(({ f, css }) => [f, (css.match(/:\s*-?[0-9]*\.?[0-9]+(?:px|rem)\b/g) ?? []).length]));
+    const more = Object.entries(now).filter(([f, n]) => n > (counts[f] ?? 0)).map(([f, n]) => `${f}: ${n} raw lengths, ${counts[f] ?? 0} allowed (use a token)`);
+    const fewer = Object.entries(now).filter(([f, n]) => n < (counts[f] ?? 0)).map(([f, n]) => `${f}: ${n}, recorded ${counts[f]} (lower it in raw-lengths.json)`);
+    expect(more).toEqual([]);
+    expect(fewer).toEqual([]);
+  });
+});

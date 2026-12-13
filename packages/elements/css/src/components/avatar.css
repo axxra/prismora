@@ -27,7 +27,7 @@
   :where(.pm-avatar[data-size="lg"]) { --_size: 3rem; }
   :where(.pm-avatar[data-size="xl"]) { --_size: 4rem; }
   /* radius: a picture of a person, rounded in proportion to its own size, not as a control or a card */
-  :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-md); }
+  :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-md); /* radius: a tile, in proportion to its size (as .pm-feature-icon) */ }
   :where(.pm-avatar-group) {
     display: inline-flex;
     /* On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next. A filter,

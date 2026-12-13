@@ -40,7 +40,6 @@
     appearance: none;
     background: none;
     pointer-events: none;
-    outline: none;
     &::-webkit-slider-runnable-track { background: none; block-size: 100%; }
     &::-moz-range-track { background: none; }
     &::-webkit-slider-thumb {
@@ -65,8 +64,6 @@
       cursor: grab;
     }
     &:active::-webkit-slider-thumb { cursor: grabbing; }
-    &:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-    &:focus-visible::-moz-range-thumb { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &:disabled::-webkit-slider-thumb { cursor: not-allowed; }
   }
   @media (forced-colors: active) { :where(.pm-range-fill) { background: Highlight; } }

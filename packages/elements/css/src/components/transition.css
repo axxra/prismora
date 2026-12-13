@@ -68,26 +68,4 @@
 
   /* Released (src/transition.ts): for one style change nothing transitions, so a closed element goes at once. */
   [data-settled], [data-settled] *, [data-settled]::details-content, [data-settled]::backdrop { transition: none !important; }
-
-  /* ---------- Regions that open and close (an accordion item, .pm-details: any details with a transition) ----------
-     Expand (their role) opens them to their height, in their own sheets. Any other choice changes the height at
-     once and moves the content in and out instead; closing keeps the content on screen for its exit. */
-  @keyframes pm-t-enter { from { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); } }
-  details:is([data-transition]:not([data-transition="expand"]), [transition]:not([transition="expand"])) {
-    &::details-content {
-      block-size: auto;
-      transition: content-visibility calc(max(var(--_t-d-out-f), var(--_t-d-out)) + var(--_t-hold)) allow-discrete;
-    }
-    &[data-settled]::details-content { transition: none; }
-    & > :not(summary) {
-      opacity: var(--_t-out-op); translate: var(--_t-out-tr); scale: var(--_t-out-sc);
-      transform-origin: var(--_t-origin, top);
-      transition: var(--_t-out-list);
-    }
-    &[open] > :not(summary) {
-      opacity: 1; translate: 0 0; scale: 1;
-      transition: var(--_t-in-list);
-      animation: pm-t-enter max(var(--_t-d-in-f), var(--_t-d-in)) var(--_t-e-in) backwards;
-    }
-  }
 }

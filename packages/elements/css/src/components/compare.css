@@ -31,7 +31,6 @@
     & :where(.pm-compare-handle svg) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }
     /* The range input is the control for keyboards and assistive technology: it fills the picture, unseen. */
     & :where(.pm-compare-range) { position: absolute; z-index: 3; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: inherit; }
-    &:has(.pm-compare-range:focus-visible) :where(.pm-compare-handle) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     & :where(.pm-compare-tag) {
       position: absolute; z-index: 2; inset-block-end: var(--pm-space-3);
       padding: var(--pm-space-1) var(--pm-space-2);

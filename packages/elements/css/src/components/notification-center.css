@@ -31,7 +31,6 @@
     border: 0; border-radius: var(--pm-radius-control); background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:active { background: var(--pm-sf-active); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-notify-icon) {
     display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: 50%;

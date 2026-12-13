@@ -47,6 +47,15 @@ const draw = (surface: string, style: Record<string, string> = {}, scope = 'scop
     text: ['text', 'heading', 'code'].map((id) => { const t = css(id); return `${t.fontSize} ${t.fontWeight} ${t.lineHeight} ${t.letterSpacing}`; }),
     icon: [css('icon').width, css('', '#icon svg').strokeWidth],
     motion: ['--pm-duration-move', '--pm-ease-spring', '--pm-press-scale'].map((t) => card.getPropertyValue(t)),
+    // The focus ring of a button (recipes.css): focused from script, which draws the ring like the keyboard does.
+    focus: (() => {
+      const button = document.getElementById('ring')!;
+      button.focus();
+      const s = getComputedStyle(button);
+      const ring = `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}`;
+      button.blur();
+      return ring;
+    })(),
   };
   return { card: of('card'), raised: of('raised'), field: of('field'), solid: of('solid'), soft: of('soft'), page: of('page'), other: of('other-card'), root: of('root-card'), look };
 }, [surface, style, scope] as const);

@@ -8,7 +8,7 @@
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
-    &:focus-within { border-color: var(--pm-color-ring); outline: 2px solid var(--pm-color-ring); outline-offset: 0; }
+    &:focus-within { border-color: var(--pm-color-ring); }
     &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
     /* Disabled: the toolbar fades, the text stays readable. */
     &:where([data-disabled]) { background: var(--pm-sf-subtle); & :where(.pm-be-toolbar) { opacity: 0.45; } }
@@ -57,7 +57,6 @@
       &:where([aria-pressed="true"], [aria-expanded="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--pm-color-accent-soft), var(--pm-color-accent-solid) 12%); }
     }
     &:where([aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-line-press); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
     @media (pointer: coarse) { min-inline-size: 2.5rem; min-block-size: 2.5rem; }
   }
@@ -75,7 +74,6 @@
     max-block-size: var(--pm-block-editor-max, none);
     overflow: auto;
     padding: var(--pm-space-5) var(--pm-space-6) var(--pm-space-8) calc(var(--pm-space-6) + 1.75rem);
-    outline: none;
     color: var(--pm-color-fg);
     font-size: var(--pm-font-size-md);
     line-height: var(--pm-line-height-relaxed, 1.7);
@@ -147,7 +145,7 @@
       & :where(iframe) { inline-size: 100%; aspect-ratio: 16 / 9; block-size: auto; border: 0; border-radius: var(--pm-radius-surface); background: var(--pm-sf-neutral); }
       /* While editing, a press on a video chooses its block (handle, menu, Delete); once chosen, the player takes presses. */
       &:where(:not([data-selected])) :where(iframe) { pointer-events: none; }
-      & :where(figcaption) { min-inline-size: 10rem; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; outline: none; cursor: text; }
+      & :where(figcaption) { min-inline-size: 10rem; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; cursor: text; }
       & :where(figcaption:empty)::before { content: attr(data-placeholder); color: var(--pm-color-fg-muted); opacity: 0.7; }
       &:where([data-width="wide"]) { margin-inline: calc(var(--pm-space-6) * -0.75); }
       &:where([data-width="full"]) { margin-inline: calc(var(--pm-space-6) * -1); & :where(img, iframe) { border-radius: 0; } }
@@ -183,7 +181,7 @@
       }
     }
     /* A picture, a video or a divider chosen as a whole. */
-    & > :where([data-selected]) { outline: 2px solid var(--pm-color-ring); outline-offset: 4px; border-radius: var(--pm-radius-control); }
+    & > :where([data-selected]) { border-radius: var(--pm-radius-control); }
     & > :where([data-dragging]) { opacity: 0.35; }
     &:where([contenteditable="false"]) :where(ul[data-checklist] li)::before { cursor: default; }
   }
@@ -204,12 +202,11 @@
     cursor: grab;
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
-    transition: top 90ms var(--pm-ease-standard);
+    transition: top var(--pm-duration-move-fast) var(--pm-ease-standard);
     & :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
     &:where([aria-expanded="true"]) { background: var(--pm-sf-active); color: var(--pm-color-fg); }
     &:active { cursor: grabbing; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &:where([hidden]) { display: none; }
     /* A finger needs a larger target than a pointer: the size of the toolbar's buttons on touch. */
     @media (pointer: coarse) { inline-size: 2.5rem; block-size: 2.5rem; & :where(svg) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); } }

@@ -12,7 +12,6 @@
   :where(.pm-vlist) {
     position: relative; overflow: auto; block-size: var(--_height, 20rem); overscroll-behavior: contain;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     & :where(.pm-vlist-space) { position: relative; }
     & :where(.pm-vlist-row) {
       position: absolute; inset-inline: 0; display: flex; align-items: center; gap: var(--pm-space-3); padding-inline: var(--pm-space-4);
@@ -25,8 +24,7 @@
   :where(.pm-signature) {
     position: relative; display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control); background: var(--pm-sf-control-bg); box-shadow: var(--pm-sf-control-shadow); overflow: hidden;
     &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
-    &:has(canvas:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-    & :where(canvas) { display: block; inline-size: 100%; block-size: var(--_height, 10rem); touch-action: none; cursor: crosshair; outline: none; }
+    & :where(canvas) { display: block; inline-size: 100%; block-size: var(--_height, 10rem); touch-action: none; cursor: crosshair; }
     & :where(.pm-signature-line) { position: absolute; inset-inline: var(--pm-space-5); inset-block-end: 2.25rem; border-block-end: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); pointer-events: none; }
     & :where(.pm-signature-hint) { position: absolute; inset-inline-start: var(--pm-space-5); inset-block-end: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); pointer-events: none; }
     & :where(.pm-signature-clear) { position: absolute; inset-inline-end: var(--pm-space-1); inset-block-start: var(--pm-space-1); }

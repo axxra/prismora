@@ -100,7 +100,7 @@
       inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
       text-decoration: underline 1px var(--pm-color-border); text-underline-offset: 0.25em;
       @media (hover: hover) { &:hover { color: var(--pm-color-accent-text); text-decoration-color: currentColor; } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; border-radius: var(--pm-radius-chip); }
+      &:focus-visible { border-radius: var(--pm-radius-chip); }
     }
     & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-solid); }
     & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
@@ -298,9 +298,9 @@
     transform: scaleX(var(--pm-progress, 0)); transform-origin: left;
     opacity: var(--pm-progress-visible, clamp(0, calc(var(--pm-progress, 0) * 1000), 1));
     pointer-events: none;
-    transition: transform 0.3s var(--pm-ease-decelerate, ease-out), opacity 0.4s 0.2s;
+    transition: transform var(--pm-duration-move) var(--pm-ease-decelerate, ease-out), opacity var(--pm-duration-slow) var(--pm-duration-normal);
     &:dir(rtl) { transform-origin: right; }
-    @media (prefers-reduced-motion: reduce) { transition: opacity 0.2s; }
+    @media (prefers-reduced-motion: reduce) { transition: opacity var(--pm-duration-normal); }
     @media (forced-colors: active) { background: Highlight; }
   }
 
@@ -354,7 +354,8 @@
   :where(.pm-feature-icon) {
     /* The tile is on the icon scale too (--pm-icon-tile), its icon the medium size; its corner is in proportion to it. */
     display: grid; place-items: center; inline-size: var(--pm-icon-tile); block-size: var(--pm-icon-tile); margin-block-end: var(--pm-space-1);
-    border-radius: var(--pm-radius-md); background: var(--pm-tone-soft); color: var(--pm-tone-text); --pm-icon-size: var(--pm-icon-md);
+    border-radius: var(--pm-radius-md); /* radius: a tile, in proportion to its size */
+    background: var(--pm-tone-soft); color: var(--pm-tone-text); --pm-icon-size: var(--pm-icon-md);
     & > :where(svg) { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
   }
 

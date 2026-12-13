@@ -11,7 +11,6 @@
     &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse 1.4s ease-in-out infinite; } }
     & :where(.pm-image-fallback) { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--pm-space-1); padding: var(--pm-space-3); text-align: center; font-size: var(--pm-font-size-xs); }
     & :where(.pm-image-zoom) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: inherit; }
-    & :where(.pm-image-zoom:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
   }
   :where(.pm-lightbox) {
     inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: var(--pm-space-4); border: 0;

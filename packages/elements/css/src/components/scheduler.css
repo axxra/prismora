@@ -11,10 +11,8 @@
       --pm-radius-control: max(0px, calc(var(--_box) - 2px));
       min-block-size: 1.75rem; padding-inline: var(--pm-space-3); border: 0; border-radius: var(--pm-radius-control); background: none; color: var(--pm-color-fg-muted); font: inherit; font-size: var(--pm-font-size-sm); cursor: pointer;
       &:where([aria-pressed="true"]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     }
     & :where(.pm-scheduler-scroll) { overflow: auto; max-block-size: var(--_height, 32rem); overscroll-behavior: contain; }
-    & :where(.pm-scheduler-scroll):focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & :where(.pm-scheduler-grid) { display: grid; grid-template-columns: var(--_gutter) repeat(var(--_days, 7), minmax(6.5rem, 1fr)); min-inline-size: max-content; inline-size: 100%; }
     & :where(.pm-scheduler-corner) { position: sticky; inset-block-start: 0; inset-inline-start: 0; z-index: 3; background: var(--pm-sf-opaque); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-scheduler-day-head) {
@@ -30,7 +28,6 @@
       display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; padding: 0; border: 0; border-radius: var(--pm-radius-control);
       background: none; color: var(--pm-color-fg-muted); cursor: pointer;
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
       @media (pointer: coarse) { inline-size: 2.25rem; block-size: 2.25rem; }
     }
     & :where(.pm-scheduler-allday) { display: grid; gap: 2px; min-block-size: 0.25rem; }
@@ -51,7 +48,7 @@
       border: 0; border-inline-start: 3px solid var(--pm-tone-solid); border-radius: var(--pm-radius-chip); background: var(--pm-tone-soft); color: var(--pm-tone-text-strong);
       font: inherit; font-size: var(--pm-font-size-xs); line-height: 1.3;
       @media (hover: hover) { &:hover { background: var(--pm-tone-soft-hover); } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; z-index: 2; }
+      &:focus-visible { z-index: 2; }
       & > :where(b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pm-font-weight-semibold); }
       & > :where(span) { display: block; overflow: hidden; text-overflow: ellipsis; opacity: 0.85; white-space: nowrap; }
     }
@@ -82,7 +79,6 @@
       display: inline-grid; place-items: center; min-inline-size: 1.75rem; block-size: 1.75rem; padding-inline: var(--pm-space-1); border: 0; border-radius: var(--pm-radius-full);
       background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; cursor: pointer;
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
       @media (pointer: coarse) { min-inline-size: 2.25rem; block-size: 2.25rem; }
     }
     & :where([data-today] .pm-scheduler-date) { background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); }

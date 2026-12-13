@@ -27,17 +27,21 @@ mkdirSync(join(dist, 'components'), { recursive: true });
 
 const read = (f: string) => stripComments(readFileSync(join(src, f), 'utf8'));
 
-/** Tone context: data-tone sets inherited --pm-tone-* tokens consumed by every component. */
-function toneCss(): string {
+/**
+ * Tone context: data-tone sets inherited --pm-tone-* tokens consumed by every component. The default (accent) on the
+ * root is for the document only: custom properties inherit into shadow roots, so a shadow sheet carries just the
+ * data-tone rules, for parts inside it that set a tone of their own.
+ */
+function toneCss(root = true): string {
   const decl = (role: string) => toneDeclarations(role).join(' ');
-  const rules = [`:where(:root, [data-theme]) { ${decl('accent')} }`];
+  const rules = root ? [`:where(:root, [data-theme]) { ${decl('accent')} }`] : [];
   for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${decl(role)} }`);
   return `@layer pm.components {\n  ${rules.join('\n  ')}\n}\n`;
 }
 
 /** Cascade order (all selectors are zero-specificity :where(), so source order matters). New files go here. */
 export const ORDER = [
-  'motion', 'transition', 'button', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
+  'motion', 'transition', 'transition-region', 'button', 'search-trigger', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
   'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
   'overlay', 'dialog', 'drawer', 'popover', 'tooltip', 'toast',
   'icon', 'kbd', 'separator', 'tag', 'empty-state', 'stat', 'timeline',
@@ -62,18 +66,98 @@ const componentFiles = ORDER.map((n) => `${n}.css`);
  */
 export const ELEMENT_ONLY = new Set(['zoom', 'marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop']);
 const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n)).map((n) => read(`components/${n}.css`));
+
+/**
+ * The recipes (recipes.css): the decisions elements share, each written once with the list of what joins it. A page
+ * stylesheet carries them whole; an element's own sheet (its shadow stylesheet module and dist/components/<name>.css)
+ * carries the part that names its classes, so a bundle pays for what its elements use and no rule is copied by hand.
+ */
+const recipes = read('recipes.css');
+type RecipeRule = { media?: string | undefined; selectors: string[]; body: string };
+function recipeRules(css: string): RecipeRule[] {
+  const open = css.search(/@layer pm\.recipes\s*\{/);
+  if (open < 0) throw new Error('recipes.css: no @layer pm.recipes block');
+  const out: RecipeRule[] = [];
+  let i = css.indexOf('{', open) + 1;
+  const block = (from: number): number => { let depth = 0; for (let j = from; j < css.length; j++) { if (css[j] === '{') depth++; else if (css[j] === '}' && --depth === 0) return j; } throw new Error('recipes.css: unbalanced braces'); };
+  const rulesIn = (start: number, end: number, media?: string) => {
+    let k = start;
+    while (k < end) {
+      const brace = css.indexOf('{', k);
+      if (brace < 0 || brace >= end) break;
+      const head = css.slice(k, brace).trim();
+      const close = block(brace);
+      if (head.startsWith('@media')) rulesIn(brace + 1, close, head);
+      else if (head) out.push({ ...(media ? { media } : {}), selectors: splitSelectors(head), body: css.slice(brace + 1, close).trim() });
+      k = close + 1;
+    }
+  };
+  rulesIn(i, block(i - 1));
+  return out;
+}
+function splitSelectors(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of list) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+const RECIPE_RULES = recipeRules(recipes);
+const classesOf = (css: string) => new Set(css.match(/\.pm-[a-z0-9-]+/g) ?? []);
+/** The part of the recipes that names a class of this sheet. */
+/** A recipe selector's own list (`:where(a, b, c):focus-visible` → a, b, c and the rest), or the selector alone. */
+function whereList(sel: string): { items: string[]; rest: string } | undefined {
+  if (!sel.startsWith(':where(')) return undefined;
+  let depth = 0;
+  for (let j = 6; j < sel.length; j++) {
+    if (sel[j] === '(') depth++;
+    else if (sel[j] === ')' && --depth === 0) { const items = splitSelectors(sel.slice(7, j)); return items.length > 1 ? { items, rest: sel.slice(j + 1) } : undefined; }
+  }
+  return undefined;
+}
+/** A selector of a recipe, kept to what names a class of the sheet: `:where(a, b, c):focus-visible` keeps its own a, b or c. */
+function ownSelector(sel: string, own: Set<string>): string | undefined {
+  // Every class it names is the sheet's: `.pm-data-table .pm-table td` belongs to the data table, not to the table.
+  const names = (s: string) => [...classesOf(s)].every((c) => own.has(c));
+  const list = whereList(sel);
+  if (!list) return names(sel) ? sel : undefined;
+  const kept = list.items.filter((item) => names(`${item} ${list.rest}`));
+  return kept.length ? `:where(${kept.join(',')})${list.rest}` : undefined;
+}
+function recipeSlice(css: string): string {
+  const own = classesOf(css);
+  const rules = RECIPE_RULES.flatMap((r) => {
+    const selectors = r.selectors.flatMap((sel) => ownSelector(sel, own) ?? []);
+    if (!selectors.length) return [];
+    const rule = `${selectors.join(',')}{${r.body}}`;
+    return [r.media ? `${r.media}{${rule}}` : rule];
+  });
+  return rules.length ? `@layer pm.recipes{${rules.join('')}}\n` : '';
+}
+// Each part of a recipe joins one component sheet (all its classes are that sheet's), or no element would get it.
+const sheetClasses = ORDER.map((n) => classesOf(read(`components/${n}.css`)));
+const unclaimed = RECIPE_RULES.flatMap((r) => r.selectors.flatMap((sel) => {
+  const list = whereList(sel);
+  return list ? list.items.map((item) => `${item} ${list.rest}`) : [sel];
+})).filter((sel) => !sheetClasses.some((own) => [...classesOf(sel)].every((c) => own.has(c))));
+if (unclaimed.length) throw new Error(`recipes.css: no component sheet has every class of ${unclaimed.join(', ')}`);
 for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'components', f));
-for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${read(`components/${f}`)}`);
+for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${recipeSlice(read(`components/${f}`))}${read(`components/${f}`)}`);
 
 const layers = read('layers.css');
 const tone = stripComments(toneCss());
 const typography = read('typography.css');
-const core = [layers, read('reset.css'), read('base.css'), tone, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
+const core = [layers, read('reset.css'), read('base.css'), tone, recipes, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
 const theme = stripComments(buildThemeCss(DEFAULT_THEME));
 
 writeFileSync(join(dist, 'core.css'), core);
-writeFileSync(join(dist, 'theme.css'), `${layers}\n${theme}`);
-writeFileSync(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
+// With the root's tone, which elements read from the document now that their shadow sheets no longer declare it.
+writeFileSync(join(dist, 'theme.css'), `${layers}\n${theme}\n${stripComments(`@layer pm.components { :where(:root, [data-theme]) { ${toneDeclarations('accent').join(' ')} } }`)}`);
+writeFileSync(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${recipes}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 writeFileSync(join(dist, 'typography.css'), `${layers}\n${typography}`);
 writeFileSync(join(dist, 'tone.css'), tone);
 // Opt-in utility classes: their own file, never part of the bundles above. A name the core already defines would
@@ -85,7 +169,7 @@ writeFileSync(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCs
 // Keyframe names are global to a page: two different @keyframes of one name (in a component, the utilities or the
 // typography) and whichever stylesheet loads last moves the other's elements. Each name has one definition.
 const keyframes = new Map<string, { body: string; from: string }>();
-const sources: [string, string][] = [['utilities', utilityCss()], ['typography.css', typography], ['base.css', read('base.css')], ['layout.css', read('layout.css')], ['utilities.css', read('utilities.css')], ...componentFiles.map((f): [string, string] => [`components/${f}`, read(`components/${f}`)])];
+const sources: [string, string][] = [['utilities', utilityCss()], ['recipes.css', recipes], ['typography.css', typography], ['base.css', read('base.css')], ['layout.css', read('layout.css')], ['utilities.css', read('utilities.css')], ...componentFiles.map((f): [string, string] => [`components/${f}`, read(`components/${f}`)])];
 for (const [from, css] of sources) {
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
     let depth = 1, i = m.index + m[0].length;
@@ -99,15 +183,18 @@ for (const [from, css] of sources) {
 writeFileSync(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/motion.css')}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).
-const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }`;
+const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring)); outline-offset: var(--pm-ring-offset, 2px); } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }
+@layer pm.components { :where(a[href], summary) { transition: var(--pm-transition-state); } }`;
 const stylesDir = join(import.meta.dir, '../packages/elements/src/styles');
 rmSync(stylesDir, { recursive: true, force: true });
 mkdirSync(stylesDir, { recursive: true });
 const HEAD = '// Generated by tools/build-css.ts from packages/elements/css/src — do not edit.\nimport { unsafeCSS } from \'@lit/reactive-element/css-tag.js\';\n';
-// Shared by every element: layer order, shadow reset, tone context, utilities.
-writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify([layers, shadowBase, tone, read('components/motion.css'), read('utilities.css')].join('\n'))});\n`);
+// Shared by every element: layer order, shadow reset, the data-tone rules, the utilities its templates draw. No
+// token is declared here: the parameters, the tokens worked out from them and the motion vocabulary are the
+// document's (foundation.css, theme.css), and custom properties inherit into every shadow root.
+writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify([layers, shadowBase, stripComments(toneCss(false)), read('utilities.css')].join('\n'))});\n`);
 for (const n of ORDER) {
-  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(`${layers}\n${read(`components/${n}.css`)}`)});\n`);
+  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(`${layers}\n${recipeSlice(read(`components/${n}.css`))}${read(`components/${n}.css`)}`)});\n`);
 }
 // The chevron alone, for elements that draw a native select without the rest of select.css (data table).
 const chevron = read('components/select.css').match(/--pm-chevron: ?url\("[^"]+"\)/)?.[0];

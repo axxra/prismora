@@ -146,6 +146,41 @@ Icons by name: `icon-start` / `icon-end` where a component has start/end slots, 
 slot (`pm-button`'s boolean `icon` means icon-only). Every form control has `label`, `hint`, `error`, `required`,
 `disabled` and a form value; interactive components have `disabled`.
 
+## Foundation (each rule names the check that enforces it)
+A rule with no check is a bug: add the check, or the rule does not hold.
+- **One parameter spec.** Every tunable number is one entry of `PARAMS` in `packages/elements/src/theme/params.ts`
+  (token, group, range, step, unit, default); labels and descriptions are in `theme/controls.ts`, keyed by its ids so a
+  missing one is a type error. The CSS defaults, the tuning panel, `ThemeController.tune()`'s types, `ThemeConfig`, the
+  docs table and export read it. No `Record<string, string>` for theme data. Checks: `test/theme/controls.test.ts`
+  (every parameter is read by the CSS with its default, and the theme reads nothing tunable that is not one),
+  `tests/style-controls.test.ts` (each parameter changes what is drawn), `test/theme.types.ts` in `bun run typecheck`
+  (a misspelt token, component or attribute value is an error).
+- **Typed per element.** `ThemeConfig['components']` comes from each element's attributes (`tools/manifest.ts` writes
+  `src/theme/component-defaults.ts`). Check: `test/theme.types.ts`.
+- **Recipes instead of copies.** What many elements share is written once in `css/src/recipes.css` (layer
+  `pm.recipes`) with the list of what joins it; an element joins by its class in that list, never by copying the
+  declarations. `tools/build-css.ts` gives each element sheet only the recipe parts for its own classes, and fails on a
+  part that no sheet has every class of. Check: `test/css/ratchet.test.ts` (the focus ring is declared only in
+  `recipes.css`).
+- **Token math lives in the document.** Shadow sheets read `var(--pm-…)` and never declare a parameter or a token
+  worked out from one (custom properties inherit into shadow roots). Check: `test/budget/sheets.test.ts`.
+- **Common props.** `size` is a run of xs, sm, md, lg, xl; `variant` is the button's looks or a named layout;
+  `tone`, `surface`, `radius`, `density` and `motion` have the same values on every element that draws; a form
+  control has `label`, `hint`, `error` (its invalid state), `disabled` and `readonly`; `transition` has the same
+  choices everywhere. Check: `test/common-props.test.ts` (each exception is listed with its reason).
+- **No raw values except the allowlist.** A corner is a role token (`--pm-radius-surface|control|chip|full`) or an
+  allowed value with its reason; a transition takes its times from the duration tokens; an animation is a loop with its
+  period, scroll-driven, or from the motion vocabulary. Check: `test/css/ratchet.test.ts`.
+- **Counts only fall.** Raw lengths per component file (`test/css/raw-lengths.json`), transitions written out by hand
+  (`HAND_TRANSITIONS`), each element sheet's size (`test/budget/sheets.json`) and the bundle budgets
+  (`tests/treeshake.test.ts`, `tests/budget.test.ts`) are recorded: a higher number fails, a lower one must be
+  written down. Never raise one to make a change pass; make the change smaller. Checks: the same tests, in
+  `bun run test` and so in the preflight.
+- **Strict types for apps.** The package ships its TypeScript, so an app checks it with the app's settings:
+  `tests/consumer` type-checks every entry with the strictest ones (`exactOptionalPropertyTypes`,
+  `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …) in `bun run typecheck`; `tools/consumer-types.test.ts`
+  keeps its list of entries complete.
+
 ## Style controls (nothing about a surface is fixed)
 Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in
 `packages/elements/src/theme/controls.ts` (`STYLE_CONTROLS`, `STYLE_COLORS`). The theme builder, the saved preferences

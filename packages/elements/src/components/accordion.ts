@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { Presence, regionTime, type TransitionEvents, type TransitionName } from '../transition';
 import { PmElement, defineElement } from '../base';
 import transitionCss from '../styles/transition';
+import transitionRegionCss from '../styles/transition-region';
 import accordionCss from '../styles/accordion';
 
 /**
@@ -11,12 +12,12 @@ import accordionCss from '../styles/accordion';
  */
 export class PmAccordion extends PmElement {
   static override componentName = 'accordion';
-  static override styles = [...PmElement.styles, transitionCss, accordionCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, transitionCss, transitionRegionCss, accordionCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { single: { type: Boolean }, transition: { reflect: true } };
   /** Only one item open at a time. */
   declare single: boolean;
   /** How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand. */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('transition')) for (const item of this.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) item.requestUpdate();
   }
@@ -53,7 +54,7 @@ export interface PmAccordionItemEvents extends TransitionEvents { 'pm-toggle': {
  * @fires pm-close-end - It has closed, after its exit transition.
  */
 export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
-  static override styles = [...PmElement.styles, transitionCss, accordionCss,
+  static override styles = [...PmElement.styles, transitionCss, transitionRegionCss, accordionCss,
     css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: 1px solid var(--pm-color-border); }`,
   ];
   static override properties: PropertyDeclarations = { heading: {}, open: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, transition: { reflect: true } };
@@ -62,7 +63,7 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
    * How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
    * `slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's.
    */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   #drawnOpen: boolean | undefined;
   protected override firstUpdated() { this.#drawnOpen = this.open; }
   get #chosen(): TransitionName | undefined { return this.transition ?? this.closest('pm-accordion')?.transition; }

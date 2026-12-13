@@ -3,7 +3,7 @@
   :where(.pm-editor) { display: block; }
   :where(.pm-editor-box) {
     display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control); background: var(--pm-sf-control-bg); box-shadow: var(--pm-sf-control-shadow); overflow: hidden;
-    &:focus-within { outline: 2px solid var(--pm-color-ring); outline-offset: 0; border-color: var(--pm-color-ring); }
+    &:focus-within { border-color: var(--pm-color-ring); }
     &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
     &:where([data-disabled]) { opacity: 0.6; }
   }
@@ -24,7 +24,6 @@
         &:where([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--pm-color-accent-soft), var(--pm-color-accent-solid) 12%); }
       }
       &:where([aria-pressed="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-line-press); }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
       &:disabled { opacity: 0.45; cursor: not-allowed; }
     }
     & > :where(.pm-editor-sep) { flex: none; inline-size: 1px; align-self: stretch; margin: var(--pm-space-1); background: var(--pm-sf-groove); box-shadow: 1px 0 0 var(--pm-sf-groove-lit); }
@@ -36,7 +35,7 @@
     &:where([hidden]) { display: none; }
   }
   :where(.pm-editor-area) {
-    min-block-size: var(--pm-editor-min, 8rem); max-block-size: var(--pm-editor-max, 24rem); overflow: auto; padding: var(--pm-space-3) var(--pm-space-4); outline: none;
+    min-block-size: var(--pm-editor-min, 8rem); max-block-size: var(--pm-editor-max, 24rem); overflow: auto; padding: var(--pm-space-3) var(--pm-space-4);
     color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed, 1.65); overflow-wrap: anywhere;
     &:where([data-empty])::before { content: attr(data-placeholder); color: var(--pm-color-fg-muted); pointer-events: none; float: inline-start; block-size: 0; }
     & :where(p, ul, ol, blockquote, pre, h2, h3) { margin: 0 0 var(--pm-space-2); }

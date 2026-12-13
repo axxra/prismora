@@ -25,7 +25,6 @@
       &:active { scale: var(--pm-press-scale); }
       @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     }
     /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small switch in the bar, the one shown raised in the
        accent's text colour, in the code's own type. */
@@ -40,14 +39,12 @@
         &:active { scale: var(--pm-press-scale); }
         @media (hover: hover) { &:hover { color: var(--_fg); } }
         &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
-        &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
       }
       @media (forced-colors: active) { & > :where([aria-pressed="true"]) { outline: 2px solid Highlight; } }
     }
     & :where(pre) {
       margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;
       font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6;
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     }
     & :where(code) { font: inherit; background: none; padding: 0; color: inherit; }
     &:where([data-wrap]) :where(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }

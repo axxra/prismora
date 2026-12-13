@@ -9,7 +9,6 @@
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
     &:active { cursor: grabbing; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 3px; }
   }
   /* Physical left and top: the crop maths is in screen coordinates, the same in a right-to-left page. */
   :where(.pm-crop-img) { position: absolute; left: 0; top: 0; max-inline-size: none; max-block-size: none; transform-origin: 0 0; pointer-events: none; }

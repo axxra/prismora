@@ -16,7 +16,6 @@
     touch-action: none;
     &:has([data-handle]) { cursor: default; touch-action: auto; }
     & :where([data-handle]) { cursor: grab; touch-action: none; color: var(--pm-color-fg-muted); }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &:is([data-grabbed], [data-dragging]) { z-index: 1; border-color: var(--pm-color-accent-border-strong, var(--pm-color-ring)); box-shadow: var(--pm-sf-float-shadow); cursor: grabbing; }
     &[data-grabbed] { background: var(--pm-color-accent-soft); }
     @media (prefers-reduced-motion: no-preference) {

@@ -23,7 +23,6 @@
       color: var(--pm-color-fg);
       font: inherit;
       font-size: var(--pm-font-size-md);
-      outline: none;
       &::placeholder { color: var(--pm-color-fg-muted); }
     }
   }

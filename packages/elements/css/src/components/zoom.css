@@ -7,7 +7,6 @@
     touch-action: pan-x pan-y;
     &[data-zoomed] { touch-action: none; cursor: grab; }
     &[data-dragging] { cursor: grabbing; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
   :where(.pm-zoom-content) {
     transform-origin: 0 0; will-change: transform;
@@ -29,7 +28,6 @@
     @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:active:not(:disabled) { box-shadow: var(--pm-sf-press); }
     &:disabled { opacity: 0.4; cursor: default; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
   }
   :where(.pm-zoom-level) { min-inline-size: 3.25em; text-align: center; font-weight: var(--pm-font-weight-medium); }
 }

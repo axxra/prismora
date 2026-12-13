@@ -40,7 +40,6 @@
     text-align: start;
     text-decoration: none;
     &:is(a, button) { cursor: pointer; }
-    &:is(a, button):focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     &:disabled { cursor: not-allowed; }
   }
   :where(.pm-list-start, .pm-list-end) { display: flex; align-items: center; gap: var(--pm-space-2); flex: none; color: var(--pm-color-fg-muted); }

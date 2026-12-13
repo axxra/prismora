@@ -26,13 +26,8 @@
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
     @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { --_border: var(--pm-color-accent-border-strong); } }
-    &:focus-visible {
-      outline: 2px solid var(--pm-color-ring);
-      outline-offset: 0;
-      --_border: var(--pm-color-ring);
-    }
+    &:focus-visible { --_border: var(--pm-color-ring); }
     &:is(:user-invalid, [aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
-    &:is(:user-invalid, [aria-invalid="true"]):focus-visible { outline-color: var(--pm-color-danger-solid); }
     &:disabled { opacity: 0.55; cursor: not-allowed; }
     &[readonly] { background: var(--pm-sf-neutral); }
   }
