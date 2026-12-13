@@ -94,7 +94,8 @@ describe('every template', () => {
   for (const id of ['dashboard', 'sign-in']) {
     test(`${id}: the settings drawer changes the page, is saved, survives a reload and resets`, async () => {
       const page = await open(id, 1280);
-      const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.dataset.density ?? null]);
+      // Mode and surface as the root's attributes; density as the parameter the slider sets on the root.
+      const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.style.getPropertyValue('--pm-density') || null]);
       const settings = page.locator('pm-theme-settings');
       await page.locator('pm-button[label="Display settings"]').click();
       await page.waitForFunction(() => (document.querySelector('#display-settings') as HTMLElement & { dialog: HTMLDialogElement }).dialog.open);
@@ -102,11 +103,11 @@ describe('every template', () => {
       expect(await settings.locator('select#ts-surface').evaluate((el) => { const c = getComputedStyle(el); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.fontSize !== '16px'; })).toBe(true);
       await settings.locator('label', { hasText: 'Dark' }).click();
       await settings.locator('select#ts-surface').selectOption('glass');
-      await settings.locator('select#ts-density').selectOption('compact');
-      expect(await root()).toEqual(['dark', 'glass', 'compact']);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', density: 'compact' });
+      await settings.locator('input#ts-density').fill('0.8');
+      expect(await root()).toEqual(['dark', 'glass', '0.8']);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', tune: { '--pm-density': '0.8' } });
       await page.reload({ waitUntil: 'networkidle' });
-      expect(await root()).toEqual(['dark', 'glass', 'compact']);
+      expect(await root()).toEqual(['dark', 'glass', '0.8']);
       await page.locator('pm-button[label="Display settings"]').click();
       expect(await settings.locator('select#ts-surface').inputValue()).toBe('glass');
       await settings.locator('[part="reset"]').click();

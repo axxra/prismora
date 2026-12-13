@@ -433,7 +433,8 @@ describe('components', () => {
     test('the table has no stray overflow, and a new sort starts at the top', async () => {
       const area = dt2().locator('[part="scroll"]');
       // The last column's resize handle stays inside: no 4px sideways scroll (a scrollbar with classic scrollbars).
-      expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      // Read once the motion of the previous test has settled: a part mid-transition counts as overflow.
+      await eventually(async () => expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0));
       await page.evaluate(() => document.getElementById('dt2')!.setAttribute('max-height', '6rem'));
       await eventually(async () => expect(await area.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true));
       await area.evaluate((el) => { el.scrollTop = 60; });

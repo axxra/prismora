@@ -177,15 +177,18 @@ describe('site', () => {
       // Compared to a tenth of a pixel: Firefox keeps font sizes in sixtieths of a pixel.
       const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
       expect(root).toBeGreaterThan(16);
-      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
+      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
       for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
+      // Corners and density are numbers, on sliders.
+      await panel.locator('#ts-radius').fill('24');
+      await panel.locator('#ts-density').fill('0.8');
       await panel.getByRole('radio', { name: 'Dark' }).check();
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
-        return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
+        return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.style.getPropertyValue('--pm-radius') || undefined, density: d.style.getPropertyValue('--pm-density') || undefined,
           textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: Math.round(parseFloat(getComputedStyle(d).fontSize) * 10) / 10 };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: '24px', density: '0.8', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
       // Each choice is applied in a view transition, which ends a frame or more after the choice.
       await eventually(async () => expect(await attrs()).toEqual(applied));
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
@@ -201,7 +204,7 @@ describe('site', () => {
       // The drawer is an element: it opens once the page has started up.
       await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();
-      expect(await page.locator('#ts-radius').inputValue()).toBe('pill');
+      expect(await page.locator('#ts-radius').inputValue()).toBe('24');
       expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await eventually(async () => expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 }));
@@ -1436,7 +1439,10 @@ describe('load', () => {
             const what = type === 'attributes' && target instanceof Element && attributeName ? `${attributeName}: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.getAttribute(attributeName))}`
               : type === 'characterData' ? `text: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.nodeValue)}`
               : `added [${[...record.addedNodes].map(name).join(', ')}], removed [${[...record.removedNodes].map(name).join(', ')}]`;
-            if (host) { if (draw > 0) changed.push(`${name(host)} drew again: ${name(target)} ${what}`); continue; }
+            // The moving indicator of a segmented control or tabs is placed once the row is laid out (its box in
+            // --_ind-*, and data-indicator): the same picture (the test below compares them), drawn by the indicator.
+            const indicator = type === 'attributes' && target instanceof Element && (attributeName === 'data-indicator' || (attributeName === 'style' && /^(--_ind-[xywh]: [\d.-]+px; ?)*$/.test(target.getAttribute('style') ?? '')));
+            if (host) { if (draw > 0 && !indicator) changed.push(`${name(host)} drew again: ${name(target)} ${what}`); continue; }
             if (type === 'attributes' && target instanceof Element && attributeName) {
               // Written once: from nothing, or the value it has again. A second value is a change. An element's own
               // class is added to the page's (`class="s-version-menu"` becomes `class="s-version-menu pm-menu"`).

@@ -15,9 +15,8 @@ export function placeIndicator(row: HTMLElement | null | undefined, item: HTMLEl
   const x = i.left + i.width / 2 - w / 2 - r.left - row.clientLeft + row.scrollLeft;
   const y = i.top + i.height / 2 - h / 2 - r.top - row.clientTop + row.scrollTop;
   const s = row.style;
-  s.setProperty('--_ind-x', `${Math.round(x * 100) / 100}px`);
-  s.setProperty('--_ind-y', `${Math.round(y * 100) / 100}px`);
-  s.setProperty('--_ind-w', `${w}px`);
-  s.setProperty('--_ind-h', `${h}px`);
-  row.setAttribute('data-indicator', '');
+  const place: [string, string][] = [['--_ind-x', `${Math.round(x * 100) / 100}px`], ['--_ind-y', `${Math.round(y * 100) / 100}px`], ['--_ind-w', `${w}px`], ['--_ind-h', `${h}px`]];
+  // Written only when it moved: a resize that leaves it where it is changes nothing.
+  for (const [k, v] of place) if (s.getPropertyValue(k) !== v) s.setProperty(k, v);
+  if (!row.hasAttribute('data-indicator')) row.setAttribute('data-indicator', '');
 }
