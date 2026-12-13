@@ -502,6 +502,12 @@ describe('one helper for each job', () => {
     expect(filesWith("from '(\\.\\./)+tests/"), 'Tools and the site import the browser and the server from tools/browser.ts, not from the tests.').toEqual([]);
   });
 
+  test('elements keep what they remember with persisted of utils/storage', () => {
+    // The theme (its browser bundle is at its budget, and its own no-flash script reads the same key before the page
+    // paints) and the code-block choices (read entry by entry, and by their own pre-paint script) read storage themselves.
+    expect(filesWith('localStorage\\.(get|set|remove)Item').filter((f) => f.startsWith('packages/elements/src/') && !f.includes('/patterns/')), 'Keep the value with persisted from packages/elements/src/utils/storage.ts.').toEqual(['packages/elements/src/theme-options.ts', 'packages/elements/src/theme/runtime.ts', 'packages/elements/src/utils/code-variants.ts']);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.

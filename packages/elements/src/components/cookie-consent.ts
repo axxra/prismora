@@ -1,5 +1,7 @@
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { persisted } from '../utils/storage';
+import { isRecord } from '../utils/validate';
 import buttonCss from '../styles/button';
 import switchCss from '../styles/switch';
 import consentCss from '../styles/cookie-consent';
@@ -24,11 +26,14 @@ const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined 
 
 /** The choice stored by `<pm-cookie-consent storage-key="…">`, or `null` when the visitor has not chosen yet. */
 export function readConsent(storageKey = 'consent', version = '1'): Consent | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(`pm-consent:${storageKey}`) ?? 'null') as { v?: string | undefined; choice?: Consent } | null;
-    return saved && saved.v === version && saved.choice ? saved.choice : null;
-  } catch { return null; }
+  const saved = stored(storageKey).get();
+  return saved && saved.v === version ? saved.choice : null;
 }
+
+/** What is kept: the version of the categories the visitor saw, the choice, and when. */
+interface SavedConsent { v: string; choice: Consent; at?: string | undefined }
+const isSavedConsent = (v: unknown): v is SavedConsent => isRecord(v) && typeof v['v'] === 'string' && isRecord(v['choice']) && Object.values(v['choice']).every((x) => typeof x === 'boolean');
+const stored = (storageKey: string) => persisted<SavedConsent | null>(`pm-consent:${storageKey}`, null, { validate: isSavedConsent, sync: false });
 
 export interface PmCookieConsentEvents { 'pm-consent': { choice: Consent; action: 'accept' | 'reject' | 'save' } }
 
@@ -95,7 +100,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   show() { this._custom = this.consent !== null; this.#fill(); this.open = true; }
   /** Forget the stored choice and ask again. */
   reset() {
-    try { localStorage.removeItem(`pm-consent:${this.storageKey ?? 'consent'}`); } catch { /* storage blocked */ }
+    stored(this.storageKey ?? 'consent').clear();
     this._custom = false; this.#fill(); this.open = true;
   }
 
@@ -120,7 +125,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
 
   #store(action: 'accept' | 'reject' | 'save') {
     const choice: Consent = Object.fromEntries(this.#list.map((c) => [c.id, c.required ? true : action === 'accept' ? true : action === 'reject' ? false : Boolean(this._draft[c.id])]));
-    try { localStorage.setItem(`pm-consent:${this.storageKey ?? 'consent'}`, JSON.stringify({ v: this.version ?? '1', choice, at: new Date().toISOString() })); } catch { /* storage blocked: the choice holds for this page */ }
+    stored(this.storageKey ?? 'consent').set({ v: this.version ?? '1', choice, at: new Date().toISOString() });
     this._draft = choice;
     if (!this.inline) this.open = false;
     this.emit('pm-consent', { choice, action });

@@ -7,6 +7,7 @@ import bannerCss from '../styles/banner';
 import { namedIcon } from '../named-icon';
 import { showFilled } from '../slot';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
+import { persisted } from '../utils/storage';
 
 export interface PmBannerEvents extends TransitionEvents { 'pm-dismiss': void }
 
@@ -49,14 +50,17 @@ export class PmBanner extends PmElement<PmBannerEvents> {
   /** Announce to screen readers when it appears. */
   declare live?: boolean | undefined;
 
+  /** The dismissal kept under `storage-key`: 1 once dismissed. */
+  get #dismissed() { return this.storageKey ? persisted(`pm-banner:${this.storageKey}`, 0, { sync: false }) : undefined; }
+
   override connectedCallback() {
     super.connectedCallback();
-    try { if (this.storageKey && localStorage.getItem(`pm-banner:${this.storageKey}`)) this.hidden = true; } catch { /* storage blocked */ }
+    if (this.#dismissed?.get()) this.hidden = true;
   }
 
   #dismiss() {
     if (!this.emit('pm-dismiss')) return;
-    try { if (this.storageKey) localStorage.setItem(`pm-banner:${this.storageKey}`, '1'); } catch { /* storage blocked */ }
+    this.#dismissed?.set(1);
     void this.hide();
   }
 

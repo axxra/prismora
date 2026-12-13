@@ -6,6 +6,7 @@ import appBarCss from '../styles/app-bar';
 import type { NavPresentation, PmNav } from './nav';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
 import { TRANSITIONS } from '../transition';
+import { persisted } from '../utils/storage';
 
 /** How the shell shows its navigation now. */
 export type AppNav = 'sidebar' | 'icons' | 'rail' | 'drawer' | 'bar' | 'top' | 'none';
@@ -85,12 +86,13 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   get #side() { return this.querySelector<HTMLElement>(':scope > .pm-app-side'); }
   get #detail() { return this.querySelector<HTMLElement>(':scope > .pm-app-detail'); }
   get #navs() { return [...this.querySelectorAll<PmNav>(':scope > .pm-app-side pm-nav')].filter((n) => n.closest('pm-app') === this); }
-  get #key() { const k = this.getAttribute('persist'); return k ? `pm-app:${k}` : null; }
+  /** The folded sidebar kept under `persist`: 1 folded, 0 open. */
+  get #folded() { const k = this.getAttribute('persist'); return k ? persisted(`pm-app:${k}`, 0, { sync: false }) : undefined; }
 
   connectedCallback() {
     this.classList.add('pm-app');
     // Restore the folded sidebar before the first layout, so the page does not jump.
-    try { if (this.#key && localStorage.getItem(this.#key) === '1') this.setAttribute('collapsed', ''); } catch { /* storage unavailable */ }
+    if (this.#folded?.get() === 1) this.setAttribute('collapsed', '');
     this.#off = [onAppSize(() => this.#sync()), onMobileChange(() => this.#sync())];
     this.addEventListener('toggle', this.#onToggle, true);
     this.addEventListener('keydown', this.#onKey);
@@ -110,7 +112,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (!this.isConnected || old === value) return;
     if (name === 'collapsed') {
-      try { if (this.#key) localStorage.setItem(this.#key, value === null ? '0' : '1'); } catch { /* storage unavailable */ }
+      this.#folded?.set(value === null ? 0 : 1);
       this.#emit('pm-collapse', { collapsed: value !== null });
     }
     if (name === 'detail-open') this.#detailChanged();

@@ -4,7 +4,21 @@
  */
 import { csvField } from '../csv-field';
 import { compare, type Row } from '../table-core';
-import type { DataTableColumn, DataTableItem, DataTableQuery } from './types';
+import { isRecord } from '../utils/validate';
+import type { DataTableColumn, DataTableItem, DataTableQuery, DataTableState } from './types';
+
+const isText = (x: unknown) => typeof x === 'string';
+const listOf = (v: unknown, item: (x: unknown) => boolean) => v === undefined || (Array.isArray(v) && v.every(item));
+const mapOf = (v: unknown, value: (x: unknown) => boolean) => v === undefined || (isRecord(v) && Object.values(v).every(value));
+/**
+ * A view `persist` saved, as `state` takes it: each part that is there has its shape (an older view with fewer parts
+ * still applies). Anything else in storage is left alone.
+ */
+export const isSavedView = (v: unknown): v is Partial<DataTableState> => isRecord(v)
+  && listOf(v['sorts'], (s) => isRecord(s) && isText(s['key']) && (s['direction'] === 'asc' || s['direction'] === 'desc'))
+  && mapOf(v['filters'], isText) && (v['filter'] === undefined || isText(v['filter'])) && listOf(v['hidden'], isText)
+  && mapOf(v['pins'], (p) => p === 'start' || p === 'end' || p === null) && mapOf(v['widths'], (w) => typeof w === 'number')
+  && listOf(v['order'], isText) && (v['groupBy'] === undefined || isText(v['groupBy'])) && (v['pageSize'] === undefined || typeof v['pageSize'] === 'number');
 
 /**
  * Number filter. Accepts `>10`, `<=5`, `!=0`, `=3`, `3`, and ranges `10..20` (either end optional).

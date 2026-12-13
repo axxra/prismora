@@ -325,6 +325,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   for less motion, as every element already did. The templates and the site read the same rule.
 - `pm-block-editor` tells an Apple keyboard by the rule every other element uses, so its shortcut hints say ⌘ where
   the shortcuts take ⌘.
+- `<pm-data-table persist>` applies a saved view only when it is one (a list of hidden columns, sorts with a key and
+  a direction…): something else under its key no longer hides columns or breaks sorting. `pm-app`, `pm-banner`,
+  `pm-cookie-consent` and `pm-data-table` keep what they remember with `persisted` (`utils/storage`), under the same
+  keys and in the same form as before.
 
 ## 0.9.0 (2026-12-12)
 
