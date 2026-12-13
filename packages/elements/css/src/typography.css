@@ -129,6 +129,8 @@
   .pm-heading { font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
   .pm-lead { font-size: var(--pm-font-size-lg); line-height: var(--pm-line-height-relaxed); color: var(--pm-color-fg-muted); text-wrap: pretty; }
   .pm-eyebrow { font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-widest); text-transform: uppercase; color: var(--pm-color-accent-text); }
+  /* Above the links to an article's sections (.pm-toc, site.css): a step clear of the first. */
+  :where(.pm-eyebrow + .pm-toc) { margin-block-start: var(--pm-space-3); }
   .pm-caption { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
 
   /* ---------- Weight, style, leading, tracking ---------- */

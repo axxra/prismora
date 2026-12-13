@@ -236,6 +236,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   moves when reduced motion is asked for.
 - Busy: `aria-busy="true"` on `main` or on a `[data-busy-region]`, or `data-busy` on `<html>`, dims what is loading after
   a short wait and keeps the pointer off it; `data-busy="Still loading…"` adds a note in the corner if the wait is long.
+- An eyebrow label just above `.pm-toc` ("On this page") stands a step clear of the first link.
 - Docs: the article's head block, an alert under it, the pager and a button after the pager keep one rhythm, and the
   version picker at the top of the page list is as wide as the list. A `.pm-table` header row with nothing in it (a
   Markdown table without titles) is not drawn.
