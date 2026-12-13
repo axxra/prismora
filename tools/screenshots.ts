@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { THEME_STORAGE_KEY } from '../packages/elements/src/theme-options';
-import { collectGarbage, hydrated, launch, serve, sitePages } from '../tests/serve';
+import { collectGarbage, hydrated, launch, serve, sitePages } from './browser';
 
 const args = process.argv.slice(2);
 const out = args[0];

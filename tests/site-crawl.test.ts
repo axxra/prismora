@@ -11,7 +11,8 @@ import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from '
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
-import { BROWSER, SITE_BUILD, collectGarbage, hydrated, launch, serve, sitePages } from './serve';
+import { BROWSER, collectGarbage, hydrated, launch, serve } from './serve';
+import { SITE_BUILD, sitePages } from '../tools/browser';
 
 // Starting a browser and the server can take more than the default 5 s on a busy CI machine.
 setDefaultTimeout(30_000);

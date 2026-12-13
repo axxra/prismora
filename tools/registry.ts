@@ -165,7 +165,10 @@ function parseScript(path: string, text: string, into = emptyParse(), withString
       const spec = literal(node.moduleSpecifier);
       if (spec !== undefined) {
         (node.isTypeOnly ? into.types : into.imports).push(spec);
-        if (!node.isTypeOnly) into.bindings.push({ spec, names: ['*'] });
+        // `export { a, b } from` passes on those names only; `export * from` all of them.
+        const clause = node.exportClause;
+        const names = clause && ts.isNamedExports(clause) ? clause.elements.filter((el) => !el.isTypeOnly).map((el) => (el.propertyName ?? el.name).text) : ['*'];
+        if (!node.isTypeOnly) into.bindings.push({ spec, names });
       }
       return;
     }

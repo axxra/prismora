@@ -10,7 +10,8 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { BROWSER, SITE_BUILD, arrived, eventually, hydrated, launch, serve, settle, sitePages, tap, until, updated } from './serve';
+import { BROWSER, arrived, eventually, hydrated, launch, serve, settle, tap, until, updated } from './serve';
+import { SITE_BUILD, sitePages } from '../tools/browser';
 
 declare global {
   interface Window {

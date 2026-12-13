@@ -12,9 +12,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Browser, chromium } from 'playwright-core';
 import { checkApp } from './framework-app';
+import { CHROME_PATH } from '../tools/browser';
 import SUPPORT from '../frameworks.json';
 
-const CHROME = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const ROOT = join(import.meta.dir, '..');
 const TARBALLS = join(ROOT, '.publish/tarballs');
 const WORK = join(tmpdir(), 'prismora-framework-versions');
@@ -74,7 +74,7 @@ let browser: Browser;
 let packs: Record<string, string>;
 beforeAll(async () => {
   packs = tarballs();
-  browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
   // then over 20.
 }, 60_000);

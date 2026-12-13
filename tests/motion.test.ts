@@ -12,7 +12,8 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
-import { SITE_BUILD, launch, serve } from './serve';
+import { launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(240_000);
 

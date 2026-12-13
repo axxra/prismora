@@ -15,7 +15,8 @@ import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SURFACES, surfaceTokens } from '../packages/elements/src/theme/surfaces';
 import { SITE_SURFACE } from '../apps/site/src/lib/themes';
-import { BROWSER, SITE_BUILD, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
+import { BROWSER, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(30_000);
 const AXE = await Bun.file(join(import.meta.dir, '../node_modules/axe-core/axe.min.js')).text();

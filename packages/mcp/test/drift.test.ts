@@ -497,6 +497,11 @@ describe('one helper for each job', () => {
     expect(own.flatMap(filesWith).filter((f) => f !== 'packages/icons/src/names.ts'), 'Import the spelling from @prismora/elements/utils/names instead of a replace of your own.').toEqual(['packages/elements/src/utils/names.ts', 'packages/elements/src/utils/names.ts']);
   });
 
+  test('the browser is launched and Chrome found by tools/browser.ts', () => {
+    expect(filesWith("CHROME_PATH \\?\\?"), 'Import CHROME_PATH (or launch) from tools/browser.ts.').toEqual(['tools/browser.ts']);
+    expect(filesWith("from '(\\.\\./)+tests/"), 'Tools and the site import the browser and the server from tools/browser.ts, not from the tests.').toEqual([]);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.

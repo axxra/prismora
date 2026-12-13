@@ -28,7 +28,8 @@ import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, elementDefined, elementsDefined, launch, serve } from './serve';
+import { elementDefined, elementsDefined, launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(240_000);
 

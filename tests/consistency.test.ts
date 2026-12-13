@@ -17,7 +17,8 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { STYLE_CONTROLS } from '../packages/elements/src/theme';
 import { type Part, ROLES, collect } from './consistency';
-import { SITE_BUILD, launch, serve } from './serve';
+import { launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(240_000);
 
