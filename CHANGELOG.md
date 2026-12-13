@@ -61,6 +61,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   once with the list of what joins it: the ring outside, inside a row or a cell, on a field's edge, close to a small
   target, or on another part. **Migration:** none, unless your CSS layers name Prismora's: the order is now
   `pm.reset, pm.base, pm.themes, pm.recipes, pm.components, pm.utilities`.
+- A control that is off (`disabled`, `aria-disabled="true"` or `data-disabled`) is dimmed the same way on every element,
+  by one recipe: buttons, fields, checks, switches, sliders, segments, toggles, tabs, menu and list items, pagers,
+  pickers and the editors' tools. Some were lighter or darker than others before.
 - Elements read the parameters and every token worked out from them from the page, and no longer declare them in their
   own styles: an element's styles are smaller (a button 11.1 KB instead of 11.6 with its runtime). The page's theme
   (`theme.css`, or `prismora.css`) carries the root's accent tone as well.

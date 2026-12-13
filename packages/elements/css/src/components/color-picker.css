@@ -35,7 +35,6 @@
     cursor: pointer;
     &::-webkit-slider-thumb { appearance: none; inline-size: 1.125rem; block-size: 1.125rem; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.35); }
     &::-moz-range-thumb { inline-size: 0.875rem; block-size: 0.875rem; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45); }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
   :where(.pm-color-hue) { background: linear-gradient(to right in hsl longer hue, hsl(0 100% 50%), hsl(0 100% 50%)); }
   @supports not (background: linear-gradient(in hsl longer hue, red, red)) {
@@ -63,7 +62,6 @@
     cursor: pointer;
     @media (hover: hover) { &:hover:not(:disabled) { scale: 1.08; } }
     &[aria-pressed="true"] { outline: 2px solid var(--pm-color-fg); outline-offset: 2px; }
-    &:disabled { cursor: not-allowed; opacity: 0.55; }
     @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
   }
   @media (forced-colors: active) {

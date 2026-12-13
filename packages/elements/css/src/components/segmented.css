@@ -43,7 +43,6 @@
     & > :where(svg) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); flex: none; }
     @media (hover: hover) { &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); } }
     &:is([aria-checked="true"], [data-checked]) { background: var(--_seg-mark, var(--pm-sf-raise-bg)); color: var(--pm-color-fg); box-shadow: var(--_seg-mark, var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border)); }
-    &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
   }
   @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
   /* Read-only: the value shows and can be focused, but nothing invites a change. */

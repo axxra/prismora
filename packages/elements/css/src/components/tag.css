@@ -34,7 +34,6 @@
     @media (hover: hover) { &:hover { background: var(--pm-tone-soft-hover); } }
     &[aria-pressed="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-color: transparent; }
     &[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
   :where(.pm-tag-remove) {
     display: inline-grid;

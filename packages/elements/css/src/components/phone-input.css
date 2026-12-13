@@ -17,7 +17,6 @@
       @media (hover: hover) { &:where(button:hover:not(:disabled)) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &:where(button:focus-visible) { z-index: 1; }
       &:where(button[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
-      &:where(button:disabled) { opacity: 0.6; cursor: not-allowed; }
     }
     & :where(.pm-phone-country svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); color: var(--pm-color-fg-muted); }
     & :where(.pm-phone-flag) { font-size: 1.125em; line-height: 1; }

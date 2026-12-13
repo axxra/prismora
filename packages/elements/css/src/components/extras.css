@@ -28,7 +28,7 @@
     & :where(.pm-signature-line) { position: absolute; inset-inline: var(--pm-space-5); inset-block-end: 2.25rem; border-block-end: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); pointer-events: none; }
     & :where(.pm-signature-hint) { position: absolute; inset-inline-start: var(--pm-space-5); inset-block-end: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); pointer-events: none; }
     & :where(.pm-signature-clear) { position: absolute; inset-inline-end: var(--pm-space-1); inset-block-start: var(--pm-space-1); }
-    &:where([data-disabled]) { opacity: 0.6; & :where(canvas) { cursor: not-allowed; } }
+    &:where([data-disabled]) { & :where(canvas) { cursor: not-allowed; } }
   }
 
   /* ---------- Tour: a card that points at one part of the page at a time ---------- */

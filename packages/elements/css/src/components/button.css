@@ -43,11 +43,7 @@
       --_shadow: var(--_shadow-active);
       scale: var(--pm-press-scale);
     }
-    &:is(:disabled, [aria-disabled="true"]) {
-      cursor: not-allowed;
-      opacity: 0.55;
-      box-shadow: none;
-    }
+    &:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
     /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
     --pm-icon-size: var(--_icon, var(--pm-icon-sm));
     & > svg { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); flex: none; }

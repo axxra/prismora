@@ -37,7 +37,6 @@
     }
     &:where([type="checkbox"]):indeterminate::before { mask-image: var(--pm-dash-mask); }
     @media (hover: hover) { &:hover:not(:disabled, :checked) { border-color: var(--pm-tone-border-strong); } }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
     &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
   }
   :where(.pm-radio) {

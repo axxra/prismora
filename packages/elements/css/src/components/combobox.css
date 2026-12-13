@@ -22,7 +22,6 @@
     & > :where(.pm-tag) { --_h: 1.5rem; }
     &:focus-within { --_border: var(--pm-color-ring); }
     &[data-invalid] { --_border: var(--pm-color-danger-border-strong); }
-    &[data-disabled] { opacity: 0.55; cursor: not-allowed; }
   }
   :where(.pm-combobox-icon) {
     position: absolute;

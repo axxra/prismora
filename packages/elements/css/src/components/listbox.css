@@ -59,7 +59,6 @@
     & :where(mark) { background: none; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); }
     &[data-active] { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &[aria-selected="true"] :where(.pm-option-check) { visibility: visible; }
-    &[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
   }
   /* The list a select-like control opens (pm-phone-input's countries, pm-data-table's choices): as wide as its
      rows, never narrower than the control, a search row on top when the list is long. On a phone a sheet. */

@@ -16,7 +16,7 @@
   /* Where a pointer hovers, a menu's items show the focus by the hover fill. */
   @media (hover: hover) {
     :where(
-      .pm-menu) :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], .pm-menu-item
+      .pm-menu) :where([role^="menuitem"], .pm-menu-item
     ):focus-visible,
     :where(.pm-mega-group a, .pm-select option):focus-visible { outline: none; }
   }
@@ -64,4 +64,13 @@
   :where(
     .pm-kanban-card[data-grabbed]
   ) { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
+
+  /* ---------- Off: a control that cannot be used looks the same on every element ---------- */
+  :where(
+    .pm-button, .pm-nav-link, .pm-segment, .pm-toggle, .pm-menu [role^="menuitem"], .pm-menu .pm-menu-item, .pm-be-tool,
+    .pm-checkbox, .pm-radio, .pm-collapsible-trigger, .pm-color-hue, .pm-color-alpha, .pm-color-swatch,
+    .pm-editor-toolbar > button, .pm-input, .pm-select, .pm-number-step, .pm-page-btn, .pm-pagination > .pm-page,
+    .pm-phone-country, .pm-picker-trigger, .pm-slider, .pm-switch, button.pm-tag, .pm-combobox, .pm-dropzone,
+    .pm-accordion-item > summary, .pm-option, .pm-tab, .pm-tablist [role="tab"], .pm-signature
+  ):is(:disabled, [aria-disabled="true"], [data-disabled]) { opacity: 0.55; cursor: not-allowed; }
 }

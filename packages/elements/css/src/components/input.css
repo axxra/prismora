@@ -28,7 +28,6 @@
     @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { --_border: var(--pm-color-accent-border-strong); } }
     &:focus-visible { --_border: var(--pm-color-ring); }
     &:is(:user-invalid, [aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
     &[readonly] { background: var(--pm-sf-neutral); }
   }
   :where(textarea.pm-input) {

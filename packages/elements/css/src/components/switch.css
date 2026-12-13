@@ -44,7 +44,6 @@
       }
       &:dir(rtl)::before { translate: calc((var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) * -1) 0; }
     }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
   @media (forced-colors: active) {
     :where(.pm-switch):checked { background: Highlight; border-color: Highlight; }

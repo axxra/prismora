@@ -34,7 +34,6 @@
       box-shadow: var(--pm-sf-line-press);
       color: var(--pm-tone-text);
     }
-    &:is([data-disabled], :disabled) { opacity: 0.5; cursor: not-allowed; }
     transition: var(--pm-transition-state), var(--pm-transition-press);
     &:where(:active):where(:not([data-disabled], :disabled)) { scale: var(--pm-press-scale); }
   }

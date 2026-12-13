@@ -58,7 +58,6 @@
        places it by source order: a heavier selector here once kept its size in the top bar, a 3 px dot in the corner. */
     &:where([aria-current]:not([aria-current="false"]))::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
     &[data-has-current] { color: var(--pm-color-fg); }
-    &:is([aria-disabled="true"], :disabled) { opacity: 0.5; cursor: not-allowed; }
   }
   :where(.pm-nav-icon) { display: inline-grid; place-items: center; flex: none; font-size: 1.1em; }
   :where(.pm-nav-icon[hidden]) { display: none; }

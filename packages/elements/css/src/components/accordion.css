@@ -36,7 +36,6 @@
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     }
     &[open] > summary::after { rotate: 180deg; }
-    & > summary[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
     /* Expand (motion.css): to the content's own height where the browser can (::details-content, interpolate-size),
        at once elsewhere and where motion is reduced. */
     interpolate-size: allow-keywords;

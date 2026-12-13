@@ -57,7 +57,6 @@
       &:where([aria-pressed="true"], [aria-expanded="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--pm-color-accent-soft), var(--pm-color-accent-solid) 12%); }
     }
     &:where([aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-line-press); }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
     @media (pointer: coarse) { min-inline-size: 2.5rem; min-block-size: 2.5rem; }
   }
   :where(.pm-be-type) {

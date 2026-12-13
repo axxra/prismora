@@ -26,7 +26,6 @@
     /* The steps are part of a field, which is pressed in on neumorphic: hover only lights them (no rise), and a press
        sinks them further (an inner shadow). Rising out of a sunken field on hover read the wrong way round. */
     &:active:not(:disabled) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-fg); }
-    &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
   :where(.pm-number[data-size="sm"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-sm); }
   :where(.pm-number[data-size="lg"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-lg); }

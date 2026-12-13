@@ -30,6 +30,13 @@ describe('component CSS follows the foundation', () => {
     expect(copies).toEqual([]);
   });
 
+  test('a control that is off is dimmed only by recipes.css', () => {
+    // `cursor: not-allowed` with an opacity of its own is a copy of the "Off" recipe. A day struck through or a part
+    // that keeps its look (a slider thumb, a list row that only stops the pointer) is not.
+    const copies = lines.filter(({ line }) => /cursor:\s*not-allowed/.test(line) && /opacity:/.test(line)).map((l) => l.where);
+    expect(copies).toEqual([]);
+  });
+
   // A corner is a role (surface, control, chip, full) or one of these, each for its reason.
   const CORNERS: Record<string, string> = {
     '0': 'no corner (a seam between joined parts, a full-bleed part)',

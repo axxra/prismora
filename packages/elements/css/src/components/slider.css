@@ -51,6 +51,5 @@
       background: var(--pm-sf-raise-bg);
     }
     &:active::-webkit-slider-thumb { scale: 1.15; }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
 }
