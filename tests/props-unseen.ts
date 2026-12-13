@@ -39,6 +39,8 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'phone-input.countries'],
   ['How toasts and page changes come and go: a still picture shows them before or after. tests/transitions.test.ts plays them.',
     'toaster.transition app.transition'],
+  ['How a list or dialog moves that opens only on typing or on a picture (the slash menu, the people to mention, the crop step): tests/components.test.ts opens each and reads its transition.',
+    'block-editor.transition composer.transition file-upload.transition'],
   ['The app shell at one width, or with a detail pane: tests/app.test.ts lays it out at phone, tablet and desktop widths.',
     'app.tablet-nav app.detail-open'],
 ];

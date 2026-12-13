@@ -2803,7 +2803,7 @@ describe('components', () => {
     await updated(page.locator('#sch'));
   });
 
-  test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
+  test('block editor: clean value, Markdown shortcuts, slash menu in its transition, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
     const value = () => prop<string>('be', 'value');
     const doc = page.locator('#be .pm-be-doc');
     // Script, handlers, javascript: links and an iframe that is not a video player are gone.
@@ -2841,9 +2841,12 @@ describe('components', () => {
     await page.keyboard.type('---');
     await page.keyboard.press('Enter');
     expect(await value()).toMatch(/<\/pre><hr>$/);
-    // The slash menu: filter, choose with Enter; "/" is taken out of the text.
+    // The slash menu: filter, choose with Enter; "/" is taken out of the text. It moves as the editor's transition says.
+    await page.evaluate(() => document.getElementById('be')!.setAttribute('transition', 'slide-down'));
     await page.keyboard.type('/call');
     await page.waitForFunction(() => document.querySelector('#be .pm-be-menu')!.matches(':popover-open'));
+    expect(await page.locator('#be .pm-be-menu').getAttribute('data-transition')).toBe('slide-down');
+    await page.evaluate(() => document.getElementById('be')!.removeAttribute('transition'));
     expect(await page.locator('#be .pm-be-menu [role="option"]').allTextContents()).toEqual(['Callout']);
     expect(await doc.getAttribute('aria-activedescendant')).toBeTruthy();
     await page.keyboard.press('Enter');
@@ -3815,14 +3818,16 @@ describe('components', () => {
     expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(false);
   });
 
-  test('composer mentions: @ opens the people, keys choose, the name is written in, pm-send reports the ids', async () => {
+  test('composer mentions: @ opens the people in its transition, keys choose, the name is written in, pm-send reports the ids', async () => {
     const area = page.locator('#comp-m textarea');
     const popup = page.locator('#comp-m [part="mentions"]');
     const options = () => page.locator('#comp-m [role="option"]').allTextContents();
     expect(await area.getAttribute('aria-autocomplete')).toBe('list');
+    await page.evaluate(() => document.getElementById('comp-m')!.setAttribute('transition', 'fade'));
     await area.click();
     await page.keyboard.type('Thanks @');
     await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    expect(await popup.getAttribute('data-transition')).toBe('fade');
     expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Grace Hopper', 'Alan Turing']);
     expect(await area.getAttribute('aria-activedescendant')).toMatch(/-0$/);
     await page.keyboard.type('a');
@@ -3853,7 +3858,7 @@ describe('components', () => {
     expect(await prop('comp-m', 'value')).toBe('');
   });
 
-  test('file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture', async () => {
+  test('file upload crop: a picture opens in the crop dialog in its transition, keys and zoom move it, Apply adds the cropped picture', async () => {
     // A 400×200 picture: left half red, right half blue.
     const add = () => page.evaluate(async () => {
       const c = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
@@ -3864,8 +3869,10 @@ describe('components', () => {
     });
     const dialog = page.locator('#fu-crop .pm-crop');
     const view = () => page.locator('#fu-crop .pm-crop-img').evaluate((el) => (el as HTMLElement).style.transform);
+    await page.evaluate(() => document.getElementById('fu-crop')!.setAttribute('transition', 'slide-up'));
     await add();
     await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    expect(await dialog.getAttribute('data-transition')).toBe('slide-up');
     // Not added until it is cropped; the square frame and the focus are on the picture.
     expect(await prop<File[]>('fu-crop', 'files')).toEqual([]);
     const frame = await page.locator('#fu-crop .pm-crop-frame').boundingBox();

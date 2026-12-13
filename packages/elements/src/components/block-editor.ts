@@ -1147,6 +1147,9 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#menu.setAttribute('aria-label', label);
     this.#renderMenu();
     this.#caret.style.cssText = `position:fixed;left:${at.left}px;top:${at.top}px;width:${Math.max(1, at.width)}px;height:${Math.max(1, at.height)}px`;
+    // Its lists move as the editor's transition says: they sit in the page, where showPopup finds no shadow host.
+    const chosen = this.getAttribute('transition');
+    if (chosen) this.#menu.dataset['transition'] = chosen;
     showPopup(this.#menu);
     // A menu from the end half of the editor lines up with its button's end edge, so it stays over the editor.
     this.#menuDetach = attachBelow(this.#menu, this.#caret, { matchWidth: false, gap: 6, align: this.#alignFor(at), within: this.#shell });
