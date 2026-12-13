@@ -310,8 +310,7 @@
   :where(:is(:where(.pm-be-doc) :where(pre)) :where(code),
     :where(.pm-countdown):where([data-variant="inline"]) :where(.pm-countdown-label)) { font-size: inherit; }
   :where(:where(.pm-result) :where(.pm-result-title)) { font-size: var(--pm-font-size-2xl); }
-  :where(:where(.pm-stat) :where(.pm-stat-value),
-    :where(.pm-countdown) :where(.pm-countdown-value)) { font-size: var(--pm-font-size-3xl); }
+  :where(:where(.pm-countdown) :where(.pm-countdown-value)) { font-size: var(--pm-font-size-3xl); }
   :where(:where(.pm-search-trigger[data-size="xl"]), :where(.pm-empty-state) :where(.pm-empty-state-title),
     :is(:where(.pm-scheduler) :where(.pm-scheduler-day-head)) > :where(h3 b), :where(.pm-editor-area) :where(h3),
     :where(.pm-be-doc) :where(h4), :where(.pm-hero-copy) > :where(.pm-lead), :where(.pm-facts) :where(strong),

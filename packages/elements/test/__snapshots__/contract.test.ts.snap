@@ -2874,6 +2874,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   },
   "pm-stat": {
     "attributes": [
+      "align: start | center",
       "delta: string",
       "density: compact | comfortable | spacious",
       "description: string",
@@ -2883,7 +2884,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "label: string",
       "motion: none | reduced | full",
       "radius: none | sharp | rounded | soft | pill",
-      "size: sm | md | lg",
+      "size: sm | md | lg | xl",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "trend: up | down | neutral",

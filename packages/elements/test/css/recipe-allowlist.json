@@ -668,7 +668,6 @@
  },
  "stat.css": {
   "font-size": {
-   "keeps its rule": 1,
    "own value": 1
   }
  },

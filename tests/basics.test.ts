@@ -482,6 +482,26 @@ describe('basics', () => {
     // Taller than its content (a grid row stretches it), the body still follows the title.
     const alertGap = await tab.evaluate(() => document.getElementById('plain-alert-body')!.getBoundingClientRect().top - document.getElementById('plain-alert-title')!.getBoundingClientRect().bottom);
     expect(alertGap).toBeLessThan(12);
+    // A list as the body, in prose: no margin, markers just inside the column, the alert body's size (as a <p> body).
+    const lists = await tab.evaluate(() => ['list-alert-body', 'list-pm-alert-body'].map((id) => {
+      const list = document.getElementById(id)!;
+      const cs = getComputedStyle(list);
+      const em = Number.parseFloat(cs.fontSize);
+      return { margin: `${cs.marginBlockStart} ${cs.marginBlockEnd}`, pad: Math.round(Number.parseFloat(cs.paddingInlineStart) / em * 10) / 10, size: cs.fontSize };
+    }));
+    const bodySize = await tab.evaluate(() => getComputedStyle(document.getElementById('plain-alert-body')!).fontSize);
+    expect(lists[0]).toEqual({ margin: '0px 0px', pad: 1.1, size: bodySize });
+    // A list in <pm-alert> (its size is the body's in the element's shadow root, which this page does not load).
+    expect({ ...lists[1], size: '' }).toEqual({ margin: '0px 0px', pad: 1.1, size: '' });
+    // A centred stat: label, value and footer on its middle line; xl is the step of the type scale after lg.
+    const stat = await tab.evaluate(() => {
+      const box = document.getElementById('centred-stat')!.getBoundingClientRect();
+      const mid = (id: string) => { const r = document.getElementById(id)!.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - (box.left + box.width / 2)) <= 1; };
+      const px = (id: string) => Number.parseFloat(getComputedStyle(document.getElementById(id)!).fontSize);
+      const scale = (n: string) => { const p = document.createElement('p'); p.style.fontSize = `var(--pm-font-size-${n})`; document.body.append(p); const v = Number.parseFloat(getComputedStyle(p).fontSize); p.remove(); return v; };
+      return { mids: ['centred-stat-label', 'centred-stat-value', 'centred-stat-footer'].map(mid), xl: px('centred-stat-value') === scale('5xl'), above: px('centred-stat-value') > px('lg-stat-value') };
+    });
+    expect(stat).toEqual({ mids: [true, true, true], xl: true, above: true });
     // A menu of places marks the one you are in: accent text and a check after it.
     await tab.click('.pm-picker-trigger');
     const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => getComputedStyle(document.getElementById(id)!, '::after').maskImage !== 'none'));

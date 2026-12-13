@@ -15,6 +15,7 @@ export interface PmAlertEvents { 'pm-dismiss': void }
  * @slot actions - Trailing actions.
  * @fires pm-dismiss - When the close button is pressed (cancelable).
  * @example <pm-alert tone="warning" heading="Heads up">Your trial ends in 3 days.</pm-alert>
+ * @example <pm-alert tone="info" heading="Before you import"><ul><li>Export your contacts as CSV.</li><li>Keep the header row.</li><li>Use one row per contact.</li></ul></pm-alert>
  */
 export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';

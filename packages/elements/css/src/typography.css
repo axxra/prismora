@@ -131,6 +131,10 @@
   .pm-eyebrow { font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-widest); text-transform: uppercase; color: var(--pm-color-accent-text); }
   /* Above the links to an article's sections (.pm-toc, site.css): a step clear of the first. */
   :where(.pm-eyebrow + .pm-toc) { margin-block-start: var(--pm-space-3); }
+  /* A list as an alert's body (<ul class="pm-alert-body">, <ol>, or a list in <pm-alert>): no margin of its own, its
+     markers just inside the column, the body's size. Specific enough that prose around the alert does not respace it;
+     an app's class still can. */
+  :where(.pm-alert) > .pm-alert-body:where(ul, ol), :where(pm-alert) > :is(ul, ol) { margin: 0; padding-inline-start: 1.1em; font-size: inherit; }
   .pm-caption { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
 
   /* ---------- Weight, style, leading, tracking ---------- */

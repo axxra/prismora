@@ -5,7 +5,8 @@
     gap: var(--pm-space-1);
     min-inline-size: 0;
     & :where(.pm-stat-label) { display: flex; align-items: center; gap: var(--pm-space-2); color: var(--pm-color-fg-muted); }
-    & :where(.pm-stat-value) { font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-bold); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    /* The value's size is a step of the type scale: 3xl, or the step data-size names (sm 2xl, lg 4xl, xl 5xl). */
+    & :where(.pm-stat-value) { font-size: var(--_v, var(--pm-font-size-3xl)); font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-bold); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     & :where(.pm-stat-footer) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); color: var(--pm-color-fg-muted); }
     & :where(.pm-stat-delta) {
       display: inline-flex;
@@ -21,9 +22,12 @@
     /* The arrow follows the direction; colour says good or bad. `data-inverse` (costs, churn, latency) makes down good. */
     & :where(.pm-stat-delta:is([data-trend="up"]:not([data-inverse]), [data-trend="down"][data-inverse])) { background: var(--pm-color-success-soft); outline-color: color-mix(in oklab, var(--pm-color-success-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-success-text); }
     & :where(.pm-stat-delta:is([data-trend="down"]:not([data-inverse]), [data-trend="up"][data-inverse])) { background: var(--pm-color-danger-soft); outline-color: color-mix(in oklab, var(--pm-color-danger-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-danger-text); }
-    & :where(.pm-stat-delta[data-trend="up"])::before { content: "↑"; content: "↑" / ""; }
-    & :where(.pm-stat-delta[data-trend="down"])::before { content: "↓"; content: "↓" / ""; }
+    & :where(.pm-stat-delta[data-trend="up"])::before { content: "↑" / ""; }
+    & :where(.pm-stat-delta[data-trend="down"])::before { content: "↓" / ""; }
   }
-  :where(.pm-stat[data-size="sm"]) :where(.pm-stat-value) { font-size: var(--pm-font-size-2xl); }
-  :where(.pm-stat[data-size="lg"]) :where(.pm-stat-value) { font-size: var(--pm-font-size-4xl); }
+  :where(.pm-stat[data-size="sm"]) { --_v: var(--pm-font-size-2xl); }
+  :where(.pm-stat[data-size="lg"]) { --_v: var(--pm-font-size-4xl); }
+  :where(.pm-stat[data-size="xl"]) { --_v: var(--pm-font-size-5xl); }
+  /* Centred (a hero's figures, a single headline number): label, value and footer on the middle line. */
+  :where(.pm-stat[data-align="center"]) { justify-items: center; text-align: center; }
 }

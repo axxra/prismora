@@ -243,6 +243,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Busy: `aria-busy="true"` on `main` or on a `[data-busy-region]`, or `data-busy` on `<html>`, dims what is loading after
   a short wait and keeps the pointer off it; `data-busy="Still loading…"` adds a note in the corner if the wait is long.
 - An eyebrow label just above `.pm-toc` ("On this page") stands a step clear of the first link.
+- A list as an alert's body (`<ul class="pm-alert-body">`, `<ol>`, or a list in `<pm-alert>`) has no margin, its
+  markers just inside the column and the body's size, in prose too.
+- `.pm-stat[data-align="center"]` (`align="center"` on `<pm-stat>`) centres the label, value and footer, and
+  `data-size="xl"` makes the value one step of the type scale larger than `lg`.
 - Docs: the article's head block, an alert under it, the pager and a button after the pager keep one rhythm, and the
   version picker at the top of the page list is as wide as the list. A `.pm-table` header row with nothing in it (a
   Markdown table without titles) is not drawn.
