@@ -12,7 +12,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   and the duration scale. Each is a custom property Prismora never declares, read with its default, and the theme
   config takes it as a number (`radius: 12`, `space: { density: 0.9 }`, `typography: { headingWeight: 700 }`,
   `icon: { size: 1 }`, `motion: { speed: 1.2 }`). Every token derived from them is a calculation, so any value in
-  between works and a section can be tuned on its own
+  between works and a section can be tuned on its own: a section with a surface, a theme or tuned values also sets its
+  text's line height and letter spacing from them
   ([parameters](https://www.prismora.design/docs/theming#parameters)). **Migration:** none needed: the named choices
   still read as numbers. They are deprecated, to be removed in 1.0 (see the
   [upgrade guide](https://www.prismora.design/docs/upgrading#v0-10-parameters)).

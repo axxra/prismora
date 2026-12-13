@@ -38,7 +38,17 @@ const draw = (surface: string, style: Record<string, string> = {}, scope = 'scop
     const s = getComputedStyle(document.getElementById(id)!);
     return { shadow: s.boxShadow, border: `${s.borderTopWidth} ${s.borderTopColor}`, bg: s.backgroundColor, image: s.backgroundImage, backdrop: s.backdropFilter || (s as unknown as { webkitBackdropFilter: string }).webkitBackdropFilter || 'none' };
   };
-  return { card: of('card'), raised: of('raised'), field: of('field'), solid: of('solid'), soft: of('soft'), page: of('page'), other: of('other-card'), root: of('root-card') };
+  // What the parameters shape: corners, space, type, icons and motion (its tokens: the fixture stops transitions).
+  const css = (id: string, sel?: string) => getComputedStyle(sel ? document.querySelector(sel)! : document.getElementById(id)!);
+  const card = css('card');
+  const look = {
+    corners: [card.borderRadius, css('field').borderRadius, css('chip').borderRadius],
+    space: [card.padding, css('field').height, css('chip').padding],
+    text: ['text', 'heading', 'code'].map((id) => { const t = css(id); return `${t.fontSize} ${t.fontWeight} ${t.lineHeight} ${t.letterSpacing}`; }),
+    icon: [css('icon').width, css('', '#icon svg').strokeWidth],
+    motion: ['--pm-duration-move', '--pm-ease-spring', '--pm-press-scale'].map((t) => card.getPropertyValue(t)),
+  };
+  return { card: of('card'), raised: of('raised'), field: of('field'), solid: of('solid'), soft: of('soft'), page: of('page'), other: of('other-card'), root: of('root-card'), look };
 }, [surface, style, scope] as const);
 
 /** The lengths of the first shadow of a computed `box-shadow`: x, y, blur, spread. */
