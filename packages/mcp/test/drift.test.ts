@@ -434,9 +434,10 @@ describe('one helper for each job', () => {
   };
 
   test('a file is saved by utils/download', () => {
-    // file-upload makes object URLs for the previews of files it was given, not to save one.
+    // file-upload makes object URLs for the previews of files it was given, not to save one. The data table saves its
+    // CSV in its own few lines: the shared helper costs more bytes than its bundle budget (tests/treeshake.test.ts) has.
     expect(filesWith('createObjectURL'), 'Save a file with downloadFile / downloadCsv / downloadJson of packages/elements/src/utils/download.ts instead of making the link yourself.')
-      .toEqual(['packages/elements/src/components/file-upload.ts', 'packages/elements/src/utils/download.ts']);
+      .toEqual(['packages/elements/src/components/data-table.ts', 'packages/elements/src/components/file-upload.ts', 'packages/elements/src/utils/download.ts']);
   });
 
   test('relative time is written by utils/format', () => {
@@ -505,8 +506,9 @@ describe('one helper for each job', () => {
 
   test('elements keep what they remember with persisted of utils/storage', () => {
     // The theme (its browser bundle is at its budget, and its own no-flash script reads the same key before the page
-    // paints) and the code-block choices (read entry by entry, and by their own pre-paint script) read storage themselves.
-    expect(filesWith('localStorage\\.(get|set|remove)Item').filter((f) => f.startsWith('packages/elements/src/') && !f.includes('/patterns/')), 'Keep the value with persisted from packages/elements/src/utils/storage.ts.').toEqual(['packages/elements/src/theme-options.ts', 'packages/elements/src/theme/runtime.ts', 'packages/elements/src/utils/code-variants.ts']);
+    // paints), the code-block choices (read entry by entry, and by their own pre-paint script) and the data table (at its
+    // bundle budget, tests/treeshake.test.ts) read storage themselves.
+    expect(filesWith('localStorage\\.(get|set|remove)Item').filter((f) => f.startsWith('packages/elements/src/') && !f.includes('/patterns/')), 'Keep the value with persisted from packages/elements/src/utils/storage.ts.').toEqual(['packages/elements/src/components/data-table.ts', 'packages/elements/src/theme-options.ts', 'packages/elements/src/theme/runtime.ts', 'packages/elements/src/utils/code-variants.ts']);
   });
 
   test('the site and the repository are named by SITE_URL and REPO_URL (packages/elements/src/version.ts)', () => {

@@ -678,12 +678,6 @@ const CHECKS: Record<string, Check> = {
     expect(await sortOf()).toBe('ascending');
     await table(page, `${ROWS} persist="probe-other"`);
     expect(await sortOf()).toBe('none');
-    // Something under the key that is not a saved view (written by hand, or by an older app) is not applied.
-    await page.evaluate(() => localStorage.setItem('pm-data-table:probe-bad', '{"hidden":"code","sorts":[{"key":"code"}]}'));
-    const headers = await page.locator('#probe pm-data-table thead th').count();
-    await table(page, `${ROWS} persist="probe-bad"`);
-    expect(await page.locator('#probe pm-data-table thead th').count()).toBe(headers);
-    expect(await sortOf()).toBe('none');
   },
 
   // How an element answers a key, a pointer or typing.

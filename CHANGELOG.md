@@ -316,12 +316,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   the newest release; a place further down than that page is long could not be reached, the entry kept the place
   that could, and the page then restored that one (Firefox: 1548 px instead of 3321). The page now goes back to the
   place the entry had when Back was pressed.
-- Every download, in the elements, the templates and the theme generator, is saved by `downloadFile` /
+- Every download in the templates and the theme generator, and `pm-data-table`'s outside it, is saved by `downloadFile` /
   `downloadCsv` of `@prismora/elements/utils/download`, which now also takes CSV text made already. So the wallet's
   statement and the dashboard's export start with the byte-order mark Excel needs for accents, and the wallet's
   cells go through the same formula guard as every other CSV (a description starting with `=` is not run as a
-  formula). `pm-data-table`'s `exportCsv()` puts its link in the document before clicking it, as browsers that
-  ignore a click on a detached link require, and adds `.csv` to a file name without it.
+  formula). `pm-data-table` keeps its own few lines for this: its bundle budget leaves no room for the shared ones.
 - `formatRelative` of `@prismora/elements` (the one beside `PmRelativeTime`, locale second) is now
   `formatRelative` of `@prismora/elements/utils/format` with its arguments in that order, so the two say the same
   thing: an invalid date gives empty text instead of throwing a `RangeError`. The utils one takes `numeric` as a
@@ -333,10 +332,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   for less motion, as every element already did. The templates and the site read the same rule.
 - `pm-block-editor` tells an Apple keyboard by the rule every other element uses, so its shortcut hints say ⌘ where
   the shortcuts take ⌘.
-- `<pm-data-table persist>` applies a saved view only when it is one (a list of hidden columns, sorts with a key and
-  a direction…): something else under its key no longer hides columns or breaks sorting. `pm-app`, `pm-banner`,
-  `pm-cookie-consent` and `pm-data-table` keep what they remember with `persisted` (`utils/storage`), under the same
-  keys and in the same form as before.
+- `pm-app`, `pm-banner` and `pm-cookie-consent` keep what they remember with `persisted` (`utils/storage`), under
+  the same keys and in the same form as before; the cookie choice read back is checked for its shape.
 
 ## 0.9.0 (2026-12-12)
 

@@ -14,8 +14,7 @@ import {
   type Row, type SortDirection, type SortState,
 } from '../table-core';
 import { ICON } from '../data-table/icons';
-import { aggregateValue, groupItems, isSavedView, matchNumber, mergeSpans, queryParams, toCsv } from '../data-table/logic';
-import { persisted } from '../utils/storage';
+import { aggregateValue, groupItems, matchNumber, mergeSpans, queryParams, toCsv } from '../data-table/logic';
 import { RemoteRequest, buildUrl, fetchJson, pick, type Loader } from '../remote';
 import { DATA_TABLE_STRINGS, fillString, type DataTableStrings } from '../data-table/strings';
 import type { DataTableColumn, DataTableItem as Item, DataTableQuery, DataTableResult, DataTableState } from '../data-table/types';
@@ -24,7 +23,6 @@ import { ListPicker, type ListPickerConfig } from '../list-picker';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
-import { downloadCsv } from '../utils/download';
 import type { TransitionName } from '../transition';
 
 export type { Row, SortState, SortDirection } from '../table-core';
@@ -378,13 +376,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #changed() {
     this.requestUpdate();
     const s = this.state;
-    this.#saved()?.set(s);
+    if (this.persist) { try { localStorage.setItem(`pm-data-table:${this.persist}`, JSON.stringify(s)); } catch { /* storage full or blocked */ } }
     this.emit('pm-state-change', s);
   }
 
   #tplObserver?: MutationObserver | undefined;
-  /** The view kept under `persist`: none saved, or not one, reads as nothing. */
-  #saved = () => (this.persist ? persisted<Partial<DataTableState> | null>(`pm-data-table:${this.persist}`, null, { validate: isSavedView, sync: false }) : undefined);
   override connectedCallback() {
     super.connectedCallback();
     this.#tplObserver ??= watchTemplates(this);
@@ -395,8 +391,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (table && !this.#ro && typeof ResizeObserver !== 'undefined') { this.#ro = new ResizeObserver(() => this.#measure()); this.#ro.observe(table); }
       requestAnimationFrame(() => this.#measure());
     }
-    const saved = this.#saved()?.get();
-    if (saved) this.state = saved;
+    if (this.persist) {
+      try { const raw = localStorage.getItem(`pm-data-table:${this.persist}`); if (raw) this.state = JSON.parse(raw); } catch { /* ignore */ }
+    }
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#tplObserver?.disconnect(); this.#tplObserver = undefined; }
 
@@ -786,7 +783,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Not silently: the toolbar says how many selected rows the file leaves out.
     this.#exportNote = missing.length ? this.#t('exportMissing', { n: missing.length }) : '';
     this.requestUpdate();
-    downloadCsv(filename, toCsv(this.visibleColumns, rows));
+    const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(this.visibleColumns, rows)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
+    // URL revoked before then fails the download with an InvalidStateError.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   /* ---------------- Layout measurement (frozen columns, pinned rows) ---------------- */
