@@ -2466,6 +2466,7 @@ describe('components', () => {
   test('code block: versions of one snippet (<pre data-variant>) behind a switch in the bar; a sync key shows one choice in every block, kept for the next page', async () => {
     await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
     const block = (id: string, extra = '') => `<pm-code-block id="${id}" label="app.tsx" sync="lang-test" ${extra}><pre data-variant="TSX"><code>const a: number = 1</code></pre><pre data-variant="JSX" data-label="app.jsx"><code>const a = 1</code></pre></pm-code-block>`;
+    // A choice's name and the switch's text can differ: one key for .ts and .tsx snippets, "JS" or "JSX" on the switch.
     const read = (id: string) => page.evaluate((id) => {
       const el = document.getElementById(id) as HTMLElement & { variant?: string; value: string };
       const root = el.shadowRoot!;
@@ -2484,7 +2485,7 @@ describe('components', () => {
       box.innerHTML = html;
       document.body.append(box);
       await Promise.all([...box.querySelectorAll('pm-code-block')].map((b) => (b as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
-    }, block('cb-v1', 'hide-wrap') + block('cb-v2').replace('</pm-code-block>', '<button slot="actions" type="button">Run</button></pm-code-block>') + '<pm-code-block id="cb-v3" sync="other"><pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre></pm-code-block>');
+    }, block('cb-v1', 'hide-wrap') + block('cb-v2').replace('</pm-code-block>', '<button slot="actions" type="button">Run</button></pm-code-block>') + '<pm-code-block id="cb-v3" sync="other"><pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre></pm-code-block><pm-code-block id="cb-v5" sync="lang-test"><pre data-variant="TSX" data-variant-label="TS"><code>let b: string</code></pre><pre data-variant="JSX" data-variant-label="JS"><code>let b</code></pre></pm-code-block>');
     try {
       expect(await read('cb-v1')).toEqual({ switch: ['TSX*', 'JSX'], shown: ['TSX'], label: 'app.tsx', value: 'const a: number = 1', wrap: false, action: [] });
       expect((await read('cb-v2')).action).toEqual(['Run']);
@@ -2501,6 +2502,7 @@ describe('components', () => {
       expect(await read('cb-v1')).toEqual({ switch: ['TSX', 'JSX*'], shown: ['JSX'], label: 'app.jsx', value: 'const a = 1', wrap: false, action: [] });
       // Another key keeps its own choice.
       expect((await read('cb-v3')).shown).toEqual(['npm']);
+      expect((await read('cb-v5')).switch).toEqual(['TS', 'JS*']);
       // Kept for the next page (and the stylesheet for blocks a client router brings in before they are defined).
       expect(await page.evaluate(() => [localStorage.getItem('pm-code-variants'), document.getElementById('pm-code-variants')?.textContent?.includes('data-variant="JSX"')])).toEqual(['{"lang-test":"JSX"}', true]);
       await page.evaluate(async (html) => {

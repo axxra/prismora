@@ -21,7 +21,7 @@ export function dedent(text: string): string {
 export interface PmCodeBlockEvents { 'pm-copy': { value: string }; 'pm-change': { variant: string } }
 
 /** One version of the snippet: a `<pre data-variant="…">` child. */
-interface Variant { name: string; label?: string; pre: HTMLElement }
+interface Variant { name: string; text: string; label?: string; pre: HTMLElement }
 
 /** Tells every block of a sync key on the page that a reader chose a variant. */
 const VARIANT_EVENT = 'pm-code-variant';
@@ -39,7 +39,8 @@ const VARIANT_EVENT = 'pm-code-variant';
  * copies its text. `line-numbers` applies to text only.
  *
  * Several versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant="…">`
- * (each may name its own `data-label`, a file name): a switch in the bar shows one at a time, and Copy copies it. With
+ * (each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the
+ * name: `data-variant="js" data-variant-label="JSX"`): a switch in the bar shows one at a time, and Copy copies it. With
  * `sync="key"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is
  * kept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the
  * page's `<head>`. Without JavaScript the first version shows.
@@ -112,7 +113,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   }
   #read() {
     const pres = [...this.querySelectorAll<HTMLElement>(':scope > pre')];
-    const variants = pres.filter((p) => p.dataset.variant).map((pre): Variant => ({ name: pre.dataset.variant!, label: pre.dataset.label || undefined, pre }));
+    const variants = pres.filter((p) => p.dataset.variant).map((pre): Variant => ({ name: pre.dataset.variant!, text: pre.dataset.variantLabel || pre.dataset.variant!, label: pre.dataset.label || undefined, pre }));
     this._variants = variants.length > 1 ? variants : [];
     const pre = this._variants.length ? this.#shown()?.pre : pres[0];
     this._pre = !!pre;
@@ -198,7 +199,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
       style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
       ${html`<div class="pm-code-bar" part="bar">
         <span class="pm-code-label">${title}</span>
-        ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label="Show as">${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.name}</button>`)}</span>` : nothing}
+        ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label="Show as">${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
         <slot name="actions"></slot>
         ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>`}
         ${this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> code</span></button>`}
