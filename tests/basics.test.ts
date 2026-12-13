@@ -489,7 +489,7 @@ describe('basics', () => {
     await ctx.close();
   });
 
-  test('product site: split and full-screen heroes, announcement, shell command, facts, a sweeping gradient, page progress', async () => {
+  test('product site: split and full-screen heroes, announcement, shell command, facts, a sweeping gradient, page progress, split sections and points', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const tab = await ctx.newPage();
     // Before the elements are defined, then after: the copy button holds its box, so the command does not move.
@@ -546,6 +546,22 @@ describe('basics', () => {
       const size = (id: string) => Math.round(document.querySelector(`#${id} .pm-score-value`)!.getBoundingClientRect().width);
       return { pct: Math.round((fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100), gradient: getComputedStyle(fill).backgroundImage.startsWith('linear-gradient'), full: ring('score').includes('100%'), half: ring('score-half').includes('50%'), sizes: [size('score') > size('score-half')] };
     })).toEqual({ pct: 40, gradient: true, full: true, half: true, sizes: [true] }));
+    // A split section: the visual takes at most half the width, beside its text; data-reverse puts it first. Points and
+    // a card that is a link: the point's title is the link (underlined quietly), the card's text is not underlined.
+    const split = await tab.evaluate(() => {
+      const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      const whole = box('split');
+      return {
+        half: box('split-visual').width <= whole.width / 2 + 1,
+        beside: box('split-visual').left > box('split-copy').right,
+        reversed: box('split-reverse-visual').left < whole.left + 1,
+        point: getComputedStyle(document.getElementById('point-link')!).textDecorationLine,
+        card: getComputedStyle(document.getElementById('card-anchor')!).textDecorationLine,
+      };
+    });
+    expect(split).toEqual({ half: true, beside: true, reversed: true, point: 'underline', card: 'none' });
+    await tab.setViewportSize({ width: 390, height: 844 });
+    expect(await tab.evaluate(() => document.getElementById('split-visual')!.getBoundingClientRect().top > document.getElementById('split-copy')!.getBoundingClientRect().bottom)).toBe(true);
     await ctx.close();
     const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const quiet = await still.newPage();

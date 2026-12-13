@@ -54,6 +54,51 @@
     & :where(p) { margin: 0; }
   }
 
+  /* ---------- Split section: text beside one visual, on twelve columns ----------
+     <section class="pm-site-section"><div class="pm-site-split">
+       <div class="pm-site-split-copy"><p class="pm-eyebrow">…</p><h2>…</h2><p class="pm-lead">…</p></div>
+       <figure class="pm-site-split-visual">…</figure></div></section>
+     The copy takes five columns and the visual six, one column apart, so a visual is never wider than half the
+     content; both are centred on each other, so the visual is no taller than it needs to be beside the text.
+     data-reverse puts the visual first. Under 56rem the visual follows its text. */
+  :where(.pm-site-split) {
+    display: grid; gap: var(--pm-space-10) var(--pm-space-8); align-items: center;
+    @media (width >= 56rem) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      & > :where(.pm-site-split-copy) { grid-column: 1 / span 5; grid-row: 1; }
+      & > :where(.pm-site-split-visual) { grid-column: 7 / span 6; grid-row: 1; }
+      &:where([data-reverse]) > :where(.pm-site-split-copy) { grid-column: 8 / span 5; }
+      &:where([data-reverse]) > :where(.pm-site-split-visual) { grid-column: 1 / span 6; }
+    }
+  }
+  :where(.pm-site-split-copy) {
+    display: grid; gap: var(--pm-space-4); align-content: start; min-inline-size: 0;
+    & > :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-site-heading-size, var(--pm-font-size-4xl)); line-height: 1.1; letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
+    & > :where(p) { margin: 0; }
+    & > :where(.pm-eyebrow) + :where(h2) { margin-block-start: calc(var(--pm-space-1) * -1); }
+    & > :where(.pm-lead) + :where(*) { margin-block-start: var(--pm-space-4); }
+  }
+  :where(.pm-site-split-visual) { min-inline-size: 0; margin: 0; }
+
+  /* ---------- Points: what a section holds, each a link and one sentence ----------
+     <ul class="pm-site-points"><li><a href="/docs/islands">Islands</a><p>One sentence.</p></li>…</ul>
+     One link per point, its title, underlined quietly; the sentence is plain text. data-columns="2" sets them in two columns from 40rem. */
+  :where(.pm-site-points) {
+    display: grid; gap: var(--pm-space-4) var(--pm-space-8); margin: 0; padding: 0; list-style: none;
+    &:where([data-columns="2"]) { @media (width >= 40rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    & > :where(li) { display: grid; gap: var(--pm-space-1); padding-inline-start: var(--pm-space-4); border-inline-start: 2px solid var(--pm-color-border); }
+    & > :where(li) > :where(a) {
+      /* A quiet underline says it is a link without a hover (touch screens); the accent comes on hover. */
+      inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
+      text-decoration: underline 1px var(--pm-color-border); text-underline-offset: 0.25em;
+      @media (hover: hover) { &:hover { color: var(--pm-color-accent-text); text-decoration-color: currentColor; } }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; border-radius: var(--pm-radius-xs); }
+    }
+    & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-solid); }
+    & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
+    @media (prefers-reduced-motion: no-preference) { & > :where(li) { transition: border-color var(--pm-duration-fast); } }
+  }
+
   /* ---------- Hero: centred headline over a soft glow in the theme's colours; .pm-hero-media frames the product ---------- */
   :where(.pm-hero) {
     position: relative; isolation: isolate; overflow: clip;

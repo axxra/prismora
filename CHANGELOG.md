@@ -6,6 +6,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
+  content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one
+  sentence ([utilities](https://www.prismora.design/components/utilities#site-split)).
+- A card that is itself a link (`<a class="pm-card">`) keeps its text colours and is not underlined.
 - `.pm-page-progress`: a thin bar across the top of the window while the next page loads, fed by your router through
   `--pm-progress` and `--pm-progress-visible`.
 - `.pm-alert` without a `.pm-alert-icon` starts its title and body at the same edge (the title sat in the icon's column),
