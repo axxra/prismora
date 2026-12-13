@@ -141,9 +141,9 @@ export class PmTree extends PmElement<PmTreeEvents> {
     super.connectedCallback();
     this.setAttribute('role', 'tree');
     this.addEventListener('keydown', this.#onKey);
-    this.addEventListener('pm-tree-activate', this.#onActivate as EventListener);
+    this.addEventListener('pm-tree-activate', this.#onActivate);
     this.addEventListener('focusin', this.#onFocus);
-    this.addEventListener('pm-load', this.#onLoad as unknown as EventListener);
+    this.addEventListener('pm-load', this.#onLoad);
     this.#loads = new AbortController();
   }
   override disconnectedCallback() {
@@ -176,9 +176,11 @@ export class PmTree extends PmElement<PmTreeEvents> {
     };
     parent.append(...items.map(make));
   }
-  #onLoad = async (e: CustomEvent<{ item: PmTreeItem; value: string }>) => {
-    if (!this.loader && !this.src) return;
-    const { item, value } = e.detail;
+  // An item fires both on itself (light DOM, so the target is the item): read from it, not from the event's detail.
+  #onLoad = async (e: Event) => {
+    const item = e.target;
+    if (!(item instanceof PmTreeItem) || (!this.loader && !this.src)) return;
+    const value = item.itemValue;
     const signal = this.#loads.signal;
     try {
       const data = this.loader ? await this.loader({ value, item }, { signal }) : await fetchJson(buildUrl(this.src!, { value }), signal);
@@ -244,9 +246,11 @@ export class PmTree extends PmElement<PmTreeEvents> {
     if (it instanceof PmTreeItem) for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) i.tabIndex = i === it ? 0 : -1;
   };
 
-  #onActivate = (e: CustomEvent<{ item: PmTreeItem }>) => {
-    if (this.#checkbox) this.setChecked(e.detail.item, !e.detail.item.checked);
-    else this.select(e.detail.item);
+  #onActivate = (e: Event) => {
+    const item = e.target;
+    if (!(item instanceof PmTreeItem)) return;
+    if (this.#checkbox) this.setChecked(item, !item.checked);
+    else this.select(item);
   };
 
   /** Select an item (emits pm-select). */

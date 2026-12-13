@@ -59,8 +59,8 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
   connectedCallback() {
     this.classList.add('pm-popover');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
-    this.addEventListener('toggle', this.#onToggle as EventListener);
-    this.addEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.addEventListener('toggle', this.#onToggle);
+    this.addEventListener('beforetoggle', this.#onBefore);
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
     this.addEventListener('pointerenter', this.#keep);
     this.addEventListener('pointerleave', this.#leave);
@@ -70,8 +70,8 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     queueMicrotask(() => this.#wire());
   }
   disconnectedCallback() {
-    this.removeEventListener('toggle', this.#onToggle as EventListener);
-    this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.removeEventListener('toggle', this.#onToggle);
+    this.removeEventListener('beforetoggle', this.#onBefore);
     this.#undrag?.(); this.#undrag = undefined;
     this.#unfollow?.(); this.#unfollow = undefined;
     this.removeEventListener('pointerenter', this.#keep);

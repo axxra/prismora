@@ -43,10 +43,10 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     this.classList.add('pm-menu');
     this.setAttribute('role', 'menu');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
-    this.addEventListener('toggle', this.#onToggle as EventListener);
+    this.addEventListener('toggle', this.#onToggle);
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
-    this.addEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.addEventListener('beforetoggle', this.#onBefore);
     this.addEventListener('pointerover', this.#onOver);
     this.toggleAttribute('data-submenu', !!this.parentElement?.closest('pm-menu'));
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
@@ -67,8 +67,8 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     this.#undrag = undefined;
     this.#unfollow?.();
     this.#unfollow = undefined;
-    this.removeEventListener('toggle', this.#onToggle as EventListener);
-    this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.removeEventListener('toggle', this.#onToggle);
+    this.removeEventListener('beforetoggle', this.#onBefore);
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('click', this.#onClick);
     this.removeEventListener('pointerover', this.#onOver);
