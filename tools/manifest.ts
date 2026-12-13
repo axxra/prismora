@@ -83,6 +83,14 @@ function split(text: string, separator: string): string[] {
   return out.map((p) => p.trim()).filter(Boolean);
 }
 
+/** The strings of the constant list a `(typeof NAME)[number]` type names, declared in `file` as `const NAME = [...] as const`. */
+function listed(type: string, file: string, where: string): string[] {
+  const name = /\(typeof\s+(\w+)\)/.exec(type)?.[1] ?? '';
+  const list = new RegExp(`^(?:export\\s+)?const\\s+${name}\\s*=\\s*\\[([^\\]]*)\\]\\s*as\\s+const`, 'm').exec(source(file));
+  if (!list) throw new Error(`${where}: ${type} names no \`const ${name} = [...] as const\` in ${file}.`);
+  return [...(list[1] ?? '').matchAll(/'([^']*)'/g)].map((m) => m[1] ?? '');
+}
+
 /** Object types of the platform (and Lit) that need no declaration in the package. */
 const BUILT_IN = /^(Date|File|Blob|URL|RegExp|Map|Set|Node|Element|HTML\w*Element|TemplateResult)$/;
 
@@ -98,6 +106,8 @@ function resolveType(text = 'string', file = BASE, where = text): Resolved {
     // A field name of a type parameter (`keyof R & string`, the row key of a generic table): text in HTML, and in the
     // wrappers the element's own type, so a name that is not a field of the app's row type does not compile.
     else if (/^keyof\s+[A-Z]\w*(\s*&\s*string)?$/.test(p)) return { type: 'string', tsType: parts.join(' | ') };
+    // The items of a constant list (`(typeof SIZES)[number]`, with `const SIZES = ['xs', …] as const`): its strings.
+    else if (/^\(typeof\s+\w+\)\[number\]$/.test(p)) for (const v of listed(p, file, where)) values.add(v);
     // Arrays, records, object literals and generic types are set as properties (or JSON in the attribute).
     else if (/\[\]$|^\{|^\(|^[A-Z]\w*<.*>$/.test(p) || BUILT_IN.test(p)) return { type: 'json', tsType: parts.join(' | ') };
     else if (/^[A-Z]\w*$/.test(p)) {
