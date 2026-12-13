@@ -392,4 +392,13 @@ describe('one helper for each job', () => {
     expect(filesWith("prefers-reduced-motion: reduce\\)'\\)\\.matches"), 'Call reducedMotion (packages/elements/src/reduced-motion.ts) or prefersReducedMotion (utils/dom): data-motion on the page or a component decides first, across shadow roots.')
       .toEqual(['packages/elements/src/reduced-motion.ts']);
   });
+
+  test('an Apple keyboard is told by is-mac.ts', () => {
+    // The site's no-flash script writes the same rule out, as an inline script cannot import it.
+    expect(filesWith('navigator\\.platform'), 'Call isMac (packages/elements/src/is-mac.ts) instead of reading navigator.platform.')
+      .toEqual(['apps/site/src/lib/head-scripts.ts', 'packages/elements/src/is-mac.ts']);
+    const rule = (text: string) => /\/(mac\|[^/]+)\/i\.test\(navigator\.platform ?\|\| ?navigator\.userAgent\)/.exec(text)?.[1];
+    expect(rule(read('packages/elements/src/is-mac.ts')), 'The rule of is-mac.ts was not found: update this test.').toBeTruthy();
+    expect(rule(read('apps/site/src/lib/head-scripts.ts')), 'Edit appleKeys in apps/site/src/lib/head-scripts.ts: it writes out the rule of packages/elements/src/is-mac.ts.').toBe(rule(read('packages/elements/src/is-mac.ts')));
+  });
 });

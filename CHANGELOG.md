@@ -292,6 +292,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `@prismora/elements/motion` now see the `motion` of the component a part is drawn in (they stopped at its shadow
   root), and the theme controller's colour transition plays under `data-motion="full"` even when the system asks
   for less motion, as every element already did. The templates and the site read the same rule.
+- `pm-block-editor` tells an Apple keyboard by the rule every other element uses, so its shortcut hints say ⌘ where
+  the shortcuts take ⌘.
 
 ## 0.9.0 (2026-12-12)
 

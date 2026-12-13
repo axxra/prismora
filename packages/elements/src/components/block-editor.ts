@@ -10,6 +10,7 @@ import { attachBelow, hidePopup, showPopup } from '../floating';
 import { type DocBlock, TONES, WIDTHS, embedUrl, fromBlocks, readingStats, sanitizeBlocks, toBlocks, toMarkdown } from '../block-editor/content';
 import { svg } from '../block-editor/icons';
 import { TRANSITIONS } from '../transition';
+import { isMac } from '../is-mac';
 
 export { embedUrl, fromBlocks, sanitizeBlocks, toBlocks, toMarkdown, type DocBlock } from '../block-editor/content';
 
@@ -58,7 +59,7 @@ const ALIGNS = [
 const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'ASIDE', 'PRE', 'UL', 'OL']);
 const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const MOD = isMac() ? '⌘' : 'Ctrl';
 
 interface MenuItem { id: string; label: string; icon?: string | undefined; hint?: string | undefined; group?: string | undefined; checked?: boolean | undefined; danger?: boolean | undefined }
 type Snapshot = { html: string; sel: number[][] | null };

@@ -31,7 +31,8 @@ export function SiteSearch() {
     /** The command palette's own docs page keeps ⌘K for its demo. */
     const shortcut = computed(() => page.url.pathname === '/components/command' ? '' : 'mod+k');
     const mac = state(false);
-    watch(() => { mac.value = /Mac|iPhone|iPad/.test(navigator.platform); });
+    // The no-flash script has marked an Apple keyboard on <html> (#lib/head-scripts.ts): one rule for the page.
+    watch(() => { mac.value = 'apple' in document.documentElement.dataset; });
 
     function onSelect(e: Event) {
       const item = (e as CustomEvent<{ item?: { href?: string } }>).detail.item;

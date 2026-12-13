@@ -29,7 +29,8 @@ const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')docum
  * before the first paint, so the header is not drawn one way and then the other once the page has started.
  */
 const direction = `;try{if(localStorage.getItem('pm-site-dir')==='rtl')document.documentElement.dir='rtl'}catch(e){}`;
-const appleKeys = `;if(/Mac|iPhone|iPad/.test(navigator.platform))document.documentElement.dataset.apple=''`;
+// The rule of isMac (packages/elements/src/is-mac.ts), written out: an inline script cannot import it.
+const appleKeys = `;if(/mac|iphone|ipad|ipod/i.test(navigator.platform||navigator.userAgent))document.documentElement.dataset.apple=''`;
 
 /** The no-flash script: the saved mode and theme (and the site's own: a stopped backdrop, the direction) apply before first paint. */
 export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;
