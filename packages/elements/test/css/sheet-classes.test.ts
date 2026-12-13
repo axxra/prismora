@@ -10,6 +10,13 @@ import { type Reach, classReach, keeps } from '../../../../tools/sheet-classes';
 import recorded from './sheet-classes.json' with { type: 'json' };
 
 const dist = join(import.meta.dir, '../../css/dist/components');
+/**
+ * Classes a sheet no longer styles on its default path, each with its reason. Only what a widely used CSS bundler
+ * cannot parse belongs here (test/css/bundlers.test.ts): its rules moved to an opt-in sheet that nothing imports.
+ */
+const LEFT: Record<string, Record<string, string>> = {
+  helpers: { 'pm-sticky-inner': 'its only rule, the shadow while stuck, is a scroll-state query: css/components/sticky-stuck.css' },
+};
 /** A built sheet with the sheets it imports, inlined. */
 function load(file: string, seen = new Set<string>()): string {
   if (seen.has(file) || !existsSync(file)) return '';
@@ -23,7 +30,7 @@ describe(`per-component sheets keep what they styled at ${recorded.ref}`, () => 
       const file = join(dist, `${sheet}.css`);
       expect(existsSync(file)).toBe(true);
       const now = classReach(load(file));
-      const lost = Object.entries(classes as Record<string, Reach>).filter(([c, then]) => !keeps(then, now.get(c))).map(([c, then]) => `${c} (${then}, now ${now.get(c) ?? 'nothing'})`);
+      const lost = Object.entries(classes as Record<string, Reach>).filter(([c, then]) => !LEFT[sheet]?.[c] && !keeps(then, now.get(c))).map(([c, then]) => `${c} (${then}, now ${now.get(c) ?? 'nothing'})`);
       expect(lost).toEqual([]);
     });
   }

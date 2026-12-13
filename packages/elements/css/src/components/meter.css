@@ -1,4 +1,6 @@
 /* Meter: a measurement within a known range (disk use, password strength, score). Not for task progress. */
+/* Registered at the top level: an @property inside @layer or nesting is invalid (bundlers reject it). */
+@property --pm-score-fill { syntax: "<number>"; inherits: true; initial-value: 0; }
 @layer pm.components {
   :where(.pm-meter) {
     --_h: 0.5rem;
@@ -46,7 +48,6 @@
      <div class="pm-score" data-tone="success" style="--pm-value: 96"><span class="pm-score-value">96</span><span class="pm-score-label">Performance</span></div>
      The ring fills to --pm-value (0 to 100) in the tone's colour; data-size sm | lg; data-reveal fills it as it scrolls
      into view. The figure is text: a label beside it (or aria-label on the element) says what it measures. */
-  @property --pm-score-fill { syntax: "<number>"; inherits: true; initial-value: 0; }
   :where(.pm-score) {
     --_s: 5.5rem;
     display: inline-grid; justify-items: center; gap: var(--pm-space-2); text-align: center;

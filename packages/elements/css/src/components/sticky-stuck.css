@@ -1,0 +1,8 @@
+/* Sticky header, stuck: the shadow under a .pm-sticky header's .pm-sticky-inner while it is stuck, for browsers with
+   scroll-state container queries. Opt-in: some CSS bundlers cannot parse these queries yet, so no other sheet imports
+   this one and it is not part of prismora.css or core.css. Import it beside them where your bundler takes it:
+     @import "@prismora/elements/css/components/sticky-stuck.css"; */
+@layer pm.components {
+  @container scroll-state(stuck: top) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, the shadow says "content is scrolling under this" on every surface */ } }
+  @container scroll-state(stuck: bottom) { :where(.pm-sticky-inner) { box-shadow: var(--pm-elevation-2); /* surface: fixed, as above */ } }
+}

@@ -184,6 +184,9 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   rule moves to another sheet, the old sheet imports the new one (`MOVED` in `tools/build-css.ts`) until the next
   major. Check: `test/css/sheet-classes.test.ts` (every class each sheet styled at the last release, recorded by
   `tools/sheet-classes.ts`, is still styled at least as fully by the same path).
+- **Every default sheet bundles.** Nothing Bun's CSS bundler or Lightning CSS rejects or warns about may sit on a path an
+  app imports by default; what they cannot parse yet goes in an opt-in sheet (`tools/css-sheets.ts`) that no bundle,
+  sheet or element imports, and every `@property` is at the top level. Check: `test/css/bundlers.test.ts`.
 
 ## Style controls (nothing about a surface is fixed)
 Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in

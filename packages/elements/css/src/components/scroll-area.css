@@ -4,6 +4,13 @@
    The element <pm-scroll-area> draws the same box and says where more content is hidden (`data-more`, a list of
    top, bottom, start and end, worked out from the scroll position in every browser), so its fades and shadows follow
    the reader's scrolling, by pointer and by keyboard alike. */
+/* Registered lengths for the fades below, at the top level (an @property inside @layer or nesting is invalid). */
+@property --_top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_bottom { syntax: "<length>"; inherits: false; initial-value: 1.5rem; }
+@property --_sa-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_sa-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_sa-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_sa-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @layer pm.components {
   :where(.pm-scroll-area) {
     overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
@@ -15,8 +22,6 @@
       animation: pm-scroll-fade linear both; animation-timeline: scroll(self);
     }
   }
-  @property --_top { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --_bottom { syntax: "<length>"; inherits: false; initial-value: 1.5rem; }
   @keyframes pm-scroll-fade { 0% { --_top: 0px; --_bottom: 1.5rem; } 8%, 92% { --_top: 1.5rem; --_bottom: 1.5rem; } 100% { --_top: 1.5rem; --_bottom: 0px; } }
 
   /* One direction only: a row of cards scrolls sideways, a column never does. */
@@ -28,11 +33,7 @@
   :where(.pm-scroll-frame) > :where(.pm-scroll-area) { min-inline-size: 0; }
 
   /* Fades: each edge fades out only while something is hidden past it. The sizes are registered lengths, so the fade
-     slides in and out instead of jumping (and jumps with reduced motion). */
-  @property --_sa-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --_sa-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --_sa-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --_sa-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+     slides in and out instead of jumping (and jumps with reduced motion); registered at the top of the sheet. */
   :where(.pm-scroll-area[data-edges="fade"]) {
     --_sa-size: var(--pm-scroll-fade, 1.5rem);
     --_sa-inline: to right;

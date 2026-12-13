@@ -98,6 +98,8 @@ Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foun
   never raise them.
 - **A moved rule stays reachable**: a sheet a rule moves out of imports the sheet it moves to until the next major
   (`test/css/sheet-classes.test.ts`).
+- **Every default sheet bundles** with Bun and Lightning CSS without an error or a warning; anything else is opt-in
+  (`test/css/bundlers.test.ts`).
 
 A rule with no check is a bug: when you add a rule, add the test that fails without it.
 

@@ -227,6 +227,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-art[data-size="xs"]`: a small tile as tall as a control.
 
 ### Fixes
+
+- Every stylesheet an app imports by default bundles with Bun's CSS bundler (`bun build x.css`) and Lightning CSS
+  again. The sticky header's shadow while stuck (a scroll-state container query, which Bun cannot parse yet) moved to
+  an opt-in sheet, `css/components/sticky-stuck.css`, that neither `prismora.css`, `core.css` nor `helpers.css`
+  imports; import it yourself where your bundler takes it. Every `@property` is at the top level of its sheet (inside
+  `@layer` it is invalid). A test bundles every default sheet with both bundlers and fails on any error or warning.
 - A dialog's or drawer's footer never gives up height to a long body and stays above what the body scrolls, so its
   actions are whole on a short screen however far the fields are scrolled.
 - `pm-segmented` before it is defined draws its segments with the inner corner the defined control gives them (the
