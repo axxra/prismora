@@ -22,7 +22,7 @@
       line-height: var(--pm-line-height-tight);
       letter-spacing: var(--pm-tracking-tight);
       text-wrap: balance;
-      scroll-margin-block-start: 5rem;
+      scroll-margin-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4));
     }
     /* The sizes are fixed per level and do not follow the prose's own size (data-size): a docs page and an app page
        title the same way. */
