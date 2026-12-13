@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
-import { camelCase } from '../packages/elements/src/attribute-properties';
+import { camelCase } from '../packages/elements/src/utils/names';
 import type { ApiAttribute, ApiComponent, ApiEvent, ApiManifest, ApiMember } from '../packages/elements/src/manifest';
 export type { ApiAttribute, ApiComponent };
 

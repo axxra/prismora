@@ -5,6 +5,7 @@
 
 import { COMPONENTS, type ApiAttributeType } from './manifest';
 import { indent } from './indent';
+import { camelCase, componentName, kebabCase } from './utils/names';
 
 const ATTR_TYPES = new Map<string, ApiAttributeType>();
 const PROPS = new Map<string, string>();
@@ -34,7 +35,7 @@ function reactStyle(css: string): string {
     const i = d.indexOf(':');
     const prop = d.slice(0, i).trim();
     const val = d.slice(i + 1).trim().replace(/[\\']/g, '\\$&');
-    const key = prop.startsWith('--') ? `'${prop}'` : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+    const key = prop.startsWith('--') ? `'${prop}'` : camelCase(prop);
     return `${key}: '${val}'`;
   });
   // React's style type has no custom properties: cast when the style sets --pm-* variables.
@@ -898,17 +899,15 @@ export default defineTheme({
 export const catalogEntry = (tag: string) => CATALOG.find((e) => e.tag === tag);
 
 /** pm-button-group → ButtonGroup */
-export const pascalName = (tag: string) =>
-  tag.replace(/^pm-/, '').split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('');
+export const pascalName = componentName;
 
-const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 /** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
 export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
 /**
  * The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`). `data-*` and `aria-*`
  * stay attributes (React and Svelte pass them through unchanged); an attribute the manifest does not list is camel-cased.
  */
-const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camel(k));
+const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camelCase(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
 const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };
 /** Svelte reads {…} inside quoted attributes as an expression: pass such text as a string literal. */
@@ -1011,13 +1010,13 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
   switch (fw) {
     case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k, n.tag) : k}={${expr}}`;
     // `hidden` and `inert` belong to every element, so they are not one of the element's own typed properties.
-    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camel(k)}` : k}={${expr}}`;
+    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camelCase(k)}` : k}={${expr}}`;
     case 'vue': return `:${k}="${expr}"`;
     case 'svelte': { const key = wrap ? propName(k, n.tag) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
     case 'angular': {
       // Interpolation sets a property of the same name, which a dashed attribute does not have: bind the camel-case
       // property of an element, and the attribute itself for data-*, aria-* and `for`.
-      const target = /^(data|aria)-/.test(k) || (!pm && k === 'for') ? `attr.${k}` : pm ? camel(k) : rich ? k : undefined;
+      const target = /^(data|aria)-/.test(k) || (!pm && k === 'for') ? `attr.${k}` : pm ? camelCase(k) : rich ? k : undefined;
       if (!target) return `${k}="${v.replace(BIND, (_, p: string) => `{{ ${p} }}`)}"`;
       const parts: string[] = [];
       let last = 0;
@@ -1117,7 +1116,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       }
       // JSON-valued attributes (e.g. data-table columns/rows) become real values in frameworks.
       if (typeof v === 'string' && isJson(v) && n.tag.startsWith('pm-')) {
-        if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camel(k)}={${v}}`;
+        if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camelCase(k)}={${v}}`;
         if (fw === 'vue' && wrap) return `:${k}='${v}'`;
         return `${k}='${v}'`;
       }
@@ -1162,7 +1161,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       }
       const inner = [
         ...(plain.length ? [render(plain, fw, depth + 1, ctx)] : []),
-        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camel(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
+        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camelCase(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
       ];
       return `${pad}${open}>\n${inner.join('\n')}\n${pad}</${name}>`;
     }
@@ -1232,7 +1231,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
       return `<script lang="ts">\n${importLine(names, '@prismora/elements/svelte', '  ')}${iconBlock('  ')}</script>\n\n${body}`;
     case 'angular': {
       // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
-      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const selector = kebabCase(name.replace(/Page$/, ''));
       const template = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').split('\n').map((l) => `    ${l}`).join('\n');
       return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n${iconBlock()}\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
     }
@@ -1339,7 +1338,7 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
         opts.behavior && `  onCleanup(() => { gone = true; stop?.(); });`,
         `  return (`, opts.behavior ? `    <div ref={start} class="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
     case 'angular': {
-      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const selector = kebabCase(name.replace(/Page$/, ''));
       const template = indent(body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${'), '    ');
       return lines(`import { CUSTOM_ELEMENTS_SCHEMA, Component${opts.behavior ? ', ElementRef, afterNextRender, inject, type OnDestroy' : ''} } from '@angular/core';`, ...elementImports, ...imports, '',
         ...(iconNames.length ? [`registerIcons([${iconNames.join(', ')}]);`, ''] : []),

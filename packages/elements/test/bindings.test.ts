@@ -11,6 +11,7 @@ import { PATTERN_SOURCES } from '../src/patterns/sources';
 import { build, importable, rewriteImports } from '../../../tools/build-patterns';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { eventProp } from '../src/utils/names';
 
 const source = `<main class="pm-app-content" data-state="ready">
   <h1 class="pm-page-title">Orders for {{user.name}}</h1>
@@ -259,7 +260,7 @@ test('every event has a typed detail, and the generated wrappers read it from th
     for (const e of c.events) {
       const event = `(event: CustomEvent<EventDetail<${element}, '${e.name}'>>) =>`;
       const typed = `(event: CustomEvent<EventDetail<${kept}, '${e.name}'>>) =>`;
-      const prop = `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}`;
+      const prop = eventProp(e.name);
       expect(react, `React ${name} ${e.name}`).toContain(`  ${prop}?: ${typed} void;`);
       expect(svelte, `Svelte ${name} ${e.name}`).toContain(`    ${prop}?: ${typed} void;`);
       expect(vue, `Vue ${name} ${e.name}`).toContain(`    '${e.name}': ${event} true;`);

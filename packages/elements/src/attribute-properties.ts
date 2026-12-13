@@ -9,6 +9,7 @@
  *   export interface PmToolbar extends AttributeProps<typeof ATTRS> {}
  *   attributeProperties(PmToolbar, ATTRS);
  */
+import { camelCase } from './utils/names';
 
 /**
  * `mobile`: on when present, and off with `mobile="false"` (also `off` and `web`) where an ancestor switched it on.
@@ -38,8 +39,6 @@ export const inheritedBoolean = {
   fromAttribute: (value: string | null): boolean | undefined => (value === null ? undefined : !switchedOff(value)),
   toAttribute: (value: unknown): string | null => (value === undefined || value === null ? null : value ? '' : 'false'),
 };
-
-export const camelCase = (name: string): string => name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
 export function attributeProperties(ctor: { prototype: object }, attributes: Readonly<Record<string, AttributeType>>): void {
   for (const [name, type] of Object.entries(attributes)) {

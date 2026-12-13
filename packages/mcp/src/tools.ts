@@ -8,6 +8,7 @@ import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
 import { UI_TYPES, type UiAction, type UiType, checkUi, uiOf, uiPrompt, uiTool } from '@prismora/elements/ai';
 import { ROLES } from '@prismora/elements/color';
+import { eventProp, kebabCase, pascalCase } from '@prismora/elements/utils/names';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/elements/theme';
@@ -31,7 +32,7 @@ function hasText(markup: string): boolean {
 /** Accepts `pm-button`, `button`, `Button`, `ButtonGroup`, `button-group`. */
 export function findComponent(name: string): ApiComponent | undefined {
   const n = name.trim().replace(/^<|>$/g, '');
-  const kebab = n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const kebab = kebabCase(n);
   const tag = kebab.startsWith('pm-') ? kebab : `pm-${kebab}`;
   return COMPONENTS.find((c) => c.tag === tag);
 }
@@ -71,7 +72,7 @@ export function getComponent(name: string, framework: Framework = 'html') {
     docs: `${SITE}/components/${(entry?.childOf ?? c.tag).slice(3)}`,
     framework,
     example: demo ? snippet(demo, framework) : undefined,
-    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
+    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? eventProp(e.name) : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
   };
 }
 
@@ -257,7 +258,7 @@ export function validateMarkup(markup: string) {
       const name = bound ?? written;
       const lower = name.toLowerCase();
       if (GLOBAL_ATTRS.has(lower) || lower.startsWith('aria-') || lower.startsWith('data-') || /^on[:\w-]/i.test(name) || /^(on|prop|attr|bind|use|class|style):/.test(name) || /^[@:#]/.test(name) || name === 'className' || name === 'v-model' || name.startsWith('v-')) continue;
-      const kebab = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const kebab = kebabCase(name);
       const a = c.attributes.find((x) => x.name === lower || x.name === kebab || x.property === name);
       if (!a) {
         issues.push({ level: 'warning', line, tag, message: `<${tag}> has no attribute "${written}". Known: ${c.attributes.filter((x) => !x.context).map((x) => x.name).join(', ') || '(context attributes only)'}.` });
@@ -326,7 +327,7 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
     solid: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in index.tsx.",
     angular: "Run `npx @prismora/cli init` once, or add @prismora/elements/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
-  const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
+  const name = `${pascalCase(p.id)}Page`;
   if (!p.source) return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name), files: [] as ScaffoldFile[] };
   // A template with sample data and behaviour: the page renders from `data` and runs `setup` once mounted.
   const sources = PATTERN_SOURCES[p.id] ?? {};

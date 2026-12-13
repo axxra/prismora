@@ -5,6 +5,7 @@ import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from
 import { toCsv } from '../src/utils/download';
 import { isCardNumber, isRecord } from '../src/utils/validate';
 import { formatRelative as elementRelative } from '../src/components/relative-time';
+import { camelCase, componentName, eventProp, kebabCase, pascalCase } from '../src/utils/names';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
 import { persisted } from '../src/utils/storage';
 import { debounce, sleep, throttle } from '../src/utils/timing';
@@ -191,4 +192,13 @@ test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes all
 test('isRecord: objects with keys, never null, a list or a primitive', () => {
   expect([{}, { a: 1 }, Object.create(null)].map(isRecord)).toEqual([true, true, true]);
   expect([null, undefined, [], [1], 'x', 1, true].map(isRecord)).toEqual([false, false, false, false, false, false, false]);
+});
+
+test('names: one spelling rule for attributes, properties, components and wrapper events', () => {
+  expect([camelCase('icon-start'), camelCase('grid-2x2'), camelCase('label')]).toEqual(['iconStart', 'grid2x2', 'label']);
+  expect([kebabCase('iconStart'), kebabCase('ButtonGroup'), kebabCase('label')]).toEqual(['icon-start', 'button-group', 'label']);
+  expect([pascalCase('button-group'), pascalCase('order-detail'), pascalCase('x')]).toEqual(['ButtonGroup', 'OrderDetail', 'X']);
+  expect([componentName('pm-button-group'), eventProp('pm-change'), eventProp('pm-before-close')]).toEqual(['ButtonGroup', 'onPmChange', 'onPmBeforeClose']);
+  // Back and forth: every attribute of every element is the kebab-case of its camelCase.
+  for (const name of ['icon-start', 'count-label', 'max-lines', 'heading-level']) expect(kebabCase(camelCase(name))).toBe(name);
 });

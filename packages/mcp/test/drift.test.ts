@@ -490,6 +490,12 @@ describe('one helper for each job', () => {
     expect(filesWith("'ui' in value"), 'Read an answer with uiOf from @prismora/elements/ai.').toEqual(['packages/elements/src/ai/check.ts']);
   });
 
+  test('names are spelled by utils/names (camelCase, kebabCase, pascalCase, componentName, eventProp)', () => {
+    const own = ["replace\\(/-\\(\\\\w\\)/g", "replace\\(/-\\(\\[a-z\\]\\)/g", "\\(\\[a-z0-9\\]\\)\\(\\[A-Z\\]\\)", "replace\\(/\\(\\^\\|-\\)", "split\\('-'\\)\\.map\\(\\(p\\) => p\\[0\\]"];
+    // The icons package spells its export names itself (elements do not depend on it; its test compares the two).
+    expect(own.flatMap(filesWith).filter((f) => f !== 'packages/icons/src/names.ts'), 'Import the spelling from @prismora/elements/utils/names instead of a replace of your own.').toEqual(['packages/elements/src/utils/names.ts', 'packages/elements/src/utils/names.ts']);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.

@@ -19,6 +19,8 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
     { file: 'validate', title: 'Checks', note: 'Whether a card number can be one (its Luhn check digit), so a mistyped digit is caught in the form before it reaches your payment provider; and whether a value read from outside (parsed JSON, a message, saved settings) is an object with keys.',
       names: ['isCardNumber', 'isRecord'] },
+    { file: 'names', title: 'Names', note: 'One spelling rule for each kind of name: attributes and events in kebab-case, properties in camelCase, components in PascalCase, and the React and Svelte event props (`pm-change` → `onPmChange`). The wrappers, the catalogue and the CLI spell names with these.',
+      names: ['camelCase', 'kebabCase', 'pascalCase', 'componentName', 'eventProp'] },
     { file: 'timing', title: 'Timing', note: 'Rate limiters for search fields, autosave, scroll and resize handlers.',
       names: ['debounce', 'throttle', 'sleep'] },
     { file: 'code-variants', title: 'Code variants', note: 'The version of a snippet a reader chose (TSX or JSX, npm or bun), shared by every `<pm-code-block sync="…">` of that key and kept for the next visit. Put `codeVariantScript` in the page\'s `<head>` (as an inline script) and server-rendered blocks show the choice before first paint.',

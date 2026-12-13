@@ -7,6 +7,7 @@ export * from './collection';
 export * from './dom';
 export * from './download';
 export * from './format';
+export * from './names';
 export * from './storage';
 export * from './timing';
 export * from './validate';

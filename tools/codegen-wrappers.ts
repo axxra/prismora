@@ -15,7 +15,7 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { camelCase } from '../packages/elements/src/attribute-properties';
+import { camelCase, componentName, eventProp, kebabCase } from '../packages/elements/src/utils/names';
 import type { ApiAttribute, ApiComponent } from './manifest';
 
 const root = join(import.meta.dir, '..');
@@ -33,11 +33,8 @@ const peer = (wrapper: string) => {
   return range;
 };
 
-const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
-/** pm-button-group → ButtonGroup */
-const pascal = (tag: string) => cap(camelCase(tag.replace(/^pm-/, '')));
-/** pm-change → onPmChange */
-const eventProp = (event: string) => `on${cap(camelCase(event))}`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const pascal = componentName;
 
 /**
  * The type of the element's own property, e.g. `PmTour['steps']`. A generic class (`PmTable<R>`, R being the row type)
@@ -128,10 +125,9 @@ function write(path: string, content: string) {
  * `prop:attribute` when the attribute is not the kebab-case form.
  */
 function reactAttrs(c: ApiComponent): string {
-  const kebab = (s: string) => s.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
   return c.attributes
     .filter((a) => a.property !== a.name && /^[a-zA-Z_$][\w$]*$/.test(a.property))
-    .map((a) => (kebab(a.property) === a.name ? a.property : `${a.property}:${a.name}`))
+    .map((a) => (kebabCase(a.property) === a.name ? a.property : `${a.property}:${a.name}`))
     .join(' ');
 }
 
@@ -205,6 +201,7 @@ function react() {
     join(root, 'packages/elements/src/react/create-component.ts'),
     `${HEADER}'use client';
 import * as React from 'react';
+import { kebabCase } from '../utils/names';
 
 const useLayout = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 /** Props React handles itself on any element. */
@@ -241,7 +238,8 @@ export function createComponent<E extends HTMLElement, P extends object>(
   const names: Record<string, string> = {};
   for (const a of attrs ? attrs.split(' ') : []) {
     const [prop, attr] = a.split(':') as [string, string?];
-    names[prop] = attr ?? prop.replace(/[A-Z]/g, (c) => \`-\${c.toLowerCase()}\`);
+    // The same rule that wrote the list (reactAttrs in tools/codegen-wrappers.ts): kebabCase of utils/names.
+    names[prop] = attr ?? kebabCase(prop);
   }
   const Component = React.forwardRef<E, P & { children?: React.ReactNode }>(function PrismoraComponent(props, forwarded) {
     const local = React.useRef<E | null>(null);

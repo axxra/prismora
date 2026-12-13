@@ -17,6 +17,7 @@ import { MOVED, MOVED_PACKAGES } from './moved';
 import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
 import { compareVersions } from '@prismora/elements/version';
+import { pascalCase } from '@prismora/elements/utils/names';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
@@ -430,7 +431,6 @@ const rel = (fromFile: string, toFile: string) => {
   const r = relative(dirname(resolve(fromFile)), resolve(toFile)).replaceAll('\\', '/');
   return r.startsWith('.') ? r : `./${r}`;
 };
-const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
 /** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
 const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '')
   .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;')
@@ -559,7 +559,7 @@ function addCmd(name: string | undefined) {
     let file = flags.out;
     const dir = s.pages ?? 'src/pages';
     if (!file && flags.write) {
-      const pascal = toPascal(name);
+      const pascal = pascalCase(name);
       // Only when the code matches the project's framework does the file go into its routing folder.
       const byKind: Record<string, string> = {
         // App Router: <dir>/<name>/page.tsx; Pages Router (pages/ folder): <dir>/<name>.tsx.
@@ -616,7 +616,7 @@ function addCmd(name: string | undefined) {
     }
     if (file && KINDS[kind].fw === fw && kind === 'tanstack-start') {
       // TanStack file routes export Route; the router plugin regenerates routeTree.gen.ts on the next dev/build.
-      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? toPascal(name)} });\n`, file, keep);
+      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? pascalCase(name)} });\n`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'react-router') {
       writeOrPrint(p.code, file, keep);

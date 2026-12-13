@@ -233,6 +233,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   13 to 19 digits with spaces or dashes between them. The checkout and billing templates check their card field with
   it ([utilities](https://www.prismora.design/components/utilities#h-validate)). `isRecord`, beside it: whether a
   value read from outside (parsed JSON, a message) is an object with keys, not null or a list.
+- `@prismora/elements/utils/names`: `camelCase`, `kebabCase`, `pascalCase`, `componentName` (`pm-button-group` →
+  `ButtonGroup`) and `eventProp` (`pm-change` → `onPmChange`), the one spelling rule the elements, the framework
+  wrappers, the catalogue, the CLI, the MCP server and the API tables use
+  ([utilities](https://www.prismora.design/components/utilities#h-names)).
 - `uiOf` (`@prismora/elements/ai`): the components of a model's answer, from a ```ui block or the `{ ui }` input of
   the `show_ui` tool; `pm-ai-response` and the MCP server's check read answers with it.
 - `formatDate` takes `Intl.DateTimeFormat` options as a fifth argument (`{ timeZone: 'UTC' }` writes a date-only
