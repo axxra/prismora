@@ -93,7 +93,7 @@
     display: inline-flex; align-items: center; gap: var(--pm-space-2); max-inline-size: 100%;
     padding: var(--pm-space-1) var(--pm-space-3) var(--pm-space-1) var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border)); border-radius: var(--pm-radius-full);
-    background: var(--pm-sf-raise-bg, var(--pm-color-bg-surface)); box-shadow: var(--pm-sf-line-raise);
+    background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
     & > :where(.pm-badge) { border-radius: var(--pm-radius-full); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
@@ -116,7 +116,7 @@
   /* ---------- Facts: a few figures in a row, the value strong and its label muted ----------
      <ul class="pm-facts"><li><strong>0 KB</strong> static pages</li><li><strong>100</strong> Lighthouse</li></ul> */
   :where(.pm-facts) {
-    display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-7, 1.75rem); margin: 0; padding: 0; list-style: none;
+    display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-6); margin: 0; padding: 0; list-style: none;
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm);
     & :where(strong) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
   }
