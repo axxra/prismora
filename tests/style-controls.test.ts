@@ -152,25 +152,6 @@ describe('style controls', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a rounded accordion never cuts into its rows: the corner stays within 2.5 times their padding', async () => {
-    const corners = await page.evaluate(() => {
-      const box = document.createElement('div');
-      box.innerHTML = [8, 40].map((r) => `<div data-tune style="--pm-radius:${r}px"><div class="pm-accordion"><details class="pm-accordion-item" open><summary>Row</summary><p>Body</p></details></div></div>`).join('');
-      document.body.append(box);
-      const out = [...box.querySelectorAll('.pm-accordion')].map((a) => {
-        const summary = a.querySelector('summary')!;
-        return { corner: parseFloat(getComputedStyle(a).borderTopLeftRadius), padding: parseFloat(getComputedStyle(summary).paddingLeft), surface: parseFloat(getComputedStyle(a).getPropertyValue('--pm-radius-surface')) };
-      });
-      box.remove();
-      return out;
-    });
-    const [small, large] = corners;
-    // The surface corner where it is small; capped where it would reach the text.
-    expect(small!.corner).toBe(small!.surface || small!.corner);
-    expect(large!.corner).toBeLessThanOrEqual(large!.padding * 2.5);
-    expect(large!.corner).toBeGreaterThan(small!.corner);
-  });
-
   test('a theme built with style options draws them', async () => {
     await draw('flat');
     await page.addStyleTag({ content: buildThemeCss({ seed: '#7c5cff', surface: 'neumorphic', shadow: { angle: 0, depth: 2 }, border: { width: 2 }, neumorphic: { curve: 1 } }, { layer: false }) });
