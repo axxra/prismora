@@ -18,9 +18,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-score`: a figure out of 100 in a ring (an audit score); the plain-HTML `.pm-meter` takes `--pm-value` and
   `data-fill="gradient"`; both fill as they scroll into view with `data-reveal`
   ([utilities](https://www.prismora.design/components/utilities#score)).
-- A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`,
-  `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command`, `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`;
-  an undefined `pm-copy-button` holds its box ([utilities](https://www.prismora.design/components/utilities#hero-split)).
+- A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`
+  (`--pm-hero-columns`, `--pm-hero-title-size`), `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command` (with the
+  prompt you name in `data-prompt`, drawn and not copied), `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`
+  (`--pm-gradient-sweep-duration`); an undefined `pm-copy-button` holds its box
+  ([utilities](https://www.prismora.design/components/utilities#hero-split)).
 - `.pm-menu`: a link with `aria-current` (the version, language or workspace you are in) is drawn in the accent's
   text with a check mark after it.
 - `.pm-docs`: a docs page's layout (page list from 50rem, the article, a table of contents from 72rem, the asides

@@ -528,14 +528,15 @@ describe('basics', () => {
       const code = shell.querySelector('code')!;
       return {
         fill: Math.round(fill.getBoundingClientRect().height) >= innerHeight - 9 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) - 1,
-        prompt: getComputedStyle(shell, '::before').content,
+        // The prompt is drawn from data-prompt, and not drawn without it.
+        prompt: [getComputedStyle(shell, '::before').content, getComputedStyle(document.getElementById('shell-bare')!, '::before').content],
         oneLine: code.getBoundingClientRect().height < 30,
         announce: getComputedStyle(document.getElementById('announce')!).borderRadius,
         facts: getComputedStyle(document.getElementById('facts')!).listStyleType,
         sweep: getComputedStyle(document.getElementById('sweep')!).animationName,
       };
     });
-    expect(details).toEqual({ fill: true, prompt: '"$" / ""', oneLine: true, announce: '9999px', facts: 'none', sweep: 'pm-gradient-sweep' });
+    expect(details).toEqual({ fill: true, prompt: ['"$" / ""', 'none'], oneLine: true, announce: '9999px', facts: 'none', sweep: 'pm-gradient-sweep' });
     // A meter takes its value as --pm-value; a score's ring fills to it, once it has scrolled into view.
     await tab.evaluate(() => document.getElementById('numbers')!.scrollIntoView({ block: 'center' }));
     await eventually(async () => expect(await tab.evaluate(() => {

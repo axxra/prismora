@@ -12,16 +12,17 @@
   <div class="pm-page-progress" id="progress" aria-hidden="true"></div>
   <section class="pm-hero" data-layout="split" id="split">
     <div class="pm-hero-copy" id="copy">
-      <a class="pm-announce" id="announce" href="#"><span class="pm-badge" data-variant="solid">2.0</span>Typed routes<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="pm-announce" id="announce" href="#"><span class="pm-badge" data-variant="solid">2.0</span>Shared workspaces<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <h1>Ship it, <span class="pm-gradient-text" data-motion="sweep" id="sweep">today.</span></h1>
       <p class="pm-lead">A lead.</p>
-      <div class="pm-shell-command" id="shell"><code>bun create acme my-app-with-a-long-name</code><pm-copy-button value="bun create acme" id="copy-btn"></pm-copy-button></div>
-      <ul class="pm-facts" id="facts"><li><strong>0 KB</strong> static pages</li><li><strong>100</strong> Lighthouse</li></ul>
+      <div class="pm-shell-command" id="shell" data-prompt="$"><code>npm create acme my-app-with-a-long-name</code><pm-copy-button value="npm create acme" id="copy-btn"></pm-copy-button></div>
+      <div class="pm-shell-command" id="shell-bare"><code>npm create acme</code></div>
+      <ul class="pm-facts" id="facts"><li><strong>99.9%</strong> uptime</li><li><strong>12k</strong> teams</li></ul>
     </div>
     <div id="media" style="block-size: 20rem; background: var(--pm-sf-well)"></div>
   </section>
   <section id="numbers" style="display: grid; gap: 1rem; padding: 2rem; inline-size: 30rem">
-    <div class="pm-meter" data-fill="gradient" data-reveal id="meter"><div class="pm-meter-head"><span>Runtime</span><span class="pm-meter-value">3.7 KB</span></div><div class="pm-meter-track"><div class="pm-meter-fill" style="--pm-value: 40"></div></div></div>
+    <div class="pm-meter" data-fill="gradient" data-reveal id="meter"><div class="pm-meter-head"><span>Storage</span><span class="pm-meter-value">1.6 GB</span></div><div class="pm-meter-track"><div class="pm-meter-fill" style="--pm-value: 40"></div></div></div>
     <div class="pm-score" data-tone="success" data-reveal style="--pm-value: 100" id="score"><span class="pm-score-value">100</span><span class="pm-score-label">Performance</span></div>
     <div class="pm-score" data-size="sm" style="--pm-value: 50" id="score-half"><span class="pm-score-value">50</span><span class="pm-score-label">SEO</span></div>
   </section>
