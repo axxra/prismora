@@ -36,7 +36,8 @@ const VARIANT_EVENT = 'pm-code-variant';
  * Code highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in
  * as its `<pre>`: `<pm-code-block label="app.ts"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is
  * shown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy
- * copies its text. `line-numbers` applies to text only.
+ * copies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,
+ * `defaultColor: false`) show the colours of the colour mode in use, with no script.
  *
  * Several versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant="…">`
  * (each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the

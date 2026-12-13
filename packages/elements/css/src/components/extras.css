@@ -72,6 +72,12 @@
     @media (forced-colors: active) { & :where([class^="t-"]) { color: inherit; } }
   }
 
+  /* Code highlighted at build time by Shiki for two themes (`themes: { light, dark }, defaultColor: false`) carries
+     both colours as variables on each token: the one of the colour mode in use shows, with no script and no flash. */
+  :where(pm-code-block, .pm-code) :where(pre [style*="--shiki-light"], pre[style*="--shiki-light"]) {
+    color: var(--shiki-light); color: light-dark(var(--shiki-light), var(--shiki-dark, var(--shiki-light)));
+  }
+
   /* ---------- QR code: always dark on light, so scanners can read it in every theme ---------- */
   :where(.pm-qr) {
     display: inline-grid; justify-items: center; gap: var(--pm-space-2); margin: 0;

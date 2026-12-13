@@ -2411,6 +2411,24 @@ describe('components', () => {
     expect(await got('pm-copy')).toBeTruthy();
   });
 
+  test('code block: Shiki\'s two themes (light and dark as custom properties) show the colours of the mode in use', async () => {
+    const colours = () => page.evaluate(() => ['cb-shiki', 'cb-shiki-class'].map((id) => getComputedStyle(document.querySelector(`#${id} .tok`)!).color));
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-shiki-box';
+      const pre = '<pre class="shiki" style="--shiki-light:#111111;--shiki-dark:#eeeeee" tabindex="0"><code><span class="line"><span class="tok" style="--shiki-light:#d73a49;--shiki-dark:#ff7b72">const</span> a = 1</span></code></pre>';
+      box.innerHTML = `<pm-code-block id="cb-shiki">${pre}</pm-code-block><div class="pm-code" id="cb-shiki-class">${pre}</div>`;
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    const root = await page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+    expect(await colours()).toEqual(['rgb(215, 58, 73)', 'rgb(215, 58, 73)']);
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'));
+    expect(await colours()).toEqual(['rgb(255, 123, 114)', 'rgb(255, 123, 114)']);
+    await page.evaluate((m) => { if (m === null) document.documentElement.removeAttribute('data-mode'); else document.documentElement.setAttribute('data-mode', m); document.getElementById('cb-shiki-box')!.remove(); }, root);
+  });
+
   test('code block: a <pre> highlighted elsewhere is shown as it is, with the bar, Wrap, max-lines and Copy of its text', async () => {
     // What a docs site's build writes (Shiki: colours on spans, light and dark as custom properties). Before, the
     // block showed only its text, highlighted again by its own highlighter, and the site's colours were lost.
