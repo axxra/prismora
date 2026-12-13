@@ -39,6 +39,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `.pm-features`, `.pm-site-steps`, `.pm-logos` and `.pm-stats`: a grid of features, numbered steps, a strip of
   logos and a row of large figures, with every value from tokens
   ([utilities](https://www.prismora.design/components/utilities#features)).
+- `data-narrow="scroll"` on `.pm-features`, `.pm-site-steps` and `.pm-grid`: on a screen under 40rem the items are one
+  row that scrolls sideways and snaps, each `--pm-narrow-item` wide (82%) so the next peeks in, out to the gutter, with
+  no scrollbar drawn, instead of many screens of scrolling.
+- `.pm-site-points` takes any column count: `data-columns` from 2 to 4 or `--pm-points-columns`, fewer where a column
+  would be narrower than `--pm-points-min`, one under 40rem.
 - `--pm-radius-factor` is gone: set `--pm-radius`. **Migration:** `--pm-radius-factor: 1.5` is `--pm-radius: 12px`.
 - The CLI's `--radius` and `--density` and the MCP server's `generate_theme` take numbers; the names still read,
   deprecated.

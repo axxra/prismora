@@ -129,6 +129,44 @@ describe('one look everywhere', () => {
     expect([tokens.surface, tokens.control, tokens.chip]).toEqual([16, 8, 4]);
   });
 
+  test('site patterns: points take any column count, and a grid scrolls sideways on a narrow screen when asked', async () => {
+    const items = (n: number, tag = 'li') => Array.from({ length: n }, (_, i) => `<${tag}><a href="#">Point ${i + 1}</a><p>One sentence.</p></${tag}>`).join('');
+    const draw = async (width: number) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+        <body style="margin: 0"><main class="pm-container">
+          <ul class="pm-site-points" id="two" data-columns="2">${items(4)}</ul>
+          <ul class="pm-site-points" id="three" data-columns="3">${items(6)}</ul>
+          <ul class="pm-site-points" id="five" style="--pm-points-columns: 5">${items(5)}</ul>
+          <ul class="pm-features" id="scroll" data-narrow="scroll" tabindex="0" aria-label="Features">${items(5)}</ul>
+          <ul class="pm-features" id="stack">${items(5)}</ul>
+          <div class="pm-grid" id="grid" data-narrow="scroll">${items(5, 'div')}</div>
+        </main></body></html>`, { waitUntil: 'load' });
+      return page.evaluate(() => {
+        const columns = (id: string) => new Set([...document.getElementById(id)!.children].map((c) => Math.round(c.getBoundingClientRect().left))).size;
+        const rows = (id: string) => new Set([...document.getElementById(id)!.children].map((c) => Math.round(c.getBoundingClientRect().top))).size;
+        const list = document.getElementById('scroll')!;
+        const first = list.firstElementChild!.getBoundingClientRect().width;
+        const inner = list.clientWidth - Number.parseFloat(getComputedStyle(list).paddingInlineStart) - Number.parseFloat(getComputedStyle(list).paddingInlineEnd);
+        return {
+          points: [columns('two'), columns('three'), columns('five')],
+          scroll: { rows: rows('scroll'), scrolls: list.scrollWidth > list.clientWidth, snap: getComputedStyle(list).scrollSnapType, share: Math.round((first / inner) * 100) },
+          stack: rows('stack'), grid: rows('grid'),
+        };
+      });
+    };
+    const wide = await draw(1280);
+    expect(wide.points).toEqual([2, 3, 5]);
+    // Wide: the option changes nothing (a grid that wraps).
+    expect(wide.scroll.scrolls).toBe(false);
+    const narrow = await draw(390);
+    expect(narrow.points).toEqual([1, 1, 1]);
+    expect(narrow.scroll).toEqual({ rows: 1, scrolls: true, snap: 'x mandatory', share: 82 });
+    expect(narrow.grid).toBe(1);
+    expect(narrow.stack).toBe(5);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
   test('the corner roles move together with the base radius', async () => {
     const a = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '4px' })).tokens;
     const b = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '12px' })).tokens;

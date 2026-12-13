@@ -82,10 +82,18 @@
 
   /* ---------- Points: what a section holds, each a link and one sentence ----------
      <ul class="pm-site-points"><li><a href="/docs/islands">Islands</a><p>One sentence.</p></li>…</ul>
-     One link per point, its title, underlined quietly; the sentence is plain text. data-columns="2" sets them in two columns from 40rem. */
+     One link per point, its title, underlined quietly; the sentence is plain text. Columns: data-columns="2" to "4", or
+     --pm-points-columns for any count (one by default). They are at most that many, fewer where a column would be
+     narrower than --pm-points-min (10rem), and one on a narrow screen (under 40rem). */
   :where(.pm-site-points) {
-    display: grid; gap: var(--pm-space-4) var(--pm-space-8); margin: 0; padding: 0; list-style: none;
-    &:where([data-columns="2"]) { @media (width >= 40rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    --_cols: var(--pm-points-columns, 1);
+    --_gap: var(--pm-space-8);
+    display: grid; gap: var(--pm-space-4) var(--_gap); margin: 0; padding: 0; list-style: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--pm-points-min, 10rem), (100% - (var(--_cols) - 1) * var(--_gap)) / var(--_cols))), 1fr));
+    &:where([data-columns="2"]) { --_cols: var(--pm-points-columns, 2); }
+    &:where([data-columns="3"]) { --_cols: var(--pm-points-columns, 3); }
+    &:where([data-columns="4"]) { --_cols: var(--pm-points-columns, 4); }
+    @media (width < 40rem) { grid-template-columns: minmax(0, 1fr); }
     & > :where(li) { display: grid; gap: var(--pm-space-1); padding-inline-start: var(--pm-space-4); border-inline-start: 2px solid var(--pm-color-border); }
     & > :where(li) > :where(a) {
       /* A quiet underline says it is a link without a hover (touch screens); the accent comes on hover. */
@@ -105,7 +113,7 @@
     display: grid; justify-items: center; gap: var(--pm-space-6); text-align: center;
     padding: var(--pm-hero-space) var(--pm-gutter) var(--pm-space-10);
     /* The one larger headline of the page, in the heading weight (as .pm-display). */
-    & > :where(h1) { margin: 0; max-inline-size: 18ch; font-size: var(--pm-font-size-hero); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
+    & > :where(h1, .pm-hero-title) { margin: 0; max-inline-size: 18ch; font-size: var(--pm-font-size-hero); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     & > :where(.pm-lead) { margin: 0; max-inline-size: 40rem; }
     /* A control under the headline (a slider, a search field) gets a comfortable width. */
     & > :where(.pm-measure) { inline-size: min(100%, 26rem); }
@@ -129,7 +137,7 @@
   @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: var(--pm-hero-columns, 1fr 1fr); } }
   :where(.pm-hero-copy) {
     display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
-    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
+    & > :where(h1, .pm-hero-title) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     /* A step under a section lead: beside a headline this large, the lead supports it rather than competing on a phone. */
     & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; font-size: var(--pm-font-size-lg); }
   }

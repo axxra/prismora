@@ -9,6 +9,20 @@
     gap: var(--pm-gap, var(--pm-space-4));
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr));
   }
+  /* Sideways on a narrow screen: a grid of features, cards or steps (.pm-features, .pm-grid, .pm-site-steps with
+     data-narrow="scroll") becomes one row that scrolls and snaps under 40rem, each item --pm-narrow-item wide (82%) so
+     the next one peeks in, bleeding to the gutter, with no scrollbar drawn. Give it tabindex="0" and an aria-label: the
+     keyboard scrolls it, and a screen reader says what it holds. */
+  :is(.pm-features, .pm-grid, .pm-site-steps):where([data-narrow="scroll"]) {
+    @media (width < 40rem) {
+      grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--pm-narrow-item, 82%);
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: calc(var(--pm-gutter) * -1); padding-inline: var(--pm-gutter); scroll-padding-inline: var(--pm-gutter);
+      &::-webkit-scrollbar { display: none; }
+      & > * { scroll-snap-align: start; min-inline-size: 0; }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    }
+  }
   .pm-container { inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   .pm-center { display: grid; place-items: center; }
   .pm-spacer { flex: 1; }
