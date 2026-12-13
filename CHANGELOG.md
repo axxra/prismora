@@ -243,6 +243,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `onChange` to be told the id of the section being read instead of having the links marked (a framework that draws
   `aria-current` itself). The article and docs templates use it, so their contents mark the section a link to it
   lands on, as the docs site does.
+- `UI_LIMITS` (`@prismora/elements/ai`): the nesting depth and number of components `checkUi` keeps to when given no
+  limits of its own (12 and 400); the [AI responses](https://www.prismora.design/docs/ai-responses#safety) guide
+  reads them from here.
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

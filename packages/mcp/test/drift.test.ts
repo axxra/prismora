@@ -279,6 +279,16 @@ describe('numbers in prose', () => {
     expect([Number(type?.[1]), Number(type?.[2])], `Edit README.md ("N self-hosted OFL variable fonts and M pairings"): there are ${fonts} fonts (FONTS) and ${pairings} pairings (FONT_PAIRINGS).`).toEqual([fonts, pairings]);
   });
 
+  test('the typography docs and the elements README count what ships', () => {
+    // The typography page is an island: the count is written there, not imported, so the font list stays on the server.
+    const typography = /ships (\d+) variable fonts/.exec(read('apps/site/src/routes/docs/typography/+page.tsx'));
+    expect(Number(typography?.[1]), `Edit apps/site/src/routes/docs/typography/+page.tsx ("ships N variable fonts"): there are ${fonts} (FONTS).`).toBe(fonts);
+    // "N+" is the count rounded down to a hundred, so it stays true as elements are added and says so once it is not.
+    const over = /: (\d+)\+ accessible web components/.exec(read('packages/elements/README.md'));
+    const elements = MANIFEST.components.length;
+    expect(Number(over?.[1]), `Edit packages/elements/README.md ("N+ accessible web components"): there are ${elements}, so ${Math.floor(elements / 100) * 100}+.`).toBe(Math.floor(elements / 100) * 100);
+  });
+
   test('icon counts: the icons README, the docs description and the upgrade guide', () => {
     // seo.ts keeps the sentence as text: importing the icon list there would put it in every page of the site.
     const places: [file: string, found: RegExpExecArray | null][] = [

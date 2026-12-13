@@ -5,10 +5,13 @@
  */
 import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiType, component } from './catalog';
 
+/** The limits `checkUi` keeps to when it is given none: nesting depth and components in one answer block. */
+export const UI_LIMITS = { depth: 12, nodes: 400 } as const;
+
 export interface UiLimits {
-  /** Deepest nesting of components (default 12). */
+  /** Deepest nesting of components (default `UI_LIMITS.depth`, 12). */
   depth?: number | undefined;
-  /** Most components in one answer block (default 400). */
+  /** Most components in one answer block (default `UI_LIMITS.nodes`, 400). */
   nodes?: number | undefined;
   /** Decide about a link or an image yourself; return false to leave it out. Runs after the built-in check. */
   allowUrl?: ((url: string, kind: 'link' | 'image') => boolean) | undefined;
@@ -45,8 +48,8 @@ const describe = (kind: UiKind): string => (typeof kind === 'string' ? kind : Ar
 /** Clean and check one answer block: a component, or a list of them. */
 export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
   const problems: string[] = [];
-  const maxDepth = limits.depth ?? 12;
-  let left = limits.nodes ?? 400;
+  const maxDepth = limits.depth ?? UI_LIMITS.depth;
+  let left = limits.nodes ?? UI_LIMITS.nodes;
   const url = (v: unknown, kind: 'link' | 'image') => {
     if (kind === 'image' && limits.images === false) return undefined;
     const safe = safeUrl(v, kind);

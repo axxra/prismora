@@ -3,7 +3,7 @@ import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
 import { scrollable } from '#lib/scrollable.ts'
 import { prefersReducedMotion } from '@prismora/elements/utils/dom'
-import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
+import { UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function AiResponsesPage() {
@@ -302,7 +302,7 @@ A form checks its required fields before it reports, and is locked once it was s
 <li><strong>Only the catalogue.</strong>{' '}Unknown components and props are left out; values are checked against their kind. There is no way to set a style, a class, an event handler or an arbitrary attribute.</li>
 <li><strong>Addresses are checked.</strong>{' '}Links may be http(s), mailto, tel or paths of your site; pictures http(s) or inline PNG, JPEG, GIF and WebP. Never{' '}<code>javascript:</code>{' '}or{' '}<code>data:</code>{' '}documents. Links to other sites open in a new tab without access to yours.</li>
 <li><strong>Pictures can leak.</strong>{' '}The address of a picture is requested as soon as it is drawn, and can carry text from the conversation to another server. Set{' '}<code>images="off"</code>, or allow only your own hosts with{' '}<code>allowUrl</code>, when the model reads content you do not control.</li>
-<li><strong>Limits.</strong>{' '}At most 400 components and 12 levels of nesting in one block.</li>
+<li><strong>Limits.</strong>{' '}At most {UI_LIMITS.nodes} components and {UI_LIMITS.depth} levels of nesting in one block (<code>UI_LIMITS</code>; give <code>checkUi</code> others).</li>
 <li><strong>Actions are yours.</strong>{' '}Nothing is sent or changed until your{' '}<code>pm-action</code>{' '}handler does it.</li></ul>
 <Code lang="markup" code={limits} />
 <h2 class="s-ai-responses-page" id="frameworks">Frameworks</h2>
