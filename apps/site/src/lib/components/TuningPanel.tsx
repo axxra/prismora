@@ -2,6 +2,7 @@ import './TuningPanel.css'
 import { computed } from 'fyrqo'
 import { state, watch } from '#lib/reactive.ts'
 import type { StyleControl, StyleGroup } from '@prismora/elements/theme'
+import { TRANSITIONS, type TransitionName } from '@prismora/elements/motion'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { type Colour, applyColour, exportConfig, exportCss, loadColour, saveColour } from '#lib/tuning.ts'
@@ -28,6 +29,8 @@ export function TuningPanel(props: {
    */
   const colour = state<Colour>({})
   watch(() => { colour.value = loadColour() })
+  /** The transition the motion demos open and close with (see /docs/transitions). */
+  const transition = state<TransitionName>('scale')
   watch(() => { applyColour(colour.value) })
   const setColour = (patch: Colour) => {
     const next: Colour = { ...colour.value, ...patch }
@@ -55,14 +58,19 @@ export function TuningPanel(props: {
       <StyleControls id="tune" surface={props.surface} groups={SURFACE} get={props.get} set={props.set} />
       <fieldset class="tuning-motion"><legend>Motion, live</legend>
         <p class="pm-caption">Press, choose, open and close: each part moves by the motion parameters above (and not at all where motion is reduced).</p>
+        <label class="pm-field">Transition of the popover and the region
+          <select class="pm-select" data-size="sm" onChange={(e: Event) => { const v = TRANSITIONS.find((t) => t === (e.target as HTMLSelectElement).value); if (v) transition.value = v }}>
+            {TRANSITIONS.map((t) => <option value={t} selected={t === transition.value}>{t}</option>)}
+          </select>
+        </label>
         <div class="tuning-demo">
           <button class="pm-button" type="button" data-variant="solid" data-size="sm" popovertarget="tune-demo-pop">Open a popover</button>
-          <div class="pm-popover" id="tune-demo-pop" popover="auto"><p class="pm-caption">It enters and leaves the same way.</p></div>
+          <div class="pm-popover" id="tune-demo-pop" popover="auto" data-transition={transition.value}><p class="pm-caption">It enters and leaves as chosen above.</p></div>
           <Segmented name="tune-demo-seg" label="A segmented control" value="week" options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
           <input class="pm-switch" type="checkbox" aria-label="A switch" checked />
           <input class="pm-checkbox" type="checkbox" aria-label="A check box" checked />
         </div>
-        <details class="pm-details"><summary>Open to its height</summary><p class="pm-caption">A region opens to the height of what it holds.</p></details>
+        <details class="pm-details" data-transition={transition.value}><summary>Open and close it</summary><p class="pm-caption">A region opens to the height of what it holds.</p></details>
         <div class="pm-skeleton tuning-skeleton" aria-hidden="true"></div>
       </fieldset>
       <fieldset class="tuning-export"><legend>Take it with you</legend>

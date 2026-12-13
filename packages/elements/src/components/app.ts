@@ -5,6 +5,7 @@ import appCss from '../styles/app';
 import appBarCss from '../styles/app-bar';
 import type { NavPresentation, PmNav } from './nav';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+import { TRANSITIONS } from '../transition';
 
 /** How the shell shows its navigation now. */
 export type AppNav = 'sidebar' | 'icons' | 'rail' | 'drawer' | 'bar' | 'top' | 'none';
@@ -38,6 +39,7 @@ const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', ico
  * @attr {'rail' | 'sidebar' | 'drawer'} tablet-nav - Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer.
  * @attr {number} max-tabs - Most tabs in the phone tab bar (default 5); further items go under "More".
  * @attr {boolean} detail-open - Show the detail pane (`showDetail()` / `hideDetail()`).
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade).
  * @fires pm-layout-change - The size class, mode or navigation changed.
  * @fires pm-collapse - The sidebar was folded or unfolded.
  * @fires pm-nav-toggle - The drawer opened or closed.
@@ -211,7 +213,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   #emit<K extends keyof PmAppEvents>(name: K, detail: PmAppEvents[K]) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
 }
 
-const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number } as const;
+const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number, transition: TRANSITIONS } as const;
 export interface PmApp extends AttributeProps<typeof APP_ATTRS>, ContextProps {}
 attributeProperties(PmApp, APP_ATTRS);
 contextAttributes(PmApp);

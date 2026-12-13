@@ -13,6 +13,9 @@
     & :where(.pm-banner-body a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; }
     & :where(.pm-banner-actions) { display: inline-flex; align-items: center; gap: var(--pm-space-2); }
     & :where(.pm-banner-close) { margin-inline-start: auto; }
+    /* Role: fades as it is dismissed or shown (motion.css; data-closing while it leaves or before it enters). */
+    transition: var(--_t-in-list);
+    &:where([data-closing]) { opacity: var(--_t-out-op); translate: var(--_t-out-tr); scale: var(--_t-out-sc); transition: var(--_t-out-list); }
   }
   :where(.pm-banner[data-variant="solid"]) {
     background: var(--pm-tone-solid); border-color: transparent; color: var(--pm-tone-on-solid);

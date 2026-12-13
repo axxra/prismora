@@ -9,6 +9,7 @@ export const DOC_NAV = [
     { href: '/docs/typography', label: 'Typography & fonts' },
     { href: '/docs/surfaces', label: 'Surfaces' },
     { href: '/docs/motion', label: 'Motion' },
+    { href: '/docs/transitions', label: 'Transitions' },
     { href: '/docs/tokens', label: 'Tokens' },
     { href: '/docs/icons', label: 'Icons' },
   ] },

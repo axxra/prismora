@@ -29,10 +29,12 @@
       border-radius: 999px;
       background: var(--pm-color-border-strong);
     }
-    @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized, var(--pm-ease-standard)), overlay var(--pm-duration-moderate) allow-discrete, display var(--pm-duration-moderate) allow-discrete;
-      @starting-style { translate: 0 100%; }
-    }
+    /* Role on a phone: slides up from the bottom edge, the whole of its height (only a fade where motion is
+       reduced). overlay.css draws it; a transition chosen on the element still wins. */
+    --_t-in-tr: 0 calc(100% * var(--_t-move, 1));
+    --_t-in-sc: 1;
+    --_t-out-sc: 1;
+    --_t-e-in: var(--pm-transition-easing, var(--pm-ease-emphasized, var(--pm-ease-decelerate)));
   }
   /* A closed sheet is hidden whatever it is: a component's own display (an accordion's grid) would otherwise beat the
      browser's rule for a closed popover and leave it drawn over the page. */

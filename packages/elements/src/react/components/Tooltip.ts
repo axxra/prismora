@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmTooltip } from '@prismora/elements/tooltip';
 import { createComponent } from '../create-component';
 
@@ -9,6 +10,8 @@ import { createComponent } from '../create-component';
 export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** id of the trigger element. */
   for?: string;
+  /** How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -21,7 +24,10 @@ export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { }, () => import('@prismora/elements/tooltip'));
+export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/tooltip'));

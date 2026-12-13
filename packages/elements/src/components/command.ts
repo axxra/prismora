@@ -3,7 +3,8 @@ import { PmElement, SafeHTMLElement, defineElement, nextId } from '../base';
 import { namedIcon } from '../named-icon';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
-import { closeTopLayer, restoreModal } from '../top-layer';
+import { restoreModal } from '../top-layer';
+import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import badgeCss from '../styles/badge';
 import commandCss from '../styles/command';
 import dialogCss from '../styles/dialog';
@@ -84,7 +85,7 @@ export function commandScore(item: CommandItem, query: string): number {
   return item.description?.toLowerCase().includes(q) ? 1 : 0;
 }
 
-export interface PmCommandEvents {
+export interface PmCommandEvents extends TransitionEvents {
   'pm-select': { value: string; item: CommandItem };
   'pm-open': void;
   'pm-close': void;
@@ -118,6 +119,10 @@ export interface PmCommandEvents {
  * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  * @fires pm-load - Server results arrived.
  * @fires pm-load-error - A server search failed.
  * @csspart dialog - The palette's dialog.
@@ -140,6 +145,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, itemsPath: { attribute: 'items-path' }, valueKey: { attribute: 'value-key' },
     labelKey: { attribute: 'label-key' }, descriptionKey: { attribute: 'description-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
     iconKey: { attribute: 'icon-key' }, imageKey: { attribute: 'image-key' }, metaKey: { attribute: 'meta-key' },
+    transition: { reflect: true },
     groupDisplay: { attribute: 'group-display', reflect: true }, renderItem: { attribute: false },
     debounce: { type: Number }, minChars: { type: Number, attribute: 'min-chars' },
     _query: { state: true }, _active: { state: true }, _remote: { state: true },
@@ -303,6 +309,12 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     }
   };
 
+  /**
+   * How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,
+   * `expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).
+   */
+  declare transition?: TransitionName;
+  #presence = new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' });
   /** Open the palette. */
   show() { this.open = true; }
   /** Close the palette. */
@@ -340,8 +352,13 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       d.showModal();
       this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
       this.emit('pm-open');
-    } else if (!this.open && d.open) {
-      closeTopLayer(d, () => d.close());
+      void this.#presence.opened();
+    } else if (this.open && this.#presence.closing) {
+      this.#presence.cancel();
+      void this.#presence.opened();
+    } else if (!this.open && d.open && !this.#presence.closing) {
+      // On screen, modal, until its exit has run; focus goes back after that.
+      void this.#presence.close(() => d.close());
     }
   }
 
@@ -411,7 +428,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const flat = ordered.flatMap(([, items]) => items);
     if (this._active >= flat.length) this._active = Math.max(0, flat.length - 1);
     const activeId = flat.length ? `cmd-opt-${this._active}` : undefined;
-    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} @close=${this.#onClose}
+    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
         @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
       <div class="pm-command-search">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>

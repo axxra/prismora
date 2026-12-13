@@ -68,8 +68,9 @@
     & > :where(summary:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & > :where(:not(summary)) { padding: 0 var(--pm-space-4) var(--pm-space-4); }
     interpolate-size: allow-keywords;
-    &::details-content { transition: var(--pm-transition-expand); transition-behavior: allow-discrete; block-size: 0; overflow: clip; }
-    &:where([open])::details-content { block-size: auto; }
+    &::details-content { transition: block-size var(--_t-d-out) var(--_t-e-out), content-visibility calc(var(--_t-d-out) + var(--_t-hold)) allow-discrete; block-size: 0; overflow: clip; }
+    &:where([open])::details-content { block-size: auto; transition: block-size var(--_t-d-in) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in) allow-discrete; }
+    &:where([data-settled])::details-content { transition: none; }
   }
 
   /* A choice with a second line (description): the lines stack, in a list and in a card. */

@@ -227,3 +227,5 @@ export function stagger(parent: Element, preset: Preset = 'slide-up', step = 40)
     .filter((a): a is Animation => a !== null);
 }
 export { VERSION } from '../version';
+
+export { TRANSITIONS, type TransitionName, type TransitionStart, type TransitionEnd, type TransitionEvents } from '../transition';

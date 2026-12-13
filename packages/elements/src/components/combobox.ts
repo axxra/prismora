@@ -10,6 +10,7 @@ import listboxCss from '../styles/listbox';
 import tagCss from '../styles/tag';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { ValueList } from '../value-list';
+import { PanelPresence, type TransitionEvents, type TransitionName } from '../transition';
 
 export interface ComboboxOption {
   value: string;
@@ -29,7 +30,7 @@ export type ComboboxLoader = Loader<string, unknown>;
 const CHEVRON = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const CHECK = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
-export interface PmComboboxEvents extends PmFormControlEvents {
+export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents {
   /** Not fired: typing searches (`pm-search`), choosing changes the value (`pm-change`). */
   'pm-input': never;
   /** `values` is the chosen values as a list (one or none without `multiple`); `value` joins them with commas. */
@@ -58,12 +59,18 @@ export interface PmComboboxEvents extends PmFormControlEvents {
  * @fires pm-create - A new entry was created (with `creatable`).
  * @fires pm-load - Server results arrived.
  * @fires pm-load-error - A server search failed.
+ * @fires pm-open-start - The list is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - The list has opened and its enter transition has finished.
+ * @fires pm-close-start - The list is closing: still on screen while its exit runs.
+ * @fires pm-close-end - The list has closed, after its exit transition.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up).
  * @example <pm-combobox label="Country" placeholder="Search…"><option value="de">Germany</option><option value="fr">France</option><option value="jp">Japan</option></pm-combobox>
  */
 export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   static override componentName = 'combobox';
   static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
   static override properties: PropertyDeclarations = {
+    transition: { reflect: true },
     options: { attribute: false },
     multiple: { type: Boolean, reflect: true },
     placeholder: {},
@@ -102,6 +109,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   /** The tags behind `value`: kept as a list, so a value that holds a comma stays one. */
   #chosen = new ValueList();
   declare multiple: boolean;
+  /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
+  declare transition?: TransitionName;
   declare placeholder?: string;
   /** Offer "Create …" for queries that match nothing. */
   declare creatable: boolean;
@@ -174,6 +183,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   search(query = this._query) { if (this.#isRemote) this.#remote.request(query, true); }
   #mo?: MutationObserver;
   #detach?: () => void;
+  #panel = new PanelPresence(this, () => 'scale');
 
   constructor() {
     super();
@@ -199,7 +209,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     this.addEventListener('focusout', this.#onFocusOut);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); this.#panel.disconnect(); }
 
   #readChildren() {
     const opts = [...this.querySelectorAll('option')].map((o) => ({
@@ -270,6 +280,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
     const box = this.renderRoot.querySelector<HTMLElement>('.pm-combobox');
     if (!popup || !box) return;
+    this.#panel.sync(popup);
     if (this._open) {
       showPopup(popup);
       this.#detach ??= attachBelow(popup, box);

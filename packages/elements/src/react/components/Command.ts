@@ -40,6 +40,9 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   imageKey?: string;
   /** Item field for muted text at the end of the row (default `meta`). */
   metaKey?: string;
+  /** How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,
+`expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label. */
   groupDisplay?: 'heading' | 'inline';
   /** Milliseconds to wait after typing before searching the server. */
@@ -68,8 +71,12 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
   onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
   onPmLoad?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
   onPmLoadError?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey descriptionKey groupKey hrefKey resultsGroup iconKey imageKey metaKey groupDisplay minChars', 'items loader mapItem renderItem');
+export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey descriptionKey groupKey hrefKey resultsGroup iconKey imageKey metaKey groupDisplay minChars', 'items loader mapItem renderItem');

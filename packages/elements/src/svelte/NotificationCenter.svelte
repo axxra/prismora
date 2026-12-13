@@ -6,6 +6,7 @@
   import '@prismora/elements/notification-center';
 
   interface Props {
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     notifications?: NonNullable<PmNotificationCenter['notifications']>;
     open?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -20,17 +21,25 @@
     onPmRead?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
     /** Snippet for the `footer` slot — Under the list: a "View all" link, settings. */
     footer?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, onPmRead, onPmOpen, onPmClose, footer, ...rest }: Props = $props();
+  let {  children, onPmSelect, onPmRead, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
   const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   const handlePmRead = (e: Event) => { onPmRead?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
 </script>
 
 <pm-notification-center {...rest}
@@ -38,4 +47,8 @@
   onpm-read={handlePmRead}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
 >{@render children?.()}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-notification-center>

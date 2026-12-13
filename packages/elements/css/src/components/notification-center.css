@@ -18,7 +18,7 @@
     }
   }
   /* Beside its bell: as wide as a phone's column, opening towards the page (a bell sits at the end of a bar). */
-  :where(.pm-notify:not([data-sheet])) { inline-size: min(24rem, 100vw - 1rem); max-inline-size: min(24rem, 100vw - 1rem); max-block-size: min(34rem, 100dvh - 2rem); }
+  :where(.pm-notify:not([data-sheet])) { --_t-origin: top right; inline-size: min(24rem, 100vw - 1rem); max-inline-size: min(24rem, 100vw - 1rem); max-block-size: min(34rem, 100dvh - 2rem); }
   @supports (position-area: block-end) {
     :where(.pm-notify:not([data-sheet])) { position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
   }

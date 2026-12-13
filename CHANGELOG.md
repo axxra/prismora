@@ -66,6 +66,28 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   scale of 0, nothing moves (`--pm-motion-move` is 0): presses, indicators, heights and slides change at once and only
   fades and colour changes remain. The skeleton's sweep stops there too.
 
+### Transitions
+
+- Everything that opens and closes takes a `transition` attribute and property: `none`, `fade`, `scale`, `slide-up`,
+  `slide-down`, `slide-start`, `slide-end`, `expand` or `custom`: `<pm-dialog>`, `<pm-drawer>`, `<pm-command>`,
+  `<pm-popover>`, `<pm-menu>`, `<pm-tooltip>`, the list of `<pm-select>` and `<pm-combobox>`,
+  `<pm-notification-center>`, `<pm-accordion>` and `<pm-accordion-item>`, `<pm-collapsible>`, `<pm-banner>`, toasts
+  (`<pm-toaster transition>`, `toast({ transition })`) and page changes (`<pm-app transition>`,
+  `viewTransition(update, kind, { transition })`). Without one each moves as its role does: a dialog scales, a drawer
+  slides from its side, a tooltip fades, an accordion item expands. Plain markup takes `data-transition`.
+- One instance is tuned with `--pm-transition-duration`, `--pm-transition-easing`, `--pm-enter-distance` and
+  `--pm-enter-scale`, and its exit apart with `--pm-exit-duration`, `--pm-exit-easing`, `--pm-exit-distance` and
+  `--pm-exit-scale`. Popovers and menus grow from their trigger (`--pm-transition-origin`).
+- Each of them fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, typed in its event map. A
+  close keeps the element on screen until its exit has finished, then hides (or removes) it; a dialog, drawer or
+  command palette gives focus back only then. Opened again during its exit, it turns back with no end fired for the
+  close.
+- `custom` moves nothing itself: animate in the start events with any library or `element.animate()` and pass the
+  promise to `detail.waitUntil()`; the element waits for it.
+- Every choice keeps to the motion parameters: where motion is reduced (or with `data-motion="reduced"`) it is a fade
+  at most, and at a duration scale of 0 it is at once.
+- `<pm-banner>` has `hide()` and `show()`: it leaves and comes back by its transition.
+
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
   content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one

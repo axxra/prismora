@@ -118,13 +118,14 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandGroupDisplay, CommandItemRenderer, CommandItemState, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, TabsAlign, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandGroupDisplay, CommandItemRenderer, CommandItemState, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPopoverEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTooltipEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, TabsAlign, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
     interface IntrinsicElements {
       'pm-accordion': HTMLAttributes<PmAccordion> & {
         'single'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -132,6 +133,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:single'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -144,6 +146,7 @@ declare module 'solid-js' {
         'heading'?: string;
         'open'?: boolean;
         'disabled'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -153,6 +156,7 @@ declare module 'solid-js' {
         'prop:heading'?: string;
         'prop:open'?: boolean;
         'prop:disabled'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -161,6 +165,14 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
       };
       'pm-ai-response': HTMLAttributes<PmAiResponse> & {
         'value'?: string;
@@ -227,6 +239,7 @@ declare module 'solid-js' {
         'tablet-nav'?: 'rail' | 'sidebar' | 'drawer';
         'max-tabs'?: number | string;
         'detail-open'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -242,6 +255,7 @@ declare module 'solid-js' {
         'prop:tabletNav'?: 'rail' | 'sidebar' | 'drawer';
         'prop:maxTabs'?: number;
         'prop:detailOpen'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -388,6 +402,7 @@ declare module 'solid-js' {
         'sticky'?: boolean;
         'storage-key'?: string;
         'live'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -400,6 +415,7 @@ declare module 'solid-js' {
         'prop:sticky'?: boolean;
         'prop:storageKey'?: string;
         'prop:live'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -408,6 +424,14 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
         'on:pm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
       };
       'pm-block-editor': HTMLAttributes<PmBlockEditor> & {
         'label'?: string;
@@ -955,6 +979,7 @@ declare module 'solid-js' {
         'preview-size'?: string;
         'more-label'?: string;
         'less-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -967,12 +992,21 @@ declare module 'solid-js' {
         'prop:previewSize'?: string;
         'prop:moreLabel'?: string;
         'prop:lessLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
@@ -1035,6 +1069,7 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
       };
       'pm-combobox': HTMLAttributes<PmCombobox> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'multiple'?: boolean;
         'placeholder'?: string;
         'creatable'?: boolean;
@@ -1066,6 +1101,7 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:multiple'?: boolean;
         'prop:placeholder'?: string;
         'prop:creatable'?: boolean;
@@ -1109,6 +1145,14 @@ declare module 'solid-js' {
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
         'on:pm-load-error'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
         'onPm-change'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
       };
@@ -1129,6 +1173,7 @@ declare module 'solid-js' {
         'icon-key'?: string;
         'image-key'?: string;
         'meta-key'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'group-display'?: 'heading' | 'inline';
         'debounce'?: number | string;
         'min-chars'?: number | string;
@@ -1154,6 +1199,7 @@ declare module 'solid-js' {
         'prop:iconKey'?: string;
         'prop:imageKey'?: string;
         'prop:metaKey'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:groupDisplay'?: 'heading' | 'inline';
         'prop:debounce'?: number;
         'prop:minChars'?: number;
@@ -1173,6 +1219,14 @@ declare module 'solid-js' {
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
         'onPm-load'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
@@ -1626,6 +1680,7 @@ declare module 'solid-js' {
         'dismiss'?: 'any' | 'closerequest' | 'none';
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1640,6 +1695,7 @@ declare module 'solid-js' {
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1652,6 +1708,14 @@ declare module 'solid-js' {
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => void;
         'onPm-request-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
         'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
       };
       'pm-divider': HTMLAttributes<PmDivider> & {
         'orientation'?: 'horizontal' | 'vertical';
@@ -1680,6 +1744,7 @@ declare module 'solid-js' {
         'dismiss'?: 'any' | 'closerequest' | 'none';
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1695,6 +1760,7 @@ declare module 'solid-js' {
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1707,6 +1773,14 @@ declare module 'solid-js' {
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
         'onPm-request-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
         'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
       };
       'pm-editor': HTMLAttributes<PmEditor> & {
         'label'?: string;
@@ -2281,6 +2355,7 @@ declare module 'solid-js' {
       };
       'pm-menu': HTMLAttributes<PmMenu> & {
         'mobile'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -2288,12 +2363,21 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:mobile'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
         'onPm-select'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
       };
@@ -2436,6 +2520,7 @@ declare module 'solid-js' {
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
       };
       'pm-notification-center': HTMLAttributes<PmNotificationCenter> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'notifications'?: string;
         'open'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -2444,6 +2529,7 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:notifications'?: NonNullable<PmNotificationCenter['notifications']>;
         'prop:open'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -2461,6 +2547,14 @@ declare module 'solid-js' {
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
       };
       'pm-number-input': HTMLAttributes<PmNumberInput> & {
         'decrease-label'?: string;
@@ -2660,6 +2754,7 @@ declare module 'solid-js' {
         'for'?: string;
         'placement'?: 'bottom' | 'top' | 'start' | 'end';
         'popover'?: 'auto' | 'manual';
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -2670,13 +2765,21 @@ declare module 'solid-js' {
         'prop:for'?: string;
         'prop:placement'?: 'bottom' | 'top' | 'start' | 'end';
         'prop:popover'?: 'auto' | 'manual';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
       };
       'pm-progress': HTMLAttributes<PmProgress> & {
         'value'?: number | string;
@@ -3065,6 +3168,7 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => void;
       };
       'pm-select': HTMLAttributes<PmSelect> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'placeholder'?: string;
         'autocomplete'?: string;
         'options'?: string;
@@ -3089,6 +3193,7 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:placeholder'?: string;
         'prop:autocomplete'?: string;
         'prop:options'?: NonNullable<PmSelect['options']>;
@@ -3119,6 +3224,14 @@ declare module 'solid-js' {
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
         'on:pm-load-error'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
         'on:pm-input'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
         'onPm-change'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
@@ -3813,6 +3926,7 @@ declare module 'solid-js' {
         'position'?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
         'max'?: number | string;
         'keep-position'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3823,6 +3937,7 @@ declare module 'solid-js' {
         'prop:position'?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
         'prop:max'?: number;
         'prop:keepPosition'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3921,6 +4036,7 @@ declare module 'solid-js' {
       };
       'pm-tooltip': HTMLAttributes<PmTooltip> & {
         'for'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3928,13 +4044,21 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:for'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
       };
       'pm-tour': HTMLAttributes<PmTour> & {
         'steps'?: string;
@@ -4295,6 +4419,7 @@ declare module '@solidjs/web/jsx-runtime' {
     interface IntrinsicElements {
       'pm-accordion': HTMLAttributes<PmAccordion> & {
         'single'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4302,6 +4427,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:single'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4314,6 +4440,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'heading'?: string;
         'open'?: boolean;
         'disabled'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4323,6 +4450,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:heading'?: string;
         'prop:open'?: boolean;
         'prop:disabled'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4331,6 +4459,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
       };
       'pm-ai-response': HTMLAttributes<PmAiResponse> & {
         'value'?: string;
@@ -4397,6 +4533,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'tablet-nav'?: 'rail' | 'sidebar' | 'drawer';
         'max-tabs'?: number | string;
         'detail-open'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4412,6 +4549,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:tabletNav'?: 'rail' | 'sidebar' | 'drawer';
         'prop:maxTabs'?: number;
         'prop:detailOpen'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4558,6 +4696,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'sticky'?: boolean;
         'storage-key'?: string;
         'live'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4570,6 +4709,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:sticky'?: boolean;
         'prop:storageKey'?: string;
         'prop:live'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4578,6 +4718,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
         'on:pm-dismiss'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
       };
       'pm-block-editor': HTMLAttributes<PmBlockEditor> & {
         'label'?: string;
@@ -5125,6 +5273,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'preview-size'?: string;
         'more-label'?: string;
         'less-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5137,12 +5286,21 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:previewSize'?: string;
         'prop:moreLabel'?: string;
         'prop:lessLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
         'onPm-toggle'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
@@ -5205,6 +5363,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
       };
       'pm-combobox': HTMLAttributes<PmCombobox> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'multiple'?: boolean;
         'placeholder'?: string;
         'creatable'?: boolean;
@@ -5236,6 +5395,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:multiple'?: boolean;
         'prop:placeholder'?: string;
         'prop:creatable'?: boolean;
@@ -5279,6 +5439,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
         'on:pm-load-error'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
         'onPm-change'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
       };
@@ -5299,6 +5467,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'icon-key'?: string;
         'image-key'?: string;
         'meta-key'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'group-display'?: 'heading' | 'inline';
         'debounce'?: number | string;
         'min-chars'?: number | string;
@@ -5324,6 +5493,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:iconKey'?: string;
         'prop:imageKey'?: string;
         'prop:metaKey'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:groupDisplay'?: 'heading' | 'inline';
         'prop:debounce'?: number;
         'prop:minChars'?: number;
@@ -5343,6 +5513,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
         'onPm-load'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
@@ -5796,6 +5974,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'dismiss'?: 'any' | 'closerequest' | 'none';
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5810,6 +5989,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5822,6 +6002,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => void;
         'onPm-request-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
         'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
       };
       'pm-divider': HTMLAttributes<PmDivider> & {
         'orientation'?: 'horizontal' | 'vertical';
@@ -5850,6 +6038,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'dismiss'?: 'any' | 'closerequest' | 'none';
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5865,6 +6054,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5877,6 +6067,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
         'onPm-request-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
         'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
       };
       'pm-editor': HTMLAttributes<PmEditor> & {
         'label'?: string;
@@ -6451,6 +6649,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-menu': HTMLAttributes<PmMenu> & {
         'mobile'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -6458,12 +6657,21 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:mobile'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
         'onPm-select'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
       };
@@ -6606,6 +6814,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-toggle'?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
       };
       'pm-notification-center': HTMLAttributes<PmNotificationCenter> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'notifications'?: string;
         'open'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -6614,6 +6823,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:notifications'?: NonNullable<PmNotificationCenter['notifications']>;
         'prop:open'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -6631,6 +6841,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
       };
       'pm-number-input': HTMLAttributes<PmNumberInput> & {
         'decrease-label'?: string;
@@ -6830,6 +7048,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'for'?: string;
         'placement'?: 'bottom' | 'top' | 'start' | 'end';
         'popover'?: 'auto' | 'manual';
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -6840,13 +7059,21 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:for'?: string;
         'prop:placement'?: 'bottom' | 'top' | 'start' | 'end';
         'prop:popover'?: 'auto' | 'manual';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
       };
       'pm-progress': HTMLAttributes<PmProgress> & {
         'value'?: number | string;
@@ -7235,6 +7462,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => void;
       };
       'pm-select': HTMLAttributes<PmSelect> & {
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'placeholder'?: string;
         'autocomplete'?: string;
         'options'?: string;
@@ -7259,6 +7487,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:placeholder'?: string;
         'prop:autocomplete'?: string;
         'prop:options'?: NonNullable<PmSelect['options']>;
@@ -7289,6 +7518,14 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-load'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => void;
         'onPm-load-error'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
         'on:pm-load-error'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
         'on:pm-input'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
         'onPm-change'?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
@@ -7983,6 +8220,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'position'?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
         'max'?: number | string;
         'keep-position'?: boolean;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7993,6 +8231,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:position'?: 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
         'prop:max'?: number;
         'prop:keepPosition'?: boolean;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -8091,6 +8330,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-tooltip': HTMLAttributes<PmTooltip> & {
         'for'?: string;
+        'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -8098,13 +8338,21 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:for'?: string;
+        'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
-
+        'onPm-open-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => void;
+        'on:pm-open-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-start'>>) => void;
+        'onPm-open-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => void;
+        'on:pm-open-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-open-end'>>) => void;
+        'onPm-close-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => void;
+        'on:pm-close-start'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-start'>>) => void;
+        'onPm-close-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
+        'on:pm-close-end'?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
       };
       'pm-tour': HTMLAttributes<PmTour> & {
         'steps'?: string;

@@ -7,6 +7,7 @@
   import { split } from './props';
 
   interface Props {
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     multiple?: boolean;
     placeholder?: string;
     creatable?: boolean;
@@ -51,18 +52,26 @@
     onPmCreate?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => void;
     onPmLoad?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
     onPmLoadError?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), children, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
   const handlePmCreate = (e: Event) => { onPmCreate?.(e as CustomEvent); };
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', hideLabel: 'hide-label' };
@@ -76,5 +85,9 @@
   onpm-create={handlePmCreate}
   onpm-load={handlePmLoad}
   onpm-load-error={handlePmLoadError}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-combobox>

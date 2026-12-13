@@ -23,6 +23,7 @@
     iconKey?: string;
     imageKey?: string;
     metaKey?: string;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     groupDisplay?: 'heading' | 'inline';
     debounce?: number;
     minChars?: number;
@@ -42,6 +43,10 @@
     onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => void;
     onPmLoad?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => void;
     onPmLoadError?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
 
@@ -49,10 +54,14 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, onPmOpen, onPmClose, onPmLoad, onPmLoadError, ...rest }: Props = $props();
+  let {  children, onPmSelect, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmLoad, onPmLoadError, ...rest }: Props = $props();
   const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
@@ -66,6 +75,10 @@
   onpm-select={handlePmSelect}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
   onpm-load={handlePmLoad}
   onpm-load-error={handlePmLoadError}
 >{@render children?.()}</pm-command>

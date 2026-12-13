@@ -70,7 +70,11 @@ export default defineConfig({
   // 1011 → 1015 (2026-12-13): 1013.27 KB measured (+3.7 over 1009.57): the motion vocabulary every element's styles
   // share (state, press, enter, indicator, expand), the sliding indicator of tabs and segmented controls, reorders
   // that glide (kanban, sortable), the copy button's drawn tick and the motion strip of the tuning panel.
-  budgets: { clientJs: 1015, css: 24 },
+  // 1015 → 1025 (2026-12-13): 1021.56 KB measured (+8.3 over 1013.27): transitions chosen per element (the lifecycle
+  // every element that opens and closes shares: its four events, the close that waits for the exit, an open that
+  // turns a close back), the transition properties in the styles of every overlay and region, the Transitions page
+  // with every choice live on every element, and the choice in the tuning panel.
+  budgets: { clientJs: 1025, css: 24 },
   app: {
     lang: 'en',
     head: [

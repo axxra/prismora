@@ -433,6 +433,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "tone",
               "privacy": "public",
               "type": {
@@ -643,6 +654,14 @@
               "fieldName": "single"
             },
             {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand.",
+              "fieldName": "transition"
+            },
+            {
               "name": "tone",
               "type": {
                 "text": "Tone | undefined"
@@ -772,6 +791,40 @@
               },
               "default": "''",
               "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#drawnOpen",
+              "privacy": "private",
+              "type": {
+                "text": "boolean | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.renderRoot?.querySelector('details'), name: () => this.#chosen ?? 'expand', parts: () => this.renderRoot?.querySelectorAll('details > [part=\"content\"]') ?? [], })"
             },
             {
               "kind": "field",
@@ -1017,6 +1070,22 @@
               "name": "pm-toggle"
             },
             {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: its content stays on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -1052,6 +1121,14 @@
               "description": "Cannot be opened or closed by the user (its current state stays).",
               "default": "false",
               "fieldName": "disabled"
+            },
+            {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's.",
+              "fieldName": "transition"
             },
             {
               "name": "tone",
@@ -3172,6 +3249,13 @@
                 "text": "boolean"
               },
               "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade).",
+              "name": "transition"
             }
           ],
           "superclass": {
@@ -4933,6 +5017,23 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.renderRoot?.querySelector('.pm-banner'), name: () => this.transition ?? 'fade' })"
+            },
+            {
+              "kind": "field",
               "name": "icon",
               "privacy": "public",
               "type": {
@@ -4997,6 +5098,26 @@
               "kind": "method",
               "name": "#dismiss",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "hide",
+              "return": {
+                "type": {
+                  "text": "Promise<void>"
+                }
+              },
+              "description": "Hide it after its exit transition (what the close button does, without `pm-dismiss` or remembering it)."
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "return": {
+                "type": {
+                  "text": "Promise<void>"
+                }
+              },
+              "description": "Show it again, entering from its closed look."
             },
             {
               "kind": "field",
@@ -5205,6 +5326,22 @@
               "name": "pm-dismiss"
             },
             {
+              "description": "`show()` brought it back (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It is shown and its transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is being dismissed: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It is hidden, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -5262,6 +5399,14 @@
               },
               "description": "Announce to screen readers when it appears.",
               "fieldName": "live"
+            },
+            {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades.",
+              "fieldName": "transition"
             },
             {
               "name": "tone",
@@ -18912,6 +19057,33 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#leaving",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Closed, but still on screen while its exit runs."
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.renderRoot?.querySelector('.pm-collapsible'), name: () => this.transition ?? 'expand', parts: () => this.renderRoot?.querySelectorAll('.pm-collapsible-body, .pm-collapsible-inner') ?? [], })"
+            },
+            {
+              "kind": "field",
               "name": "open",
               "privacy": "public",
               "type": {
@@ -19229,6 +19401,22 @@
           ],
           "events": [
             {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: its content stays on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
               "name": "pm-toggle"
             },
@@ -19301,6 +19489,14 @@
               },
               "description": "Button text while open, with `preview-size` (default \"Show less\").",
               "fieldName": "lessLabel"
+            },
+            {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`.",
+              "fieldName": "transition"
             },
             {
               "name": "_fits",
@@ -20784,6 +20980,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "placeholder",
               "privacy": "public",
               "type": {
@@ -21062,6 +21269,12 @@
               "type": {
                 "text": "() => void | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "#panel",
+              "privacy": "private",
+              "default": "new PanelPresence(this, () => 'scale')"
             },
             {
               "kind": "method",
@@ -21920,6 +22133,22 @@
               "name": "pm-load-error"
             },
             {
+              "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "The list has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "The list is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "The list has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "description": "On every value change while editing.",
               "name": "pm-input",
               "inheritedFrom": {
@@ -21947,6 +22176,14 @@
             }
           ],
           "attributes": [
+            {
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field.",
+              "name": "transition",
+              "fieldName": "transition"
+            },
             {
               "name": "multiple",
               "type": {
@@ -22742,6 +22979,23 @@
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,\n`expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' })"
+            },
+            {
               "kind": "method",
               "name": "show",
               "description": "Open the palette."
@@ -23055,6 +23309,22 @@
               "name": "pm-close"
             },
             {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "description": "Server results arrived.",
               "name": "pm-load"
             },
@@ -23203,6 +23473,14 @@
               },
               "description": "Item field for muted text at the end of the row (default `meta`).",
               "fieldName": "metaKey"
+            },
+            {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,\n`expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).",
+              "fieldName": "transition"
             },
             {
               "name": "group-display",
@@ -30422,6 +30700,22 @@
             {
               "description": "Filter on the page behind it (default a small blur; `none` keeps it sharp). Three regions: the header (`heading`, `description` and the close button), the body and the `footer`. When the content is taller than the dialog the body scrolls; the header and the footer stay where they are.",
               "name": "--pm-dialog-backdrop-filter"
+            },
+            {
+              "description": "Its open and close duration (default the motion scale's).",
+              "name": "--pm-transition-duration"
+            },
+            {
+              "description": "Its open and close easing.",
+              "name": "--pm-transition-easing"
+            },
+            {
+              "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
+              "name": "--pm-enter-distance"
+            },
+            {
+              "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
+              "name": "--pm-enter-scale"
             }
           ],
           "cssParts": [
@@ -30470,6 +30764,33 @@
                 "name": "PmElement",
                 "module": "src/base.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom).",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "roleTransition",
+              "type": {
+                "text": "TransitionName"
+              },
+              "privacy": "protected",
+              "description": "How it moves when `transition` is not set.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.dialog, name: () => this.transition ?? this.roleTransition })"
             },
             {
               "kind": "field",
@@ -30643,7 +30964,7 @@
                   "default": "''"
                 }
               ],
-              "description": "Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`."
+              "description": "Close it without asking (no `pm-request-close`): it stays on screen, modal, while its exit transition runs (and\nany promise handed to `pm-close-start`'s `waitUntil`), then closes. `returnValue` goes to `pm-close`."
             },
             {
               "kind": "method",
@@ -30945,6 +31266,22 @@
               "name": "pm-request-close"
             },
             {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -31022,6 +31359,14 @@
               "description": "Accessible name of the close button (default \"Close\").",
               "default": "'Close'",
               "fieldName": "closeLabel"
+            },
+            {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom).",
+              "fieldName": "transition"
             },
             {
               "name": "_compact",
@@ -31509,6 +31854,38 @@
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
               }
+            },
+            {
+              "description": "Its open and close duration (default the motion scale's).",
+              "name": "--pm-transition-duration",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "Its open and close easing.",
+              "name": "--pm-transition-easing",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.",
+              "name": "--pm-enter-distance",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.",
+              "name": "--pm-enter-scale",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
             }
           ],
           "members": [
@@ -31581,6 +31958,20 @@
             },
             {
               "kind": "field",
+              "name": "roleTransition",
+              "type": {
+                "text": "TransitionName"
+              },
+              "privacy": "protected",
+              "description": "How it moves when `transition` is not set.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "kind": "field",
               "name": "cls",
               "privacy": "protected",
               "description": "`mobile-variant=\"center\"` on a phone draws it as a dialog.",
@@ -31601,6 +31992,31 @@
               "default": "'any'",
               "attribute": "dismiss",
               "reflects": true,
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom).",
+              "attribute": "transition",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new Presence(this, { surface: () => this.dialog, name: () => this.transition ?? this.roleTransition })",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -31802,7 +32218,7 @@
                   "default": "''"
                 }
               ],
-              "description": "Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`.",
+              "description": "Close it without asking (no `pm-request-close`): it stays on screen, modal, while its exit transition runs (and\nany promise handed to `pm-close-start`'s `waitUntil`), then closes. `returnValue` goes to `pm-close`.",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -32244,6 +32660,18 @@
               }
             },
             {
+              "name": "transition",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom).",
+              "fieldName": "transition",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
               "name": "_compact",
               "type": {
                 "text": "boolean"
@@ -32414,6 +32842,38 @@
             {
               "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
               "name": "pm-request-close",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+              "name": "pm-open-start",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+              "name": "pm-close-start",
+              "inheritedFrom": {
+                "name": "PmDialog",
+                "module": "src/components/dialog.ts"
+              }
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -44409,6 +44869,14 @@
             },
             {
               "kind": "field",
+              "name": "#unfollow",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#onBefore",
               "privacy": "private",
               "description": "Decide sheet vs anchored before the first frame, so the menu never jumps."
@@ -44508,6 +44976,22 @@
           ],
           "events": [
             {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "description": "An item was chosen. `detail.checked` is there for checkbox and radio items.",
               "name": "pm-select"
             }
@@ -44519,6 +45003,13 @@
               },
               "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out).",
               "name": "mobile"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`).",
+              "name": "transition"
             }
           ],
           "superclass": {
@@ -46815,6 +47306,23 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How the panel opens and closes (see the Transitions docs); unset, it scales from the bell.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "#presence",
+              "privacy": "private",
+              "default": "new PanelPresence(this, () => 'scale')"
+            },
+            {
+              "kind": "field",
               "name": "notifications",
               "privacy": "public",
               "type": {
@@ -47198,6 +47706,22 @@
               "name": "pm-close"
             },
             {
+              "description": "The panel is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "The panel has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "The panel is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "The panel has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -47209,6 +47733,14 @@
             }
           ],
           "attributes": [
+            {
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How the panel opens and closes (see the Transitions docs); unset, it scales from the bell.",
+              "name": "transition",
+              "fieldName": "transition"
+            },
             {
               "name": "notifications",
               "type": {
@@ -51554,6 +52086,14 @@
           "members": [
             {
               "kind": "field",
+              "name": "#unfollow",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#anchor",
               "privacy": "private",
               "type": {
@@ -51649,6 +52189,24 @@
               "privacy": "private"
             }
           ],
+          "events": [
+            {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`).",
+              "name": "pm-close-end"
+            }
+          ],
           "attributes": [
             {
               "name": "trigger",
@@ -51669,7 +52227,7 @@
               "type": {
                 "text": "'bottom' | 'top' | 'start' | 'end'"
               },
-              "description": "Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`)."
+              "description": "Side of the trigger it opens on (default bottom); flips when there is no room."
             },
             {
               "type": {
@@ -51677,6 +52235,13 @@
               },
               "description": "Light-dismiss behaviour (default auto).",
               "name": "popover"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`).",
+              "name": "transition"
             }
           ],
           "superclass": {
@@ -59629,12 +60194,22 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "placeholder",
               "privacy": "public",
               "type": {
                 "text": "string | undefined"
               },
-              "description": "Empty first choice shown until a value is picked (required selects then fail validation until chosen).",
               "attribute": "placeholder"
             },
             {
@@ -60530,6 +61105,22 @@
               "name": "pm-load-error"
             },
             {
+              "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "The list has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "The list is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "The list has closed, after its exit transition.",
+              "name": "pm-close-end"
+            },
+            {
               "description": "On every value change while editing.",
               "name": "pm-input",
               "inheritedFrom": {
@@ -60558,11 +61149,18 @@
           ],
           "attributes": [
             {
+              "type": {
+                "text": "TransitionName | undefined"
+              },
+              "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field.",
+              "name": "transition",
+              "fieldName": "transition"
+            },
+            {
               "name": "placeholder",
               "type": {
                 "text": "string | undefined"
               },
-              "description": "Empty first choice shown until a value is picked (required selects then fail validation until chosen).",
               "fieldName": "placeholder"
             },
             {
@@ -74247,6 +74845,13 @@
               },
               "description": "Keep `position` on phones instead of centring.",
               "name": "keep-position"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its toasts come and go (default a slide from the edge they stack at); a toast's own `transition` option wins. Each toast fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, which bubble to the toaster.",
+              "name": "transition"
             }
           ],
           "superclass": {
@@ -75684,6 +76289,14 @@
             },
             {
               "kind": "field",
+              "name": "#unfollow",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#showTimer",
               "privacy": "private",
               "type": {
@@ -75736,6 +76349,24 @@
               "privacy": "private"
             }
           ],
+          "events": [
+            {
+              "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+              "name": "pm-open-start"
+            },
+            {
+              "description": "It has opened and its enter transition has finished.",
+              "name": "pm-open-end"
+            },
+            {
+              "description": "It is closing: still on screen while its exit runs.",
+              "name": "pm-close-start"
+            },
+            {
+              "description": "It has closed, after its exit transition.",
+              "name": "pm-close-end"
+            }
+          ],
           "attributes": [
             {
               "name": "for",
@@ -75743,6 +76374,13 @@
                 "text": "string"
               },
               "description": "id of the trigger element."
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`).",
+              "name": "transition"
             }
           ],
           "superclass": {

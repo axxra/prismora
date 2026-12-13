@@ -2056,7 +2056,9 @@ describe('components', () => {
 
   test('banner: dismiss hides it and is remembered; image: fallback on error, zoom opens a lightbox', async () => {
     await page.evaluate(() => (document.getElementById('bn')!.shadowRoot!.querySelector('.pm-banner-close') as HTMLElement).click());
-    expect(await page.evaluate(() => [document.getElementById('bn')!.hidden, localStorage.getItem('pm-banner:fixture')])).toEqual([true, '1']);
+    // Remembered at once; hidden once its exit has run.
+    expect(await page.evaluate(() => localStorage.getItem('pm-banner:fixture'))).toBe('1');
+    await page.waitForFunction(() => document.getElementById('bn')!.hidden);
     await page.waitForFunction(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback'));
     expect(await page.evaluate(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback')!.textContent!.trim())).toBe('Missing photo');
     await page.waitForFunction(() => document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom'));
@@ -2660,7 +2662,8 @@ describe('components', () => {
     const active = (id: string) => inShadow<string | null>(id, `(r) => r.querySelector('[data-active]')?.id ?? null`);
     await eventually(async () => expect(await active('ts-one')).toBe('t-docs'));
     // The panel is as wide as the field or its rows, not as wide as the screen.
-    const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').getBoundingClientRect().width, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
+    // Layout widths: the panel scales in as it opens, and its drawn box is smaller until it has.
+    const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').offsetWidth, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
     expect(widths[0]!).toBeGreaterThanOrEqual(Math.floor(widths[1]!));
     expect(widths[0]!).toBeLessThan(Math.max(widths[1]! + 1, 420));
     await page.keyboard.press('ArrowRight');

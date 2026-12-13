@@ -1,4 +1,5 @@
 import { isCompact } from './sheet';
+import { afterExit } from './transition';
 
 /**
  * Positions a `popover="manual"` element (top layer: never clipped by overflow or dialogs) next to an anchor,
@@ -51,16 +52,19 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onMove) : undefined;
   ro?.observe(popup);
   ro?.observe(anchor);
-  // Detached (the popup closed): no placement still waiting for its frame, and none of its position left behind
-  // (closed anchored popups do not animate out, so nothing moves).
+  // Detached (the popup closed): no placement still waiting for its frame, and none of its position left behind once
+  // it has left (it stays where it was while its exit runs; opened again meanwhile, it is placed afresh).
   return () => {
     removeEventListener('scroll', onMove, { capture: true });
     removeEventListener('resize', onMove);
     ro?.disconnect();
     cancelAnimationFrame(frame);
     undrag?.(); undrag = undefined;
-    for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = '';
-    if (!popup.getAttribute('style')) popup.removeAttribute('style');
+    afterExit(popup, () => {
+      if (popup.matches(':popover-open')) return;
+      for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = '';
+      if (!popup.getAttribute('style')) popup.removeAttribute('style');
+    });
     // data-sheet stays: a phone sheet still slides out with it (sheet.css).
   };
 }

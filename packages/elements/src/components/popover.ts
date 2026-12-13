@@ -6,8 +6,12 @@ import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
 
 type Placement = 'bottom' | 'top' | 'start' | 'end';
+
+/** The events of `<pm-popover>`: those around its opening and closing. */
+export interface PmPopoverEvents extends TransitionEvents {}
 
 /**
  * Non-modal popover panel. Trigger with native `popovertarget="id"` on any button.
@@ -26,6 +30,11 @@ type Placement = 'bottom' | 'top' | 'start' | 'end';
  * @attr {'click' | 'hover'} trigger - How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element.
  * @attr {string} for - id of the element that opens a hover card.
  * @attr {'bottom' | 'top' | 'start' | 'end'} placement - Side of the trigger it opens on (default bottom); flips when there is no room.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`).
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  *
  * Regions are plain markup inside it: a `<header>` (a title and a line under it), a
  * `<div class="pm-popover-body">` and a `<footer>` for actions. With a body, the header and footer stay in place
@@ -33,8 +42,15 @@ type Placement = 'bottom' | 'top' | 'start' | 'end';
  * @slot - Panel content: anything, or a `<header>`, a `.pm-popover-body` and a `<footer>`.
  * @example <button popovertarget="share">Share</button><pm-popover id="share">…</pm-popover>
  */
-export class PmPopover extends SafeHTMLElement {
+
+export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
   static get observedAttributes() { return ['trigger', 'for', 'placement']; }
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmPopoverEvents;
+  #unfollow?: () => void;
   #anchor: HTMLElement | null = null;
   #showTimer = 0;
   #hideTimer = 0;
@@ -48,6 +64,7 @@ export class PmPopover extends SafeHTMLElement {
     this.addEventListener('pointerenter', this.#keep);
     this.addEventListener('pointerleave', this.#leave);
     this.addEventListener('focusout', this.#leave);
+    this.#unfollow ??= followPopover(this, 'scale', () => this.#anchor ?? invokerOf(this));
     this.#sync();
     queueMicrotask(() => this.#wire());
   }
@@ -55,6 +72,7 @@ export class PmPopover extends SafeHTMLElement {
     this.removeEventListener('toggle', this.#onToggle as EventListener);
     this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
     this.#undrag?.(); this.#undrag = undefined;
+    this.#unfollow?.(); this.#unfollow = undefined;
     this.removeEventListener('pointerenter', this.#keep);
     this.removeEventListener('pointerleave', this.#leave);
     this.removeEventListener('focusout', this.#leave);
@@ -134,7 +152,7 @@ export class PmPopover extends SafeHTMLElement {
   };
 }
 
-const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['bottom', 'top', 'start', 'end'] } as const;
+const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['bottom', 'top', 'start', 'end'], transition: TRANSITIONS } as const;
 export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS>, ContextProps {}
 attributeProperties(PmPopover, POPOVER_ATTRS);
 contextAttributes(PmPopover);

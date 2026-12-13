@@ -9,6 +9,8 @@ import { createComponent } from '../create-component';
 export interface AccordionProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Only one item open at a time. */
   single?: boolean;
+  /** How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

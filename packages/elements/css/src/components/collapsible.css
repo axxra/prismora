@@ -18,11 +18,12 @@
     /* Closed is a grid row of no height, so the content animates to its own height without measuring. */
     & :where(.pm-collapsible-body) {
       display: grid; grid-template-rows: 0fr;
-      transition: grid-template-rows var(--pm-duration-move) var(--pm-ease-standard); /* expand; at once where motion is reduced */
+      transition: grid-template-rows var(--_t-d-in, var(--pm-duration-move)) var(--pm-ease-standard); /* expand; at once where motion is reduced */
     }
-    &:where([data-open]) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
+    &:where([data-open]:not([data-closing])) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
     & :where(.pm-collapsible-inner) { min-block-size: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--pm-duration-move); }
-    &:where([data-open]) :where(.pm-collapsible-inner) { visibility: visible; transition-delay: 0s; }
+    &:where([data-open]:not([data-closing])) :where(.pm-collapsible-inner) { visibility: visible; transition-delay: 0s; }
+    &:where([data-transition="none"], [transition="none"]) :where(.pm-collapsible-body) { transition: none; }
   }
   /* Preview: the start of the content stays visible and fades out; the button comes after it. */
   :where(.pm-collapsible[data-preview]) {

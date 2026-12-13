@@ -2,6 +2,7 @@ import { html, nothing, type ReactiveController, type ReactiveControllerHost, ty
 import { enableSheetDrag } from './sheet';
 import { attachBelow, hidePopup, showPopup } from './floating';
 import { nextId } from './id';
+import { PanelPresence } from './transition';
 
 /** One choice of a {@link ListPicker}. */
 export interface PickerOption {
@@ -60,10 +61,13 @@ export class ListPicker implements ReactiveController {
   #chosen = false;
   #typed = '';
   #typedAt = 0;
+  /** The popup's transition and its events, on the control. */
+  #panel: PanelPresence;
 
   constructor(host: Host, cfg: ListPickerConfig) {
     this.#host = host;
     this.#cfg = cfg;
+    this.#panel = new PanelPresence(host, () => 'scale');
     host.addController(this);
   }
 
@@ -72,6 +76,7 @@ export class ListPicker implements ReactiveController {
     this.#host.removeEventListener('focusout', this.#onFocusOut);
     this.#detach?.();
     this.#detach = undefined;
+    this.#panel.disconnect();
     this.open = false;
   }
 
@@ -196,6 +201,7 @@ export class ListPicker implements ReactiveController {
   hostUpdated() {
     const popup = this.#host.renderRoot.querySelector<HTMLElement>(`#${this.id}`);
     if (!popup) return;
+    this.#panel.sync(popup);
     if (this.open && this.#anchor) {
       showPopup(popup);
       this.#detach ??= attachBelow(popup, this.#anchor, { sheet: true, drag: (el) => enableSheetDrag(el, () => this.close(true)) });

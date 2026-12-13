@@ -11,15 +11,25 @@
   }
   /* Over the dimmed page: a modal dialog or drawer, and a bottom sheet. */
   :where(.pm-dialog, .pm-drawer):where(:modal), :where(.pm-drawer):where(:popover-open), :where([data-sheet]):where(:popover-open, :modal) { box-shadow: var(--pm-sf-modal-shadow, var(--pm-sf-float-shadow)); }
-  /* Shared enter/exit for top-layer elements (guide: animate-to-from-top-layer) */
+  /* Shared enter and exit for top-layer elements (guide: animate-to-from-top-layer). Each draws its transition from
+     the custom properties of motion.css: its role's by default, the one chosen with `transition` (data-transition)
+     otherwise. Closed and closing (data-closing) it has the exit's look; open it has none, and enters from the
+     enter's look. A settled close (data-settled) lets go of the element at once. */
   :where(.pm-dialog, .pm-drawer, .pm-popover, .pm-menu, .pm-tooltip, .pm-toast) {
-    /* Enter (motion.css): a fade, and a little movement where motion may move; exit is the same in reverse. */
-    opacity: 0;
-    transition: var(--pm-transition-enter);
+    opacity: var(--_t-out-op);
+    translate: var(--_t-out-tr);
+    scale: var(--_t-out-sc);
+    transform-origin: var(--pm-transition-origin, var(--_t-origin, center));
+    transition: var(--_t-out-list);
     transition-behavior: allow-discrete;
+    &:where([data-settled]) { transition: none; }
   }
   :is(.pm-dialog[open], .pm-drawer:is([open], :popover-open), :is(.pm-popover, .pm-menu, .pm-tooltip, .pm-toast):is(:popover-open, .\:popover-open)):where(:not([data-closing])) {
     opacity: 1;
-    @starting-style { opacity: 0; }
+    translate: 0 0;
+    scale: 1;
+    transition: var(--_t-in-list);
+    transition-behavior: allow-discrete;
+    @starting-style { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); }
   }
 }

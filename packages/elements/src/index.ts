@@ -42,7 +42,7 @@ export { PmMenu, type PmMenuEvents } from './components/menu';
 export { PmNumberInput } from './components/number-input';
 export { PmPagination, pageItems, type PmPaginationEvents } from './components/pagination';
 export { PmPinInput, type PmPinInputEvents } from './components/pin-input';
-export { PmPopover } from './components/popover';
+export { PmPopover, type PmPopoverEvents } from './components/popover';
 export { PmProgress } from './components/progress';
 export { PmRadioGroup, PmRadio, type PmRadioGroupEvents } from './components/radio-group';
 export { PmRating, type PmRatingEvents } from './components/rating';
@@ -105,7 +105,7 @@ export { PmTabs, PmTab, PmTabPanel, type PmTabsEvents, type TabsAlign } from './
 export { PmTag, type PmTagEvents } from './components/tag';
 export { PmTextarea } from './components/textarea';
 export { PmTimeline, PmTimelineItem } from './components/timeline';
-export { PmTooltip } from './components/tooltip';
+export { PmTooltip, type PmTooltipEvents } from './components/tooltip';
 export { PmTree, PmTreeItem, type TreeItemData, type PmTreeEvents, type PmTreeItemEvents } from './components/tree';
 export { PmColorPicker, parseColor, toHex, hsvaToRgb, type Hsva, type PmColorPickerEvents } from './components/color-picker';
 export { PmContextMenu, type PmContextMenuEvents } from './components/context-menu';
@@ -122,7 +122,8 @@ export { PmApp, type AppLayoutDetail, type AppNav, type PmAppEvents } from './co
 export { PmAppBar, type PmAppBarEvents } from './components/app-bar';
 export { appSize, onAppSize, type AppSize } from './app/layout';
 export { autoNative, haptic, isStandalone, onBack, syncThemeColor, trackKeyboard, type Haptic, type NativeWhen } from './native';
-export { viewTransition, type NavigationKind } from './app-transition';
+export { viewTransition, type NavigationKind, type ViewTransitionOptions } from './app-transition';
+export { TRANSITIONS, type TransitionName, type TransitionStart, type TransitionEnd, type TransitionEvents } from './transition';
 export { setMobile, isMobile, isPhone, onMobileChange } from './sheet';
 export { toast, type ToastOptions, type ToastPosition, type ToastTone } from './toast';
 export { PmToaster } from './components/toaster';

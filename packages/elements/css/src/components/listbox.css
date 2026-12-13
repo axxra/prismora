@@ -20,13 +20,24 @@
     color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-float-shadow);
     overflow: hidden;
-    /* Enter and exit (motion.css), from the edge next to the field. */
-    opacity: 0;
-    scale: var(--pm-enter-scale);
-    transform-origin: top;
-    transition: var(--pm-transition-enter);
+    /* Role: scales in from the edge next to its field. Its states are drawn here, as overlay.css draws the other
+       top-layer surfaces (the controls that open it do not load overlay.css). */
+    --_t-in-sc: var(--_t-scale-in);
+    --_t-out-sc: var(--_t-scale-out);
+    --_t-origin: top;
+    opacity: var(--_t-out-op);
+    translate: var(--_t-out-tr);
+    scale: var(--_t-out-sc);
+    transform-origin: var(--pm-transition-origin, var(--_t-origin, center));
+    transition: var(--_t-out-list);
     transition-behavior: allow-discrete;
-    &:popover-open { opacity: 1; scale: 1; @starting-style { opacity: 0; scale: var(--pm-enter-scale); } }
+    &:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      transition: var(--_t-in-list);
+      @starting-style { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); }
+    }
   }
   :where(.pm-option) {
     display: flex;

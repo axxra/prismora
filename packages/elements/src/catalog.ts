@@ -102,7 +102,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-input label="Bio" maxlength="80" show-count></pm-input>` },
   { tag: 'pm-textarea', category: 'Forms', playground: ['size', 'surface', 'disabled'],
     demo: `<pm-textarea label="Message" rows="3" max-rows="8" maxlength="280" show-count placeholder="Say hello… (Ctrl+Enter sends)"></pm-textarea>` },
-  { tag: 'pm-select', category: 'Forms', playground: ['size', 'surface', 'disabled'],
+  { tag: 'pm-select', category: 'Forms', playground: ['size', 'surface', 'disabled', 'transition'],
     demo: `<pm-select label="Country" name="country" placeholder="Choose a country" required>
   <optgroup label="Europe">
     <option value="de">Germany</option>
@@ -195,7 +195,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-alert tone="info" heading="Heads up">A new version is available.<pm-button slot="actions" size="xs" variant="outline">Update</pm-button></pm-alert>
 <pm-alert tone="danger" heading="Payment failed" dismissible>Update your card to keep your plan.</pm-alert>
 <pm-alert tone="success" heading="Backup complete"><pm-icon slot="icon" name="check-circle"></pm-icon>All 248 files are safe.</pm-alert>` },
-  { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon'],
+  { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon', 'transition'],
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
@@ -251,7 +251,7 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button>Try again</pm-button>
   <pm-alert slot="extra" tone="neutral" heading="contacts.csv, row 214">Ada Lovelace, (no email), London</pm-alert>
 </pm-result>` },
-  { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled'],
+  { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled', 'transition'],
     demo: `<pm-collapsible heading="Advanced options" style="inline-size: min(100%, 28rem)">
   <div class="pm-stack"><pm-switch label="Use a proxy"></pm-switch><pm-switch label="Send usage data" checked></pm-switch></div>
 </pm-collapsible>
@@ -292,14 +292,14 @@ export const CATALOG: CatalogEntry[] = [
   <pm-skeleton height="9rem"></pm-skeleton>
   <pm-skeleton shape="text" lines="3"></pm-skeleton>
 </div>` },
-  { tag: 'pm-dialog', category: 'Overlays', playground: ['size', 'surface', 'dismiss'],
+  { tag: 'pm-dialog', category: 'Overlays', playground: ['size', 'surface', 'dismiss', 'transition'],
     demo: `<pm-button commandfor="demo-dialog" command="--open">Open dialog</pm-button>
 <pm-dialog id="demo-dialog" heading="Delete project?" description="This cannot be undone.">
   <p>All deployments and environment variables will be removed.</p>
   <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-dialog" command="--close">Cancel</pm-button>
   <pm-button slot="footer" tone="danger">Delete</pm-button>
 </pm-dialog>` },
-  { tag: 'pm-drawer', category: 'Overlays', playground: ['side', 'size', 'surface'],
+  { tag: 'pm-drawer', category: 'Overlays', playground: ['side', 'size', 'surface', 'transition'],
     demo: `<pm-button commandfor="demo-drawer" command="--open" variant="soft">Open drawer</pm-button>
 <pm-drawer id="demo-drawer" heading="Filters" description="Narrow the product list." side="end">
   <div class="pm-stack">
@@ -310,11 +310,11 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-drawer" command="--close">Cancel</pm-button>
   <pm-button slot="footer">Apply</pm-button>
 </pm-drawer>` },
-  { tag: 'pm-notification-center', category: 'Overlays',
+  { tag: 'pm-notification-center', category: 'Overlays', playground: ['transition'],
     demo: `<pm-notification-center notifications='[{"id":"n1","title":"Ada commented on Roadmap","body":"Can we move the launch to Thursday? The store listing is not ready yet.","time":"2026-12-09T09:41:00","icon":"message-circle"},{"id":"n2","title":"Invoice 1042 was paid","body":"Northwind paid $1,240.00 by card.","time":"2026-12-09T08:15:00","icon":"credit-card","tone":"success"},{"id":"n3","title":"Grace joined the Design team","time":"2026-12-08T16:20:00","icon":"user-plus","read":true},{"id":"n4","title":"Your export is ready","body":"orders-november.csv, 2.4 MB","time":"2026-12-05T11:02:00","icon":"download","read":true}]'>
   <pm-button slot="footer" variant="ghost" size="sm" icon-start="settings">Notification settings</pm-button>
 </pm-notification-center>` },
-  { tag: 'pm-popover', category: 'Overlays', playground: ['placement'],
+  { tag: 'pm-popover', category: 'Overlays', playground: ['placement', 'transition'],
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop" aria-label="Share">
   <header><strong>Share this page</strong><p class="pm-muted pm-text-sm">Anyone with the link can view it.</p></header>
@@ -341,7 +341,7 @@ export const CATALOG: CatalogEntry[] = [
     <a href="/docs/tokens">Tokens<small>Every design decision as a variable</small></a>
   </div>
 </pm-popover>` },
-  { tag: 'pm-menu', category: 'Overlays',
+  { tag: 'pm-menu', category: 'Overlays', playground: ['transition'],
     demo: `<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-menu" aria-haspopup="menu">Actions <pm-icon name="chevron-down"></pm-icon></button>
 <pm-menu id="demo-menu">
   <button role="menuitem">Rename</button>
@@ -383,7 +383,7 @@ export const CATALOG: CatalogEntry[] = [
     <button role="menuitemcheckbox" aria-checked="false">Minimap</button>
   </pm-menu>
 </pm-menubar>` },
-  { tag: 'pm-toaster', category: 'Overlays', playground: ['position', 'max'],
+  { tag: 'pm-toaster', category: 'Overlays', playground: ['position', 'max', 'transition'],
     demo: `<pm-toaster position="bottom-end"></pm-toaster>
 <pm-button tone="success" data-toast='{"title":"Changes saved","description":"Your profile is up to date.","tone":"success"}'>Success</pm-button>
 <pm-button tone="danger" variant="soft" data-toast='{"title":"Payment failed","description":"Your card was declined.","tone":"danger"}'>Error</pm-button>
@@ -400,7 +400,7 @@ export const CATALOG: CatalogEntry[] = [
   <hr>
   <button role="menuitem" data-tone="danger">Move to trash</button>
 </pm-menu>` },
-  { tag: 'pm-tooltip', category: 'Overlays',
+  { tag: 'pm-tooltip', category: 'Overlays', playground: ['transition'],
     demo: `<pm-toolbar label="Formatting">
   <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-bold" aria-label="Bold"><pm-icon name="bold"></pm-icon></button>
   <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-italic" aria-label="Italic"><pm-icon name="italic"></pm-icon></button>
@@ -424,7 +424,7 @@ export const CATALOG: CatalogEntry[] = [
 </pm-tabs>` },
   { tag: 'pm-tab', category: 'Navigation', childOf: 'pm-tabs', demo: `<pm-tab count="2">Inbox</pm-tab>` },
   { tag: 'pm-tab-panel', category: 'Navigation', childOf: 'pm-tabs', demo: `<pm-tab-panel>Your public profile.</pm-tab-panel>` },
-  { tag: 'pm-accordion', category: 'Navigation', playground: ['single'],
+  { tag: 'pm-accordion', category: 'Navigation', playground: ['single', 'transition'],
     demo: `<pm-accordion single>
   <pm-accordion-item heading="Shipping" open>Ships in 2–3 business days.</pm-accordion-item>
   <pm-accordion-item heading="Returns">Free returns within 30 days.</pm-accordion-item>
@@ -435,7 +435,7 @@ export const CATALOG: CatalogEntry[] = [
   // ---- Actions ----
   { tag: 'pm-copy-button', category: 'Actions', playground: ['variant', 'size', 'show-label', 'disabled'],
     demo: `<pm-copy-button value="npm i @prismora/elements" show-label></pm-copy-button>` },
-  { tag: 'pm-command', category: 'Actions',
+  { tag: 'pm-command', category: 'Actions', playground: ['transition'],
     demo: `<pm-button variant="outline" tone="neutral" commandfor="demo-cmd" command="--toggle">Open command palette <pm-kbd>Ctrl K</pm-kbd></pm-button>
 <pm-command id="demo-cmd">
   <pm-command-item value="new" group="Actions" shortcut="Ctrl N" icon="plus">New project</pm-command-item>
@@ -466,7 +466,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-phone-input label="Office line" value="+14155550123" countries="US,CA,MX" hint="Only the US, Canada and Mexico." style="inline-size: min(100%, 22rem)"></pm-phone-input>` },
   { tag: 'pm-number-input', category: 'Forms', playground: ['size', 'hide-buttons', 'disabled'],
     demo: `<pm-number-input label="Seats" value="3" min="1" max="50" hint="Up to 50 per team."></pm-number-input>` },
-  { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled'],
+  { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled', 'transition'],
     demo: `<pm-combobox label="Country" placeholder="Search countries…" clearable>
   <optgroup label="Europe">
     <option value="de">Germany</option>

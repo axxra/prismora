@@ -21,6 +21,7 @@ export const App = /* @__PURE__ */ defineComponent({
     tabletNav: { type: String as PropType<'rail' | 'sidebar' | 'drawer'>, default: undefined },
     maxTabs: { type: Number as PropType<number>, default: undefined },
     detailOpen: { type: Boolean as PropType<boolean>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

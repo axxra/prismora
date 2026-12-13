@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Prismora transitions fixture</title>
+  <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 2rem; display: grid; gap: 1.5rem; max-inline-size: 60rem; } section { display: grid; gap: .75rem; justify-items: start; }</style>
+</head>
+<body>
+  <main>
+    <h1>Every element that opens and closes</h1>
+    <section>
+      <pm-dialog id="dialog" heading="Dialog"><p>Body.</p></pm-dialog>
+      <pm-drawer id="drawer" heading="Drawer"><p>Body.</p></pm-drawer>
+      <pm-command id="command"><pm-command-item value="one">One</pm-command-item></pm-command>
+    </section>
+    <section>
+      <button class="pm-button" id="popover-btn" popovertarget="popover">Popover</button>
+      <pm-popover id="popover"><p>Popover body.</p></pm-popover>
+      <button class="pm-button" id="menu-btn" popovertarget="menu">Menu</button>
+      <pm-menu id="menu"><button role="menuitem">Item</button></pm-menu>
+      <button class="pm-button" id="tip-btn">Tip</button>
+      <pm-tooltip id="tooltip" for="tip-btn">A tooltip</pm-tooltip>
+    </section>
+    <section>
+      <pm-select id="select" label="Select" mobile><option value="a">A</option><option value="b">B</option></pm-select>
+      <pm-combobox id="combobox" label="Combobox"><option value="a">Alpha</option><option value="b">Beta</option></pm-combobox>
+      <pm-notification-center id="notify" notifications='[{"id":"1","title":"Hello","time":"2026-12-09T09:41:00"}]'></pm-notification-center>
+    </section>
+    <section>
+      <pm-accordion><pm-accordion-item id="accordion" heading="Accordion item"><p>Content of the item.</p></pm-accordion-item></pm-accordion>
+      <pm-collapsible id="collapsible" heading="Collapsible"><p>Collapsible content.</p></pm-collapsible>
+      <details class="pm-details" id="details"><summary>Details</summary><p>Details content.</p></details>
+      <pm-banner id="banner" tone="info" dismissible hidden>A banner.</pm-banner>
+    </section>
+  </main>
+</body>
+</html>

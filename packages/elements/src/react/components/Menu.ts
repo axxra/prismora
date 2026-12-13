@@ -10,6 +10,8 @@ import { createComponent } from '../create-component';
 export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
   mobile?: boolean;
+  /** How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -22,7 +24,11 @@ export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
   onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'), '', '', 'mobile');
+export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'), '', '', 'mobile');

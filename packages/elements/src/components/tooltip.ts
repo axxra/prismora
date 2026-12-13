@@ -5,6 +5,10 @@ import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import tooltipCss from '../styles/tooltip';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
+
+/** The events of `<pm-tooltip>`: those around its opening and closing. */
+export interface PmTooltipEvents extends TransitionEvents {}
 
 /**
  * Tooltip for a trigger referenced by `for`.
@@ -13,11 +17,23 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
  * `aria-describedby` (or `aria-labelledby` for icon-only triggers without a name).
  * @tag pm-tooltip
  * @attr {string} for - id of the trigger element.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`).
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  * @slot - Tooltip text.
  * @example <button id="bold" aria-label="Bold">B</button><pm-tooltip for="bold">Bold (⌘B)</pm-tooltip>
  */
-export class PmTooltip extends SafeHTMLElement {
+
+export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
+  /**
+   * Type only: the events this element fires and their detail.
+   * @ignore Not a property: it stays out of custom-elements.json.
+   */
+  declare readonly $events: PmTooltipEvents;
   #trigger: HTMLElement | null = null;
+  #unfollow?: () => void;
   #showTimer = 0;
   #hideTimer = 0;
   static get observedAttributes() { return ['for']; }
@@ -37,6 +53,7 @@ export class PmTooltip extends SafeHTMLElement {
     const probe = document.createElement('div');
     probe.setAttribute('popover', 'hint');
     this.setAttribute('popover', (probe as HTMLElement & { popover?: string }).popover === 'hint' ? 'hint' : 'manual');
+    this.#unfollow ??= followPopover(this, 'fade', () => this.#trigger);
     queueMicrotask(() => this.#wire());
   }
   disconnectedCallback() {
@@ -44,6 +61,8 @@ export class PmTooltip extends SafeHTMLElement {
     clearTimeout(this.#showTimer);
     clearTimeout(this.#hideTimer);
     this.#unwire();
+    this.#unfollow?.();
+    this.#unfollow = undefined;
   }
   attributeChangedCallback() { if (this.isConnected) { this.#unwire(); this.#wire(); } }
 
@@ -95,7 +114,7 @@ export class PmTooltip extends SafeHTMLElement {
   #onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.#hide(); };
 }
 
-const TOOLTIP_ATTRS = { for: String } as const;
+const TOOLTIP_ATTRS = { for: String, transition: TRANSITIONS } as const;
 export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS>, ContextProps {}
 attributeProperties(PmTooltip, TOOLTIP_ATTRS);
 contextAttributes(PmTooltip);

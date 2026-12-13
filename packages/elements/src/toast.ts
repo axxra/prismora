@@ -3,7 +3,7 @@ import { adoptDocumentStyles } from './register';
 import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
-import { closeTopLayer } from './top-layer';
+import { Presence, transitionName, type TransitionName } from './transition';
 import { isPhone } from './sheet';
 import { shared } from './shared';
 
@@ -28,6 +28,13 @@ export interface ToastOptions {
   dismissible?: boolean;
   /** Called after the toast is removed. */
   onDismiss?: () => void;
+  /**
+   * How it comes and goes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`
+   * or `custom`. Default: the toaster's `transition`, else a slide from the edge it stacks at. The toast element fires
+   * `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end` (they bubble to the toaster); it is removed
+   * after its exit.
+   */
+  transition?: TransitionName;
 }
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -112,6 +119,9 @@ export function toast(opts: ToastOptions | string): () => void {
     <button type="button" class="pm-button pm-toast-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label="Close">${CLOSE}</button>`;
   let timer = 0;
   let current: ToastOptions = {};
+  const chosen = o.transition ?? transitionName(toaster().getAttribute('transition'));
+  if (chosen) el.dataset.transition = chosen;
+  const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf().startsWith('top') ? 'slide-down' : 'slide-up') });
 
   const render = (n: ToastOptions) => {
     current = { ...current, ...n };
@@ -150,7 +160,10 @@ export function toast(opts: ToastOptions | string): () => void {
     LIVE.delete(id);
     if (!el.isConnected) return;
     const hadFocus = el.contains(document.activeElement);
-    await closeTopLayer(el, () => el.hidePopover());
+    // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
+    el.setAttribute('data-closing', '');
+    restack();
+    await presence.close(() => { try { el.hidePopover(); } catch { /* closed */ } });
     el.remove();
     restack();
     current.onDismiss?.();
@@ -160,6 +173,7 @@ export function toast(opts: ToastOptions | string): () => void {
   toaster().append(el);
   el.showPopover();
   render(o);
+  void presence.opened();
   LIVE.set(id, { el, dismiss, update: (n) => { render(n); announce([n.title, n.description].filter(Boolean).join('. '), n.tone === 'danger'); } });
   announce([o.title, o.description, o.action ? 'Actions available' : ''].filter(Boolean).join('. '), o.tone === 'danger');
 

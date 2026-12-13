@@ -25,15 +25,13 @@
     border-radius: var(--pm-radius-surface);
     font-size: var(--pm-font-size-sm);
     &:is(:popover-open, .\:popover-open) { display: grid; }
-    translate: 0 var(--pm-enter-distance);
+    /* Role: slides up from below (down from above at the top of the screen), overlay.css draws it. */
+    --_t-in-tr: 0 var(--_t-dist-in);
+    --_t-out-tr: 0 var(--_t-dist-out);
     & > :where(.pm-toast-icon) { color: var(--pm-tone-text); }
     & > :where(.pm-toast-title) { font-weight: var(--pm-font-weight-semibold); }
     & > :where(.pm-toast-body) { grid-column: 2; color: var(--pm-color-fg-muted); }
     & > :where(.pm-toast-close) { grid-column: 3; grid-row: 1; }
-  }
-  :is(.pm-toast):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    translate: 0 0;
-    @starting-style { translate: 0 var(--pm-enter-distance); }
   }
   /* Toast placed in the top layer: stacked by JS offsets (--pm-toast-offset) at the toaster's position. */
   :where(.pm-toast[popover]) {
@@ -44,18 +42,15 @@
     touch-action: pan-y;
     user-select: none;
     /* The others make room (inset) as one comes or goes. */
-    transition: var(--pm-transition-enter), inset var(--pm-duration-move) var(--pm-ease-spring);
-    transition-behavior: allow-discrete;
+    --_t-extra: inset var(--pm-duration-move, 280ms) var(--pm-ease-spring, ease-out);
   }
   :where(.pm-toast[data-position^="top"]) {
     inset-block: calc(var(--_gap) + var(--pm-safe-top, 0px) + var(--pm-toast-offset, 0px)) auto;
-    translate: 0 calc(-1 * var(--pm-enter-distance));
+    --_t-in-tr: 0 calc(-1 * var(--_t-dist-in));
+    --_t-out-tr: 0 calc(-1 * var(--_t-dist-out));
   }
   :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_gap) auto; }
   :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
-  :is(.pm-toast[data-position^="top"]):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    @starting-style { translate: 0 calc(-1 * var(--pm-enter-distance)); }
-  }
   :where(.pm-toast[data-swiping]) { transition: none; cursor: grabbing; }
   :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }
   :where(.pm-toast) > :where(.pm-toast-body[hidden]) { display: none; }

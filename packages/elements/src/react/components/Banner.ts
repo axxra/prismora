@@ -20,6 +20,8 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   storageKey?: string;
   /** Announce to screen readers when it appears. */
   live?: boolean;
+  /** How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -33,6 +35,10 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmDismiss?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/banner'), 'storageKey');
+export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/banner'), 'storageKey');

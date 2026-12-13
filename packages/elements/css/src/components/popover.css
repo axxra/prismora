@@ -5,16 +5,14 @@
     padding: var(--pm-space-3);
     border-radius: var(--pm-radius-surface);
     max-inline-size: min(22rem, 100vw - 1rem);
-    /* Grows from the corner next to its trigger (below it and at its start, where it is placed by default). */
-    scale: var(--pm-enter-scale);
-    transform-origin: top left;
-    &:dir(rtl) { transform-origin: top right; }
+    /* Role: scales in from the corner next to its trigger (below it and at its start, where it is placed by
+       default). pm-popover and pm-menu turn the origin toward the trigger wherever it was placed. */
+    --_t-in-sc: var(--_t-scale-in);
+    --_t-out-sc: var(--_t-scale-out);
+    --_t-origin: top left;
+    &:dir(rtl) { --_t-origin: top right; }
   }
-  :where(.pm-popover[data-placement="top"]) { transform-origin: bottom left; }
-  :is(.pm-popover, .pm-menu):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    scale: 1;
-    @starting-style { scale: var(--pm-enter-scale); }
-  }
+  :where(.pm-popover[data-placement="top"]) { --_t-origin: bottom left; }
   /* Popover regions: <header> (a title and a line under it), .pm-popover-body and <footer> (actions). With a body the
      popover is a column: the body scrolls when the popover is as tall as it may be (the screen, or your own
      max-block-size), header and footer stay. */

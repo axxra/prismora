@@ -12,6 +12,7 @@ export const Combobox = /* @__PURE__ */ defineComponent({
   name: 'PmCombobox',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     multiple: { type: Boolean as PropType<boolean>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },
     creatable: { type: Boolean as PropType<boolean>, default: undefined },
@@ -49,11 +50,15 @@ export const Combobox = /* @__PURE__ */ defineComponent({
     mapOption: { type: null as unknown as PropType<PmCombobox['mapOption']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
-  emits: ['pm-search', 'pm-create', 'pm-load', 'pm-load-error', 'pm-change', 'update:modelValue'] as unknown as {
+  emits: ['pm-search', 'pm-create', 'pm-load', 'pm-load-error', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end', 'pm-change', 'update:modelValue'] as unknown as {
     'pm-search': (event: CustomEvent<EventDetail<PmCombobox, 'pm-search'>>) => true;
     'pm-create': (event: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => true;
     'pm-load': (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => true;
     'pm-load-error': (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => true;
     'pm-change': (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => true;
     'update:modelValue': (value: string) => true;
   },
@@ -70,6 +75,10 @@ export const Combobox = /* @__PURE__ */ defineComponent({
       p['onPm-create'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => { emit('pm-create', ev); };
       p['onPm-load'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => { emit('pm-load', ev); };
       p['onPm-load-error'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => { emit('pm-load-error', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => { emit('pm-change', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       return h('pm-combobox', p, slots.default?.());
     };

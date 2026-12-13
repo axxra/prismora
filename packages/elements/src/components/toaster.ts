@@ -1,6 +1,7 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { toast, type ToastOptions } from '../toast';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { TRANSITIONS } from '../transition';
 
 /**
  * Where toasts appear and how many stack. Optional: `toast()` works without it.
@@ -15,6 +16,7 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
  * @attr {number} max - Most toasts shown at once; older ones leave first (default 4).
  * @attr {boolean} keep-position - Keep `position` on phones instead of centring.
  * @attr {string} label - Accessible name of the region (default "Notifications").
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its toasts come and go (default a slide from the edge they stack at); a toast's own `transition` option wins. Each toast fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, which bubble to the toaster.
  * @example <pm-toaster position="top-center" max="3"></pm-toaster>
  * <pm-button data-toast='{"title":"Saved","tone":"success"}'>Save</pm-button>
  */
@@ -46,7 +48,7 @@ export class PmToaster extends SafeHTMLElement {
   show(opts: ToastOptions | string) { return toast(opts); }
 }
 
-const TOASTER_ATTRS = { position: ['top-start', 'top-center', 'top-end', 'bottom-start', 'bottom-center', 'bottom-end'], max: Number, 'keep-position': Boolean, label: String } as const;
+const TOASTER_ATTRS = { position: ['top-start', 'top-center', 'top-end', 'bottom-start', 'bottom-center', 'bottom-end'], max: Number, 'keep-position': Boolean, label: String, transition: TRANSITIONS } as const;
 export interface PmToaster extends AttributeProps<typeof TOASTER_ATTRS>, ContextProps {}
 attributeProperties(PmToaster, TOASTER_ATTRS);
 contextAttributes(PmToaster);

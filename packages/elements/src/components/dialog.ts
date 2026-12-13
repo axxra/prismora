@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, nextId, defineElement } from '../base';
-import { closeTopLayer, restoreModal } from '../top-layer';
+import { restoreModal } from '../top-layer';
+import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import overlayCss from '../styles/overlay';
 import buttonCss from '../styles/button';
 import dialogCss from '../styles/dialog';
@@ -12,7 +13,7 @@ import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../she
 /** What made the user ask to close: the Escape key, a press outside, the close button, or a swipe down. */
 export type CloseReason = 'escape' | 'backdrop' | 'button' | 'swipe';
 
-export interface PmDialogEvents {
+export interface PmDialogEvents extends TransitionEvents {
   'pm-open': void;
   'pm-close': { returnValue: string };
   'pm-request-close': { reason: CloseReason };
@@ -40,6 +41,14 @@ export interface PmDialogEvents {
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
  * @fires pm-request-close - The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).
+ * @fires pm-close-end - It has closed, after its exit transition.
+ * @cssprop --pm-transition-duration - Its open and close duration (default the motion scale's).
+ * @cssprop --pm-transition-easing - Its open and close easing.
+ * @cssprop --pm-enter-distance - How far it travels as it enters (slides); `--pm-exit-distance` as it leaves.
+ * @cssprop --pm-enter-scale - The scale it enters from (`scale`); `--pm-exit-scale` the one it leaves to.
  * @csspart dialog - The native `<dialog>` box (size, padding, background).
  * @csspart title - The heading.
  * @csspart close - The close button.
@@ -59,8 +68,18 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     mobile: { reflect: true, converter: inheritedBoolean },
     mobileVariant: { attribute: 'mobile-variant', reflect: true },
     closeLabel: { attribute: 'close-label' },
+    transition: { reflect: true },
     _compact: { state: true },
   };
+  /**
+   * How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`
+   * or `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from
+   * its side, a phone sheet from the bottom).
+   */
+  declare transition?: TransitionName;
+  /** How it moves when `transition` is not set. */
+  protected get roleTransition(): TransitionName { return this.sheet ? 'slide-up' : 'scale'; }
+  #presence = new Presence(this, { surface: () => this.dialog, name: () => this.transition ?? this.roleTransition });
   /** Open. Setting it opens or closes it (without `pm-request-close`). */
   declare open: boolean;
   /** Title in the header; it names the dialog. */
@@ -118,16 +137,22 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   show() {
     this.#onMq();
     const d = this.dialog;
-    d?.removeAttribute('data-closing');
-    if (this.open && d?.isConnected && !d.open) { d.showModal(); this.emit('pm-open'); }
+    const wasClosing = this.#presence.closing;
+    this.#presence.cancel();
+    if (wasClosing) void this.#presence.opened();
+    if (this.open && d?.isConnected && !d.open) { d.showModal(); this.emit('pm-open'); void this.#presence.opened(); }
     this.open = true;
     restoreModal(d);
   }
-  /** Close it (with its exit transition), without asking: no `pm-request-close`. `returnValue` goes to `pm-close`. */
+  /**
+   * Close it without asking (no `pm-request-close`): it stays on screen, modal, while its exit transition runs (and
+   * any promise handed to `pm-close-start`'s `waitUntil`), then closes. `returnValue` goes to `pm-close`.
+   */
   async hide(returnValue = '') {
     const d = this.dialog;
     if (!d?.open) { this.open = false; return; }
-    await closeTopLayer(d, () => d.close(returnValue));
+    if (this.#presence.closing) return;
+    await this.#presence.close(() => d.close(returnValue));
   }
   /** Open it when closed, close it when open. */
   toggle() { if (this.open) void this.hide(); else this.show(); }
@@ -174,6 +199,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     if (this.open && !d.open) {
       d.showModal();
       this.emit('pm-open');
+      void this.#presence.opened();
     } else if (!this.open && d.open) {
       void this.hide();
     }
@@ -221,6 +247,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     return html`<dialog
       part="dialog"
       class=${this.cls}
+      data-transition=${ifDefined(this.transition)}
       data-size=${ifDefined(this.size)}
       data-side=${ifDefined(this.edge)}
       ?data-sheet=${this.sheet}

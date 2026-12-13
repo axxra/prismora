@@ -8,6 +8,8 @@ import { createComponent } from '../create-component';
 
 /** Combobox / autocomplete: a searchable select. — `<pm-combobox>` */
 export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Allow more than one value. */
   multiple?: boolean;
   /** Hint text shown while empty (not a replacement for `label`). */
@@ -83,7 +85,11 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmCreate?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => void;
   onPmLoad?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
   onPmLoadError?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load-error'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');
+export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');

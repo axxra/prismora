@@ -7,22 +7,35 @@
 
   interface Props {
     mobile?: boolean;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => void;
     onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, ...rest }: Props = $props();
+  let {  children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmSelect, ...rest }: Props = $props();
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
 </script>
 
 <pm-menu {...rest}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
   onpm-select={handlePmSelect}
 >{@render children?.()}</pm-menu>

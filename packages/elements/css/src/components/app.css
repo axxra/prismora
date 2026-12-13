@@ -225,6 +225,24 @@
     html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-new(root) { animation: pm-nav-in var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
     html:where([data-pm-nav="tab"])::view-transition-group(root) { animation-duration: var(--pm-duration-fast); }
   }
+  /* A page change with a transition chosen (viewTransition(update, kind, { transition }), or pm-app's attribute):
+     the new page enters from that look over the old one, which fades. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:where([data-pm-transition]) {
+      --pm-page-from: 0 0;
+      --pm-page-scale: 1;
+      &:where([data-pm-transition="scale"]) { --pm-page-scale: var(--pm-enter-scale, 0.95); }
+      &:where([data-pm-transition="slide-up"]) { --pm-page-from: 0 calc(var(--pm-enter-distance, 0.5rem) * 4); }
+      &:where([data-pm-transition="slide-down"]) { --pm-page-from: 0 calc(var(--pm-enter-distance, 0.5rem) * -4); }
+      &:where([data-pm-transition="slide-start"]) { --pm-page-from: calc(var(--pm-enter-distance, 0.5rem) * -4 * var(--pm-nav-flip, 1)) 0; }
+      &:where([data-pm-transition="slide-end"]) { --pm-page-from: calc(var(--pm-enter-distance, 0.5rem) * 4 * var(--pm-nav-flip, 1)) 0; }
+      &:where([data-pm-transition="expand"]) { --pm-page-scale: 1 calc(1 - (1 - var(--pm-enter-scale, 0.95)) * 2); }
+      &:where(:dir(rtl)) { --pm-nav-flip: -1; }
+    }
+    html:where([data-pm-transition])::view-transition-old(root) { animation: pm-page-out var(--pm-duration-normal) var(--pm-ease-accelerate) both; }
+    html:where([data-pm-transition])::view-transition-new(root) { animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) both; transform-origin: top; }
+    html:where([data-pm-transition="custom"])::view-transition-old(root), html:where([data-pm-transition="custom"])::view-transition-new(root) { animation: none; }
+  }
 
   /* ---------- Class only, or before the element loads: responsive web from the viewport ---------- */
   @media (width < 40rem) {
@@ -242,4 +260,6 @@
   }
 }
 @keyframes pm-nav-in { from { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1)) 0; opacity: 0; } }
+@keyframes pm-page-in { from { opacity: 0; translate: var(--pm-page-from, 0 0); scale: var(--pm-page-scale, 1); } }
+@keyframes pm-page-out { to { opacity: 0; } }
 @keyframes pm-nav-out { to { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1) * -0.35) 0; opacity: 0; } }

@@ -1,8 +1,9 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import collapsibleCss from '../styles/collapsible';
+import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 
-export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
+export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
 /**
  * Collapsible: content that opens and closes under a heading, or a long text cut short with "Show more".
@@ -14,6 +15,10 @@ export interface PmCollapsibleEvents { 'pm-toggle': { open: boolean }; 'pm-open'
  * @tag pm-collapsible
  * @slot - The content.
  * @slot trigger - What the button shows, instead of `heading`.
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - It has opened and its transition has finished.
+ * @fires pm-close-start - It is closing: its content stays on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  * @fires pm-toggle - Before it opens or closes (cancelable). `detail.open` is the new state.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
@@ -27,8 +32,21 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, heading: {}, disabled: { type: Boolean, reflect: true },
     previewSize: { attribute: 'preview-size' }, moreLabel: { attribute: 'more-label' }, lessLabel: { attribute: 'less-label' },
+    transition: { reflect: true },
     _fits: { state: true },
   };
+  /**
+   * How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
+   * `slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`.
+   */
+  declare transition?: TransitionName;
+  /** Closed, but still on screen while its exit runs. */
+  #leaving = false;
+  #presence = new Presence(this, {
+    surface: () => this.renderRoot?.querySelector('.pm-collapsible'),
+    name: () => this.transition ?? 'expand',
+    parts: () => this.renderRoot?.querySelectorAll('.pm-collapsible-body, .pm-collapsible-inner') ?? [],
+  });
   /** Open. Setting it opens or closes it (without `pm-toggle`). */
   declare open: boolean;
   /** Text of the button. */
@@ -67,8 +85,18 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
     this.#ro?.disconnect();
     this.#ro = undefined;
   }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // Closed: it keeps its open look under data-closing until the exit has run (the preview layout has none).
+    if (changed.has('open') && changed.get('open') === true && !this.open && !this.previewSize) this.#leaving = true;
+    if (this.open) this.#leaving = false;
+  }
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('open') && changed.get('open') !== undefined) this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    if (changed.has('open') && changed.get('open') !== undefined) {
+      this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+      if (this.open) { this.#presence.cancel(); void this.#presence.opened(); }
+      else if (this.#leaving) void this.#presence.close(() => { this.#leaving = false; this.requestUpdate(); });
+    }
     const inner = this.renderRoot.querySelector<HTMLElement>('.pm-collapsible-inner');
     if (!this.previewSize || !inner || typeof ResizeObserver !== 'function') { this.#ro?.disconnect(); this.#ro = undefined; return; }
     if (this.#ro) return;
@@ -88,7 +116,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
         ? html`<span>${this.open ? (this.lessLabel ?? 'Show less') : (this.moreLabel ?? 'Show more')}</span>`
         : html`<slot name="trigger">${this.heading}</slot>`}<svg class="pm-collapsible-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>`;
     const body = html`<div class="pm-collapsible-body" id="body" part="content"><div class="pm-collapsible-inner" ?inert=${!preview && !this.open} @focusin=${this.#focusIn}><slot></slot></div></div>`;
-    return html`<div class="pm-collapsible" ?data-open=${this.open} ?data-preview=${preview} ?data-fits=${preview && this._fits}
+    return html`<div class="pm-collapsible" ?data-open=${this.open || this.#leaving} data-transition=${this.transition ?? nothing} ?data-preview=${preview} ?data-fits=${preview && this._fits}
       style=${preview ? `--_preview:${this.previewSize}` : nothing}>${preview ? [body, trigger] : [trigger, body]}</div>`;
   }
 }

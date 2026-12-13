@@ -2,6 +2,7 @@
 
 'use client';
 import type * as React from 'react';
+import type { EventDetail } from '@prismora/elements/base';
 import type { PmPopover } from '@prismora/elements/popover';
 import { createComponent } from '../create-component';
 
@@ -11,10 +12,12 @@ export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   trigger?: 'click' | 'hover';
   /** id of the element that opens a hover card. */
   for?: string;
-  /** Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class="pm-popover-body">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`). */
+  /** Side of the trigger it opens on (default bottom); flips when there is no room. */
   placement?: 'bottom' | 'top' | 'start' | 'end';
   /** Light-dismiss behaviour (default auto). */
   popover?: 'auto' | 'manual';
+  /** How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -27,7 +30,10 @@ export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmPopover, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { }, () => import('@prismora/elements/popover'));
+export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/popover'));

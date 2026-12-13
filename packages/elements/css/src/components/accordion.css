@@ -44,10 +44,13 @@
     &::details-content {
       block-size: 0;
       overflow: clip;
-      transition: var(--pm-transition-expand);
-      transition-behavior: allow-discrete;
+      transition: block-size var(--_t-d-out) var(--_t-e-out), content-visibility calc(var(--_t-d-out) + var(--_t-hold)) allow-discrete;
     }
-    &[open]::details-content { block-size: auto; }
+    &[open]::details-content {
+      block-size: auto;
+      transition: block-size var(--_t-d-in) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in) allow-discrete;
+    }
+    &[data-settled]::details-content { transition: none; }
     & > :where(:not(summary)) {
       padding: 0 calc(var(--pm-space-4) * var(--pm-density, 1)) calc(var(--pm-space-4) * var(--pm-density, 1));
       color: var(--pm-color-fg-muted);

@@ -28,6 +28,7 @@ export const Command = /* @__PURE__ */ defineComponent({
     iconKey: { type: String as PropType<string>, default: undefined },
     imageKey: { type: String as PropType<string>, default: undefined },
     metaKey: { type: String as PropType<string>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     groupDisplay: { type: String as PropType<'heading' | 'inline'>, default: undefined },
     debounce: { type: Number as PropType<number>, default: undefined },
     minChars: { type: Number as PropType<number>, default: undefined },
@@ -42,10 +43,14 @@ export const Command = /* @__PURE__ */ defineComponent({
     mapItem: { type: null as unknown as PropType<PmCommand['mapItem']>, default: undefined },
     renderItem: { type: null as unknown as PropType<PmCommand['renderItem']>, default: undefined },
   },
-  emits: ['pm-select', 'pm-open', 'pm-close', 'pm-load', 'pm-load-error'] as unknown as {
+  emits: ['pm-select', 'pm-open', 'pm-close', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end', 'pm-load', 'pm-load-error'] as unknown as {
     'pm-select': (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => true;
     'pm-open': (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => true;
     'pm-close': (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => true;
     'pm-load': (event: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => true;
     'pm-load-error': (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => true;
   },
@@ -60,6 +65,10 @@ export const Command = /* @__PURE__ */ defineComponent({
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => { emit('pm-select', ev); };
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => { emit('pm-close', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       p['onPm-load'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-load'>>) => { emit('pm-load', ev); };
       p['onPm-load-error'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => { emit('pm-load-error', ev); };
       return h('pm-command', p, slots.default?.());

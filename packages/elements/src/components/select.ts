@@ -9,10 +9,11 @@ import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { ListPicker } from '../list-picker';
 import { COMPACT_QUERY, isCompact, onMobileChange } from '../sheet';
+import { type TransitionEvents, type TransitionName } from '../transition';
 
 export interface SelectOption { value: string; label?: string; disabled?: boolean }
 
-export interface PmSelectEvents extends PmFormControlEvents {
+export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
   'pm-load': { options: (SelectOption & { group?: string })[] };
   'pm-load-error': { error: unknown };
 }
@@ -34,6 +35,11 @@ export interface PmSelectEvents extends PmFormControlEvents {
  * @tag pm-select
  * @fires pm-load - Options arrived from the server.
  * @fires pm-load-error - Loading options failed.
+ * @fires pm-open-start - The list is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - The list has opened and its enter transition has finished.
+ * @fires pm-close-start - The list is closing: still on screen while its exit runs.
+ * @fires pm-close-end - The list has closed, after its exit transition.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up). Where the platform's own list is shown (desktop), the platform opens and closes it: it moves by this choice, and the four events come from the themed list of native mode.
  * @example <pm-select label="Plan"><option value="pro">Pro</option><option value="team">Team</option></pm-select>
  */
 export class PmSelect extends PmFormControl<PmSelectEvents> {
@@ -47,10 +53,13 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   `];
   static override componentName = 'select';
   static override properties: PropertyDeclarations = {
+    transition: { reflect: true },
     placeholder: {}, autocomplete: {}, options: { type: Array }, src: {}, loader: { attribute: false }, mapOption: { attribute: false },
     optionsPath: { attribute: 'options-path' }, valueKey: { attribute: 'value-key' }, labelKey: { attribute: 'label-key' }, groupKey: { attribute: 'group-key' },
   };
   /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
+  /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
+  declare transition?: TransitionName;
   declare placeholder?: string;
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
   declare autocomplete?: string;
@@ -203,6 +212,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       data-control
       part="control"
       class="pm-select"
+      data-transition=${ifDefined(this.transition)}
       id=${this.controlId}
       name=${ifDefined(this.name)}
       autocomplete=${ifDefined(this.autocomplete as never)}

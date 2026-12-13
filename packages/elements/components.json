@@ -51,6 +51,23 @@
           "description": "Only one item open at a time."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -173,6 +190,23 @@
           "description": "Cannot be opened or closed by the user (its current state stays)."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -262,6 +296,26 @@
           "name": "pm-toggle",
           "description": "The item opened or closed.",
           "detail": "{ open: boolean }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: its content stays on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -682,6 +736,23 @@
           "property": "detailOpen",
           "type": "boolean",
           "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade)."
         },
         {
           "name": "tone",
@@ -1598,6 +1669,23 @@
           "description": "Announce to screen readers when it appears."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -1687,6 +1775,26 @@
           "name": "pm-dismiss",
           "description": "The close button was pressed (cancelable).",
           "detail": "void"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "`show()` brought it back (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It is shown and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is being dismissed: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It is hidden, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -1704,7 +1812,10 @@
         }
       ],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "hide",
+        "show"
+      ],
       "types": [
         "PmBannerEvents"
       ],
@@ -4618,6 +4729,23 @@
           "description": "Button text while open, with `preview-size` (default \"Show less\")."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -4703,6 +4831,26 @@
       ],
       "properties": [],
       "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: its content stays on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
         {
           "name": "pm-toggle",
           "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
@@ -5002,6 +5150,23 @@
       "formAssociated": true,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field."
+        },
+        {
           "name": "multiple",
           "property": "multiple",
           "type": "boolean",
@@ -5300,6 +5465,26 @@
           "detail": "{ query: string; error: unknown }"
         },
         {
+          "name": "pm-open-start",
+          "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The list has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The list is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The list has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
+        {
           "name": "pm-change",
           "description": "When the value is committed.",
           "detail": "{ value: string; values: string[] }"
@@ -5429,6 +5614,23 @@
           "property": "metaKey",
           "type": "string",
           "description": "Item field for muted text at the end of the row (default `meta`)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,\n`expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`)."
         },
         {
           "name": "group-display",
@@ -5570,6 +5772,26 @@
           "name": "pm-close",
           "description": "Closed.",
           "detail": "void"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         },
         {
           "name": "pm-load",
@@ -7827,6 +8049,23 @@
           "description": "Accessible name of the close button (default \"Close\")."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -7926,6 +8165,26 @@
           "name": "pm-request-close",
           "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
           "detail": "{ reason: CloseReason }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -8176,6 +8435,23 @@
           "description": "Accessible name of the close button (default \"Close\")."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -8275,6 +8551,26 @@
           "name": "pm-request-close",
           "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
           "detail": "{ reason: CloseReason }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -11302,6 +11598,23 @@
           "inherited": true
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -11387,6 +11700,26 @@
       ],
       "properties": [],
       "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
         {
           "name": "pm-select",
           "description": "An item was chosen. `detail.checked` is there for checkbox and radio items.",
@@ -12174,6 +12507,23 @@
       "formAssociated": false,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How the panel opens and closes (see the Transitions docs); unset, it scales from the bell."
+        },
+        {
           "name": "notifications",
           "property": "notifications",
           "type": "json",
@@ -12298,6 +12648,26 @@
           "name": "pm-close",
           "description": "The panel closed.",
           "detail": "void"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "The panel is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The panel has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The panel is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The panel has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -13281,7 +13651,7 @@
             "start",
             "end"
           ],
-          "description": "Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`)."
+          "description": "Side of the trigger it opens on (default bottom); flips when there is no room."
         },
         {
           "name": "popover",
@@ -13292,6 +13662,23 @@
             "manual"
           ],
           "description": "Light-dismiss behaviour (default auto)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
         },
         {
           "name": "tone",
@@ -13378,7 +13765,28 @@
         }
       ],
       "properties": [],
-      "events": [],
+      "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`).",
+          "detail": "TransitionEnd"
+        }
+      ],
       "slots": [
         {
           "name": "",
@@ -13387,7 +13795,9 @@
       ],
       "parts": [],
       "methods": [],
-      "types": [],
+      "types": [
+        "PmPopoverEvents"
+      ],
       "examples": []
     },
     {
@@ -15505,10 +15915,27 @@
       "formAssociated": true,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field."
+        },
+        {
           "name": "placeholder",
           "property": "placeholder",
           "type": "string",
-          "description": "Empty first choice shown until a value is picked (required selects then fail validation until chosen)."
+          "description": "Hint text shown while empty (not a replacement for `label`)."
         },
         {
           "name": "autocomplete",
@@ -15729,6 +16156,26 @@
           "name": "pm-load-error",
           "description": "Loading options failed.",
           "detail": "{ error: unknown }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The list has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The list is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The list has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         },
         {
           "name": "pm-input",
@@ -19416,6 +19863,23 @@
           "description": "Keep `position` on phones instead of centring."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its toasts come and go (default a slide from the edge they stack at); a toast's own `transition` option wins. Each toast fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, which bubble to the toaster."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -20018,6 +20482,23 @@
           "description": "id of the trigger element."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -20102,7 +20583,28 @@
         }
       ],
       "properties": [],
-      "events": [],
+      "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        }
+      ],
       "slots": [
         {
           "name": "",
@@ -20111,7 +20613,9 @@
       ],
       "parts": [],
       "methods": [],
-      "types": [],
+      "types": [
+        "PmTooltipEvents"
+      ],
       "examples": []
     },
     {

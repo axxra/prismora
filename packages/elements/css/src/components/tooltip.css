@@ -12,9 +12,9 @@
     line-height: var(--pm-line-height-snug);
     box-shadow: var(--pm-elevation-2); /* surface: fixed, a tooltip is the inverse colour on every surface */
     pointer-events: auto; /* hoverable (WCAG 1.4.13) */
-    transition-duration: var(--pm-duration-fast); /* a hint comes and goes quicker than a surface */
-    translate: 0 calc(var(--pm-enter-distance) / 2);
-    &:is(:popover-open, .\:popover-open):where(:not([data-closing])) { translate: 0 0; @starting-style { translate: 0 calc(var(--pm-enter-distance) / 2); } }
+    /* Role: fades, quicker than a surface. */
+    --_t-fade: var(--pm-duration-fast, 120ms);
+    --_t-span: var(--pm-duration-fast, 120ms);
   }
   :where([interestfor]) {
     --interest-delay-start: 0.35s;
