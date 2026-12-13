@@ -1,6 +1,16 @@
 /* Small page helpers: back to top, floating action button, countdown, animated number, scroll area, marquee,
    disclosure, choice cards and the form error summary. */
 @layer pm.components {
+  /* ---------- Skip link: the first thing in the page, shown only when it has focus, to jump past the header ----------
+     <a class="pm-skip-link" href="#main">Skip to content</a> */
+  :where(.pm-skip-link) {
+    position: fixed; z-index: var(--pm-z-toast, 1000); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
+    display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
+    border-radius: var(--pm-radius-control, var(--pm-radius-md)); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
+    font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3, none);
+    &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
+  }
+
   /* ---------- Floating action button: <button class="pm-button pm-fab" data-icon aria-label="New"> ---------- */
   :where(.pm-fab) {
     position: fixed; z-index: 30;
@@ -103,7 +113,6 @@
   :where(.pm-form-summary) {
     padding: var(--pm-space-3) var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-color-danger-border); border-radius: var(--pm-radius-md);
     background: var(--pm-color-danger-soft); color: var(--pm-color-fg); font-size: var(--pm-font-size-sm);
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     & :where(strong) { color: var(--pm-color-danger-text-strong, var(--pm-color-danger-text)); }
     & :where(ul) { margin: var(--pm-space-1) 0 0; padding-inline-start: 1.2em; display: grid; gap: 2px; }
     & :where(a) { color: var(--pm-color-danger-text); }

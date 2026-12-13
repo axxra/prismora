@@ -116,7 +116,35 @@
       padding-inline-start: var(--pm-space-3); border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none;
       @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
       &[aria-current] { border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
+      /* A subsection (an h3 under an h2): further in, a step smaller. */
+      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); font-size: var(--pm-font-size-xs); }
     }
+    @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), border-color var(--pm-duration-fast); } }
+  }
+
+  /* ---------- Pager: the previous and the next page of a sequence (docs, a course), as two cards ----------
+     <nav class="pm-pager" aria-label="Pages">
+       <a class="pm-card" data-size="sm" data-interactive rel="prev" href="/docs/a"><span class="pm-caption">Previous</span><span class="pm-card-title">Routing</span></a>
+       <a class="pm-card" data-size="sm" data-interactive rel="next" href="/docs/c"><span class="pm-caption">Next</span><span class="pm-card-title">Stores</span></a>
+     </nav>
+     The next one keeps its side (and its text the end) when there is no previous; under 30rem they stack. */
+  :where(.pm-pager) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pm-space-4); container-type: inline-size;
+    & > :where(a) {
+      gap: var(--pm-space-1); color: var(--pm-color-fg); text-decoration: none;
+      & :where(.pm-card-title) { font-size: var(--pm-font-size-md); }
+      & :where(.pm-caption) { display: inline-flex; align-items: center; gap: var(--pm-space-1); }
+      @media (hover: hover) { &:hover :where(.pm-card-title) { color: var(--pm-color-accent-text); } }
+    }
+    /* The arrows say which way, for the eye only (screen readers have "Previous" and "Next"); they turn in RTL. */
+    & > :where([rel~="prev"]) :where(.pm-caption)::before { content: "\2190" / ""; }
+    & > :where([rel~="next"]) { grid-column: 2; align-items: flex-end; text-align: end; }
+    & > :where([rel~="next"]) :where(.pm-caption)::after { content: "\2192" / ""; }
+    &:dir(rtl) > :where([rel~="prev"]) :where(.pm-caption)::before { content: "\2192" / ""; }
+    &:dir(rtl) > :where([rel~="next"]) :where(.pm-caption)::after { content: "\2190" / ""; }
+  }
+  @container (width < 30rem) {
+    :where(.pm-pager) > :where(a) { grid-column: 1 / -1; }
   }
 
   /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------

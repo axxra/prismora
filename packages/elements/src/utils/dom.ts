@@ -132,6 +132,62 @@ export function inView(el: Element, fn: (visible: boolean, entry: IntersectionOb
   return () => io.disconnect();
 }
 
+// ---- Table of contents ----
+export interface FollowHeadingsOptions {
+  /** More room at the top, in pixels, on top of each heading's own `scroll-margin-top` (where a link to it lands). */
+  offset?: number;
+}
+/**
+ * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the
+ * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (its `scroll-margin-top`), the first one
+ * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
+ * left alone.
+ */
+export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions = {}): () => void {
+  if (!hasDom()) return noop;
+  const pairs: { link: Element; target: HTMLElement; margin: number }[] = [];
+  for (const link of toc.querySelectorAll('a[href^="#"]')) {
+    let id = link.getAttribute('href')?.slice(1) ?? '';
+    try { id = decodeURIComponent(id); } catch { /* the id as written */ }
+    const target = id ? document.getElementById(id) : null;
+    if (target) pairs.push({ link, target, margin: 0 });
+  }
+  if (!pairs.length) return noop;
+  const measure = () => { for (const p of pairs) p.margin = (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0); };
+  let shown: Element | undefined;
+  const mark = () => {
+    frame = 0;
+    const root = document.scrollingElement ?? document.documentElement;
+    const end = root.scrollTop + innerHeight >= root.scrollHeight - 2;
+    let current = pairs[0];
+    for (const p of pairs) {
+      const top = p.target.getBoundingClientRect().top;
+      // One pixel of slack: a link scrolls its heading to a fraction of a pixel below the margin.
+      if (top <= p.margin + 1 || (end && root.scrollTop > 0 && top < innerHeight)) current = p;
+    }
+    if (!current || current.link === shown) return;
+    shown = current.link;
+    for (const p of pairs) {
+      if (p === current) p.link.setAttribute('aria-current', 'location');
+      else p.link.removeAttribute('aria-current');
+    }
+  };
+  let frame = 0;
+  const later = () => { if (!frame) frame = requestAnimationFrame(mark); };
+  const resized = () => { measure(); later(); };
+  measure();
+  mark();
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('resize', resized, { passive: true });
+  addEventListener('hashchange', later);
+  return () => {
+    cancelAnimationFrame(frame);
+    removeEventListener('scroll', later);
+    removeEventListener('resize', resized);
+    removeEventListener('hashchange', later);
+  };
+}
+
 // ---- Scroll lock ----
 let locks = 0;
 let restore = noop;

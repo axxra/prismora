@@ -10,6 +10,7 @@
   <style>body { padding: 2rem; display: grid; gap: 1.5rem; max-inline-size: 60rem; } section { display: grid; gap: .75rem; justify-items: start; }</style>
 </head>
 <body>
+  <a class="pm-skip-link" id="skip" href="#pager-one">Skip to content</a>
   <main>
   <h1>Basics</h1>
   <form id="f">
@@ -71,5 +72,10 @@
     document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted = (window.__submitted ?? 0) + 1; });
     window.__ready = true;
   </script>
+  <section id="pagers" style="inline-size: 40rem; justify-items: stretch">
+    <nav class="pm-pager" id="pager-two" aria-label="Pages"><a class="pm-card" data-size="sm" data-interactive rel="prev" href="#a"><span class="pm-caption">Previous</span><span class="pm-card-title">Routing</span></a><a class="pm-card" data-size="sm" data-interactive rel="next" href="#b"><span class="pm-caption">Next</span><span class="pm-card-title">Stores</span></a></nav>
+    <nav class="pm-pager" id="pager-one" aria-label="Pages"><a class="pm-card" data-size="sm" data-interactive rel="next" href="#b"><span class="pm-caption">Next</span><span class="pm-card-title">Stores</span></a></nav>
+    <div style="inline-size: 20rem"><nav class="pm-pager" id="pager-narrow" aria-label="Pages"><a class="pm-card" data-size="sm" data-interactive rel="prev" href="#a"><span class="pm-caption">Previous</span><span class="pm-card-title">Routing</span></a><a class="pm-card" data-size="sm" data-interactive rel="next" href="#b"><span class="pm-caption">Next</span><span class="pm-card-title">Stores</span></a></nav></div>
+  </section>
 </body>
 </html>

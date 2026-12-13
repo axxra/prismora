@@ -409,5 +409,38 @@ describe('basics', () => {
     expect(defined.map((b) => b.top)).toEqual(plain.map((b) => b.top));
   });
 
+  test('pager: previous and next side by side, next at the end when alone, stacked when narrow; arrows only for the eye', async () => {
+    const boxes = (id: string) => page.evaluate((i) => [...document.getElementById(i)!.children].map((a) => {
+      const r = a.getBoundingClientRect();
+      const host = document.getElementById(i)!.getBoundingClientRect();
+      return { left: Math.round(r.left - host.left), top: Math.round(r.top - host.top), end: getComputedStyle(a).textAlign };
+    }), id);
+    const two = await boxes('pager-two');
+    expect(two[0]!.top).toBe(two[1]!.top);
+    expect(two[1]!.left).toBeGreaterThan(two[0]!.left);
+    expect(two[1]!.end).toBe('end');
+    const [alone] = await boxes('pager-one');
+    expect(alone!.left).toBe(two[1]!.left);
+    const narrow = await boxes('pager-narrow');
+    expect(narrow[1]!.top).toBeGreaterThan(narrow[0]!.top);
+    expect(narrow[1]!.left).toBe(narrow[0]!.left);
+    const arrows = await page.evaluate(() => ['prev', 'next'].map((rel) => {
+      const caption = document.querySelector(`#pager-two [rel=${rel}] .pm-caption`)!;
+      return getComputedStyle(caption, rel === 'prev' ? '::before' : '::after').content;
+    }));
+    expect(arrows).toEqual(['"←" / ""', '"→" / ""']);
+  });
+
+  test('skip link: out of sight until it has focus, then the first thing on the page, at a control\'s height', async () => {
+    const box = () => page.evaluate(() => { const r = document.getElementById('skip')!.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; });
+    expect((await box()).w).toBeLessThanOrEqual(1);
+    await page.evaluate(() => document.getElementById('skip')!.focus());
+    const shown = await box();
+    expect(shown.w).toBeGreaterThan(80);
+    expect(shown.h).toBe(40);
+    expect(shown.top).toBe(8);
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  });
+
   test('no console errors', () => { expect(errors).toEqual([]); });
 });

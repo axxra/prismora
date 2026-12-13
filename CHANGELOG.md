@@ -6,6 +6,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- Docs pages without page CSS: `.pm-pager` (the previous and the next page as two cards, `rel="prev"` and
+  `rel="next"`, stacked when narrow), `.pm-skip-link` (out of sight until focused), `.pm-toc` subsections
+  (`data-level="3"`), and `followHeadings(nav)` in `utils/dom`, which marks the section being read in a table of
+  contents ([utilities](https://www.prismora.design/components/utilities#pager)).
 - `pm-code-block` shows several versions of one snippet (TSX and JSX, npm, pnpm and bun): one `<pre data-variant="…">`
   each (with its own `data-label`, a file name, and `data-variant-label`, the switch's text when it differs from the
   name), a switch in the bar, and Copy copies the one shown. `sync="key"`

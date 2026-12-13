@@ -23,6 +23,8 @@ const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><link r
 <button id="outside">Outside</button>
 <div id="pad" style="inline-size:200px;block-size:120px;background:#ddd;touch-action:none"></div>
 <div style="block-size:2400px"></div><div id="far" style="block-size:40px">Far</div>
+<nav class="pm-toc" id="toc"><a href="#s1">One</a><a href="#s2">Two</a><a href="#s%C3%B63">Three</a><a href="#nowhere">Gone</a></nav>
+<h2 id="s1" style="scroll-margin-top:60px">One</h2><div style="block-size:900px"></div><h2 id="s2" style="scroll-margin-top:60px">Two</h2><div style="block-size:900px"></div><h2 id="sö3" style="scroll-margin-top:60px">Three</h2><div style="block-size:200px"></div>
 <script type="module" src="/utils-entry.js"></script></body></html>`;
 
 beforeAll(async () => {
@@ -207,4 +209,26 @@ test('downloadCsv saves a file Excel can read', async () => {
 
 test('no errors were logged', () => {
   expect(errors).toEqual([]);
+});
+
+test('followHeadings: the link of the section being read is aria-current, by where a link lands, and the last one at the end of the page', async () => {
+  const current = () => page.evaluate(() => [...document.querySelectorAll('#toc [aria-current]')].map((a) => `${a.textContent}:${a.getAttribute('aria-current')}`));
+  const at = async (y: number) => { await page.evaluate((top) => scrollTo(0, top), y); await page.evaluate(() => new Promise(requestAnimationFrame)); await page.evaluate(() => new Promise(requestAnimationFrame)); };
+  await at(0);
+  await page.evaluate(() => { (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!); });
+  // Before any heading reaches the top, the first.
+  expect(await current()).toEqual(['One:location']);
+  // A link to a heading lands it at its scroll-margin-top: that link is the one marked (and an encoded id is found).
+  await page.evaluate(() => document.getElementById('s2')!.scrollIntoView());
+  await at(await page.evaluate(() => scrollY));
+  expect(await current()).toEqual(['Two:location']);
+  await at(await page.evaluate(() => scrollY - 30));
+  expect(await current()).toEqual(['One:location']);
+  // The last section is too short to reach the top: at the end of the page it is the one shown.
+  await at(1e6);
+  expect(await current()).toEqual(['Three:location']);
+  await page.evaluate(() => (window as unknown as { offToc: () => void }).offToc());
+  await at(0);
+  expect(await current()).toEqual(['Three:location']);
+  await page.evaluate(() => scrollTo(0, 0));
 });
