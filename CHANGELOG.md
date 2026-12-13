@@ -229,6 +229,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   its release (`1.0.0-rc.1` < `1.0.0`), a tag's `v` ignored; and a version's release line ("0.2" for "0.2.1"). The
   CLI's "a newer release is available" check, the release tools and the site's version menu use them, so a
   pre-release is never offered as newer than its release. <!-- docs: none, helpers described by their JSDoc -->
+- `SITE_URL` and `REPO_URL` (`@prismora/elements/version`): the addresses of the docs site and the repository, which
+  the CLI, the MCP server, the catalogue's examples and the site read. <!-- docs: none, constants described by their JSDoc -->
 - `isCardNumber` (`@prismora/elements/utils/validate`): whether a card number can be one, by its Luhn check digit,
   13 to 19 digits with spaces or dashes between them. The checkout and billing templates check their card field with
   it ([utilities](https://www.prismora.design/components/utilities#h-validate)). `isRecord`, beside it: whether a

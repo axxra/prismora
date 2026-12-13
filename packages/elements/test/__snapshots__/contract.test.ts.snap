@@ -3736,6 +3736,8 @@ exports[`public API contract package exports 1`] = `
       "sheet: onMobileChange",
       "sheet: setMobile",
       "toast: toast",
+      "version: REPO_URL",
+      "version: SITE_URL",
       "version: VERSION",
       "version: compareVersions",
       "version: versionLine",
