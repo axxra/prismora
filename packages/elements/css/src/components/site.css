@@ -189,29 +189,30 @@
      </div>
      The page list is a column from 50rem and the contents from 72rem; below that, `.pm-docs-open` (a button that opens
      the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one.
-     --pm-docs-top is where the asides stick (under a sticky header), --pm-docs-measure the article's width. */
+     --pm-docs-top is where the asides stick (under a sticky header), --pm-docs-measure the article's width. The parts
+     need not be its children: a framework's wrapper with display: contents (a layout's outlet) may stand between. */
   :where(.pm-docs) {
     --_docs-top: var(--pm-docs-top, 5rem);
     display: grid; gap: var(--pm-space-8); align-items: start;
     inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page)));
     margin-inline: auto; padding-block: var(--pm-space-8) var(--pm-space-16);
-    & > :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
-    & > :where(.pm-docs-main) { min-inline-size: 0; max-inline-size: var(--pm-docs-measure, 48rem); }
+    & :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
+    & :where(.pm-docs-main) { min-inline-size: 0; max-inline-size: var(--pm-docs-measure, 48rem); }
   }
   @media (width < 50rem) {
     :where(.pm-docs):has(.pm-fab.pm-docs-open) { padding-block-end: calc(var(--pm-space-16) + var(--pm-space-8)); }
   }
   @media (width >= 50rem) {
     :where(.pm-docs) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr); }
-    :where(.pm-docs) > :where(.pm-docs-nav) {
+    :where(.pm-docs) :where(.pm-docs-nav) {
       display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4));
       padding-inline-end: var(--pm-space-2); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
     }
     :where(.pm-docs) :where(.pm-docs-open) { display: none; }
   }
   @media (width >= 72rem) {
-    :where(.pm-docs):has(> .pm-docs-toc) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr) var(--pm-docs-toc-width, 13rem); }
-    :where(.pm-docs) > :where(.pm-docs-toc) {
+    :where(.pm-docs):has(.pm-docs-toc) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr) var(--pm-docs-toc-width, 13rem); }
+    :where(.pm-docs) :where(.pm-docs-toc) {
       display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4)); overflow: auto; scrollbar-width: thin;
     }
   }

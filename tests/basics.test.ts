@@ -442,7 +442,7 @@ describe('basics', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   });
 
-  test('docs layout: page list, article and contents by width, the asides sticking under the header; anchors and divided prose', async () => {
+  test('docs layout: page list, article and contents by width (also behind a display: contents wrapper), the asides sticking under the header; anchors and divided prose', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const tab = await ctx.newPage();
     await tab.goto(`http://localhost:${server.port}/tests/fixtures/docs.html`);
