@@ -136,6 +136,27 @@ export function inView(el: Element, fn: (visible: boolean, entry: IntersectionOb
   return () => io.disconnect();
 }
 
+// ---- Parts of markup ----
+/**
+ * The element `selector` finds in `scope`, for markup that must have it (a template's parts): one that is missing
+ * throws, naming the selector, instead of failing later on `null`. A tag name types it (`part(row, 'pm-progress')`);
+ * for another selector `T` names what it is (`part<PmInput>(form, '[name="email"]')`).
+ */
+export function part<K extends keyof HTMLElementTagNameMap>(scope: ParentNode, selector: K): HTMLElementTagNameMap[K];
+export function part<T extends Element = HTMLElement>(scope: ParentNode, selector: string): T;
+export function part(scope: ParentNode, selector: string): Element {
+  const el = scope.querySelector(selector);
+  if (!el) throw new Error(`Nothing matches ${selector} in this markup`);
+  return el;
+}
+/** The element an event came from, or its nearest ancestor that matches `selector`: what a delegated listener acts on. */
+export function closestTarget<T extends Element = HTMLElement>(e: Event, selector: string): T | null {
+  return e.target instanceof Element ? e.target.closest<T>(selector) : null;
+}
+/** `part` by `data-ref` (or another attribute): `const ref = refs(root)`, then `ref('total')` or `ref<PmInput>('email')`. */
+export const refs = (root: ParentNode, attribute = 'data-ref') =>
+  <T extends Element = HTMLElement>(name: string): T => part<T>(root, `[${attribute}="${name}"]`);
+
 // ---- Table of contents ----
 export interface FollowHeadingsOptions {
   /** More room at the top, in pixels, on top of each heading's own `scroll-margin-top` (where a link to it lands). */

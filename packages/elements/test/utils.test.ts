@@ -1,9 +1,9 @@
 /** The helpers that need no browser: formatters, list helpers, rate limiters and CSV. */
 import { describe, expect, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
-import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
+import { chunk, fuzzyFilter, fuzzyScore, groupBy, optionOf, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
-import { isCardNumber, isRecord } from '../src/utils/validate';
+import { isCardNumber, isKey, isOneOf, isRecord } from '../src/utils/validate';
 import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { camelCase, componentName, eventProp, kebabCase, pascalCase } from '../src/utils/names';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
@@ -192,6 +192,18 @@ test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes all
 test('isRecord: objects with keys, never null, a list or a primitive', () => {
   expect([{}, { a: 1 }, Object.create(null)].map(isRecord)).toEqual([true, true, true]);
   expect([null, undefined, [], [1], 'x', 1, true].map(isRecord)).toEqual([false, false, false, false, false, false, false]);
+});
+
+test('optionOf: the option of a value, else the fallback, else the first; no options throws', () => {
+  const sizes = [{ value: 's' }, { value: 'm' }, { value: 'l' }];
+  expect([optionOf(sizes, 'l'), optionOf(sizes, ''), optionOf(sizes, undefined, 1), optionOf(sizes, 'x', 9)].map((o) => o.value)).toEqual(['l', 's', 'm', 's']);
+  expect(() => optionOf([], 'a')).toThrow('no options');
+});
+
+test('isKey and isOneOf: own keys and listed values only', () => {
+  const periods = { '7d': 1, '30d': 2 };
+  expect(['7d', '30d', '1y', 'toString', 'constructor', undefined, 7].map((k) => isKey(periods, k))).toEqual([true, true, false, false, false, false, false]);
+  expect(['day', 'week', 'Day', '', undefined].map((v) => isOneOf(['day', 'week'], v))).toEqual([true, true, false, false, false]);
 });
 
 test('names: one spelling rule for attributes, properties, components and wrapper events', () => {

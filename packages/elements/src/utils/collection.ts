@@ -7,6 +7,16 @@ import { localeOf } from '../locale';
 type Key<T> = keyof T | ((item: T) => unknown);
 const read = <T>(item: T, key: Key<T>): unknown => (typeof key === 'function' ? key(item) : item[key]);
 
+/**
+ * The option whose `value` is `value`, or else the one at `fallback` (the first by default): what a select, a
+ * segmented control or a radio group stands for, also while it reports nothing. A list without options throws.
+ */
+export function optionOf<T extends { value: string }>(options: readonly T[], value: unknown, fallback = 0): T {
+  const option = options.find((o) => o.value === value) ?? options[fallback] ?? options[0];
+  if (!option) throw new Error('optionOf: the list has no options');
+  return option;
+}
+
 /** Sort by one or more keys. Text compares the way people read it ("item 2" before "item 10"); empty values go last. */
 export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], direction: 'asc' | 'desc' | ('asc' | 'desc')[] = 'asc', locale?: string): T[] {
   const list = Array.isArray(keys) ? keys : [keys];

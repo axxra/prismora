@@ -65,7 +65,8 @@ describe('import paths', () => {
     const listed = new Map([...page.matchAll(/\{ file: '([a-z-]+)'[^]*?names: \[([^\]]*)\]/g)].map((m) => [m[1]!, sorted([...m[2]!.matchAll(/'([^']+)'/g)].map((n) => n[1]!))]));
     const dir = 'packages/elements/src/utils';
     const modules = readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.ts') && f !== 'index.ts').map((f) => f.slice(0, -3));
-    const actual = new Map(modules.map((m) => [m, sorted([...read(`${dir}/${m}.ts`).matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((n) => n[1]!))]));
+    // An overloaded function is written once per signature: one name.
+    const actual = new Map(modules.map((m) => [m, sorted([...new Set([...read(`${dir}/${m}.ts`).matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((n) => n[1]!))])]));
     expect(Object.fromEntries([...listed].sort()), `Edit HELPERS in apps/site/src/routes/components/utilities/+page.tsx: one entry per module of ${dir}, with the functions it exports.`).toEqual(Object.fromEntries([...actual].sort()));
   });
 });

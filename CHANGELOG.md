@@ -255,6 +255,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `UI_LIMITS` (`@prismora/elements/ai`): the nesting depth and number of components `checkUi` keeps to when given no
   limits of its own (12 and 400); the [AI responses](https://www.prismora.design/docs/ai-responses#safety) guide
   reads them from here.
+- `part`, `refs` and `closestTarget` (`@prismora/elements/utils/dom`): the element a selector or a `data-ref` finds,
+  throwing with the selector when the markup lacks it, typed by its tag or by the element class you name
+  (`ref<PmInput>('email')`); and the element a delegated event came from. `isKey` and `isOneOf`
+  (`utils/validate`) and `optionOf` (`utils/collection`) turn the text a control reports into one of your keys,
+  values or options. The templates use them, so their behaviour has no casts
+  ([utilities](https://www.prismora.design/components/utilities)).
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

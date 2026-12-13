@@ -283,3 +283,17 @@ test('followHeadings: inside a scrolling container, and onChange instead of mark
   // The page did not scroll, the container did: the mark still follows it, and onChange is told each change.
   expect(seen).toEqual({ before: 'B1', after: 'B2', ids: ['b1', 'b2'] });
 });
+
+test('part, refs and closestTarget: a missing part throws, naming its selector; a delegated click finds its button', async () => {
+  expect(await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = '<p data-ref="total">12</p><button data-action="pay"><span>Pay</span></button>';
+    const ref = u.refs(box);
+    let missing = '';
+    try { ref('none'); } catch (e) { missing = e instanceof Error ? e.message : ''; }
+    let found = '';
+    box.addEventListener('click', (e) => { found = u.closestTarget(e, '[data-action]')?.dataset['action'] ?? ''; });
+    u.part(box, 'span').click();
+    return [ref('total').textContent, u.part(box, 'button').localName, missing, found];
+  })).toEqual(['12', 'button', 'Nothing matches [data-ref="none"] in this markup', 'pay']);
+});
