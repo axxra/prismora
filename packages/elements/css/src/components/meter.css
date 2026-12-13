@@ -9,13 +9,24 @@
     & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
     & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); border-radius: 999px; background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); overflow: hidden; }
     & :where(.pm-meter-fill) {
-      block-size: 100%; inline-size: var(--_pct, 0%); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
+      block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%)); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
       transition: inline-size var(--pm-duration-normal, 0.2s) var(--pm-ease-standard, ease);
       @media (prefers-reduced-motion: reduce) { transition: none; }
     }
     &:where([data-level="good"]) { --_fill: var(--pm-color-success-solid); }
     &:where([data-level="ok"]) { --_fill: var(--pm-color-warning-solid); }
     &:where([data-level="bad"]) { --_fill: var(--pm-color-danger-solid); }
+    /* data-fill="gradient": the bar in the theme's two colours (a brand's figures); the plain-HTML meter takes its value
+       as --pm-value, 0 to 100 (<div class="pm-meter-fill" style="--pm-value: 40">). */
+    &:where([data-fill="gradient"]) { --_fill: linear-gradient(90deg in oklch, var(--pm-color-accent-solid), var(--pm-color-secondary-solid)); }
+    /* data-reveal: the bar grows to its value as it scrolls into view (where scroll-driven animations run, without
+       reduced motion). */
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        &:where([data-reveal]) :where(.pm-meter-fill) { transform-origin: 0 50%; animation: pm-meter-grow linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+        &:where([data-reveal]):dir(rtl) :where(.pm-meter-fill) { transform-origin: 100% 50%; }
+      }
+    }
     /* Segments: equal steps with gaps (password strength, ratings out of n). */
     &:where([data-segments]) :where(.pm-meter-track) {
       background: none; box-shadow: none; border-radius: 0;
@@ -29,4 +40,35 @@
       & :where(.pm-meter-fill) { background: Highlight; }
     }
   }
+  @keyframes pm-meter-grow { from { scale: 0 1; } }
+
+  /* ---------- Score: a figure out of 100 in a ring (an audit score, a health check) ----------
+     <div class="pm-score" data-tone="success" style="--pm-value: 96"><span class="pm-score-value">96</span><span class="pm-score-label">Performance</span></div>
+     The ring fills to --pm-value (0 to 100) in the tone's colour; data-size sm | lg; data-reveal fills it as it scrolls
+     into view. The figure is text: a label beside it (or aria-label on the element) says what it measures. */
+  @property --pm-score-fill { syntax: "<number>"; inherits: true; initial-value: 0; }
+  :where(.pm-score) {
+    --_s: 5.5rem;
+    display: inline-grid; justify-items: center; gap: var(--pm-space-2); text-align: center;
+    &:where([data-size="sm"]) { --_s: 3.5rem; }
+    &:where([data-size="lg"]) { --_s: 7rem; }
+    & > :where(.pm-score-value) {
+      --pm-score-fill: var(--pm-value, 0);
+      position: relative; display: grid; place-items: center; inline-size: var(--_s); aspect-ratio: 1; border-radius: 50%;
+      color: var(--pm-tone-text); font-family: var(--pm-font-display); font-size: calc(var(--_s) * 0.29); font-weight: var(--pm-font-weight-bold); font-variant-numeric: tabular-nums;
+      &::before {
+        content: ""; position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(var(--pm-tone-solid) calc(var(--pm-score-fill) * 1%), var(--pm-sf-active) 0);
+        mask: radial-gradient(farthest-side, transparent 78%, #000 80%);
+      }
+    }
+    & > :where(.pm-score-label) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    @media (forced-colors: active) { & > :where(.pm-score-value)::before { background: conic-gradient(Highlight calc(var(--pm-score-fill) * 1%), Canvas 0); } }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      :where(.pm-score[data-reveal]) > :where(.pm-score-value) { animation: pm-score-fill linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    }
+  }
+  @keyframes pm-score-fill { from { --pm-score-fill: 0; } }
 }

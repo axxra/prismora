@@ -6,6 +6,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-score`: a figure out of 100 in a ring (an audit score); the plain-HTML `.pm-meter` takes `--pm-value` and
+  `data-fill="gradient"`; both fill as they scroll into view with `data-reveal`
+  ([utilities](https://www.prismora.design/components/utilities#score)).
 - A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`,
   `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command`, `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`;
   an undefined `pm-copy-button` holds its box ([utilities](https://www.prismora.design/components/utilities#hero-split)).

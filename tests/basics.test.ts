@@ -516,6 +516,15 @@ describe('basics', () => {
       };
     });
     expect(details).toEqual({ fill: true, prompt: '"$" / ""', oneLine: true, announce: '9999px', facts: 'none', sweep: 'pm-gradient-sweep' });
+    // A meter takes its value as --pm-value; a score's ring fills to it, once it has scrolled into view.
+    await tab.evaluate(() => document.getElementById('numbers')!.scrollIntoView({ block: 'center' }));
+    await eventually(async () => expect(await tab.evaluate(() => {
+      const fill = document.querySelector('#meter .pm-meter-fill')!;
+      const track = document.querySelector('#meter .pm-meter-track')!;
+      const ring = (id: string) => getComputedStyle(document.querySelector(`#${id} .pm-score-value`)!, '::before').backgroundImage;
+      const size = (id: string) => Math.round(document.querySelector(`#${id} .pm-score-value`)!.getBoundingClientRect().width);
+      return { pct: Math.round((fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100), gradient: getComputedStyle(fill).backgroundImage.startsWith('linear-gradient'), full: ring('score').includes('100%'), half: ring('score-half').includes('50%'), sizes: [size('score') > size('score-half')] };
+    })).toEqual({ pct: 40, gradient: true, full: true, half: true, sizes: [true] }));
     await ctx.close();
     const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const quiet = await still.newPage();
