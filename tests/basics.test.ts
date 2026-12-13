@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
-import { launch, rendering, serve } from './serve';
+import { eventually, launch, rendering, serve } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -440,6 +440,37 @@ describe('basics', () => {
     expect(shown.h).toBe(40);
     expect(shown.top).toBe(8);
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  });
+
+  test('docs layout: page list, article and contents by width, the asides sticking under the header; anchors and divided prose', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const tab = await ctx.newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/docs.html`);
+    const look = () => tab.evaluate(() => {
+      const shown = (id: string) => { const el = document.getElementById(id)!; return getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0; };
+      const fab = document.querySelector('.pm-docs-open')!;
+      return { nav: shown('docs-nav'), toc: shown('docs-toc'), open: getComputedStyle(fab).display !== 'none', columns: getComputedStyle(document.getElementById('docs')!).gridTemplateColumns.split(' ').length, navTop: Math.round(document.getElementById('docs-nav')!.getBoundingClientRect().top) };
+    });
+    expect(await look()).toMatchObject({ nav: true, toc: true, open: false, columns: 3 });
+    await tab.evaluate(() => scrollTo(0, 1200));
+    // Both asides stick 5rem under the top.
+    const rem5 = await tab.evaluate(() => Math.round(5 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)));
+    expect(await tab.evaluate(() => ['docs-nav', 'docs-toc'].map((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().top)))).toEqual([rem5, rem5]);
+    await tab.setViewportSize({ width: 1000, height: 900 });
+    expect(await look()).toMatchObject({ nav: true, toc: false, open: false, columns: 2 });
+    await tab.setViewportSize({ width: 400, height: 800 });
+    expect(await look()).toMatchObject({ nav: false, toc: false, open: true, columns: 1 });
+    // The anchor shows while its heading is hovered or it has focus; a divided prose starts each h2 under a rule.
+    await tab.setViewportSize({ width: 1440, height: 900 });
+    await tab.evaluate(() => scrollTo(0, 0));
+    const anchor = () => tab.evaluate(() => Number(getComputedStyle(document.querySelector('#one .pm-anchor')!).opacity));
+    expect(await anchor()).toBe(0);
+    await tab.hover('#one');
+    await eventually(async () => expect(await anchor()).toBe(1));
+    const rule = await tab.evaluate(() => { const h = document.getElementById('two')!; const cs = getComputedStyle(h); return { width: cs.borderTopWidth, left: h.querySelector('.pm-anchor')!.getBoundingClientRect().right <= h.getBoundingClientRect().left + 1 }; });
+    expect(rule).toEqual({ width: '1px', left: true });
+    expect(await tab.evaluate(() => getComputedStyle(document.querySelector('.pm-site-nav [aria-current]')!).color)).toBe(await tab.evaluate(() => { const p = document.createElement('p'); p.style.color = 'var(--pm-color-accent-text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }));
+    await ctx.close();
   });
 
   test('no console errors', () => { expect(errors).toEqual([]); });

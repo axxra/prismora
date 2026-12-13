@@ -6,6 +6,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-docs`: a docs page's layout (page list from 50rem, the article, a table of contents from 72rem, the asides
+  sticking under the header, `.pm-docs-open` for the phone's button); `.pm-prose[data-divided]` and `.pm-anchor`
+  (heading links); `.pm-site-nav[data-current="accent"]`; a `.pm-nav` in a sheet gets rows for a thumb
+  ([utilities](https://www.prismora.design/components/utilities#docs)).
 - `pm-code-block` and `.pm-code` show code highlighted by Shiki for two themes (`defaultColor: false`) in the
   colours of the colour mode in use, with no CSS of your own.
 - Docs pages without page CSS: `.pm-pager` (the previous and the next page as two cards, `rel="prev"` and

@@ -19,6 +19,8 @@
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:where([aria-current="page"]) { color: var(--pm-color-fg); }
   }
+  /* data-current="accent": the current page's link in the accent's text colour, for a bar whose links are all muted. */
+  :where(.pm-site-nav[data-current="accent"]) :where(a[aria-current="page"]) { color: var(--pm-color-accent-text); }
   :where(.pm-site-actions) { display: flex; align-items: center; gap: var(--pm-space-2); margin-inline-start: auto; }
   :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: 0; }
   :where(.pm-site-menu) { display: none; }
@@ -120,6 +122,41 @@
       &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); font-size: var(--pm-font-size-xs); }
     }
     @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), border-color var(--pm-duration-fast); } }
+  }
+
+  /* ---------- Docs: the page list, the article and its table of contents, the asides sticking under the header ----------
+     <div class="pm-docs">
+       <aside class="pm-docs-nav" aria-label="Documentation"><nav class="pm-nav">…</nav></aside>
+       <article class="pm-docs-main">…</article>
+       <aside class="pm-docs-toc" aria-label="On this page"><nav class="pm-toc">…</nav></aside>
+     </div>
+     The page list is a column from 50rem and the contents from 72rem; below that, `.pm-docs-open` (a button that opens
+     the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one.
+     --pm-docs-top is where the asides stick (under a sticky header), --pm-docs-measure the article's width. */
+  :where(.pm-docs) {
+    --_docs-top: var(--pm-docs-top, 5rem);
+    display: grid; gap: var(--pm-space-8); align-items: start;
+    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page)));
+    margin-inline: auto; padding-block: var(--pm-space-8) var(--pm-space-16);
+    & > :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
+    & > :where(.pm-docs-main) { min-inline-size: 0; max-inline-size: var(--pm-docs-measure, 48rem); }
+  }
+  @media (width < 50rem) {
+    :where(.pm-docs):has(.pm-fab.pm-docs-open) { padding-block-end: calc(var(--pm-space-16) + var(--pm-space-8)); }
+  }
+  @media (width >= 50rem) {
+    :where(.pm-docs) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr); }
+    :where(.pm-docs) > :where(.pm-docs-nav) {
+      display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4));
+      padding-inline-end: var(--pm-space-2); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    }
+    :where(.pm-docs) :where(.pm-docs-open) { display: none; }
+  }
+  @media (width >= 72rem) {
+    :where(.pm-docs):has(> .pm-docs-toc) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr) var(--pm-docs-toc-width, 13rem); }
+    :where(.pm-docs) > :where(.pm-docs-toc) {
+      display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4)); overflow: auto; scrollbar-width: thin;
+    }
   }
 
   /* ---------- Pager: the previous and the next page of a sequence (docs, a course), as two cards ----------

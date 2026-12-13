@@ -28,6 +28,16 @@
     & :where(h3) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); margin-block-start: 1.6em; }
     & :where(h4, h5, h6) { font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); margin-block-start: 1.4em; }
     & :where(h1, h2, h3, h4, h5, h6) + :where(*) { margin-block-start: 0.6em; }
+    /* A link to the heading itself (<h2 id="x"><a class="pm-anchor" href="#x" aria-label="Link to this section">#</a>…):
+       in the margin before it, shown while the heading is hovered or the link has focus. */
+    & :where(h2, h3, h4) { position: relative; }
+    & :where(.pm-anchor) {
+      position: absolute; inset-inline-end: 100%; padding-inline-end: 0.3em; color: var(--pm-color-accent-text); text-decoration: none; opacity: 0;
+      @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
+    }
+    & :where(h2, h3, h4):hover :where(.pm-anchor), & :where(.pm-anchor):focus-visible { opacity: 1; }
+    /* data-divided: each h2 starts a part of the text under a rule (long reference pages, docs). */
+    &:where([data-divided]) :where(h2) { padding-block-start: 1.25rem; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle, var(--pm-color-border)); }
     & :where(p, li) { text-wrap: pretty; }
     & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
     & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-color-fg); }

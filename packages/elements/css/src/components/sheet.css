@@ -43,6 +43,8 @@
     padding-inline: var(--pm-space-2);
     & :where([role^="menuitem"], .pm-menu-item) { min-block-size: 3rem; font-size: var(--pm-font-size-md); }
   }
+  /* Links of a nav in a sheet (a site's phone menu) are rows for a thumb, as a menu's are. */
+  :where([data-sheet]) :where(.pm-nav-link) { min-block-size: 3rem; font-size: var(--pm-font-size-md); }
   /* A list of choices as a sheet (a select, a filter): rows a thumb can hit, at reading size. */
   :where(.pm-listbox-popup[data-sheet]) {
     padding-inline: var(--pm-space-2);
