@@ -6,22 +6,26 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`.
  * In a real site liking and subscribing are requests to your server.
  */
+import type { PmToggle } from '../../components/toggle-group';
+import type { PmResult } from '../../components/result';
+import type { PmProgress } from '../../components/progress';
+import type { PmInput } from '../../components/input';
+import type { PmCopyButton } from '../../components/copy-button';
 import { toast } from '../../toast';
-import { followHeadings } from '../../utils/dom';
+import { followHeadings, refs } from '../../utils/dom';
 import type { ArticleData } from './data';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ArticleData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
 
   /* ---- Table of contents and reading progress follow the scroll position ---- */
   // The section being read: the last heading scrolled up to where its link lands.
   const stopFollowing = followHeadings(ref('toc'));
   const body = ref('body');
-  const progress = ref<HTMLElement & { value: number }>('progress');
+  const progress = ref<PmProgress>('progress');
   const follow = () => {
     const box = body.getBoundingClientRect();
     const read = Math.max(0, Math.min(1, (innerHeight * 0.5 - box.top) / Math.max(1, box.height)));
@@ -33,23 +37,23 @@ export function setup(root: HTMLElement, data: ArticleData): () => void {
   follow();
 
   /* ---- Like and share ---- */
-  const like = ref<HTMLElement & { pressed: boolean }>('like');
+  const like = ref<PmToggle>('like');
   like.addEventListener('pm-change', () => { ref('likes').textContent = `${data.post.likes + (like.pressed ? 1 : 0)}`; }, on);
-  const share = ref<HTMLElement & { value: string }>('share');
+  const share = ref<PmCopyButton>('share');
   share.value = location.href;
   share.addEventListener('pm-copy', () => toast({ title: 'Link copied', id: 'copied' }), on);
 
   /* ---- Subscribe ---- */
-  const email = ref<Field>('email');
+  const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
-    (ref('done') as HTMLElement & { description?: string }).description = `The next post goes to ${address}.`;
+    ref<PmResult>('done').description = `The next post goes to ${address}.`;
     form.hidden = true;
-    ref('done').hidden = false;
+    ref<PmResult>('done').hidden = false;
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 

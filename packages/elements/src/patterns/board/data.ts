@@ -30,7 +30,8 @@ export const columns: KanbanColumn[] = [
 ];
 
 export const STAGE_LABEL: Record<Stage, string> = { backlog: 'Backlog', doing: 'In progress', review: 'In review', done: 'Done' };
-const PRIORITY_TONE: Record<Priority, 'danger' | 'warning' | 'neutral'> = { High: 'danger', Medium: 'warning', Low: 'neutral' };
+/** The badge tone of each priority, on the cards and in the detail pane. */
+export const PRIORITY_TONE: Record<Priority, 'danger' | 'warning' | 'neutral'> = { High: 'danger', Medium: 'warning', Low: 'neutral' };
 const short = (iso: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 
 /** A task with the card fields (`tags`, `meta`, `tone`) worked out from its own values. */

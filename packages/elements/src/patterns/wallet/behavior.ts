@@ -8,17 +8,25 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real app, payments, freezing and statements are requests to your server.
  */
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmNumberInput } from '../../components/number-input';
+import type { PmMeter } from '../../components/meter';
+import type { PmInput } from '../../components/input';
+import type { PmFormatNumber } from '../../components/format-number';
+import type { PmFilterBar } from '../../components/filter-bar';
+import type { PmChart } from '../../components/chart';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { downloadCsv } from '../../utils/download';
 import { type Transaction, type WalletData, kindOf, money, row, spending } from './data';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: WalletData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const all: Transaction[] = [...data.transactions];
   let balance = data.balance;
   let serial = 0;
@@ -32,27 +40,28 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
 
   /* ---- Balance, budget and the spending chart ---- */
   const totals = () => {
-    (ref('balance') as HTMLElement & { value: number }).value = Math.round(balance * 100) / 100;
+    ref<PmFormatNumber>('balance').value = Math.round(balance * 100) / 100;
     const spent = data.spentBefore + all.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
-    Object.assign(ref('budget'), { value: Math.round(spent * 100) / 100, valueText: `${money(spent)} of ${money(data.budget)}` });
+    Object.assign(ref<PmMeter>('budget'), { value: Math.round(spent * 100) / 100, valueText: `${money(spent)} of ${money(data.budget)}` });
     const split = spending(all);
-    Object.assign(ref('chart'), { labels: split.labels, values: split.values });
+    Object.assign(ref<PmChart>('chart'), { labels: split.labels, values: split.values });
   };
 
   /* ---- Cards: freeze and unfreeze ---- */
   root.addEventListener('pm-change', (e) => {
-    const toggle = (e.target as HTMLElement).closest<HTMLElement & { checked: boolean }>('[data-freeze]');
+    const toggle = closestTarget<HTMLElement & { checked: boolean }>(e, '[data-freeze]');
     if (!toggle) return;
-    const card = data.cards.find((c) => c.id === toggle.dataset['freeze'])!;
-    const badge = root.querySelector<HTMLElement & { tone: string }>(`[data-status="${card.id}"]`)!;
+    const card = data.cards.find((c) => c.id === toggle.dataset['freeze']);
+    if (!card) return;
+    const badge = part<HTMLElement & { tone: string }>(root, `[data-status="${card.id}"]`);
     badge.textContent = toggle.checked ? 'Frozen' : 'Active';
     badge.tone = toggle.checked ? 'info' : 'success';
     toast({ title: toggle.checked ? `${card.name} card frozen` : `${card.name} card is active again`, description: toggle.checked ? 'Payments with it are declined until you unfreeze it.' : undefined, id: `freeze-${card.id}` });
   }, on);
 
   /* ---- The list: money in or out, search; days with nothing left are hidden ---- */
-  const filter = ref<HTMLElement & { value: string; active: number }>('filter');
-  const kind = ref<Field>('kind');
+  const filter = ref<PmFilterBar>('filter');
+  const kind = ref<PmSegmented>('kind');
   const region = ref('region');
   const paint = () => {
     const words = filter.value.trim().toLowerCase();
@@ -60,7 +69,8 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
     for (const day of root.querySelectorAll<HTMLElement>('[data-day]')) {
       let inDay = 0;
       for (const item of day.querySelectorAll<HTMLElement>('[data-id]')) {
-        const t = all.find((x) => x.id === item.dataset['id'])!;
+        const t = all.find((x) => x.id === item.dataset['id']);
+        if (!t) continue;
         item.hidden = (kind.value !== 'all' && kindOf(t) !== kind.value) || (!!words && !`${t.title} ${t.category}`.toLowerCase().includes(words));
         if (!item.hidden) inDay++;
       }
@@ -97,22 +107,22 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
       make('strong', { slot: 'end', textContent: r.amountText }, 'pm-tabular'),
     ]);
     item.dataset['id'] = t.id;
-    day.querySelector('pm-list')!.prepend(item);
+    part(day, 'pm-list').prepend(item);
     totals();
     paint();
   };
 
   /* ---- Send money: checked against the balance ---- */
   const send = ref<PmDialog>('send');
-  const to = ref<Field>('to');
-  const amount = ref<Field>('amount');
-  const note = ref<Field>('note');
+  const to = ref<PmSelect>('to');
+  const amount = ref<PmNumberInput>('amount');
+  const note = ref<PmInput>('note');
   const pay = () => {
     const value = Math.round(Number(amount.value) * 100) / 100;
     to.error = to.value ? '' : 'Choose who to pay.';
     amount.error = !(value > 0) ? 'Enter an amount.' : value > balance ? `That is more than your balance of ${money(balance)}.` : '';
     if (to.error || amount.error) { (to.error ? to : amount).focus(); return; }
-    const name = data.contacts.find((c) => c.value === to.value)!.label;
+    const name = data.contacts.find((c) => c.value === to.value)?.label ?? to.value;
     balance -= value;
     add({ id: `new-${++serial}`, title: name, category: note.value.trim() || 'Transfer', day: 'Today', time: 'Just now', amount: -value, card: 'everyday', icon: 'arrow-up-right', tone: 'accent' });
     void send.close();
@@ -135,8 +145,8 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
     void detail.show();
   };
   root.addEventListener('pm-select', (e) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
-    if (item) open(item.dataset['id']!);
+    const item = closestTarget<HTMLElement>(e, '[data-id]');
+    if (item) open(item.dataset['id'] ?? '');
   }, on);
 
   /* ---- Statements: the transactions as a CSV file ---- */
@@ -171,8 +181,8 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
     receipt: () => toast({ title: 'Receipt saved to your email' }),
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => off.abort();

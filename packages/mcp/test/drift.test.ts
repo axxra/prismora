@@ -9,6 +9,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { HARMONIES, ROLES } from '@prismora/elements/color';
 import { CATALOG, FRAMEWORKS } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
@@ -516,6 +517,27 @@ describe('one helper for each job', () => {
 
   test("a demo's attributes are read by demoAttrs of the site (apps/site/src/lib/api.ts), in the site and its tests", () => {
     expect(filesWith('function demoAttrs'), 'Import demoAttrs from apps/site/src/lib/api.ts.').toEqual(['apps/site/src/lib/api.ts']);
+  });
+
+  test('templates and the AI renderer find their parts with utils/dom and the element classes, without casts', () => {
+    // `part`/`refs` throw on a missing part and the element classes type what is found; a cast or a `!` would hide
+    // both again. `as const` is not a cast.
+    const dir = join(ROOT, 'packages/elements/src/patterns');
+    const files = [...readdirSync(dir).filter((d) => existsSync(join(dir, d, 'behavior.ts'))).map((d) => `packages/elements/src/patterns/${d}/behavior.ts`), 'packages/elements/src/ai/render.ts'];
+    const escapes = files.flatMap((file) => {
+      const src = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true);
+      const found: string[] = [];
+      const at = (n: ts.Node) => `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+      const visit = (n: ts.Node): void => {
+        if ((ts.isAsExpression(n) || ts.isTypeAssertionExpression(n)) && n.type.getText() !== 'const') found.push(`${at(n)} as ${n.type.getText()}`);
+        if (ts.isNonNullExpression(n)) found.push(`${at(n)} ${n.getText()}`);
+        if (n.kind === ts.SyntaxKind.AnyKeyword) found.push(`${at(n)} any`);
+        ts.forEachChild(n, visit);
+      };
+      visit(src);
+      return found;
+    });
+    expect(escapes, 'Use part/refs/closestTarget from utils/dom, the Pm… element classes, and isKey/isOneOf/optionOf for what a control reports.').toEqual([]);
   });
 
   test('templates write money, dates and numbers with utils/format', () => {

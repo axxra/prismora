@@ -6,7 +6,7 @@ import type { DataTableColumn } from '../../data-table/types';
 import { formatCurrency, formatDate } from '../../utils/format';
 
 export type OrderStatus = 'Paid' | 'Pending' | 'Shipped' | 'Refunded' | 'Cancelled';
-export type Channel = 'Web' | 'App' | 'Store';
+export type Channel = (typeof CHANNELS)[number];
 
 /** One order. A type alias, not an interface: table rows must be assignable to a plain record. */
 export type Order = {
@@ -31,7 +31,10 @@ const PEOPLE: [name: string, city: string][] = [
   ['Frances Allen', 'Albany'], ['Edsger Dijkstra', 'Rotterdam'], ['Annie Easley', 'Cleveland'], ['John Backus', 'Philadelphia'],
 ];
 const STATUSES: OrderStatus[] = ['Paid', 'Paid', 'Paid', 'Shipped', 'Shipped', 'Pending', 'Paid', 'Refunded', 'Shipped', 'Pending', 'Paid', 'Cancelled'];
-const CHANNELS: Channel[] = ['Web', 'App', 'Web', 'Store', 'Web', 'App'];
+/** Where an order can come from. */
+export const CHANNELS = ['Web', 'App', 'Store'] as const;
+/** The channel of each sample order, in turn. */
+const SAMPLE_CHANNELS: readonly Channel[] = ['Web', 'App', 'Web', 'Store', 'Web', 'App'];
 
 /** The same rows every time, newest first. */
 function sampleOrders(count: number): Order[] {
@@ -44,7 +47,7 @@ function sampleOrders(count: number): Order[] {
       email: `${customer.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`,
       city,
       date: new Date(first - Math.floor(i * 1.3) * 86_400_000).toISOString().slice(0, 10),
-      channel: CHANNELS[(i * 5) % CHANNELS.length]!,
+      channel: SAMPLE_CHANNELS[(i * 5) % SAMPLE_CHANNELS.length] ?? 'Web',
       status: STATUSES[(i * 5 + 3) % STATUSES.length]!,
       items: 1 + ((i * 3) % 5),
       total: 24 + ((i * 137) % 61) * 9,
@@ -87,7 +90,7 @@ export const data = {
     { value: 'all', label: 'All', count: orders.length },
     ...(['Pending', 'Paid', 'Shipped', 'Refunded', 'Cancelled'] as const).map((s) => ({ value: s as string, label: s as string, count: count(s) })),
   ],
-  channels: [{ value: 'all', label: 'All channels' }, { value: 'Web', label: 'Web' }, { value: 'App', label: 'App' }, { value: 'Store', label: 'Store' }],
+  channels: [{ value: 'all', label: 'All channels' }, ...CHANNELS.map((c) => ({ value: c, label: c }))],
 };
 
 export type OrdersData = typeof data;

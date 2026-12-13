@@ -6,7 +6,9 @@
 import type { DataTableColumn } from '../../data-table/types';
 import { formatCurrency } from '../../utils/format';
 
-export type Period = 'monthly' | 'yearly';
+/** How often a plan is billed. */
+export const PERIODS = ['monthly', 'yearly'] as const;
+export type Period = (typeof PERIODS)[number];
 export interface Plan { value: string; label: string; description: string; monthly: number; yearly: number }
 
 /** Price per seat and month, in US dollars, for each billing period. */

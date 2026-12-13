@@ -6,18 +6,23 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, meters by
  * `data-meter`. In a real app the period switch is a request to your metering API.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmDataTable } from '../../components/data-table';
+import type { PmChart } from '../../components/chart';
+import type { PmAlert } from '../../components/alert';
 import { downloadCsv } from '../../utils/download';
-import { type PeriodId, type UsageData, view } from './data';
+import { type PeriodId, type UsageData, periods, view } from './data';
+import { closestTarget, refs } from '../../utils/dom';
+import { isKey } from '../../utils/validate';
 
-type Field = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: UsageData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
-  const period = ref<Field>('period');
-  const current = () => (period.value || data.period) as PeriodId;
+  const period = ref<PmSegmented>('period');
+  const current = (): PeriodId => { const id = period.value || data.period; return isKey(periods, id) ? id : data.period; };
 
   const paint = () => {
     const v = view(current());
@@ -29,12 +34,12 @@ export function setup(root: HTMLElement, data: UsageData): () => void {
       meter.value = m.value;
       meter.valueText = m.text;
     }
-    const warning = ref<HTMLElement & { heading: string }>('warning');
+    const warning = ref<PmAlert>('warning');
     warning.hidden = !v.warning;
     ref('warning-text').textContent = v.warning;
-    Object.assign(ref('chart'), { labels: v.labels, values: v.requests });
+    Object.assign(ref<PmChart>('chart'), { labels: v.labels, values: v.requests });
     ref('chart-note').textContent = current() === 'quarter' ? 'Requests per week' : 'Requests per day';
-    Object.assign(ref('table'), { rows: v.projects });
+    Object.assign(ref<PmDataTable>('table'), { rows: v.projects });
     return v;
   };
   period.addEventListener('pm-change', paint, on);
@@ -56,8 +61,8 @@ export function setup(root: HTMLElement, data: UsageData): () => void {
     retry: reload,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => { clearTimeout(timer); off.abort(); };

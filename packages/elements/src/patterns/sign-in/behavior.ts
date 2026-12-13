@@ -8,18 +8,21 @@
  * Replace `check` and `startSso` (in data.ts) with requests to your server. Only `check` ends in "signed in":
  * single sign-on ends by sending the visitor away, and your server signs them in when they come back.
  */
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
+import type { PmAlert } from '../../components/alert';
 import { type SignInData, check, startSso } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; readonly?: boolean; focus(): void };
-type Button = HTMLElement & { loading: boolean; disabled: boolean };
 
 export function setup(root: HTMLElement, data: SignInData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const email = ref<Field>('email');
-  const password = ref<Field>('password');
-  const submit = ref<Button>('submit');
+  const ref = refs(root);
+  const email = ref<PmInput>('email');
+  const password = ref<PmInput>('password');
+  const submit = ref<PmButton>('submit');
   let sso = false;
   /** Counts the single sign-on attempts: the answer to one that was left is dropped. */
   let attempt = 0;
@@ -27,11 +30,11 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
 
   const fail = (message = '') => {
     ref('error-text').textContent = message;
-    ref('error').hidden = !message;
+    ref<PmAlert>('error').hidden = !message;
   };
   const notice = (message = '') => {
     ref('notice-text').textContent = message;
-    ref('notice').hidden = !message;
+    ref<PmAlert>('notice').hidden = !message;
   };
   const validEmail = () => {
     const address = email.value.trim();
@@ -40,7 +43,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   };
   const signedIn = (how: string) => {
     for (const name of ['form', 'other', 'intro', 'error', 'notice']) ref(name).hidden = true;
-    const done = ref<HTMLElement & { description?: string }>('done');
+    const done = ref<PmResult>('done');
     done.description = how;
     done.hidden = false;
   };
@@ -51,7 +54,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     handingOver = busy;
     submit.loading = busy;
     email.readonly = busy;
-    ref<Button>('passkey').disabled = busy;
+    ref<PmButton>('passkey').disabled = busy;
     ref('form').setAttribute('aria-busy', String(busy));
   };
   const setSso = (value: boolean) => {
@@ -60,7 +63,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     sso = value;
     ref('password-part').hidden = sso;
     submit.textContent = sso ? 'Continue with single sign-on' : 'Sign in';
-    ref('sso').textContent = sso ? 'Use a password instead' : 'Use single sign-on';
+    ref<PmButton>('sso').textContent = sso ? 'Use a password instead' : 'Use single sign-on';
     fail();
     notice(sso ? 'Enter your work email. We send you to your company’s sign-in page.' : '');
     email.focus();
@@ -103,7 +106,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   const actions: Record<string, () => void | Promise<void>> = {
     sso: () => setSso(!sso),
     passkey: async () => {
-      const button = ref<Button>('passkey');
+      const button = ref<PmButton>('passkey');
       button.loading = true;
       let ready = false;
       try { ready = typeof PublicKeyCredential !== 'undefined' && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { ready = false; }
@@ -115,8 +118,8 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

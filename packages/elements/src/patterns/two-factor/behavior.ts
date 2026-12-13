@@ -6,14 +6,21 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `check` (in data.ts) with a request to your server.
  */
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmPinInput } from '../../components/pin-input';
+import type { PmPhoneInput } from '../../components/phone-input';
+import type { PmCopyButton } from '../../components/copy-button';
+import type { PmCheckbox } from '../../components/checkbox';
+import type { PmCard } from '../../components/card';
+import type { PmAlert } from '../../components/alert';
 import type { PmWizard } from '../../components/wizard';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
 import { type TwoFactorData, check } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; checked?: boolean; disabled: boolean; focus(): void };
 const VERIFY = 2;
 
 /** Ten new recovery codes like `4f7k-29qd`. */
@@ -33,11 +40,11 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const wizard = ref<PmWizard>('wizard');
-  const method = ref<Field>('method');
-  const phone = ref<Field>('phone');
-  const code = ref<Field>('code');
+  const method = ref<PmRadioGroup>('method');
+  const phone = ref<PmPhoneInput>('phone');
+  const code = ref<PmPinInput>('code');
   let codes = [...data.codes];
   let verified = false;
 
@@ -47,7 +54,7 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
   const showCodes = () => {
     const list = ref('codes');
     list.replaceChildren(...codes.map((c) => Object.assign(document.createElement('li'), { textContent: c })));
-    ref<Field>('copy-codes').value = codes.join('\n');
+    ref<PmCopyButton>('copy-codes').value = codes.join('\n');
   };
   showCodes();
 
@@ -57,7 +64,7 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
     phone.hidden = !sms;
     phone.disabled = !sms;
     ref('scan').hidden = sms;
-    ref('texted').hidden = !sms;
+    ref<PmAlert>('texted').hidden = !sms;
   };
   method.addEventListener('pm-change', syncMethod, on);
   syncMethod();
@@ -65,7 +72,7 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
   /* ---- Steps: the code is checked before the recovery codes ---- */
   wizard.addEventListener('pm-change', (e) => {
     if (e.target !== wizard) return;
-    const { index, previous } = (e as CustomEvent<{ index: number; previous: number }>).detail;
+    const { index, previous } = e.detail;
     if (previous === 0 && index > 0 && method.value === 'sms') ref('texted-to').textContent = phone.value || data.phone;
     if (previous !== VERIFY || index <= VERIFY || verified) return;
     e.preventDefault();
@@ -80,7 +87,7 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
 
   /* ---- Finish: two-factor is on ---- */
   const show = (enabled: boolean) => {
-    ref('setup').hidden = enabled;
+    ref<PmCard>('setup').hidden = enabled;
     ref('enabled').hidden = !enabled;
   };
   wizard.addEventListener('pm-finish', (e) => {
@@ -100,7 +107,7 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
       if (!ok || off.signal.aborted) return;
       codes = newCodes();
       showCodes();
-      actions['download']!();
+      actions['download']?.();
       ref('summary-codes').textContent = `${codes.length} of ${codes.length} left`;
       toast({ title: 'New recovery codes', description: 'The old ones no longer work.', tone: 'success' });
     },
@@ -109,15 +116,15 @@ export function setup(root: HTMLElement, data: TwoFactorData): () => void {
       if (!ok || off.signal.aborted) return;
       verified = false;
       Object.assign(code, { value: '', error: '' });
-      ref<Field>('saved').checked = false;
+      ref<PmCheckbox>('saved').checked = false;
       wizard.current = 0;
       show(false);
       toast({ title: 'Two-factor authentication is off', description: 'You can turn it on again at any time.' });
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

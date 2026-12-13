@@ -7,27 +7,33 @@
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  * In a real app "Connect" sends the person to the other app's OAuth page and back.
  */
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmInput } from '../../components/input';
+import type { PmFilterBar } from '../../components/filter-bar';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
 import type { PmDialog } from '../../components/dialog';
 import type { PmDrawer } from '../../components/drawer';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import type { Integration, IntegrationsData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error: string };
 
 export function setup(root: HTMLElement, data: IntegrationsData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const apps: Integration[] = data.integrations.map((a) => ({ ...a }));
   const byId = (id: string | undefined) => apps.find((a) => a.id === id);
-  const card = (id: string) => root.querySelector<HTMLElement>(`[data-integration="${id}"]`)!;
-  const filters = ref<Field & { active: number }>('filters');
-  const category = ref<Field>('category');
-  const show = ref<Field>('show');
+  const card = (id: string) => part<HTMLElement>(root, `[data-integration="${id}"]`);
+  const filters = ref<PmFilterBar>('filters');
+  const category = ref<PmSelect>('category');
+  const show = ref<PmSegmented>('show');
   let query = '';
   let current: Integration | undefined;
 
@@ -43,11 +49,11 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
       card(a.id).hidden = !match;
       if (match) shown++;
     }
-    ref('none').hidden = shown > 0;
+    ref<PmEmptyState>('none').hidden = shown > 0;
     ref('grid').hidden = shown === 0;
     filters.active = Number(cat !== 'all') + Number(status !== 'all');
   };
-  filters.addEventListener('pm-search', (e) => { query = (e as CustomEvent<{ value: string }>).detail.value; apply(); }, on);
+  filters.addEventListener('pm-search', (e) => { query = e.detail.value; apply(); }, on);
   filters.addEventListener('pm-clear', () => { query = ''; category.value = 'all'; show.value = 'all'; apply(); }, on);
   category.addEventListener('pm-change', apply, on);
   show.addEventListener('pm-change', apply, on);
@@ -56,12 +62,12 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
   /* ---- A card shows whether its app is connected, and to which account ---- */
   const paint = (a: Integration) => {
     const c = card(a.id);
-    c.querySelector<HTMLElement>('[data-connected]')!.hidden = !a.connected;
-    const account = c.querySelector<HTMLElement>('[data-account]')!;
+    part<HTMLElement>(c, '[data-connected]').hidden = !a.connected;
+    const account = part<HTMLElement>(c, '[data-account]');
     account.hidden = !a.connected;
     account.textContent = a.account;
-    c.querySelector<HTMLElement>('[data-action="connect"]')!.hidden = a.connected;
-    c.querySelector<HTMLElement>('[data-action="configure"]')!.hidden = !a.connected;
+    part<HTMLElement>(c, '[data-action="connect"]').hidden = a.connected;
+    part<HTMLElement>(c, '[data-action="configure"]').hidden = !a.connected;
     const n = apps.filter((x) => x.connected).length;
     ref('summary').textContent = `${n} of ${apps.length} connected`;
     apply();
@@ -69,8 +75,8 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
 
   /* ---- Connect: the account and the permissions the app asks for ---- */
   const connectDialog = ref<PmDialog>('connect-dialog');
-  const account = ref<Field>('connect-account');
-  const permissions = ref<Field>('connect-permissions');
+  const account = ref<PmInput>('connect-account');
+  const permissions = ref<PmCheckboxGroup>('connect-permissions');
   const startConnect = (a: Integration) => {
     current = a;
     connectDialog.setAttribute('heading', `Connect ${a.name}`);
@@ -128,8 +134,8 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     clear,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run(button);
   }, on);
 

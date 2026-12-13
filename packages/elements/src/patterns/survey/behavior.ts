@@ -7,21 +7,30 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import type { PmToggleGroup } from '../../components/toggle-group';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSwitch } from '../../components/switch';
+import type { PmResult } from '../../components/result';
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmProgress } from '../../components/progress';
+import type { PmInput } from '../../components/input';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmButton } from '../../components/button';
 import { type SurveyData, followUp, send } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; label?: string; required?: boolean; focus(): void };
 
 export function setup(root: HTMLElement, data: SurveyData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const form = ref<HTMLFormElement>('form');
-  const score = ref<Field>('score');
-  const reason = ref<Field>('reason');
-  const frequency = ref<Field>('frequency');
-  const parts = ref<Field>('parts');
-  const contact = ref<HTMLElement & { checked: boolean }>('contact');
-  const email = ref<Field>('email');
+  const score = ref<PmToggleGroup>('score');
+  const reason = ref<PmTextarea>('reason');
+  const frequency = ref<PmRadioGroup>('frequency');
+  const parts = ref<PmCheckboxGroup>('parts');
+  const contact = ref<PmSwitch>('contact');
+  const email = ref<PmInput>('email');
   const ratings = () => [...root.querySelectorAll<HTMLElement & { value: number }>('[data-aspect]')];
   const rated = () => ratings().every((rating) => Number(rating.value) > 0);
 
@@ -31,12 +40,12 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
     if (!reason.hidden) Object.assign(reason, followUp(Number(score.value)));
     email.hidden = !contact.checked;
     const answered = [score.value !== '', Boolean(frequency.value), Boolean(parts.value), rated()].filter(Boolean).length;
-    (ref('progress') as HTMLElement & { value: number }).value = answered;
+    ref<PmProgress>('progress').value = answered;
     ref('progress-text').textContent = answered === data.required ? 'All answered. Ready to send.' : `${answered} of ${data.required} answered`;
     if (rated()) ref('ratings-error').hidden = true;
   };
-  form.addEventListener('pm-change', (e) => { const field = e.target as Field; if (field.error) field.error = ''; follow(); }, on);
-  form.addEventListener('pm-input', (e) => { const field = e.target as Field; if (field.error) field.error = ''; }, on);
+  form.addEventListener('pm-change', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; follow(); }, on);
+  form.addEventListener('pm-input', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; }, on);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -49,19 +58,19 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
     email.error = contact.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? 'Enter the email we may write to.' : '';
     const wrong = [score, reason, frequency, parts].find((field) => field.error) ?? (rated() ? undefined : ratings().find((rating) => !Number(rating.value))) ?? (email.error ? email : undefined);
     if (wrong) { wrong.scrollIntoView({ block: 'center' }); wrong.focus(); return; }
-    const button = ref<HTMLElement & { loading: boolean }>('submit');
+    const button = ref<PmButton>('submit');
     button.loading = true;
     await send({ score: score.value, reason: reason.value, frequency: frequency.value, parts: parts.value, email: contact.checked ? address : '' });
     if (off.signal.aborted) return;
     button.loading = false;
-    (ref('done') as HTMLElement & { description?: string }).description = `You gave us ${score.value} out of 10.${contact.checked ? ` We may write to ${address}.` : ''} Your answers are with the product team.`;
+    ref<PmResult>('done').description = `You gave us ${score.value} out of 10.${contact.checked ? ` We may write to ${address}.` : ''} Your answers are with the product team.`;
     ref('flow').hidden = true;
-    ref('done').hidden = false;
+    ref<PmResult>('done').hidden = false;
   }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
-    if (action === 'edit') { ref('done').hidden = true; ref('flow').hidden = false; }
+    const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
+    if (action === 'edit') { ref<PmResult>('done').hidden = true; ref('flow').hidden = false; }
     if (action === 'clear') {
       form.reset();
       for (const rating of ratings()) rating.value = 0;

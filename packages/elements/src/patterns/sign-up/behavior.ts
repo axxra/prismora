@@ -6,29 +6,33 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `register` (in data.ts) with a request to your server.
  */
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
+import type { PmAlert } from '../../components/alert';
 import { type SignUpData, register } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, _data: SignUpData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const name = ref<Field>('name');
-  const email = ref<Field>('email');
-  const password = ref<Field>('password');
+  const ref = refs(root);
+  const name = ref<PmInput>('name');
+  const email = ref<PmInput>('email');
+  const password = ref<PmInput>('password');
   const terms = ref<HTMLElement & { checked: boolean; error?: string; focus(): void }>('terms');
-  const submit = ref<HTMLElement & { loading: boolean }>('submit');
+  const submit = ref<PmButton>('submit');
   const form = ref<HTMLFormElement>('form');
 
   const show = (done: boolean) => {
     for (const part of ['form', 'intro']) ref(part).hidden = done;
-    ref('done').hidden = !done;
+    ref<PmResult>('done').hidden = !done;
   };
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    ref('taken').hidden = true;
+    ref<PmAlert>('taken').hidden = true;
     const address = email.value.trim();
     name.error = name.value.trim() ? '' : 'Enter your name.';
     email.error = !address ? 'Enter your work email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
@@ -40,15 +44,15 @@ export function setup(root: HTMLElement, _data: SignUpData): () => void {
     const result = await register(address);
     if (off.signal.aborted) return;
     submit.loading = false;
-    if (result.taken) { ref('taken').hidden = false; email.focus(); return; }
-    (ref('done') as HTMLElement & { description?: string }).description = `We sent a 6-digit code to ${address}. It works for 10 minutes.`;
+    if (result.taken) { ref<PmAlert>('taken').hidden = false; email.focus(); return; }
+    ref<PmResult>('done').description = `We sent a 6-digit code to ${address}. It works for 10 minutes.`;
     show(true);
   }, on);
   for (const field of [name, email, password]) field.addEventListener('pm-input', () => { if (field.error) field.error = ''; }, on);
   terms.addEventListener('pm-change', () => { if (terms.checked) terms.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('[data-action="again"]')) return;
+    if (!closestTarget(e, '[data-action="again"]')) return;
     submit.focus();
     form.reset();
     show(false);

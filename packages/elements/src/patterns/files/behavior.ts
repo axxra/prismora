@@ -7,6 +7,13 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmMeter } from '../../components/meter';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
+import type { PmBreadcrumb } from '../../components/breadcrumb';
 import type { PmBulkBar } from '../../components/bulk-bar';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
@@ -18,8 +25,8 @@ import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
 import { type Entry, type FilesData, type Folder, type StoredFile, bytes, entries } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string };
 
 /** Make an element: properties, then attributes (slot, class, data-*), then children. */
 function make(tag: string, props: Record<string, unknown> = {}, attrs: Record<string, string> = {}, children: (Node | string)[] = []): HTMLElement {
@@ -38,7 +45,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = Field>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const table = ref<PmDataTable<Entry>>('table');
   const grid = ref<HTMLElement>('grid');
   const region = ref<HTMLElement>('region');
@@ -60,7 +67,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   /* ---- What is shown: the open folder's entries, or with a search, matches anywhere under it ---- */
   const shown = (): Entry[] => {
     const words = (bar.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-    const kind = ref('kind').value || 'all';
+    const kind = ref<PmSelect>('kind').value || 'all';
     const list = words.length ? under(folder).flatMap((id) => entries(id, folders, files)) : entries(folder, folders, files);
     return list.filter((e) => (kind === 'all' || e.kind === kind) && words.every((w) => e.name.toLowerCase().includes(w)));
   };
@@ -77,13 +84,13 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     grid.replaceChildren(...list.map(card));
     table.rows = list;
     table.selected = new Set(selected);
-    const filtering = !!bar.value || (ref('kind').value || 'all') !== 'all';
-    bar.active = (ref('kind').value || 'all') !== 'all' ? 1 : 0;
-    const empty = ref<HTMLElement>('empty');
+    const filtering = !!bar.value || (ref<PmSelect>('kind').value || 'all') !== 'all';
+    bar.active = (ref<PmSelect>('kind').value || 'all') !== 'all' ? 1 : 0;
+    const empty = ref<PmEmptyState>('empty');
     empty.setAttribute('heading', filtering ? 'Nothing matches' : 'This folder is empty');
     empty.setAttribute('description', filtering ? 'Try other words or another kind.' : 'Upload files or make a folder to start.');
-    ref<HTMLElement>('empty-upload').hidden = filtering;
-    ref<HTMLElement>('empty-clear').hidden = !filtering;
+    ref<PmButton>('empty-upload').hidden = filtering;
+    ref<PmButton>('empty-clear').hidden = !filtering;
     if (region.dataset['state'] !== 'loading' && region.dataset['state'] !== 'error') region.dataset['state'] = list.length ? 'ready' : 'empty';
     syncBulk();
   };
@@ -95,20 +102,20 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     const trail = path(id);
     ref<HTMLElement>('title').textContent = trail[trail.length - 1]?.name ?? 'All files';
     // At the top the title says where you are; deeper down the breadcrumb leads back.
-    ref<HTMLElement>('crumbs').hidden = trail.length < 2;
-    ref<HTMLElement>('crumbs').replaceChildren(...trail.map((f, i) => i === trail.length - 1
+    ref<PmBreadcrumb>('crumbs').hidden = trail.length < 2;
+    ref<PmBreadcrumb>('crumbs').replaceChildren(...trail.map((f, i) => i === trail.length - 1
       ? make('pm-breadcrumb-item', { current: true, textContent: f.name })
       : make('pm-breadcrumb-item', { href: `/files?folder=${f.id}`, textContent: f.name }, { 'data-folder': f.id })));
     tree.value = id;
     for (const f of trail) { const item = tree.querySelector<HTMLElement & { expanded: boolean }>(`pm-tree-item[value="${f.id}"]`); if (item && f.id !== id) item.expanded = true; }
     render();
   };
-  tree.addEventListener('pm-select', (e) => go((e as CustomEvent<{ value: string }>).detail.value), on);
-  ref<HTMLElement>('crumbs').addEventListener('click', (e) => {
-    const crumb = (e.target as Element).closest<HTMLElement>('[data-folder]');
+  tree.addEventListener('pm-select', (e) => go(e.detail.value), on);
+  ref<PmBreadcrumb>('crumbs').addEventListener('click', (e) => {
+    const crumb = closestTarget<HTMLElement>(e, '[data-folder]');
     if (!crumb) return;
     e.preventDefault();
-    go(crumb.dataset['folder']!);
+    go(crumb.dataset['folder'] ?? '');
   }, on);
   const addToTree = (f: Folder) => {
     const parent = tree.querySelector<HTMLElement & { expanded: boolean }>(`pm-tree-item[value="${f.parent}"]`);
@@ -118,27 +125,27 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
 
   /* ---- Search, kind and view ---- */
   bar.addEventListener('pm-search', render, on);
-  ref('kind').addEventListener('pm-change', render, on);
-  const clear = () => { bar.value = ''; ref('kind').value = 'all'; render(); };
+  ref<PmSelect>('kind').addEventListener('pm-change', render, on);
+  const clear = () => { bar.value = ''; ref<PmSelect>('kind').value = 'all'; render(); };
   bar.addEventListener('pm-clear', clear, on);
-  const view = () => { const list = ref('view').value === 'list'; table.hidden = !list; grid.hidden = list; };
-  ref('view').addEventListener('pm-change', view, on);
+  const view = () => { const list = ref<PmSegmented>('view').value === 'list'; table.hidden = !list; grid.hidden = list; };
+  ref<PmSegmented>('view').addEventListener('pm-change', view, on);
 
   /* ---- Selection: checkboxes in the grid, the table's own in the list; the bulk bar acts on it ---- */
   function syncBulk() {
     bulk.count = selected.size;
-    ref<HTMLElement>('rename-button').hidden = selected.size !== 1;
+    ref<PmButton>('rename-button').hidden = selected.size !== 1;
   }
   grid.addEventListener('pm-change', (e) => {
-    const box = (e.target as Element).closest<HTMLElement & { checked: boolean }>('[data-select]');
+    const box = closestTarget<HTMLElement & { checked: boolean }>(e, '[data-select]');
     if (!box) return;
-    if (box.checked) selected.add(box.dataset['select']!); else selected.delete(box.dataset['select']!);
+    if (box.checked) selected.add(box.dataset['select'] ?? ''); else selected.delete(box.dataset['select'] ?? '');
     table.selected = new Set(selected);
     syncBulk();
   }, on);
   table.addEventListener('pm-selection-change', () => {
     selected = new Set([...table.selected].map(String));
-    for (const box of grid.querySelectorAll<HTMLElement & { checked: boolean }>('[data-select]')) box.checked = selected.has(box.dataset['select']!);
+    for (const box of grid.querySelectorAll<HTMLElement & { checked: boolean }>('[data-select]')) box.checked = selected.has(box.dataset['select'] ?? '');
     syncBulk();
   }, on);
   bulk.addEventListener('pm-clear', () => { selected.clear(); render(); }, on);
@@ -160,7 +167,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     [...folders.filter((f) => f.parent === parent), ...files.filter((f) => f.folder === parent)].some((x) => x.id !== except && x.name.toLowerCase() === name.toLowerCase());
   const used = () => {
     const total = files.reduce((sum, f) => sum + f.size, 0);
-    const meter = ref<HTMLElement & { value: number; valueText: string }>('storage');
+    const meter = ref<PmMeter>('storage');
     meter.value = total;
     meter.valueText = `${bytes(total)} of ${bytes(data.storage.quota)}`;
   };
@@ -177,7 +184,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     toast({ title: `${chosen.length} ${chosen.length === 1 ? 'file' : 'files'} uploaded`, description: `To ${folderOf(folder)?.name}.`, tone: 'success' });
   };
   const saveFolder = () => {
-    const field = ref('folder-name');
+    const field = ref<PmInput>('folder-name');
     const name = field.value.trim();
     field.error = !name ? 'Give the folder a name.' : nameTaken(name, folder) ? 'Something here already has that name.' : '';
     if (field.error) return;
@@ -188,24 +195,24 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     render();
     toast({ title: `Folder ${name} created`, tone: 'success' });
   };
-  const one = () => [...selected][0]!;
+  const one = () => [...selected][0] ?? '';
   const nameOf = (id: string) => folderOf(id)?.name ?? files.find((f) => f.id === id)?.name ?? '';
   const saveRename = () => {
-    const field = ref('rename-name');
+    const field = ref<PmInput>('rename-name');
     const name = field.value.trim();
     const id = one();
     field.error = !name ? 'Enter a name.' : nameTaken(name, folder, id) ? 'Something here already has that name.' : '';
     if (field.error) return;
     if (folderOf(id)) {
       folders = folders.map((f) => (f.id === id ? { ...f, name } : f));
-      tree.querySelector<HTMLElement & { label: string }>(`pm-tree-item[value="${id}"]`)!.label = name;
+      part<HTMLElement & { label: string }>(tree, `pm-tree-item[value="${id}"]`).label = name;
     } else files = files.map((f) => (f.id === id ? { ...f, name } : f));
     void renameDialog.close();
     render();
     toast({ title: `Renamed to ${name}` });
   };
   const saveMove = () => {
-    const to = ref('move-to').value;
+    const to = ref<PmSelect>('move-to').value;
     if (!to) return;
     const ids = [...selected];
     folders = folders.map((f) => (ids.includes(f.id) ? { ...f, parent: to } : f));
@@ -227,21 +234,21 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
 
   /* ---- Buttons ---- */
   const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
-    open: (button) => open(button.dataset['id']!),
+    open: (button) => open(button.dataset['id'] ?? ''),
     upload: () => uploadDialog.show(),
     'close-upload': () => void uploadDialog.close(),
     'save-upload': saveUpload,
-    'new-folder': () => { const f = ref('folder-name'); f.value = ''; f.error = ''; folderDialog.show(); },
+    'new-folder': () => { const f = ref<PmInput>('folder-name'); f.value = ''; f.error = ''; folderDialog.show(); },
     'close-folder': () => void folderDialog.close(),
     'save-folder': saveFolder,
-    rename: () => { const f = ref('rename-name'); f.value = nameOf(one()); f.error = ''; renameDialog.show(); },
+    rename: () => { const f = ref<PmInput>('rename-name'); f.value = nameOf(one()); f.error = ''; renameDialog.show(); },
     'close-rename': () => void renameDialog.close(),
     'save-rename': saveRename,
     move: () => {
       const ids = [...selected];
       // A folder cannot go into itself or into a folder inside it.
       const blocked = new Set(ids.filter((id) => folderOf(id)).flatMap(under));
-      const select = ref<Field & { options: unknown }>('move-to');
+      const select = ref<PmSelect>('move-to');
       const options = folders.filter((f) => !blocked.has(f.id) && f.id !== folder).map((f) => ({ value: f.id, label: path(f.id).map((p) => p.name).join(' / ') }));
       select.options = options;
       select.value = options[0]?.value ?? '';
@@ -251,12 +258,13 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     'save-move': saveMove,
     download: () => {
       const chosen = files.filter((f) => selected.has(f.id));
-      if (chosen.length === 1) download(chosen[0]!);
+      const [only] = chosen;
+      if (only && chosen.length === 1) download(only);
       else toast({ title: `Preparing ${selected.size} items`, description: 'They download as one zip file when it is ready.' });
     },
     delete: async () => {
       const ids = [...selected];
-      const label = ids.length === 1 ? nameOf(ids[0]!) : `${ids.length} items`;
+      const label = ids.length === 1 ? nameOf(ids[0] ?? '') : `${ids.length} items`;
       const ok = await confirm({ title: `Delete ${label}?`, description: 'Folders are deleted with everything in them. You can restore them from the bin for 30 days.', confirmLabel: 'Delete', tone: 'danger' });
       if (!ok) return;
       const gone = new Set(ids.filter((id) => folderOf(id)).flatMap(under));
@@ -272,8 +280,8 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     refresh,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run(button);
   }, on);
 

@@ -6,13 +6,22 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmDatePicker } from '../../components/date-picker';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmSelect } from '../../components/select';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
+import type { PmBadge } from '../../components/badge';
+import type { PmAvatar } from '../../components/avatar';
 import type { PmApp } from '../../components/app';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type Order, type OrdersData, day, money } from './data';
+import { CHANNELS, type Order, type OrdersData, day, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, part, refs } from '../../utils/dom';
+import { isOneOf } from '../../utils/validate';
 
 const TONES: Record<Order['status'], string> = { Paid: 'success', Shipped: 'info', Pending: 'warning', Refunded: 'neutral', Cancelled: 'danger' };
 
@@ -21,8 +30,10 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const value = (name: string) => (ref(name) as HTMLElement & { value?: string }).value ?? '';
+  const ref = refs(root);
+  // The filters: selects, a segmented control, a search field and a date picker, all with a text value.
+  type Filter = PmInput | PmSelect | PmSegmented | PmDatePicker;
+  const value = (name: string) => ref<Filter>(name).value ?? '';
   const table = ref<PmDataTable<Order>>('table');
   const region = ref('region');
   const app = root.querySelector<PmApp>('pm-app');
@@ -48,12 +59,12 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     if (region.dataset['state'] !== 'loading' && region.dataset['state'] !== 'error') region.dataset['state'] = rows.length ? 'ready' : 'empty';
     const narrowed = rows.length !== orders.length;
     ref('summary').textContent = narrowed ? `${rows.length} of ${orders.length} orders` : `${orders.length} orders`;
-    ref('clear').hidden = !narrowed;
+    ref<PmButton>('clear').hidden = !narrowed;
   };
   for (const name of ['status', 'channel', 'dates']) ref(name).addEventListener('pm-change', apply, on);
-  ref('search').addEventListener('pm-input', apply, on);
+  ref<PmInput>('search').addEventListener('pm-input', apply, on);
   const clear = () => {
-    for (const [name, v] of [['status', 'all'], ['channel', 'all'], ['dates', ''], ['search', '']] as const) (ref(name) as HTMLElement & { value: string }).value = v;
+    for (const [name, v] of [['status', 'all'], ['channel', 'all'], ['dates', ''], ['search', '']] as const) ref<Filter>(name).value = v;
     apply();
   };
 
@@ -74,7 +85,8 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   const setStatus = (ids: string[], status: Order['status']) => {
     orders = orders.map((o) => (ids.includes(o.id) ? { ...o, status } : o));
     apply();
-    if (open && ids.includes(open.id)) show(orders.find((o) => o.id === open!.id)!);
+    const shown = open && ids.includes(open.id) ? orders.find((o) => o.id === open?.id) : undefined;
+    if (shown) show(shown);
   };
 
   /* ---- Detail pane: a row opens it ---- */
@@ -82,9 +94,9 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     open = order;
     ref('detail-title').textContent = `Order ${order.id}`;
     ref('detail-meta').textContent = `${day(order.date)} · ${order.channel}`;
-    ref('detail-status').textContent = order.status;
-    ref('detail-status').setAttribute('tone', TONES[order.status]);
-    ref('detail-avatar').setAttribute('name', order.customer);
+    ref<PmBadge>('detail-status').textContent = order.status;
+    ref<PmBadge>('detail-status').setAttribute('tone', TONES[order.status]);
+    ref<PmAvatar>('detail-avatar').setAttribute('name', order.customer);
     ref('detail-customer').textContent = order.customer;
     ref('detail-email').textContent = order.email;
     ref('detail-items').textContent = `${order.items} ${order.items === 1 ? 'item' : 'items'}`;
@@ -94,8 +106,8 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     ref('detail-placed').textContent = `${day(order.date)} by ${order.customer}`;
     ref('detail-payment').textContent = order.status === 'Pending' ? 'Waiting for payment' : order.status === 'Refunded' ? `${money(order.total)} refunded` : order.status === 'Cancelled' ? 'Cancelled before payment' : `${money(order.total)} paid by card`;
     ref('detail-delivery').textContent = order.status === 'Shipped' ? `On its way to ${order.city}` : order.status === 'Paid' ? 'Ready to ship' : 'Nothing to deliver';
-    root.querySelector<HTMLElement>('[data-action="mark-paid"]')!.hidden = order.status !== 'Pending';
-    root.querySelector<HTMLElement>('[data-action="refund"]')!.hidden = order.status !== 'Paid' && order.status !== 'Shipped';
+    part<HTMLElement>(root, '[data-action="mark-paid"]').hidden = order.status !== 'Pending';
+    part<HTMLElement>(root, '[data-action="refund"]').hidden = order.status !== 'Paid' && order.status !== 'Shipped';
     app?.showDetail();
   };
   table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
@@ -108,10 +120,11 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     e.stopPropagation();
     const f = new FormData(form);
     const customer = String(f.get('customer') ?? '').trim();
+    const channel = String(f.get('channel') ?? 'Store');
     const next = Math.max(...orders.map((o) => Number(o.id.slice(1)))) + 1;
     orders = [{
       id: `#${next}`, customer, email: String(f.get('email') ?? ''), city: 'In person', date: new Date().toISOString().slice(0, 10),
-      channel: (String(f.get('channel') ?? 'Store')) as Order['channel'], status: 'Pending', items: Number(f.get('items')) || 1, total: Number(f.get('total')) || 0,
+      channel: isOneOf(CHANNELS, channel) ? channel : 'Store', status: 'Pending', items: Number(f.get('items')) || 1, total: Number(f.get('total')) || 0,
     }, ...orders];
     form.reset();
     void dialog.close();
@@ -140,8 +153,8 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

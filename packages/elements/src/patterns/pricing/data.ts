@@ -3,7 +3,9 @@
  * the comparison table are worked out from it, and the page and `behavior.ts` read nothing else.
  */
 import { formatCurrency } from '../../utils/format';
-export type Period = 'monthly' | 'yearly';
+/** How often a plan is billed. */
+export const PERIODS = ['monthly', 'yearly'] as const;
+export type Period = (typeof PERIODS)[number];
 
 export interface Plan {
   id: 'starter' | 'pro' | 'business';

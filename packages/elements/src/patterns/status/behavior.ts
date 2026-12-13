@@ -7,18 +7,22 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real page Refresh asks your monitoring for the latest state, and subscribing is a request to your server.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmInput } from '../../components/input';
+import type { PmChart } from '../../components/chart';
+import type { PmAlert } from '../../components/alert';
 import { toast } from '../../toast';
 import { type StatusData, dayLabels, uptime } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: StatusData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
-  const period = ref<Field>('period');
-  const chart = ref<HTMLElement & { labels: string[]; series: { name: string; values: number[] }[]; label: string }>('bars');
+  const period = ref<PmSegmented>('period');
+  const chart = ref<PmChart>('bars');
 
   /* ---- Period: uptime per component, the average and the daily bars ---- */
   const show = () => {
@@ -51,7 +55,7 @@ export function setup(root: HTMLElement, data: StatusData): () => void {
   };
 
   /* ---- Subscribe ---- */
-  const email = ref<Field>('email');
+  const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -60,7 +64,7 @@ export function setup(root: HTMLElement, data: StatusData): () => void {
     if (email.error) { email.focus(); return; }
     ref('subscribed-text').textContent = `Updates on incidents and maintenance go to ${address}.`;
     form.hidden = true;
-    ref('subscribed').hidden = false;
+    ref<PmAlert>('subscribed').hidden = false;
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
@@ -68,14 +72,14 @@ export function setup(root: HTMLElement, data: StatusData): () => void {
     refresh,
     unsubscribe: () => {
       form.hidden = false;
-      ref('subscribed').hidden = true;
+      ref<PmAlert>('subscribed').hidden = true;
       email.value = '';
       toast({ title: 'You will not get updates', id: 'status-subscribe' });
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => { clearTimeout(timer); off.abort(); };

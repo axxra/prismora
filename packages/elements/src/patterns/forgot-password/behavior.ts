@@ -6,23 +6,26 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import type { PmResult } from '../../components/result';
+import type { PmButton } from '../../components/button';
 import { type ForgotData, send } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
 type Button = HTMLElement & { loading: boolean; disabled: boolean };
 
 export function setup(root: HTMLElement, data: ForgotData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const email = ref<HTMLElement & { value: string; error?: string; focus(): void }>('email');
-  const submit = ref<Button>('submit');
-  const again = ref<Button>('again');
+  const submit = ref<PmButton>('submit');
+  const again = ref<PmButton>('again');
   let address = '';
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const show = (done: boolean) => {
     for (const part of ['form', 'intro']) ref(part).hidden = done;
-    ref('done').hidden = !done;
+    ref<PmResult>('done').hidden = !done;
   };
   /** "Send it again" is allowed after a wait, so the link cannot be asked for in a loop. */
   const wait = () => {
@@ -41,7 +44,7 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
     await send(address);
     if (off.signal.aborted) return;
     button.loading = false;
-    (ref('done') as HTMLElement & { description?: string }).description = `If ${address} has an account, a link is on its way. It works for ${data.minutes} minutes.`;
+    ref<PmResult>('done').description = `If ${address} has an account, a link is on its way. It works for ${data.minutes} minutes.`;
     show(true);
     wait();
   };
@@ -56,7 +59,7 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
+    const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
     if (action === 'again' && !again.disabled) void deliver(again);
     if (action === 'other') { clearInterval(timer); show(false); email.focus(); }
   }, on);

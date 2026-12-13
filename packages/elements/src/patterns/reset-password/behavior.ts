@@ -6,17 +6,22 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, rules by `data-rule`.
  * Replace `change` (in data.ts) with a request to your server.
  */
+import type { PmIcon } from '../../components/icon';
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
+import type { PmCheckbox } from '../../components/checkbox';
+import type { PmButton } from '../../components/button';
 import { type ResetData, change, rules } from './data';
+import { part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ResetData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const password = ref<Field>('password');
-  const repeat = ref<Field>('repeat');
-  const submit = ref<HTMLElement & { loading: boolean }>('submit');
+  const ref = refs(root);
+  const password = ref<PmInput>('password');
+  const repeat = ref<PmInput>('repeat');
+  const submit = ref<PmButton>('submit');
 
   /* ---- Rules: a line per rule, green with a tick when met ---- */
   const check = () => {
@@ -28,7 +33,7 @@ export function setup(root: HTMLElement, data: ResetData): () => void {
       if (!line) continue;
       line.classList.toggle('pm-muted', !ok);
       line.classList.toggle('pm-text-success', ok);
-      (line.querySelector('pm-icon') as HTMLElement & { name: string }).name = ok ? 'check-circle' : 'circle';
+      part<PmIcon>(line, 'pm-icon').name = ok ? 'check-circle' : 'circle';
     }
     return met === rules.length;
   };
@@ -41,14 +46,14 @@ export function setup(root: HTMLElement, data: ResetData): () => void {
     repeat.error = !repeat.value ? 'Repeat the new password.' : repeat.value === password.value ? '' : 'The two passwords are not the same.';
     const wrong = [password, repeat].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    const others = ref<HTMLElement & { checked: boolean }>('others').checked;
+    const others = ref<PmCheckbox>('others').checked;
     submit.loading = true;
     await change(password.value, others);
     if (off.signal.aborted) return;
     submit.loading = false;
     for (const part of ['form', 'intro']) ref(part).hidden = true;
-    (ref('done') as HTMLElement & { description?: string }).description = others ? 'Every other device is signed out. Sign in with the new password.' : 'Sign in with the new password.';
-    ref('done').hidden = false;
+    ref<PmResult>('done').description = others ? 'Every other device is signed out. Sign in with the new password.' : 'Sign in with the new password.';
+    ref<PmResult>('done').hidden = false;
   }, on);
 
   return () => off.abort();

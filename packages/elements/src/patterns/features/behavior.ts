@@ -6,17 +6,21 @@
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
 import type { FeaturesData } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: FeaturesData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
 
   /* ---- Features by job ---- */
-  const job = ref<Field>('job');
+  const job = ref<PmSegmented>('job');
   const showJob = () => {
     const want = job.value || 'all';
     let shown = 0;
@@ -30,7 +34,7 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
   job.addEventListener('pm-change', showJob, on);
 
   /* ---- Integrations: search by name, text or kind ---- */
-  const search = ref<Field>('integration-search');
+  const search = ref<PmInput>('integration-search');
   const findIntegrations = () => {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
@@ -39,15 +43,15 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
       card.hidden = !words.every((w) => text.includes(w));
       if (!card.hidden) shown++;
     }
-    ref('no-integrations').hidden = shown > 0;
+    ref<PmEmptyState>('no-integrations').hidden = shown > 0;
   };
   search.addEventListener('pm-input', findIntegrations, on);
   search.addEventListener('pm-clear', findIntegrations, on);
 
   /* ---- Sign-up: replace this with a request to your API ---- */
   const form = ref<HTMLFormElement>('signup');
-  const email = ref<Field>('email');
-  const done = ref<HTMLElement & { description?: string }>('done');
+  const email = ref<PmInput>('email');
+  const done = ref<PmResult>('done');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
@@ -68,8 +72,8 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
     again: () => { done.hidden = true; form.hidden = false; email.value = ''; email.focus(); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => off.abort();

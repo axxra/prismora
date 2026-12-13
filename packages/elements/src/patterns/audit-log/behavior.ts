@@ -5,6 +5,13 @@
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  */
+import type { PmDatePicker } from '../../components/date-picker';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmSelect } from '../../components/select';
+import type { PmInput } from '../../components/input';
+import type { PmCodeBlock } from '../../components/code-block';
+import type { PmBadge } from '../../components/badge';
+import type { PmAvatar } from '../../components/avatar';
 import type { PmApp } from '../../components/app';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmFilterBar } from '../../components/filter-bar';
@@ -12,6 +19,7 @@ import { toast } from '../../toast';
 import type { AuditEntry, AuditLogData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 import { formatDate } from '../../utils/format';
+import { closestTarget, refs } from '../../utils/dom';
 
 const when = (iso: string) => formatDate(iso, 'medium', 'en-US', true, { timeZone: 'UTC' });
 
@@ -20,9 +28,11 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const value = (name: string) => (ref(name) as HTMLElement & { value?: string }).value ?? '';
-  const set = (name: string, v: string) => { (ref(name) as HTMLElement & { value: string }).value = v; };
+  const ref = refs(root);
+  // The filters: selects, a segmented control, a search field and a date picker, all with a text value.
+  type Filter = PmInput | PmSelect | PmSegmented | PmDatePicker;
+  const value = (name: string) => ref<Filter>(name).value ?? '';
+  const set = (name: string, v: string) => { ref<Filter>(name).value = v; };
   const table = ref<PmDataTable<AuditEntry>>('table');
   const region = ref('region');
   const bar = ref<PmFilterBar>('filters');
@@ -70,16 +80,16 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
     open = e;
     ref('detail-action').textContent = e.action;
     ref('detail-time').textContent = `${when(e.time)} UTC`;
-    ref('detail-result').textContent = e.result;
-    ref('detail-result').setAttribute('tone', e.result === 'Failed' ? 'danger' : 'success');
-    ref('detail-avatar').setAttribute('name', e.actor);
+    ref<PmBadge>('detail-result').textContent = e.result;
+    ref<PmBadge>('detail-result').setAttribute('tone', e.result === 'Failed' ? 'danger' : 'success');
+    ref<PmAvatar>('detail-avatar').setAttribute('name', e.actor);
     ref('detail-actor').textContent = e.actor;
     ref('detail-email').textContent = e.email;
     ref('detail-area').textContent = e.area;
     ref('detail-target').textContent = e.target;
     ref('detail-ip').textContent = e.ip;
     ref('detail-location').textContent = e.location;
-    (ref('detail-json') as HTMLElement & { code: string }).code = JSON.stringify({
+    ref<PmCodeBlock>('detail-json').code = JSON.stringify({
       id: e.id, action: e.action, occurred_at: e.time, actor: { name: e.actor, email: e.email },
       target: e.target, area: e.area, result: e.result.toLowerCase(), context: { ip: e.ip, location: e.location },
     }, null, 2);
@@ -96,8 +106,8 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
     'same-actor': () => { if (open) { set('actor', open.actor); apply(); app?.hideDetail(); } },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) run();
   }, on);
 

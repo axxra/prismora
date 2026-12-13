@@ -7,20 +7,26 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real app, posting, liking, replying and loading are requests to your server.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmPullRefresh } from '../../components/pull-refresh';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { type FeedData, type Post, commentText } from './data';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 type Toggle = HTMLElement & { pressed: boolean };
 
 export function setup(root: HTMLElement, data: FeedData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
   const list = ref('posts');
-  const view = ref<Field>('view');
+  const view = ref<PmSegmented>('view');
   const posts = new Map<string, Post>([...data.posts, ...data.incoming, ...data.older].map((p) => [p.id, structuredClone(p)]));
   let person = '';
   let refreshed = false;
@@ -82,22 +88,24 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
   };
   view.addEventListener('pm-change', paint, on);
   root.addEventListener('pm-change', (e) => {
-    const t = (e.target as HTMLElement).closest<Toggle>('[data-person]');
-    if (t) { person = t.pressed ? t.dataset['person']! : ''; paint(); return; }
-    const like = (e.target as HTMLElement).closest<Toggle>('[data-like]');
+    const t = closestTarget<Toggle>(e, '[data-person]');
+    if (t) { person = t.pressed ? t.dataset['person'] ?? '' : ''; paint(); return; }
+    const like = closestTarget<Toggle>(e, '[data-like]');
     if (!like) return;
-    const p = posts.get(like.closest<HTMLElement>('[data-post]')!.dataset['post']!)!;
+    const p = posts.get(like.closest<HTMLElement>('[data-post]')?.dataset['post'] ?? '');
+    if (!p) return;
     p.liked = like.pressed;
     p.likes += like.pressed ? 1 : -1;
-    like.querySelector('span')!.textContent = String(p.likes);
+    part(like, 'span').textContent = String(p.likes);
   }, on);
 
   /* ---- Comments: a sheet with the post's comments and a reply field ---- */
   const sheet = ref<PmDialog>('comments');
-  const thread = ref('thread');
-  const reply = ref<Field>('reply');
+  const thread = ref<PmList>('thread');
+  const reply = ref<PmInput>('reply');
   const showComments = (id: string) => {
-    const p = posts.get(id)!;
+    const p = posts.get(id);
+    if (!p) return;
     open = id;
     sheet.setAttribute('heading', `Comments on ${p.author}’s post`);
     thread.replaceChildren(...p.comments.map((c) => make('pm-list-item', { heading: c.author, description: c.text }, '', [
@@ -114,7 +122,8 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     const text = reply.value.trim();
     reply.error = text ? '' : 'Write a comment first.';
     if (!text) { reply.focus(); return; }
-    const p = posts.get(open)!;
+    const p = posts.get(open);
+    if (!p) return;
     p.comments.push({ author: data.me, text, time: 'Just now' });
     thread.append(make('pm-list-item', { heading: data.me, description: text }, '', [
       make('pm-avatar', { name: data.me, size: 'sm', slot: 'start' }),
@@ -123,13 +132,13 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     thread.hidden = false;
     ref('no-comments').hidden = true;
     reply.value = '';
-    list.querySelector<HTMLElement>(`[data-post="${open}"] [data-comments]`)!.textContent = commentText(p.comments.length);
+    part<HTMLElement>(list, `[data-post="${open}"] [data-comments]`).textContent = commentText(p.comments.length);
   };
   ref<HTMLFormElement>('reply-form').addEventListener('submit', (e) => { e.preventDefault(); sendReply(); }, on);
 
   /* ---- A new post ---- */
   const compose = ref<PmDialog>('compose');
-  const draft = ref<Field>('draft');
+  const draft = ref<PmTextarea>('draft');
   const publish = () => {
     const text = draft.value.trim();
     draft.error = text.length >= 3 ? '' : 'Write a few words first.';
@@ -147,33 +156,33 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
 
   /* ---- Newer posts (pull down or Refresh) and older ones (Load more) ---- */
   const refresh = async () => {
-    const button = ref<HTMLElement & { loading: boolean }>('refresh');
+    const button = ref<PmButton>('refresh');
     button.loading = true;
     await new Promise((done) => setTimeout(done, 600));
     if (off.signal.aborted) return;
     button.loading = false;
     if (refreshed) { toast({ title: 'You are up to date', tone: 'neutral' }); return; }
     refreshed = true;
-    for (const p of [...data.incoming].reverse()) list.prepend(card(posts.get(p.id)!));
+    for (const p of [...data.incoming].reverse()) { const post = posts.get(p.id); if (post) list.prepend(card(post)); }
     paint();
     toast({ title: `${data.incoming.length} new ${data.incoming.length === 1 ? 'post' : 'posts'}`, tone: 'info' });
   };
-  ref('pull').addEventListener('pm-refresh', (e) => (e as CustomEvent<{ waitUntil(p: Promise<unknown>): void }>).detail.waitUntil(refresh()), on);
+  ref<PmPullRefresh>('pull').addEventListener('pm-refresh', (e) => e.detail.waitUntil(refresh()), on);
   const more = async () => {
-    const button = ref<HTMLElement & { loading: boolean }>('more');
+    const button = ref<PmButton>('more');
     button.loading = true;
     await new Promise((done) => setTimeout(done, 500));
     if (off.signal.aborted) return;
     button.loading = false;
     page++;
-    for (const p of data.older) list.append(card(posts.get(p.id)!));
+    for (const p of data.older) { const post = posts.get(p.id); if (post) list.append(card(post)); }
     button.hidden = true;
     ref('end').hidden = false;
     paint();
   };
 
   const actions: Record<string, (el: HTMLElement) => void> = {
-    comments: (el) => showComments(el.closest<HTMLElement>('[data-post]')!.dataset['post']!),
+    comments: (el) => showComments(el.closest<HTMLElement>('[data-post]')?.dataset['post'] ?? ''),
     'close-comments': () => void sheet.close(),
     reply: sendReply,
     compose: () => { draft.value = ''; draft.error = ''; void compose.show(); },
@@ -189,8 +198,8 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   return () => off.abort();

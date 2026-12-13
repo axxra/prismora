@@ -6,15 +6,19 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `check` (in data.ts) with a request to your health endpoint; in a real app, reload the page when it is back.
  */
+import type { PmSwitch } from '../../components/switch';
+import type { PmResult } from '../../components/result';
+import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
 import { type ServerErrorData, check } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: ServerErrorData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const button = ref<HTMLElement & { loading: boolean }>('retry');
-  const auto = ref<HTMLElement & { checked: boolean }>('auto');
+  const ref = refs(root);
+  const button = ref<PmButton>('retry');
+  const auto = ref<PmSwitch>('auto');
   const note = ref('note');
   let attempts = 0;
   let left = data.wait;
@@ -47,14 +51,14 @@ export function setup(root: HTMLElement, data: ServerErrorData): () => void {
     button.loading = false;
     if (back) {
       for (const name of ['problem', 'services']) ref(name).hidden = true;
-      ref('back').hidden = false;
+      ref<PmResult>('back').hidden = false;
       return;
     }
     attempts += 1;
     schedule();
   };
 
-  root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-action="retry"]')) void retry(); }, on);
+  root.addEventListener('click', (e) => { if (closestTarget(e, '[data-action="retry"]')) void retry(); }, on);
   auto.addEventListener('pm-change', schedule, on);
   root.addEventListener('pm-copy', () => toast({ title: 'Reference copied', id: 'copied' }), on);
   customElements.whenDefined('pm-switch').then(() => { if (!off.signal.aborted) schedule(); });

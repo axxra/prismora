@@ -6,12 +6,18 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmSwitch } from '../../components/switch';
+import type { PmSelect } from '../../components/select';
+import type { PmFilterBar } from '../../components/filter-bar';
+import type { PmChat, PmComposer } from '../../components/chat';
+import type { PmBulkBar } from '../../components/bulk-bar';
 import type { PmApp } from '../../components/app';
 import type { PmDataTable } from '../../components/data-table';
 import { toast } from '../../toast';
 import { type Message, type Ticket, type TicketsData, threadOf } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 import { formatDate } from '../../utils/format';
+import { closestTarget, refs } from '../../utils/dom';
 
 type Field = HTMLElement & { value: string };
 const clock = () => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date());
@@ -23,11 +29,11 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const table = ref<PmDataTable<Ticket>>('table');
   const region = ref('region');
-  const filters = ref<Field & { active: number }>('filters');
-  const bulk = ref<HTMLElement & { count: number }>('bulk');
+  const filters = ref<PmFilterBar>('filters');
+  const bulk = ref<PmBulkBar>('bulk');
   const app = root.querySelector<PmApp>('pm-app');
   let tickets: Ticket[] = [...data.tickets];
   const threads: Record<string, Message[]> = Object.fromEntries(tickets.map((t) => [t.id, [...threadOf(t)]]));
@@ -37,7 +43,7 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
 
   /* ---- Filters: search, status, priority and "mine only" narrow the rows ---- */
   const value = (name: string) => ref<Field>(name).value || 'all';
-  const mine = () => (ref('mine') as HTMLElement & { checked: boolean }).checked;
+  const mine = () => ref<PmSwitch>('mine').checked;
   const filtered = () => {
     const status = value('status');
     const priority = value('priority');
@@ -52,13 +58,13 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
     ref('summary').textContent = rows.length === tickets.length ? `${tickets.length} tickets` : `${rows.length} of ${tickets.length} tickets`;
     filters.active = Number(value('status') !== 'all') + Number(value('priority') !== 'all') + Number(mine());
   };
-  filters.addEventListener('pm-search', (e) => { query = (e as CustomEvent<{ value: string }>).detail.value; apply(); }, on);
+  filters.addEventListener('pm-search', (e) => { query = e.detail.value; apply(); }, on);
   for (const name of ['status', 'priority', 'mine']) ref(name).addEventListener('pm-change', apply, on);
   const reset = () => {
     query = '';
-    ref<Field>('status').value = 'all';
-    ref<Field>('priority').value = 'all';
-    (ref('mine') as HTMLElement & { checked: boolean }).checked = false;
+    ref<PmSelect>('status').value = 'all';
+    ref<PmSelect>('priority').value = 'all';
+    ref<PmSwitch>('mine').checked = false;
   };
   filters.addEventListener('pm-clear', () => { reset(); apply(); }, on);
   const clear = () => { filters.value = ''; reset(); apply(); };
@@ -77,7 +83,8 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
     const now = local(new Date());
     tickets = tickets.map((t) => (ids.includes(t.id) ? { ...t, ...change, updated: now } : t));
     apply();
-    if (open && ids.includes(open.id)) show(tickets.find((t) => t.id === open!.id)!);
+    const shown = open && ids.includes(open.id) ? tickets.find((t) => t.id === open?.id) : undefined;
+    if (shown) show(shown);
   };
   const bulkUpdate = (change: Partial<Ticket>, title: string) => {
     const ids = [...table.selected].map(String);
@@ -89,18 +96,18 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
   };
 
   /* ---- Detail pane: a row opens the conversation and the ticket's fields ---- */
-  const thread = ref('thread');
+  const thread = ref<PmChat>('thread');
   const bubble = (m: Message) => Object.assign(document.createElement('pm-chat-message'), { from: m.from, name: m.name, time: m.time, textContent: m.text });
   const show = (t: Ticket) => {
     const changed = open?.id !== t.id;
     open = t;
     ref('detail-subject').textContent = t.subject;
     ref('detail-meta').textContent = `${t.id} · ${t.customer} · ${when(t.updated)}`;
-    ref<Field>('detail-status').value = t.status;
-    ref<Field>('detail-priority').value = t.priority;
-    ref<Field>('detail-assignee').value = t.assignee;
-    if (changed) thread.replaceChildren(...threads[t.id]!.map(bubble));
-    (ref('composer') as HTMLElement & { label: string }).label = `Reply to ${t.customer}`;
+    ref<PmSelect>('detail-status').value = t.status;
+    ref<PmSelect>('detail-priority').value = t.priority;
+    ref<PmSelect>('detail-assignee').value = t.assignee;
+    if (changed) thread.replaceChildren(...(threads[t.id] ?? []).map(bubble));
+    ref<PmComposer>('composer').label = `Reply to ${t.customer}`;
     app?.showDetail();
   };
   table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
@@ -114,11 +121,11 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
   field('detail-assignee', 'assignee');
 
   /* ---- Reply: the message joins the thread and the ticket waits for the customer ---- */
-  ref('composer').addEventListener('pm-send', (e) => {
-    const text = (e as CustomEvent<{ value: string }>).detail.value.trim();
+  ref<PmComposer>('composer').addEventListener('pm-send', (e) => {
+    const text = e.detail.value.trim();
     if (!open || !text) return;
     const m: Message = { from: 'me', name: data.me, time: clock(), text };
-    threads[open.id]!.push(m);
+    (threads[open.id] ??= []).push(m);
     thread.append(bubble(m));
     update([open.id], { status: 'Pending', assignee: open.assignee === 'Unassigned' ? data.me : open.assignee });
     toast({ title: 'Reply sent', description: `To ${open.customer}. The ticket waits for their answer.`, tone: 'success' });
@@ -133,8 +140,8 @@ export function setup(root: HTMLElement, data: TicketsData): () => void {
     'close-detail': () => app?.hideDetail(),
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) run();
   }, on);
 

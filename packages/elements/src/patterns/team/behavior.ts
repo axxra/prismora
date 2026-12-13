@@ -6,43 +6,54 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When people come from your server, replace `people` and `open` and the bodies of the actions.
  */
+import type { PmStat } from '../../components/stat';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmTab } from '../../components/tabs';
+import type { PmSwitch } from '../../components/switch';
+import type { PmSelect } from '../../components/select';
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmList, PmListItem } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
+import type { PmAvatar } from '../../components/avatar';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type Invitation, type Member, type Role, type TeamData, counts } from './data';
+import { type Invitation, type Member, type TeamData, counts } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Valued = HTMLElement & { value: string; error?: string; disabled?: boolean };
 
 export function setup(root: HTMLElement, data: TeamData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const table = ref<PmDataTable<Member>>('table');
-  const invites = ref('invites');
+  const invites = ref<PmList>('invites');
   let people: Member[] = data.members.map((m) => ({ ...m }));
   let open: Invitation[] = data.invitations.map((i) => ({ ...i }));
   let serial = open.length;
 
   /* ---- The table, the counts and the seats follow the people and the invitations ---- */
   const paint = () => {
-    const query = (ref('search') as Valued).value.trim().toLowerCase();
-    const role = (ref('role-filter') as Valued).value || 'all';
+    const query = ref<PmInput>('search').value.trim().toLowerCase();
+    const role = ref<PmSelect>('role-filter').value || 'all';
     table.rows = people.filter((m) => (role === 'all' || m.role === role) && (!query || `${m.name} ${m.email} ${m.team}`.toLowerCase().includes(query)));
     for (const count of counts(people, open)) {
-      const stat = root.querySelector(`[data-count="${count.id}"] pm-stat`) as (HTMLElement & { value: string }) | null;
+      const stat = root.querySelector<PmStat>(`[data-count="${count.id}"] pm-stat`);
       if (stat) stat.value = count.value;
     }
     ref('seats').textContent = `${people.length + open.length} of ${data.seats} seats used`;
-    (ref('invites-tab') as HTMLElement & { count: number }).count = open.length;
+    ref<PmTab>('invites-tab').count = open.length;
     invites.hidden = open.length === 0;
-    ref('no-invites').hidden = open.length > 0;
+    ref<PmEmptyState>('no-invites').hidden = open.length > 0;
   };
-  ref('search').addEventListener('pm-input', () => { table.page = 1; paint(); }, on);
-  ref('role-filter').addEventListener('pm-change', () => { table.page = 1; paint(); }, on);
+  ref<PmInput>('search').addEventListener('pm-input', () => { table.page = 1; paint(); }, on);
+  ref<PmSelect>('role-filter').addEventListener('pm-change', () => { table.page = 1; paint(); }, on);
 
   /* ---- Member dialog: a row opens it; the owner's role cannot be changed here ---- */
   const memberDialog = ref<PmDialog>('member-dialog');
@@ -53,10 +64,10 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     const owner = current.role === 'Owner';
     ref('member-name').textContent = current.name;
     ref('member-email').textContent = current.email;
-    (ref('member-avatar') as HTMLElement & { name: string }).name = current.name;
-    Object.assign(ref('member-role'), { value: owner ? '' : current.role, disabled: owner, hint: owner ? 'The owner is changed in Billing.' : '' });
-    Object.assign(ref('member-suspended'), { checked: current.status === 'Suspended', disabled: owner });
-    ref('remove-member').hidden = owner;
+    ref<PmAvatar>('member-avatar').name = current.name;
+    Object.assign(ref<PmSelect>('member-role'), { value: owner ? '' : current.role, disabled: owner, hint: owner ? 'The owner is changed in Billing.' : '' });
+    Object.assign(ref<PmSwitch>('member-suspended'), { checked: current.status === 'Suspended', disabled: owner });
+    ref<PmButton>('remove-member').hidden = owner;
     void memberDialog.show();
   }, on);
 
@@ -74,8 +85,9 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     return item;
   };
   const send = () => {
-    const field = ref('emails') as Valued;
-    const role = ((ref('invite-role') as Valued).value || 'Editor') as Role;
+    const field = ref<PmTextarea>('emails');
+    const chosen = ref<PmRadioGroup>('invite-role').value;
+    const role = data.roles.find((r) => r.value === chosen)?.value ?? 'Editor';
     const list = [...new Set(field.value.split(/[\s,;]+/).map((a) => a.trim().toLowerCase()).filter(Boolean))];
     const bad = list.find((a) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a));
     const known = list.find((a) => people.some((m) => m.email === a) || open.some((i) => i.email === a));
@@ -101,23 +113,23 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
   const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
     invite: () => {
       ref<HTMLFormElement>('invite-form').reset();
-      (ref('emails') as Valued).error = '';
+      ref<PmTextarea>('emails').error = '';
       void inviteDialog.show();
     },
     'cancel-invite': () => void inviteDialog.close(),
     'send-invite': send,
     resend: (button) => {
-      const item = button.closest<HTMLElement & { description: string }>('[data-id]')!;
-      const invite = open.find((i) => i.id === item.dataset['id']);
-      if (!invite) return;
+      const item = button.closest<PmListItem>('[data-id]');
+      const invite = open.find((i) => i.id === item?.dataset['id']);
+      if (!item || !invite) return;
       invite.sent = 'Invited just now';
       item.description = `${invite.sent} as ${invite.role}`;
       toast({ title: 'Invitation sent again', description: invite.email, tone: 'success' });
     },
     revoke: (button) => {
-      const item = button.closest<HTMLElement>('[data-id]')!;
-      const invite = open.find((i) => i.id === item.dataset['id']);
-      if (!invite) return;
+      const item = button.closest<HTMLElement>('[data-id]');
+      const invite = open.find((i) => i.id === item?.dataset['id']);
+      if (!item || !invite) return;
       open = open.filter((i) => i !== invite);
       item.remove();
       paint();
@@ -126,8 +138,9 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     'cancel-member': () => void memberDialog.close(),
     'save-member': () => {
       if (!current) return;
-      const role = (ref('member-role') as Valued).value as Role;
-      const suspended = (ref('member-suspended') as HTMLElement & { checked: boolean }).checked;
+      const picked = ref<PmSelect>('member-role').value;
+      const role = data.roles.find((r) => r.value === picked)?.value;
+      const suspended = ref<PmSwitch>('member-suspended').checked;
       if (current.role !== 'Owner') {
         if (role) current.role = role;
         current.status = suspended ? 'Suspended' : current.status === 'Suspended' ? 'Active' : current.status;
@@ -147,8 +160,8 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) void actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   return () => { off.abort(); stopShell(); };

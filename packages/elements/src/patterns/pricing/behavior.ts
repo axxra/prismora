@@ -6,24 +6,29 @@
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, plan cards by `data-plan`.
  */
-import { type Period, type PricingData, plans, quote } from './data';
+import type { PmSlider } from '../../components/slider';
+import type { PmSegmented } from '../../components/segmented';
+import { PERIODS, type PricingData, plans, quote } from './data';
+import { part, refs } from '../../utils/dom';
+import { isOneOf } from '../../utils/validate';
 
 export function setup(root: HTMLElement, data: PricingData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const period = ref<HTMLElement & { value: string }>('period');
-  const seats = ref<HTMLElement & { value: string | number }>('seats');
+  const ref = refs(root);
+  const period = ref<PmSegmented>('period');
+  const seats = ref<PmSlider>('seats');
 
   const show = () => {
     const count = Math.max(1, Number(seats.value) || Number(data.seats));
     for (const plan of plans) {
       const card = root.querySelector(`[data-plan="${plan.id}"]`);
       if (!card) continue;
-      const q = quote(plan, (period.value || data.period) as Period, count);
-      card.querySelector('[data-price]')!.textContent = q.price;
-      card.querySelector('[data-unit]')!.textContent = q.unit;
-      card.querySelector('[data-total]')!.textContent = q.total;
+      const every = period.value || data.period;
+      const q = quote(plan, isOneOf(PERIODS, every) ? every : data.period, count);
+      part(card, '[data-price]').textContent = q.price;
+      part(card, '[data-unit]').textContent = q.unit;
+      part(card, '[data-total]').textContent = q.total;
     }
   };
   /* ---- Plans as a lane (phones in native mode): it opens on the most popular plan, in the middle ---- */
