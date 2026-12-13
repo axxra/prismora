@@ -4,7 +4,8 @@ import { attach, each, on } from '#lib/reactive.ts'
 import { goto, overlayLeft } from '#lib/app-state.ts'
 import { icon } from '@prismora/icons'
 import { check, chevronDown } from '#lib/site-icons.ts'
-import { LATEST_SITE, lineOf, type VersionList } from '#lib/versions.ts'
+import { LATEST_SITE, type VersionList } from '#lib/versions.ts'
+import { versionLine } from '@prismora/elements/version'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export function VersionMenu(props: { list: VersionList; current: string; archive?: boolean; id?: string }) {
@@ -18,7 +19,7 @@ export function VersionMenu(props: { list: VersionList; current: string; archive
     
 
     
-    const line = computed(() => lineOf(props.current));
+    const line = computed(() => versionLine(props.current));
     /** A frozen copy that has not heard from the latest site yet still offers the way there. */
     const unknownLatest = computed(() => (props.archive ?? false) && !props.list.versions.some((v) => v.version === props.list.latest));
     /**

@@ -6,6 +6,7 @@
  *
  * A frozen copy cannot know what was released after it, so it asks the latest site (`/versions.json`).
  */
+import { compareVersions, versionLine } from '@prismora/elements/version';
 import data from './versions.json';
 
 export interface DocsVersion { line: string; version: string; url: string }
@@ -13,19 +14,11 @@ export interface VersionList { latest: string; versions: DocsVersion[] }
 
 /** Where the latest version lives. */
 export const LATEST_SITE: string = data.site;
-/** "0.2" for "0.2.1". */
-export const lineOf = (version: string) => version.split('.').slice(0, 2).join('.');
-/** Above zero when line `a` is newer than line `b`. */
-export function compareLines(a: string, b: string): number {
-  const [a1 = 0, a2 = 0] = a.split('.').map(Number);
-  const [b1 = 0, b2 = 0] = b.split('.').map(Number);
-  return a1 - b1 || a2 - b2;
-}
 
 /** What the site of `current` knows by itself: its own line, then the earlier lines, newest first. */
 export function versionList(current: string, archived: DocsVersion[] = data.archived, site: string = data.site): VersionList {
-  const line = lineOf(current);
-  const earlier = archived.filter((v) => compareLines(line, v.line) > 0).sort((a, b) => compareLines(b.line, a.line));
+  const line = versionLine(current);
+  const earlier = archived.filter((v) => compareVersions(line, v.line) > 0).sort((a, b) => compareVersions(b.line, a.line));
   return { latest: current, versions: [{ line, version: current, url: site }, ...earlier] };
 }
 
@@ -36,7 +29,7 @@ export function versionList(current: string, archived: DocsVersion[] = data.arch
 export function mergeLatest(own: VersionList, latest: VersionList, ownUrl: string): VersionList {
   const self = { ...own.versions[0]!, url: ownUrl };
   const others = latest.versions.filter((v) => v.line !== self.line);
-  return { latest: latest.latest, versions: [...others, self].sort((a, b) => compareLines(b.line, a.line)) };
+  return { latest: latest.latest, versions: [...others, self].sort((a, b) => compareVersions(b.line, a.line)) };
 }
 
 /** Whether an answer of `/versions.json` has the shape this code reads. */

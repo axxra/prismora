@@ -3735,6 +3735,8 @@ exports[`public API contract package exports 1`] = `
       "sheet: setMobile",
       "toast: toast",
       "version: VERSION",
+      "version: compareVersions",
+      "version: versionLine",
     ],
     "paths": [
       ".",

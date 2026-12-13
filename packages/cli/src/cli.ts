@@ -16,6 +16,7 @@ import { PromptCancelled, Prompter } from './prompt';
 import { MOVED, MOVED_PACKAGES } from './moved';
 import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
+import { compareVersions } from '@prismora/elements/version';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
@@ -692,12 +693,6 @@ function installedPrismora(cwd: string) {
   return found;
 }
 
-const newer = (a: string, b: string) => {
-  const [x, y] = [a, b].map((v) => v.split('-')[0]!.split('.').map(Number));
-  for (let i = 0; i < 3; i++) if ((x![i] ?? 0) !== (y![i] ?? 0)) return (x![i] ?? 0) > (y![i] ?? 0);
-  return false;
-};
-
 /** The latest released version, or undefined when offline (never an error: this check is a courtesy). */
 async function latestVersion(): Promise<string | undefined> {
   if (flags.offline || process.env.PRISMORA_OFFLINE || process.env.CI) return undefined;
@@ -773,7 +768,7 @@ async function doctor(file?: string) {
   }
   const current = [...versions][0] ?? VERSION;
   const latest = await latestVersion();
-  if (latest && newer(latest, current)) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
+  if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
 
   const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
   emit({ framework: d.label, version: current, checks, audit }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));

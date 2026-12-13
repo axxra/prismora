@@ -5,7 +5,7 @@ import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
-import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
+import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
 import { TuningPanel, colour, setColour } from '#lib/components/TuningPanel.tsx'
@@ -13,7 +13,7 @@ import { Segmented } from '#lib/components/Segmented.tsx'
 import { exportConfig, exportCss } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
 import { download, fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
-import { VERSION } from '@prismora/elements/version'
+import { VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
@@ -60,7 +60,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     // Starts from this build (a frozen copy knows no later release); the newest list replaces it once fetched.
     const versions = state<VersionList>(props.archive ? { ...own, latest: '' } : own);
     /** On a frozen site: this is not the newest release line (true until the latest site says otherwise). */
-    const outdated = computed(() => props.archive && (!versions.value.latest || lineOf(versions.value.latest) !== lineOf(VERSION)));
+    const outdated = computed(() => props.archive && (!versions.value.latest || versionLine(versions.value.latest) !== versionLine(VERSION)));
     onMount(() => {
       if (!props.archive) return;
       fetch(`${LATEST_SITE}/versions.json`).then((answer) => answer.ok ? answer.json() : null).then((list) => {
@@ -246,7 +246,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
   if (props.bare) return null
   return (
     <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
-This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
+This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
 <a class="pm-button" slot="actions" data-variant="soft" data-tone="warning" data-size="sm" href={`${LATEST_SITE}${page.url.pathname}`}>{versions.value.latest ? `See this page for v${versions.value.latest}` : 'See this page for the latest version'}</a></pm-banner></>) : null}
 {/* Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
        on narrow ones on the web, the bottom tab bar in native mode. */}

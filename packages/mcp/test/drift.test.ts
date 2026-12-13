@@ -371,7 +371,12 @@ describe('the site address', () => {
 
 describe('one helper for each job', () => {
   /** Files (outside the tests) whose text matches `pattern`, a git grep regular expression. */
-  const filesWith = (pattern: string) => Bun.spawnSync(['git', 'grep', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean).sort();
+  const filesWith = (pattern: string) => {
+    const found = Bun.spawnSync(['git', 'grep', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT });
+    // 1 is "nothing found"; anything else is a pattern git cannot read.
+    if (found.exitCode > 1) throw new Error(`git grep -E ${pattern}: ${found.stderr.toString()}`);
+    return found.stdout.toString().trim().split('\n').filter(Boolean).sort();
+  };
 
   test('a file is saved by utils/download', () => {
     // file-upload makes object URLs for the previews of files it was given, not to save one.
@@ -412,5 +417,9 @@ describe('one helper for each job', () => {
 
   test('stylesheets are read by tools/css-rules.ts', () => {
     expect(filesWith('function splitList|function styleRules'), 'Import splitList / styleRules from tools/css-rules.ts instead of walking a stylesheet again.').toEqual(['tools/css-rules.ts']);
+  });
+
+  test('versions are compared by compareVersions of packages/elements/src/version.ts', () => {
+    expect(filesWith("const (newer|lineOf) = \\(|function (newer|lineOf|compareLines)\\("), 'Import compareVersions / versionLine from packages/elements/src/version.ts (`@prismora/elements/version`): it orders pre-releases as semver does.').toEqual([]);
   });
 });

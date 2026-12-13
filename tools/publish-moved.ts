@@ -26,6 +26,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { MOVED, MOVED_IN, movedMessage } from '../packages/cli/src/moved';
+import { compareVersions } from '../packages/elements/src/version';
 
 const ROOT = join(import.meta.dir, '..');
 const ELEMENTS = join(ROOT, 'packages/elements');
@@ -116,12 +117,6 @@ every framework's wrapper. \`npx @prismora/cli doctor\` lists what is left to ch
   return files;
 }
 
-const newer = (a: string, b: string) => {
-  const [x, y] = [a, b].map((v) => v.replace(/^v/, '').split('-')[0]!.split('.').map(Number));
-  for (let i = 0; i < 3; i++) if ((x![i] ?? 0) !== (y![i] ?? 0)) return (x![i] ?? 0) > (y![i] ?? 0);
-  return false;
-};
-
 /** Writes every moved package into `out`, with deprecations.json; returns their names. */
 export function writeMoved(out: string, version: string, cssDir = join(ELEMENTS, 'css')): string[] {
   if (!existsSync(join(cssDir, 'dist/prismora.css'))) throw new Error('Run `bun run build` first: the moved @prismora/css mirrors the built CSS of @prismora/elements');
@@ -150,7 +145,7 @@ if (import.meta.main) {
   const out = resolve(flag('--out') ?? join(ROOT, '.publish', 'moved'));
   const version = flag('--version') ?? MOVED_IN;
   const release = flag('--release');
-  if (release && newer(MOVED_IN, release)) {
+  if (release && compareVersions(MOVED_IN, release) > 0) {
     console.log(`${release} is before ${MOVED_IN}, the release that moved the packages into @prismora/elements: nothing to write.`);
     rmSync(out, { recursive: true, force: true });
   } else {

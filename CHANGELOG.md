@@ -225,6 +225,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `MODES` (`@prismora/elements/theme`): the colour modes a visitor can choose, `light`, `dark` and `system`, in the
   order the switches show them; `ModePreference` is its type, and `pm-theme-switch`, `pm-theme-settings` and the CLI's
   `--mode` read it. <!-- docs: none, a list that names what the docs already describe -->
+- `compareVersions` and `versionLine` (`@prismora/elements/version`): versions in semver order, a pre-release before
+  its release (`1.0.0-rc.1` < `1.0.0`), a tag's `v` ignored; and a version's release line ("0.2" for "0.2.1"). The
+  CLI's "a newer release is available" check, the release tools and the site's version menu use them, so a
+  pre-release is never offered as newer than its release. <!-- docs: none, helpers described by their JSDoc -->
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,
