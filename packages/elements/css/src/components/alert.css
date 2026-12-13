@@ -19,6 +19,12 @@
     & > :where(.pm-alert-body) { grid-column: 2; color: var(--pm-color-fg); }
     & > :where(.pm-alert-actions) { grid-column: 3; grid-row: 1 / span 2; }
   }
+  /* No icon: title and body share the first column, actions keep the end. */
+  :where(.pm-alert):not(:has(> .pm-alert-icon)) {
+    grid-template-columns: 1fr auto;
+    & > :where(.pm-alert-title, .pm-alert-body) { grid-column: 1; }
+    & > :where(.pm-alert-actions) { grid-column: 2; }
+  }
   :where(.pm-alert[data-variant="solid"]) {
     background: var(--pm-tone-solid);
     border-color: transparent;

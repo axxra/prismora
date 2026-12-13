@@ -476,6 +476,9 @@ describe('basics', () => {
     // Prose draws a bare <pre>, and leaves the one in a code block to the block.
     expect(await tab.evaluate(() => [getComputedStyle(document.querySelector('#prose-code pre')!).borderTopWidth, getComputedStyle(document.getElementById('bare-pre')!).borderTopWidth])).toEqual(['0px', '1px']);
     expect(await tab.evaluate(() => getComputedStyle(document.querySelector('#centred-code pre')!).textAlign)).toBe('start');
+    // An alert without an icon starts its title and body at the same edge.
+    const alertX = await tab.evaluate(() => ['plain-alert-title', 'plain-alert-body'].map((id) => document.getElementById(id)!.getBoundingClientRect().left));
+    expect(alertX[0]).toBe(alertX[1]!);
     // A menu of places marks the one you are in: accent text and a check after it.
     await tab.click('.pm-picker-trigger');
     const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => getComputedStyle(document.getElementById(id)!, '::after').maskImage !== 'none'));

@@ -6,6 +6,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-alert` without a `.pm-alert-icon` starts its title and body at the same edge (the title sat in the icon's column).
 - The sticky header (`.pm-sticky`) has its own sheet (`css/components/sticky.css`): its scroll-state query stopped
   Bun's CSS bundler (1.4) on all of `helpers.css`. `.pm-skip-link` moved to `site.css` with the other site pieces.
 - `.pm-brand` sizes a logo `<svg>` or `<img>` that has no size of its own (`--pm-brand-mark`, 1.65em), and
