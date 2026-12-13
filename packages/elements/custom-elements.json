@@ -27086,12 +27086,6 @@
               }
             },
             {
-              "kind": "field",
-              "name": "#saved",
-              "privacy": "private",
-              "description": "The view kept under `persist`: none saved, or not one, reads as nothing."
-            },
-            {
               "kind": "method",
               "name": "#toggleSort",
               "privacy": "private",
